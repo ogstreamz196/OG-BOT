@@ -326,7 +326,7 @@ merged work, not open work.
 
 ## Log
 
-### 2026-11-28: No "real account" in Telegram (#PRNUM)
+### 2026-11-28: No "real account" in Telegram (#363)
 The Boss: "Don't keep displaying the word real account in Telegram, no need at all ever." The results post's balance line is now "💰 Balance: $…", the purge card says "💰 Account balance $…" and "Account connected", and the Copy line says "the group's results show your account" (same wording on the website). Added to the house rules in CLAUDE.md.
 
 ### 2026-11-28: Close ALL trades, and both closes hit Vantage at once (#362)
