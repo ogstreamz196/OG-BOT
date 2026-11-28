@@ -326,7 +326,7 @@ merged work, not open work.
 
 ## Log
 
-### 2026-11-28: No stop loss at Vantage: the bot holds it (#PRNUM)
+### 2026-11-28: No stop loss at Vantage: the bot holds it (#355)
 The Boss: "orders go to Vantage, it's all manually sent unless it's TP. Only the TP is set at Vantage and moved as we chase it, with the stop loss slowly behind." The MetaApi auto-trader no longer sends a stop loss: `tradeRequest` sends the take profit only, `moveStopToEntry` moves only the hidden stop in `mt5_trades.stop_loss`, `moveTakeProfit` modifies the take profit alone, and the new `guardHiddenStops` (every 12-second tracker pass) closes a position at market when Vantage's bid/ask reaches the hidden stop or its signal has ended. The Windows copier was already hidden-stop by default (`use_broker_stop` false). Tests in mt5-autotrade.test.ts.
 
 ### 2026-11-28: MT5 trades go out with the alert (#354)
