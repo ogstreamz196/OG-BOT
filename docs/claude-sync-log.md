@@ -326,7 +326,7 @@ merged work, not open work.
 
 ## Log
 
-### 2026-11-28: MT5 orders no longer refused: clientId format (#PRNUM)
+### 2026-11-28: MT5 orders no longer refused: clientId format (#360)
 The Boss's first real order (09:22, BTC sell limit) was refused by MetaApi with "Validation failed". MetaApi's docs: clientId "must follow `${strategyId}_${positionId}_${orderId}` format", and comment + clientId at most 30 characters; ours was `ogb<base36>`. Now `clientIdFor` sends `OG_<tag>_1`. The rest of the request matches the docs (openPrice and expiration for pending orders, no stop loss, TP optional). The Boss has set METAAPI_REGION to london and the account is connected; Signals and Copy are both on.
 
 ### 2026-11-28: Two switches: Signals and Copy (#359)
