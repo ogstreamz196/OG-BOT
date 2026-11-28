@@ -304,9 +304,9 @@ export function MyCopierPage() {
                     </dd>
                   </div>
                   <div>
-                    <dt className="text-muted-foreground">New trades</dt>
+                    <dt className="text-muted-foreground">Copy</dt>
                     <dd className={c.paused ? "text-amber-400" : "text-foreground"}>
-                      {c.paused ? "Paused by you" : "On"}
+                      {c.paused ? "Off" : "On"}
                     </dd>
                   </div>
                 </dl>
@@ -324,7 +324,7 @@ export function MyCopierPage() {
                     ) : (
                       <Pause className="mr-2 h-4 w-4" />
                     )}
-                    {c.paused ? "Resume new trades" : "Pause new trades"}
+                    {c.paused ? "Turn copy on" : "Turn copy off"}
                   </Button>
                 )}
                 {q.data?.telegram && (

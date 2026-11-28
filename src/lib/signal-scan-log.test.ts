@@ -84,7 +84,8 @@ describe("group switches", () => {
     });
     const c = cleanEngineConfig({ group: { gold: false, posting: "nope" } });
     expect(c.group).toEqual({ posting: true, gold: false, bitcoin: true, deskCheck: true });
-    expect(groupAllows(c.group, "XAUUSD")).toBe(false);
+    // One switch only: the old per-market switches don't stop anything.
+    expect(groupAllows(c.group, "XAUUSD")).toBe(true);
     expect(groupAllows(c.group, "BTCUSD")).toBe(true);
     expect(groupAllows({ ...c.group, posting: false }, "BTCUSD")).toBe(false);
   });

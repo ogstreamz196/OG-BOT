@@ -440,25 +440,18 @@ const BAND_LABEL: Record<MemberBand, string> = {
 const MARKET_NAME: Record<string, string> = { XAUUSD: "Gold", BTCUSD: "Bitcoin" };
 
 /**
- * The copy settings a member's copier gets: the Boss's settings with the
- * member's own lot range and pairs on top (a pair the Boss has switched off
- * stays off). Pure.
+ * The copy settings a member's copier gets (the Boss, 2026-11-28: "other
+ * users can only turn copy on or off"): the Boss's lots and pairs, but never
+ * the Boss's own copy switch: each member's copy is on or off by their own
+ * key alone (applied by the feed). An older saved lot range or pair choice
+ * on a key is ignored. Pure.
  */
-export function memberSettings<S extends { lotBand?: string; lot?: unknown; markets?: string[] }>(
+export function memberSettings<S extends { paused?: boolean }>(
   shared: S,
   k: Pick<CopierKey, "lotBand" | "markets"> | null,
 ): S {
   if (!k) return shared;
-  const out: S = { ...shared };
-  if (k.lotBand) {
-    out.lotBand = k.lotBand;
-    delete out.lot;
-  }
-  if (k.markets) {
-    const boss = shared.markets ?? [...MEMBER_MARKETS];
-    out.markets = k.markets.filter((m) => boss.includes(m));
-  }
-  return out;
+  return { ...shared, paused: false };
 }
 
 /** The user's own card in Telegram. Pure. */
@@ -488,10 +481,11 @@ export function myPanel(k: CopierKey | null, now: number, note?: string): KeysPa
       ...(v.paused ? ["⏸ Paused by you: nothing new opens until you resume."] : []),
       ...(v.account ? [`🏦 MT5 account ${v.account}`] : []),
       ...(v.balance != null ? [`💰 Balance last seen: ${v.balance.toFixed(2)}`] : []),
-      `📏 Lot size: ${k.lotBand ? BAND_LABEL[k.lotBand] : "the Boss's setting"} (capped so a stop risks 2% at most)`,
-      `📊 Pairs: ${k.markets ? (k.markets.length ? k.markets.map((m) => MARKET_NAME[m]).join(", ") : "none") : "Gold, Bitcoin"}`,
+      v.paused
+        ? "⬜️ COPY: OFF — nothing new is copied"
+        : "✅ COPY: ON — your copier trades every signal",
       "",
-      "Start and stop it from the OG SIGNAL BOT app. Pausing here stops new trades; open ones are still managed while the app runs.",
+      "Your copy switch is yours alone. Your manual trades (✋) are private to you. Start the copier from the OG SIGNAL BOT app; open trades are still managed while it runs.",
     ].join("\n"),
     reply_markup: {
       inline_keyboard: [
@@ -499,24 +493,9 @@ export function myPanel(k: CopierKey | null, now: number, note?: string): KeysPa
           ? [
               [
                 v.paused
-                  ? { text: "▶️ Resume new trades", callback_data: "ck:me:resume" }
-                  : { text: "⏸ Pause new trades", callback_data: "ck:me:pause" },
+                  ? { text: "🤖 COPY: OFF · tap to start", callback_data: "ck:me:resume" }
+                  : { text: "🤖 COPY: ON · tap to stop", callback_data: "ck:me:pause" },
               ],
-            ]
-          : []),
-        ...(v.state === "active"
-          ? [
-              MEMBER_BANDS.map((b) => ({
-                text: `${k.lotBand === b ? "✅ " : ""}${b[0].toUpperCase()}${b.slice(1)}`,
-                callback_data: `ck:me:band:${b}`,
-              })),
-              MEMBER_MARKETS.map((m) => {
-                const on = (k.markets ?? MEMBER_MARKETS).includes(m);
-                return {
-                  text: `${on ? "✅" : "❌"} ${MARKET_NAME[m]}`,
-                  callback_data: `ck:me:mk:${m}`,
-                };
-              }),
             ]
           : []),
         [{ text: "🔄 Refresh", callback_data: "ck:me:refresh" }],
@@ -535,10 +514,8 @@ export type MyTap =
 export function parseMyTap(data: string): MyTap | null {
   const m = /^ck:me:(pause|resume|refresh)$/.exec(data);
   if (m) return m[1] as "pause" | "resume" | "refresh";
-  const b = /^ck:me:band:(small|medium|large)$/.exec(data);
-  if (b) return { band: b[1] as MemberBand };
-  const k = /^ck:me:mk:(XAUUSD|BTCUSD)$/.exec(data);
-  if (k) return { market: k[1] as "XAUUSD" | "BTCUSD" };
+  // Old cards' lot and pair buttons just refresh (members only switch copy).
+  if (/^ck:me:(band|mk):/.test(data)) return "refresh";
   return null;
 }
 
