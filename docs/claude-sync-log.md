@@ -326,6 +326,9 @@ merged work, not open work.
 
 ## Log
 
+### 2026-11-28: No stop loss at Vantage: the bot holds it (#PRNUM)
+The Boss: "orders go to Vantage, it's all manually sent unless it's TP. Only the TP is set at Vantage and moved as we chase it, with the stop loss slowly behind." The MetaApi auto-trader no longer sends a stop loss: `tradeRequest` sends the take profit only, `moveStopToEntry` moves only the hidden stop in `mt5_trades.stop_loss`, `moveTakeProfit` modifies the take profit alone, and the new `guardHiddenStops` (every 12-second tracker pass) closes a position at market when Vantage's bid/ask reaches the hidden stop or its signal has ended. The Windows copier was already hidden-stop by default (`use_broker_stop` false). Tests in mt5-autotrade.test.ts.
+
 ### 2026-11-28: MT5 trades go out with the alert (#354)
 The Boss: "place trades instantly and announce simultaneously in the signal group; a super fast scalp takes priority". The MT5 order used to be placed after the alert posted and after the follow bookkeeping (timing, clearing the older card, tracking, the results post). Now `postOnce` starts `deps.trade` as the card goes out; a 1- or 5-minute scalp's order is sent first and the post follows at once. Every scan path passes `trade`; `follow` keeps calling it first as the backstop for manual trades (`mt5_trades.setup_key` is unique, so never twice). Live state: auto-trading is on; the only order so far (09:22, BTC sell limit) was refused by MetaApi with "Validation failed" (before #353's error logging, so no detail). Not changed, flagged to the Boss: orders carry the stop loss and take profit at the broker, against the house rule.
 
