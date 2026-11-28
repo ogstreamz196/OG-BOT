@@ -64,7 +64,7 @@ export const BOSS_SWITCHES: readonly BossSwitch[] = [
   },
   {
     name: "Copy (your account)",
-    on: "Your account trades every signal (MT5 and your copier) and the group's results show your real account.",
+    on: "Your account trades every signal (MT5 and your copier) and the group's results show your account.",
     off: "Your account takes no new trades; open ones are still managed. The group's results show the demo account. Members switch their own copy.",
     area: "Trading",
     where: "Copy Trader B0T card (🤖 COPY), Signals › Control room › Switchboard, or the MT5 panel",

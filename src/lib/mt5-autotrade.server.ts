@@ -116,7 +116,8 @@ export function realBalanceLine(balance: number): string {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   });
-  return `💰 Real account: $${text.replace(/\.00$/, "")}`;
+  // Never "real account" in Telegram (the Boss, 2026-11-28): just the balance.
+  return `💰 Balance: $${text.replace(/\.00$/, "")}`;
 }
 
 /**
