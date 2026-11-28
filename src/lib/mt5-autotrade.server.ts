@@ -1,9 +1,14 @@
 // Auto-trading the Boss's own Vantage MT5 account through MetaApi.
 //
 // Every 70%+ gold or bitcoin alert the scanner posts to the signals chat
-// places one trade: 0.01 lot, the bot's stop loss, and its Quick Scalp as the
-// take profit (market orders now; limit and stop entries as pending orders
-// that expire with the signal). The minute watcher then follows each trade to
+// places one trade: 0.01 lot with its Quick Scalp as the take profit (market
+// orders now; limit and stop entries as pending orders that expire with the
+// signal). No stop loss at the broker (the Boss, 2026-11-28: "orders go to
+// Vantage, it's all manually sent unless it's TP; only the TP is set at
+// Vantage and moved as we chase it, with the stop loss slowly behind"): the
+// stop is the bot's own, kept in mt5_trades.stop_loss and trailed with the
+// signal, and guardHiddenStops closes the position at market when Vantage's
+// price reaches it (a buy on the bid, a sell on the ask) or the signal ends. The minute watcher then follows each trade to
 // its close and the copy-trade bot announces opens and closes.
 //
 // Off until the Boss switches it on (site_content "mt5.autotrade" = "on").
@@ -107,7 +112,10 @@ export type AccountInfo = {
 
 /** The real account's balance as the signals chat shows it. Pure. */
 export function realBalanceLine(balance: number): string {
-  const text = balance.toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const text = balance.toLocaleString("en-GB", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
   return `💰 Real account: $${text.replace(/\.00$/, "")}`;
 }
 
@@ -163,10 +171,11 @@ export function brokerSymbol(market: string): string {
 const round = (n: number, dp: number) => Number(n.toFixed(Math.max(0, Math.min(8, dp))));
 
 /**
- * The signal's stop moved (the profit lock or an older breakeven fired, or a
- * runner banked its first third): the matching open MT5 position gets its
- * stop loss moved to `level` (the profit lock's stop; the entry when not
- * given), its take profit kept. Says what happened.
+ * The signal's stop moved (the profit lock or an older breakeven fired, a
+ * runner banked its first third, or the trail stepped up): the matching open
+ * MT5 position's hidden stop moves to `level` (the profit lock's stop; the
+ * entry when not given). Only our record changes, the broker never sees a
+ * stop; guardHiddenStops closes at market there. Says what happened.
  */
 export async function moveStopToEntry(
   admin: Admin,
@@ -200,22 +209,11 @@ export async function moveStopToEntry(
     signal.decimals,
   );
   if (Number(t.stop_loss) === entry) return "already there";
-  const res = await metaApi<{ stringCode?: string; message?: string }>("/trade", {
-    method: "POST",
-    body: {
-      actionType: "POSITION_MODIFY",
-      positionId: t.ticket,
-      stopLoss: entry,
-      takeProfit: Number(t.take_profit),
-    },
-  });
-  const ok = res.ok && DONE.has(res.data?.stringCode ?? "");
-  if (ok)
-    await admin
-      .from(MT5_TABLE)
-      .update({ stop_loss: entry, updated_at: new Date().toISOString() })
-      .eq("id", t.id);
-  return ok ? `stop moved to ${entry}` : `failed: ${res.data?.message ?? res.status}`;
+  await admin
+    .from(MT5_TABLE)
+    .update({ stop_loss: entry, updated_at: new Date().toISOString() })
+    .eq("id", t.id);
+  return `hidden stop moved to ${entry}`;
 }
 
 /**
@@ -255,7 +253,7 @@ export async function moveTakeProfit(
     body: {
       actionType: "POSITION_MODIFY",
       positionId: t.ticket,
-      stopLoss: Number(t.stop_loss),
+      // Only the take profit lives at Vantage; the stop stays the bot's.
       takeProfit: level,
     },
   });
@@ -299,7 +297,7 @@ export function tradeRequest(
     actionType,
     symbol,
     volume: AUTOTRADE_LOT,
-    stopLoss: round(plan.stop, dp),
+    // No stop loss at Vantage: the bot holds it (guardHiddenStops).
     // Quick Scalp: the first target, the one a win is counted on.
     takeProfit: round(plan.targets[0], dp),
     ...(plan.entryType === "market"
@@ -363,7 +361,8 @@ export async function placeAutoTrade(admin: Admin, plan: SignalPlan): Promise<st
         order_type: request.actionType,
         volume: request.volume,
         entry: round(plan.entry, plan.decimals),
-        stop_loss: request.stopLoss,
+        // The bot's own stop, never sent to the broker.
+        stop_loss: round(plan.stop, plan.decimals),
         take_profit: request.takeProfit,
         confidence_pct: plan.confidencePct,
         status: "pending",
@@ -405,6 +404,105 @@ export async function placeAutoTrade(admin: Admin, plan: SignalPlan): Promise<st
   } catch (e) {
     console.warn("[mt5] auto-trade failed", e instanceof Error ? e.message : "error");
     return "failed: error";
+  }
+}
+
+/* ── The hidden stop ──────────────────────────────────────────────────── */
+
+/**
+ * Whether the bot's own stop has been reached at Vantage's price: a buy
+ * closes on the bid, a sell on the ask (the spread always counts). Pure.
+ */
+export function hiddenStopHit(
+  t: { direction: "BUY" | "SELL"; stop_loss: number | null },
+  q: { bid: number; ask: number },
+): boolean {
+  const stop = Number(t.stop_loss);
+  if (!(stop > 0)) return false;
+  return t.direction === "BUY" ? q.bid <= stop : q.ask >= stop;
+}
+
+// Positions a close was just sent for (ticket → when), so a 12-second pass
+// doesn't send it again while the minute watcher catches up.
+const closingNow = new Map<string, number>();
+
+type EndedRow = {
+  market: string;
+  label: string;
+  direction: "BUY" | "SELL";
+  entry: number;
+  stop: number;
+  tp1: number;
+  tp2: number;
+  tp3: number;
+  pip: number | null;
+  decimals: number;
+  status: string;
+};
+
+/**
+ * Every tracker pass (12 seconds): each open MT5 position is closed at
+ * market when Vantage's price reaches the bot's hidden stop, or when its
+ * signal has ended some other way (time limit, the Boss's close in profit,
+ * a cancel). followAutoTrades then books the result and the copy bot
+ * announces it. Never throws; a failed price read closes nothing.
+ */
+export async function guardHiddenStops(admin: Admin, now = Date.now()): Promise<number> {
+  try {
+    await loadLinkedAccount(admin);
+    if (!metaApiConfigured()) return 0;
+    const { data } = await admin
+      .from(MT5_TABLE)
+      .select("id, setup_key, market, direction, stop_loss, ticket, status")
+      .eq("status", "open")
+      .limit(50);
+    const trades = ((data ?? []) as Mt5Trade[]).filter((t) => t.ticket);
+    if (!trades.length) return 0;
+    // Their signals: ended ones close the position too.
+    const { setupKey } = await import("./signal-results.server");
+    const { ACTIVE_STATUSES } = await import("./trade-signal-outcome");
+    const { data: sigs } = await admin
+      .from("trade_signals")
+      .select("market, label, direction, entry, stop, tp1, tp2, tp3, pip, decimals, status")
+      .eq("sender_worker", "trade")
+      .in("market", [...new Set(trades.map((t) => t.market))])
+      .gte("created_at", new Date(now - 3 * 86_400_000).toISOString())
+      .limit(500);
+    const ended = new Set<string>();
+    const live = new Set<string>();
+    for (const s of (sigs ?? []) as EndedRow[]) {
+      const key = setupKey({ id: "", ...s });
+      ((ACTIVE_STATUSES as string[]).includes(s.status) ? live : ended).add(key);
+    }
+    const { brokerQuote } = await import("./broker-quotes.server");
+    let closed = 0;
+    for (const t of trades) {
+      const ticket = String(t.ticket);
+      if ((closingNow.get(ticket) ?? 0) > now - 30_000) continue;
+      let why: string | null = null;
+      if (ended.has(t.setup_key) && !live.has(t.setup_key)) why = "signal ended";
+      else {
+        const q = await brokerQuote(t.market).catch(() => null);
+        if (q && hiddenStopHit(t, q)) why = "hidden stop";
+      }
+      if (!why) continue;
+      closingNow.set(ticket, now);
+      const res = await metaApi<TradeReply>("/trade", {
+        method: "POST",
+        body: { actionType: "POSITION_CLOSE_ID", positionId: ticket },
+      });
+      if (res.ok && DONE.has(res.data?.stringCode ?? "")) closed++;
+      else
+        console.warn(
+          "[mt5] market close failed",
+          why,
+          (res.data?.message ?? String(res.status)).slice(0, 120),
+        );
+    }
+    return closed;
+  } catch (e) {
+    console.warn("[mt5] hidden stop check failed", e instanceof Error ? e.message : "error");
+    return 0;
   }
 }
 
@@ -525,7 +623,7 @@ export function announceText(t: Mt5Trade, event: "opened" | "closed"): string {
   if (event === "opened")
     return [
       `🤖 COPY BOT · ${t.direction === "BUY" ? "🟢 BOUGHT" : "🔴 SOLD"} ${t.symbol} ${t.volume} lot`,
-      `▶️ ${f(t.entry)} · 🛑 SL ${f(t.stop_loss)} · 🎯 TP ${f(t.take_profit)}`,
+      `▶️ ${f(t.entry)} · 🛑 SL ${f(t.stop_loss)} (held by the bot) · 🎯 TP ${f(t.take_profit)}`,
       `The Boss's account just took this one. Copy it and ride along, or don't and cry later.`,
     ].join("\n");
   const won = Number(t.profit) > 0;
