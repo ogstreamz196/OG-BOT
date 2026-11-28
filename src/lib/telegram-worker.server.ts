@@ -174,18 +174,36 @@ async function gafferReallyIn(chatId: number): Promise<boolean> {
   const last = askedTelegram.get(chatId) ?? 0;
   if (Date.now() - last < 5 * 60_000) return false;
   askedTelegram.set(chatId, Date.now());
+  return (await gafferInChat(chatId)) === true;
+}
+
+/**
+ * Asks Telegram whether OG B0T is in the chat: true, false, or null when
+ * Telegram couldn't say. getChatMember on its own id first; when that call
+ * itself fails (it did for the signals group on 2026-11-28 while OG B0T was
+ * posting there fine), a silent "typing" action, which only works for a
+ * member that may post. A clear "left"/"kicked" is false.
+ */
+export async function gafferInChat(chatId: number): Promise<boolean | null> {
   try {
     const { telegramApi } = await import("./telegram-api.server");
     const me = await telegramApi<{ id?: number }>("getMe", {});
     const id = me?.ok ? me.result?.id : undefined;
-    if (!id) return false;
-    const m = await telegramApi<{ status?: string }>("getChatMember", {
+    if (id) {
+      const m = await telegramApi<{ status?: string }>("getChatMember", {
+        chat_id: chatId,
+        user_id: id,
+      });
+      if (m?.ok && m.result?.status) return memberStatusIn(m.result.status);
+    }
+    const typing = await telegramApi<boolean>("sendChatAction", {
       chat_id: chatId,
-      user_id: id,
+      action: "typing",
     });
-    return !!m?.ok && memberStatusIn(m.result?.status);
+    if (typing?.ok) return true;
+    return typing ? false : null;
   } catch {
-    return false;
+    return null;
   }
 }
 

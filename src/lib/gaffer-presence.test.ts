@@ -2,16 +2,21 @@ import { describe, expect, it, vi } from "vitest";
 
 const calls: string[] = [];
 let status = "member";
+let memberLookupFails = false;
 vi.mock("./telegram-api.server", () => ({
   telegramApi: async (method: string) => {
     calls.push(method);
     if (method === "getMe") return { ok: true, result: { id: 7 } };
-    if (method === "getChatMember") return { ok: true, result: { status } };
+    if (method === "getChatMember")
+      return memberLookupFails
+        ? { ok: false, description: "Bad Request" }
+        : { ok: true, result: { status } };
+    if (method === "sendChatAction") return { ok: true, result: true };
     return null;
   },
 }));
 
-import { managedGroup, memberStatusIn } from "./telegram-worker.server";
+import { gafferInChat, managedGroup, memberStatusIn } from "./telegram-worker.server";
 
 /** One telegram_managed_groups row. */
 function fakeDb(row: Record<string, unknown>) {
@@ -62,5 +67,13 @@ describe("OG B0T's place in a group", () => {
     expect(calls.filter((c) => c === "getChatMember")).toHaveLength(1);
     expect(memberStatusIn("administrator")).toBe(true);
     expect(memberStatusIn("kicked")).toBe(false);
+  });
+
+  it("when Telegram's member lookup fails, a silent typing action proves it's in", async () => {
+    memberLookupFails = true;
+    expect(await gafferInChat(-300)).toBe(true);
+    memberLookupFails = false;
+    status = "kicked";
+    expect(await gafferInChat(-300)).toBe(false);
   });
 });
