@@ -4,8 +4,22 @@ vi.mock("./copy-settings-bot.server", () => ({
   isBossChat: async (_a: unknown, id: number) => ({ ok: id === 1, userId: "boss" }),
 }));
 vi.mock("./signal-chat.server", () => ({ signalsChatId: async () => -100 }));
+// The Boss's Vantage account: two of the bot's positions, one in profit.
+const vantage = { closed: [] as string[] };
+vi.mock("./mt5-autotrade.server", () => ({
+  openMt5Positions: async () => [
+    { id: "a", ticket: "11", profit: 2.5 },
+    { id: "b", ticket: "12", profit: -1.2 },
+  ],
+  closeMt5Positions: async (_a: unknown, mode: "profit" | "all") => {
+    const n = mode === "all" ? ["11", "12"] : ["11"];
+    vantage.closed.push(...n);
+    return n.length;
+  },
+}));
 
 import {
+  CLOSE_ALL_KEY,
   CLOSE_ASK_KEY,
   closePanel,
   closeTradesReply,
@@ -112,5 +126,31 @@ describe("the Boss's close trades card", () => {
     expect(await closeTradesReply(db, 2, "💰 Close trades")).toBeNull();
     expect((await closeTradesReply(db, 1, "/close"))?.text).toMatch(/CLOSE TRADES/);
     expect(await closeTradesReply(db, 1, "hello")).toBeNull();
+  });
+
+  it("close ALL: every running trade, winners and losers, and the Vantage account at once", async () => {
+    vantage.closed.length = 0;
+    const { db, store, audit } = fakeDb([row(1, "BUY", 4000, 4003), row(2, "SELL", 4000, 4003)]);
+    const card = await closeTradesReply(db, 1, "💰 Close trades");
+    expect(card?.text).toMatch(/Vantage account: 2 open · 1 in profit/);
+    const datas = card!.reply_markup.inline_keyboard.flat().map((b) => b.callback_data);
+    expect(datas).toEqual(expect.arrayContaining(["ct:ask:profit", "ct:ask:all"]));
+    const sure = await closeTradesTap(db, 1, "ct:ask:all");
+    expect(sure.panel?.text).toMatch(/CLOSE ALL TRADES: SURE\?/);
+    expect(sure.panel?.reply_markup.inline_keyboard[0][0].callback_data).toBe("ct:go:all");
+    const r = await closeTradesTap(db, 1, "ct:go:all");
+    expect(r.toast).toMatch(/Closing everything/);
+    expect(vantage.closed).toEqual(["11", "12"]);
+    expect([...dueCloseIds(store.get(CLOSE_ALL_KEY), Date.now())]).toEqual([ID(1), ID(2)]);
+    expect(r.panel?.text).toMatch(/2 Vantage positions closed at market/);
+    expect(audit).toHaveLength(1);
+  });
+
+  it("close all in profit also closes the Vantage positions in profit only", async () => {
+    vantage.closed.length = 0;
+    const { db } = fakeDb([row(1, "BUY", 4000, 4003)]);
+    await closeTradesTap(db, 1, "ct:go:profit");
+    expect(vantage.closed).toEqual(["11"]);
+    expect(parseCloseTap("ct:go:all")).toEqual({ run: "all" });
   });
 });

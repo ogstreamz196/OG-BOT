@@ -326,6 +326,9 @@ merged work, not open work.
 
 ## Log
 
+### 2026-11-28: Close ALL trades, and both closes hit Vantage at once (#PRNUM)
+The Boss wants to close all profitable trades and all trades with one button in the Copy Trader B0T. The 💰 Close trades card now has 🛑 Close ALL (two-tap confirm) beside Close all in profit, shows his Vantage positions, and both close the bot's Vantage positions at market straight away (`closeMt5Positions`; his own MT5 trades untouched) before the tracker closes the signals (Close ALL: winners as wins, the rest as called off). Tests in close-trades.test.ts.
+
 ### 2026-11-28: One-off MT5 test trade (#361)
 The Boss asked for a manual 0.01 lot test trade. Claude can't tap Telegram or the site, so a one-shot request (`site_content` `mt5.testTrade`, fresh for 10 minutes, deleted before placing) makes the minute watcher place one 0.01-lot market order (bitcoin, buy) with a ~$1 take profit at Vantage and the hidden stop ~$1 behind, labelled TEST, not announced. Result in the watcher's reply (`testTrade`) and in `mt5_trades`.
 
