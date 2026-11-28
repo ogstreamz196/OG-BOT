@@ -21,26 +21,27 @@ type Row = {
   action: (next: boolean) => string;
 };
 
-/** The signals group's switchboard: what the signals bot posts at all. */
+/**
+ * The two switches (the Boss, 2026-11-28): Signals on/off is the only thing
+ * that starts or stops the signals; Copy is the Boss's own account (MT5
+ * auto-trading and his copier), never anyone else's.
+ */
 const GROUP: Row[] = [
   {
-    label: "Signals group posting",
-    hint: "Off stops every post to the signals group (and so every copied trade).",
+    label: "Signals",
+    hint: "The one switch that starts and stops the signals bot posting to the group. Nothing else stops it.",
     on: (s) => s.board?.group.posting ?? true,
     action: (v) => `eg:posting:${v ? "on" : "off"}`,
   },
   {
-    label: "Gold signals",
-    hint: "Post gold alerts to the group.",
-    on: (s) => s.board?.group.gold ?? true,
-    action: (v) => `eg:gold:${v ? "on" : "off"}`,
+    label: "Copy (your account)",
+    hint: "On: your account trades every signal and the group's results show your real account. Off: no new trades on your account, and the results show the demo account. Members switch their own copy.",
+    on: (s) => !s.settings.paused,
+    action: (v) => (v ? "cs:resume" : "cs:pause"),
   },
-  {
-    label: "Bitcoin signals",
-    hint: "Post bitcoin alerts to the group.",
-    on: (s) => s.board?.group.bitcoin ?? true,
-    action: (v) => `eg:bitcoin:${v ? "on" : "off"}`,
-  },
+];
+
+const DESK: Row[] = [
   {
     label: "AI desk double-check",
     hint: "Engine alerts wait for the AI desk to agree (10-20 seconds). Skipped while high-frequency is on. The confidence floor never changes.",
@@ -50,12 +51,6 @@ const GROUP: Row[] = [
 ];
 
 const COPYING: Row[] = [
-  {
-    label: "Copying new trades",
-    hint: "Off pauses the copiers: no new trades, open ones are still managed and closed.",
-    on: (s) => !s.settings.paused,
-    action: (v) => (v ? "cs:resume" : "cs:pause"),
-  },
   {
     label: "Gold (XAUUSD)",
     hint: "Copy gold signals.",
@@ -178,7 +173,7 @@ export function TradingSwitchesPanel() {
         <div className="space-y-5">
           <div>
             <h3 className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
-              Signals group
+              Your two switches
             </h3>
             {s.board?.status.length ? (
               <ul className="mt-1 space-y-0.5 rounded-lg border border-border bg-card/60 p-2 text-xs">
@@ -197,7 +192,7 @@ export function TradingSwitchesPanel() {
 
           <div>
             <h3 className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
-              Copying
+              Copier settings (lots and pairs for every copier)
             </h3>
             {rows(COPYING)}
           </div>
@@ -278,6 +273,7 @@ export function TradingSwitchesPanel() {
               Strategies (several can run at once)
             </h3>
             {rows(STRATEGIES)}
+            {rows(DESK)}
           </div>
         </div>
       )}
