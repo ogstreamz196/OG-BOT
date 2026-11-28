@@ -154,6 +154,19 @@ export async function managedGroup(admin: Admin, chatId: number): Promise<Manage
   }
 }
 
+/**
+ * OG B0T's own post in a group went through: it's in. Puts a stale register
+ * right (at most every 10 minutes per chat; noteGafferHere). Never throws.
+ */
+export async function gafferPosted(chatId: number): Promise<void> {
+  try {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    await noteGafferHere(supabaseAdmin, { id: chatId });
+  } catch {
+    /* best effort */
+  }
+}
+
 // When each chat was last asked about (at most every 5 minutes).
 const askedTelegram = new Map<number, number>();
 
@@ -201,7 +214,14 @@ export async function gafferInChat(chatId: number): Promise<boolean | null> {
       action: "typing",
     });
     if (typing?.ok) return true;
-    return typing ? false : null;
+    // Only a clear "not in this chat" is a no; anything else (a method the
+    // connection doesn't allow, an outage) is "couldn't say".
+    return typing &&
+      /not a member|kicked|chat not found|bot was removed|have no rights/i.test(
+        String((typing as { description?: string }).description ?? ""),
+      )
+      ? false
+      : null;
   } catch {
     return null;
   }
