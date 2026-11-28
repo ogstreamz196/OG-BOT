@@ -326,6 +326,9 @@ merged work, not open work.
 
 ## Log
 
+### 2026-11-28: MT5 orders no longer refused: clientId format (#PRNUM)
+The Boss's first real order (09:22, BTC sell limit) was refused by MetaApi with "Validation failed". MetaApi's docs: clientId "must follow `${strategyId}_${positionId}_${orderId}` format", and comment + clientId at most 30 characters; ours was `ogb<base36>`. Now `clientIdFor` sends `OG_<tag>_1`. The rest of the request matches the docs (openPrice and expiration for pending orders, no stop loss, TP optional). The Boss has set METAAPI_REGION to london and the account is connected; Signals and Copy are both on.
+
 ### 2026-11-28: Two switches: Signals and Copy (#359)
 The Boss asked for one signals on/off and one copy on/off per user. SIGNALS (`group.posting`) is now the only thing that starts or stops signals (per-market group switches removed). The Boss's COPY keeps `copy.settings.paused` and `mt5.autotrade` in step from the card, the switchboard and the MT5 panel; results show real while on, demo while off. Members: one 🤖 COPY switch of their own (the Boss's copy no longer pauses them), no lot/pairs (the Boss chose "copy on/off only"); manual trades unchanged and private. Boss's "Every switch" list updated. MetaApi region checked: live prices are coming through (London works); the 09:22 "Validation failed" order is still to look at.
 
