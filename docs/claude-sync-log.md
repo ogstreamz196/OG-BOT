@@ -326,7 +326,7 @@ merged work, not open work.
 
 ## Log
 
-### 2026-11-28: MT5 trades go out with the alert (#PRNUM)
+### 2026-11-28: MT5 trades go out with the alert (#354)
 The Boss: "place trades instantly and announce simultaneously in the signal group; a super fast scalp takes priority". The MT5 order used to be placed after the alert posted and after the follow bookkeeping (timing, clearing the older card, tracking, the results post). Now `postOnce` starts `deps.trade` as the card goes out; a 1- or 5-minute scalp's order is sent first and the post follows at once. Every scan path passes `trade`; `follow` keeps calling it first as the backstop for manual trades (`mt5_trades.setup_key` is unique, so never twice). Live state: auto-trading is on; the only order so far (09:22, BTC sell limit) was refused by MetaApi with "Validation failed" (before #353's error logging, so no detail). Not changed, flagged to the Boss: orders carry the stop loss and take profit at the broker, against the house rule.
 
 ### 2026-11-28: MT5 link label and hub error logging (#353)
