@@ -49,6 +49,9 @@ export const Route = createFileRoute("/api/public/trade-signal-watch")({
           // The Boss's MT5 trades: fills and closes (the copy bot announces them).
           const { followAutoTrades } = await import("@/lib/mt5-autotrade.server");
           const mt5 = await followAutoTrades(supabaseAdmin);
+          // The Boss's one-off test trade, when one was asked for.
+          const { maybeTestTrade } = await import("@/lib/mt5-autotrade.server");
+          const testTrade = await maybeTestTrade(supabaseAdmin).catch(() => "failed");
           // Now and then, the Boss's Vantage invite link in the signals chat.
           const { maybePostPromo } = await import("@/lib/invite-promo.server");
           const promo = await maybePostPromo(supabaseAdmin);
@@ -92,6 +95,7 @@ export const Route = createFileRoute("/api/public/trade-signal-watch")({
             notes,
             webhooks,
             mt5,
+            testTrade,
             promo,
             idle,
             sportsBanter,
