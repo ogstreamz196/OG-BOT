@@ -22,10 +22,20 @@ export const Route = createFileRoute("/api/public/trade-signal-watch")({
           if (purge !== "none") return Response.json({ ok: true, purge });
           // Every 12 seconds through the minute, so fills and profit hits go
           // out within seconds of price getting there.
-          const passes = await repeatWithin(() => watchSignals(), {
-            everyMs: 12_000,
-            lastStartMs: 36_000,
-          });
+          // Each pass also guards the Boss's MT5 positions: the stop is the
+          // bot's own (never at Vantage), closed at market when it's hit.
+          const { guardHiddenStops } = await import("@/lib/mt5-autotrade.server");
+          const passes = await repeatWithin(
+            async () => {
+              const r = await watchSignals();
+              await guardHiddenStops(supabaseAdmin).catch(() => 0);
+              return r;
+            },
+            {
+              everyMs: 12_000,
+              lastStartMs: 36_000,
+            },
+          );
           const events = passes.reduce((n, p) => n + p.events, 0);
           // The Copy Trader B0T takes over the tally as soon as it's set up.
           const { ensureCopyTally } = await import("@/lib/signal-chat.server");
