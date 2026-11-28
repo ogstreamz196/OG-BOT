@@ -83,6 +83,16 @@ type PostDeps = {
   /** Keeps a silent shadow of a setup that isn't sent (signal-shadows.server.ts). */
   shadow?: (signal: Built, reason: ShadowReason) => Promise<void>;
   follow?: (signal: Built, messageId: number, card: string) => Promise<void>;
+  /**
+   * Places the Boss's MT5 trade for the alert (mt5-autotrade.server.ts). It
+   * starts with the post, not after it (the Boss, 2026-11-28: "place trades
+   * instantly and announce simultaneously in the signal group; a super fast
+   * scalp takes priority"): a 1- or 5-minute scalp's order goes first and the
+   * post follows the moment it's sent; anything slower goes at the same time
+   * as the post. follow still calls it as a backstop (the setup can only be
+   * traded once).
+   */
+  trade?: (signal: Built) => Promise<unknown>;
   now: () => number;
   /**
    * After this time the AI desk isn't asked in this run (it would overrun the
@@ -125,6 +135,11 @@ export function compactCard(reply: string): string {
 }
 
 /** The scanner's chart for a card's timeframe label ("1M", "5M", "15M", "1H"); 5m otherwise. */
+/** A super fast scalp (1- or 5-minute): its trade goes before its post. Pure. */
+export function isFastScalp(frame: SignalTimeframe): boolean {
+  return frame === "1m" || frame === "5m";
+}
+
 export function frameOf(label: string | undefined): SignalTimeframe {
   const f = (label ?? "").toLowerCase() as SignalTimeframe;
   return (["1m", "5m", "15m", "1h"] as SignalTimeframe[]).includes(f) ? f : "5m";
@@ -420,7 +435,11 @@ async function postOnce(
   }
   if (deps.paper) signal = await deps.paper(signal).catch(() => signal);
   const text = card(signal);
+  // The trade and the announcement go together; a fast scalp's order first.
+  const placing = deps.trade ? deps.trade(signal).catch(() => undefined) : null;
+  if (placing && isFastScalp(frameOf(signal.summary?.timeframe))) await placing;
   const messageId = await deps.post(text);
+  await placing;
   if (messageId === null) {
     note("not_sent");
     return false;
