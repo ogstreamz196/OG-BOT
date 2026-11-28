@@ -326,6 +326,9 @@ merged work, not open work.
 
 ## Log
 
+### 2026-11-28: Signals stopped: stale "OG B0T left the group" (#356)
+Found while checking #355: since about 11:55 every scan skipped with `gaffer_not_in_group` and nothing posted. `telegram_managed_groups` had OG B0T as not present in the signals group since 09:23 (two minutes after the 09:21 purge), yet OG B0T posted its bored nudge there at 17:25. With privacy mode on it rarely gets a group message that would mark it present again. `managedGroup` now asks Telegram (getChatMember, at most every 5 minutes per chat) when the row says not present, and puts the row right. What flipped it at 09:23 is unknown (a my_chat_member or left_chat_member update around the purge).
+
 ### 2026-11-28: No stop loss at Vantage: the bot holds it (#355)
 The Boss: "orders go to Vantage, it's all manually sent unless it's TP. Only the TP is set at Vantage and moved as we chase it, with the stop loss slowly behind." The MetaApi auto-trader no longer sends a stop loss: `tradeRequest` sends the take profit only, `moveStopToEntry` moves only the hidden stop in `mt5_trades.stop_loss`, `moveTakeProfit` modifies the take profit alone, and the new `guardHiddenStops` (every 12-second tracker pass) closes a position at market when Vantage's bid/ask reaches the hidden stop or its signal has ended. The Windows copier was already hidden-stop by default (`use_broker_stop` false). Tests in mt5-autotrade.test.ts.
 
