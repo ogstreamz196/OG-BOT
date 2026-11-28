@@ -534,6 +534,54 @@ export async function maybeTestTrade(admin: Admin, now = Date.now()): Promise<st
   }
 }
 
+/* ── The Boss's close buttons ─────────────────────────────────────────── */
+
+/**
+ * The Boss's open Vantage positions that the bot opened (in mt5_trades), with
+ * their running profit from MetaApi. Positions he opened by hand in MT5 are
+ * never listed. Empty when MetaApi isn't set up or can't be read.
+ */
+export async function openMt5Positions(
+  admin: Admin,
+): Promise<{ id: string; ticket: string; profit: number }[]> {
+  await loadLinkedAccount(admin);
+  if (!metaApiConfigured()) return [];
+  const { data } = await admin.from(MT5_TABLE).select("id, ticket").eq("status", "open").limit(100);
+  const ours = ((data ?? []) as { id: string; ticket: string | null }[]).filter((t) => t.ticket);
+  if (!ours.length) return [];
+  const res = await metaApi<Position[]>("/positions");
+  if (!res.ok || !Array.isArray(res.data)) return [];
+  const live = new Map(res.data.map((p) => [String(p.id), Number(p.profit) || 0]));
+  return ours
+    .filter((t) => live.has(String(t.ticket)))
+    .map((t) => ({ id: t.id, ticket: String(t.ticket), profit: live.get(String(t.ticket)) ?? 0 }));
+}
+
+/**
+ * The Boss's "close all in profit" or "close ALL" (close-trades.server.ts):
+ * closes the bot's Vantage positions at market straight away, those in
+ * profit or all of them. followAutoTrades books each result. Returns how
+ * many closed. Never throws.
+ */
+export async function closeMt5Positions(admin: Admin, mode: "profit" | "all"): Promise<number> {
+  try {
+    const list = (await openMt5Positions(admin)).filter((p) => mode === "all" || p.profit > 0);
+    let closed = 0;
+    for (const p of list) {
+      closingNow.set(p.ticket, Date.now());
+      const res = await metaApi<TradeReply>("/trade", {
+        method: "POST",
+        body: { actionType: "POSITION_CLOSE_ID", positionId: p.ticket },
+      });
+      if (res.ok && DONE.has(res.data?.stringCode ?? "")) closed++;
+    }
+    return closed;
+  } catch (e) {
+    console.warn("[mt5] close all failed", e instanceof Error ? e.message : "error");
+    return 0;
+  }
+}
+
 /* ── The hidden stop ──────────────────────────────────────────────────── */
 
 /**
