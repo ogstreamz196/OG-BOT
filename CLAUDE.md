@@ -83,6 +83,8 @@ sync. Follow this every time.
   for the AI to keep learning. Reads limit themselves to the window they
   need instead of anything being deleted.
 - The Boss trades on Vantage, Standard STP (no commission, spread only).
+- **Never say "real account" in Telegram (the Boss, 2026-11-28: "no need at
+  all ever").** Say the balance, "your account" or "account balance".
 - **Lovable credits are limited (the Boss's standing rule, for every
   project).** Do all the work yourself: code, checks, merging, publishing
   with the Lovable connector, and read-only checks. Never send the Boss a
