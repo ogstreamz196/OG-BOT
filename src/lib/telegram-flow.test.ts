@@ -31,6 +31,8 @@ const who = { roles: [] as string[], foulAllowed: true, foulOn: true };
 const linked = new Set<number>([CHAT]);
 const inserts: { table: string; row: unknown }[] = [];
 const calls: { method: string; body: Record<string, unknown> }[] = [];
+// OG B0T really out of the group (Telegram refuses its membership checks).
+const gafferGone = { value: false };
 type AiRequest = { messages: { role: string; content: string }[] };
 const ai = {
   requests: [] as AiRequest[],
@@ -43,6 +45,8 @@ vi.mock("@/lib/telegram-api.server", () => ({
   escapeTelegramHtml: (s: string) => s,
   telegramApi: async (method: string, body: Record<string, unknown>) => {
     calls.push({ method, body });
+    if (gafferGone.value && (method === "getChatMember" || method === "sendChatAction"))
+      return { ok: false, description: "Forbidden: bot is not a member of the supergroup chat" };
     if (method === "getMe")
       return {
         ok: true,
@@ -1310,8 +1314,13 @@ describe("telegram bot flow", () => {
 
         register(GROUP)!.active_workers = ["trade"];
         register(GROUP)!.og_bot_present = false;
-        await inGroup("signal btc");
-        expect(workerSent()).toHaveLength(0);
+        gafferGone.value = true;
+        try {
+          await inGroup("signal btc");
+          expect(workerSent()).toHaveLength(0);
+        } finally {
+          gafferGone.value = false;
+        }
       });
 
       test("someone having a go at the chart slave gets OG B0T stepping in", async () => {

@@ -326,6 +326,9 @@ merged work, not open work.
 
 ## Log
 
+### 2026-11-28: Presence check that works when getChatMember fails (#PRNUM)
+#356 was live but the flag stayed false: the self-heal's `getChatMember` (the same call the Boss's group sync makes) isn't answering "member" for OG B0T in the signals group, though OG B0T posts there fine; that call is the likely source of the 09:23 "left". `gafferInChat` now falls back to a silent `sendChatAction` "typing" when the member lookup fails, and the Boss's group sync uses it and never records "gone" on an unanswered check.
+
 ### 2026-11-28: Signals stopped: stale "OG B0T left the group" (#356)
 Found while checking #355: since about 11:55 every scan skipped with `gaffer_not_in_group` and nothing posted. `telegram_managed_groups` had OG B0T as not present in the signals group since 09:23 (two minutes after the 09:21 purge), yet OG B0T posted its bored nudge there at 17:25. With privacy mode on it rarely gets a group message that would mark it present again. `managedGroup` now asks Telegram (getChatMember, at most every 5 minutes per chat) when the row says not present, and puts the row right. What flipped it at 09:23 is unknown (a my_chat_member or left_chat_member update around the purge).
 
