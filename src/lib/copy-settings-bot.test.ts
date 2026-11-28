@@ -38,7 +38,8 @@ describe("the copy bot's settings card", () => {
     expect(texts({ markets: ["BTCUSD"] })).toEqual(
       expect.arrayContaining(["🥇 Gold", "✅ ₿ Bitcoin"]),
     );
-    expect(texts({ paused: true })).toContain("▶️ Resume copying");
+    expect(texts({ paused: true })).toContain("🤖 COPY: OFF · tap to start");
+    expect(texts({})).toContain("🤖 COPY: ON · tap to stop");
     for (const d of datas({})) expect(new TextEncoder().encode(d).length).toBeLessThanOrEqual(64);
   });
   it("every button does what it says", () => {

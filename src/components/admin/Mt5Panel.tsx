@@ -46,9 +46,13 @@ function ConnectAccount() {
       if (r.ok) {
         setPassword("");
         setConfirm("");
-        toast.success(`${mode === "live" ? "Live" : "Demo"} account connected. The signals group now shows it.`, {
-          description: "It can take a minute for MetaApi to start the account. The status above turns to connected when it's ready.",
-        });
+        toast.success(
+          `${mode === "live" ? "Live" : "Demo"} account connected. The signals group now shows it.`,
+          {
+            description:
+              "It can take a minute for MetaApi to start the account. The status above turns to connected when it's ready.",
+          },
+        );
         await qc.invalidateQueries({ queryKey: ["mt5-link"] });
         await qc.invalidateQueries({ queryKey: KEY });
       } else {
@@ -62,7 +66,10 @@ function ConnectAccount() {
   }
 
   async function onDisconnect() {
-    if (!window.confirm("Unlink this account from the bot? Trades stop until you connect one again.")) return;
+    if (
+      !window.confirm("Unlink this account from the bot? Trades stop until you connect one again.")
+    )
+      return;
     setBusy(true);
     try {
       await disconnect();
@@ -85,20 +92,34 @@ function ConnectAccount() {
           </p>
           <p className="text-muted-foreground">
             MetaApi status: {data.state}
-            {data.connection && data.connection !== "unknown" ? ` · connection ${data.connection}` : ""}
+            {data.connection && data.connection !== "unknown"
+              ? ` · connection ${data.connection}`
+              : ""}
           </p>
-          <Button className="mt-2" size="sm" variant="outline" disabled={busy} onClick={onDisconnect}>
+          <Button
+            className="mt-2"
+            size="sm"
+            variant="outline"
+            disabled={busy}
+            onClick={onDisconnect}
+          >
             Unlink account
           </Button>
         </div>
       ) : (
         <p className="text-sm text-muted-foreground">
-          No account linked. Connect a demo account first and check it trades, then connect the live one.
+          No account linked. Connect a demo account first and check it trades, then connect the live
+          one.
         </p>
       )}
       <div className="flex gap-2">
         {(["demo", "live"] as const).map((m) => (
-          <Button key={m} size="sm" variant={mode === m ? "default" : "outline"} onClick={() => setMode(m)}>
+          <Button
+            key={m}
+            size="sm"
+            variant={mode === m ? "default" : "outline"}
+            onClick={() => setMode(m)}
+          >
             {m === "demo" ? "Demo account" : "Live account"}
           </Button>
         ))}
@@ -121,19 +142,39 @@ function ConnectAccount() {
             ))}
           </select>
         </label>
-        <Input placeholder="Account number (login)" inputMode="numeric" value={login} onChange={(e) => setLogin(e.target.value.replace(/\D/g, ""))} />
+        <Input
+          placeholder="Account number (login)"
+          inputMode="numeric"
+          value={login}
+          onChange={(e) => setLogin(e.target.value.replace(/\D/g, ""))}
+        />
         <label className="space-y-1 text-sm">
           <span className="text-muted-foreground">Server (from your MT5 login screen)</span>
-          <Input list="mt5-servers" placeholder="e.g. Vantage-Demo" value={server} onChange={(e) => setServer(e.target.value)} />
+          <Input
+            list="mt5-servers"
+            placeholder="e.g. Vantage-Demo"
+            value={server}
+            onChange={(e) => setServer(e.target.value)}
+          />
           <datalist id="mt5-servers">
             {(brokerById(brokerId)?.servers ?? []).map((s) => (
               <option key={s} value={s} />
             ))}
           </datalist>
         </label>
-        <Input type="password" autoComplete="off" placeholder="Account password" value={password} onChange={(e) => setPassword(e.target.value)} />
+        <Input
+          type="password"
+          autoComplete="off"
+          placeholder="Account password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+        />
         {mode === "live" ? (
-          <Input placeholder="Type LIVE to confirm" value={confirm} onChange={(e) => setConfirm(e.target.value)} />
+          <Input
+            placeholder="Type LIVE to confirm"
+            value={confirm}
+            onChange={(e) => setConfirm(e.target.value)}
+          />
         ) : null}
       </div>
       <p className="text-xs text-muted-foreground">
@@ -217,18 +258,20 @@ export function Mt5Panel() {
 
           <div className="flex items-center justify-between gap-3 rounded-xl border border-border p-3">
             <div>
-              <p className="font-bold text-foreground">Auto-trade the alerts</p>
+              <p className="font-bold text-foreground">Copy (your account)</p>
               <p className="text-xs text-muted-foreground">
-                Off by default. Real money: only switch on when you're happy.
+                The same Copy switch as on the switchboard and the Copy Trader B0T card. On: your
+                account trades every signal and the group's results show it. Off: the results show
+                the demo account. Real money.
               </p>
             </div>
             <Switch
               checked={data.autotrade}
               disabled={busy || !data.configured}
               onCheckedChange={(v) =>
-                void update({ autotrade: v }, v ? "Auto-trading is ON" : "Auto-trading is off")
+                void update({ autotrade: v }, v ? "Copy is ON" : "Copy is off")
               }
-              aria-label="Auto-trade the alerts"
+              aria-label="Copy (your account)"
             />
           </div>
 

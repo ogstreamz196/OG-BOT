@@ -84,11 +84,11 @@ export const GROUP_LABEL: Record<keyof GroupSwitches, string> = {
 };
 
 /** Whether the group switches let an alert for this market out now. Pure. */
-export function groupAllows(g: GroupSwitches, market: string): boolean {
-  if (!g.posting) return false;
-  if (market.startsWith("XAU")) return g.gold;
-  if (market.startsWith("BTC")) return g.bitcoin;
-  return true;
+export function groupAllows(g: GroupSwitches, _market: string): boolean {
+  // One switch starts and stops the signals (the Boss, 2026-11-28: "only one
+  // toggle to turn the bot on to start sending signals or turn off"). The old
+  // per-market gold/bitcoin switches no longer stop anything.
+  return g.posting;
 }
 
 /**

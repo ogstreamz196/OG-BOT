@@ -79,11 +79,10 @@ describe("the signals group switchboard (Copy Trader B0T card)", () => {
     expect(outcomes(notes)).toEqual(["BTCUSD:switched_off", "XAUUSD:switched_off"]);
   });
 
-  test("gold off: bitcoin still posts", async () => {
+  test("one switch only: an old per-market switch left off stops nothing", async () => {
     state.cfg.group.gold = false;
-    const { d, notes } = deps();
-    expect((await scanAndBroadcast(fakeDb(), d)).posted).toEqual(["BTCUSD BUY"]);
-    expect(outcomes(notes)).toEqual(["BTCUSD:posted", "XAUUSD:switched_off"]);
+    const { d } = deps();
+    expect((await scanAndBroadcast(fakeDb(), d)).posted).toEqual(["XAUUSD BUY", "BTCUSD BUY"]);
   });
 
   test("the AI desk's no holds an alert back, and is noted", async () => {

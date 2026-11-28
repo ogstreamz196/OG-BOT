@@ -52,19 +52,16 @@ describe("the signals group switchboard on the card", () => {
     const { panelText } = await import("./copy-settings-bot.server");
     const text = panelText({}, strat, undefined, board);
     expect(text).toMatch(/📡 SIGNALS GROUP/);
-    expect(text).toMatch(/⬜️ OFF — 🥇 Gold signals/);
+    // Two switches: signals (posting) and the Boss's copy; no per-market posting.
+    expect(text).toMatch(/✅ SIGNALS: ON/);
+    expect(text).toMatch(/✅ COPY: ON/);
+    expect(text).not.toMatch(/Gold signals/);
     expect(text).toMatch(/• Last signal: 5 min ago/);
     const kb = panelKeyboard({}, strat, board)
       .inline_keyboard.flat()
       .map((b) => b.callback_data);
-    expect(kb).toEqual(
-      expect.arrayContaining([
-        "eg:posting:off",
-        "eg:gold:on",
-        "eg:bitcoin:off",
-        "eg:deskCheck:off",
-      ]),
-    );
+    expect(kb).toEqual(expect.arrayContaining(["eg:posting:off", "eg:deskCheck:off", "cs:pause"]));
+    expect(kb).not.toContain("eg:gold:on");
     for (const a of kb.filter((d) => d.startsWith("eg:"))) expect(allowedAction(a), a).toBe(true);
     expect(allowedAction("eg:evil:on")).toBe(false);
   });

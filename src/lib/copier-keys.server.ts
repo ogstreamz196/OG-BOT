@@ -421,19 +421,13 @@ export async function myCopierTap(
   const now = Date.now();
   if (!stored) return { toast: "No copier access yet.", panel: myPanel(null, now) };
   if (tap === "refresh") return { toast: "Up to date", panel: myPanel(stored.key, now) };
-  // Their own lot range or pairs (only their copier follows these).
-  if (typeof tap === "object") {
-    const { applySettingTap } = await import("./copier-keys");
-    const changed = applySettingTap(stored.key, tap);
-    if (!(await saveKey(admin, stored.hash, changed.key)))
-      return { toast: "⚠️ Couldn't save that. Try again.", panel: null };
-    return { toast: changed.toast, panel: myPanel(changed.key, now) };
-  }
+  if (typeof tap === "object") return { toast: "Up to date", panel: myPanel(stored.key, now) };
   const next = setPaused(stored.key, tap === "pause");
   if (!(await saveKey(admin, stored.hash, next)))
     return { toast: "⚠️ Couldn't save that. Try again.", panel: null };
   return {
-    toast: tap === "pause" ? "⏸ Paused: nothing new opens" : "▶️ New trades are on again",
+    toast:
+      tap === "pause" ? "🤖 Copy OFF: nothing new opens" : "🤖 Copy ON: every signal is copied",
     panel: myPanel(next, now),
   };
 }

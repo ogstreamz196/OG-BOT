@@ -326,6 +326,9 @@ merged work, not open work.
 
 ## Log
 
+### 2026-11-28: Two switches: Signals and Copy (#359)
+The Boss asked for one signals on/off and one copy on/off per user. SIGNALS (`group.posting`) is now the only thing that starts or stops signals (per-market group switches removed). The Boss's COPY keeps `copy.settings.paused` and `mt5.autotrade` in step from the card, the switchboard and the MT5 panel; results show real while on, demo while off. Members: one 🤖 COPY switch of their own (the Boss's copy no longer pauses them), no lot/pairs (the Boss chose "copy on/off only"); manual trades unchanged and private. Boss's "Every switch" list updated. MetaApi region checked: live prices are coming through (London works); the 09:22 "Validation failed" order is still to look at.
+
 ### 2026-11-28: OG B0T's own posts keep its group presence right (#358)
 #357 live, flag still false: the typing fallback failed too, while OG B0T kept posting in the signals group (its nudge at 18:26, message 8704), so the connection it posts through likely doesn't allow those membership calls. Now any successful OG B0T post into a group marks it present (`gafferPosted`), and only a clear "not a member/kicked/chat not found" counts as gone. The signals group's stale flag was set back to true in the database at 18:31 (one row; OG B0T had posted there minutes before); the scanner ran again at once (40 checks a minute, "copy bot has it").
 
