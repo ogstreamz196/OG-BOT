@@ -326,6 +326,9 @@ merged work, not open work.
 
 ## Log
 
+### 2026-11-28: One-off MT5 test trade (#361)
+The Boss asked for a manual 0.01 lot test trade. Claude can't tap Telegram or the site, so a one-shot request (`site_content` `mt5.testTrade`, fresh for 10 minutes, deleted before placing) makes the minute watcher place one 0.01-lot market order (bitcoin, buy) with a ~$1 take profit at Vantage and the hidden stop ~$1 behind, labelled TEST, not announced. Result in the watcher's reply (`testTrade`) and in `mt5_trades`.
+
 ### 2026-11-28: MT5 orders no longer refused: clientId format (#360)
 The Boss's first real order (09:22, BTC sell limit) was refused by MetaApi with "Validation failed". MetaApi's docs: clientId "must follow `${strategyId}_${positionId}_${orderId}` format", and comment + clientId at most 30 characters; ours was `ogb<base36>`. Now `clientIdFor` sends `OG_<tag>_1`. The rest of the request matches the docs (openPrice and expiration for pending orders, no stop loss, TP optional). The Boss has set METAAPI_REGION to london and the account is connected; Signals and Copy are both on.
 

@@ -44,6 +44,7 @@ function fakeDb(settings: Record<string, string>, trades: Mt5Trade[] = []) {
     let filters: ((r: Record<string, unknown>) => boolean)[] = [];
     let pendingInsert: Record<string, unknown> | null = null;
     let pendingUpdate: Record<string, unknown> | null = null;
+    let pendingDelete = false;
     const q: Record<string, unknown> = {};
     const matches = () => rows.filter((r) => filters.every((f) => f(r)));
     q.select = () => q;
@@ -51,6 +52,13 @@ function fakeDb(settings: Record<string, string>, trades: Mt5Trade[] = []) {
     q.limit = () => q;
     q.eq = (k: string, v: unknown) => {
       filters.push((r) => r[k] === v);
+      if (pendingDelete) {
+        const gone = new Set(matches());
+        rows.splice(0, rows.length, ...rows.filter((r) => !gone.has(r)));
+        pendingDelete = false;
+        filters = [];
+        return Promise.resolve({ error: null });
+      }
       if (pendingUpdate) {
         for (const r of matches()) Object.assign(r, pendingUpdate);
         pendingUpdate = null;
@@ -79,6 +87,10 @@ function fakeDb(settings: Record<string, string>, trades: Mt5Trade[] = []) {
     };
     q.insert = (row: Record<string, unknown>) => {
       pendingInsert = row;
+      return q;
+    };
+    q.delete = () => {
+      pendingDelete = true;
       return q;
     };
     q.update = (patch: Record<string, unknown>) => {
@@ -344,5 +356,51 @@ describe("MetaApi's clientId format", () => {
     // With the "OG B0T" comment: 30 characters at most.
     expect(id.length + "OG B0T".length).toBeLessThanOrEqual(30);
     expect(clientIdFor("--")).toBe("OG_0_1");
+  });
+});
+
+describe("the Boss's one-off test trade", () => {
+  it("a buy enters on the ask, TP above, hidden stop the same distance below", async () => {
+    const { testTradeLevels } = await import("./mt5-autotrade.server");
+    expect(testTradeLevels("BUY", { bid: 90_000, ask: 90_020 }, 100)).toEqual({
+      entry: 90_020,
+      takeProfit: 90_120,
+      stop: 89_920,
+    });
+    expect(testTradeLevels("SELL", { bid: 90_000, ask: 90_020 }, 100)).toEqual({
+      entry: 90_000,
+      takeProfit: 89_900,
+      stop: 90_100,
+    });
+  });
+
+  it("places once from a fresh request, never from a stale one, with no stop at the broker", async () => {
+    const { maybeTestTrade } = await import("./mt5-autotrade.server");
+    metaApi({
+      "/symbols/BTCUSD/current-price": { bid: 90_000, ask: 90_020 },
+      "/trade": { stringCode: "TRADE_RETCODE_DONE", positionId: "777" },
+    });
+    const now = Date.now();
+    const fresh = fakeDb({
+      "mt5.testTrade": JSON.stringify({ market: "BTCUSD", at: new Date(now).toISOString() }),
+    });
+    expect(await maybeTestTrade(fresh.db, now)).toMatch(/^opened BUY BTCUSD 0\.01/);
+    // The request is gone: it can't place twice.
+    expect(fresh.tables.site_content).toHaveLength(0);
+    expect(await maybeTestTrade(fresh.db, now)).toBe("none");
+    const order = calls.find((c) => c.url.endsWith("/trade"))!.body!;
+    expect(order).toMatchObject({ actionType: "ORDER_TYPE_BUY", volume: 0.01 });
+    expect(order).not.toHaveProperty("stopLoss");
+    // (The price may come from an earlier test's cached quote: check the distances.)
+    const row = fresh.tables.mt5_trades[0] as Record<string, number | string>;
+    expect(row).toMatchObject({ status: "open", ticket: "777", label: "TEST" });
+    expect(Number(order.takeProfit) - Number(row.entry)).toBeCloseTo(100, 6);
+    expect(Number(row.entry) - Number(row.stop_loss)).toBeCloseTo(100, 6);
+
+    const stale = fakeDb({
+      "mt5.testTrade": JSON.stringify({ at: new Date(now - 11 * 60_000).toISOString() }),
+    });
+    expect(await maybeTestTrade(stale.db, now)).toBe("stale request");
+    expect(await maybeTestTrade(fakeDb({}).db, now)).toBe("none");
   });
 });
