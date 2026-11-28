@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 const calls: string[] = [];
 let status = "member";
 let memberLookupFails = false;
+let typingReply: { ok: boolean; description?: string } = { ok: true };
 vi.mock("./telegram-api.server", () => ({
   telegramApi: async (method: string) => {
     calls.push(method);
@@ -11,7 +12,7 @@ vi.mock("./telegram-api.server", () => ({
       return memberLookupFails
         ? { ok: false, description: "Bad Request" }
         : { ok: true, result: { status } };
-    if (method === "sendChatAction") return { ok: true, result: true };
+    if (method === "sendChatAction") return typingReply;
     return null;
   },
 }));
@@ -72,6 +73,15 @@ describe("OG B0T's place in a group", () => {
   it("when Telegram's member lookup fails, a silent typing action proves it's in", async () => {
     memberLookupFails = true;
     expect(await gafferInChat(-300)).toBe(true);
+    // A connection that won't do that call can't say either way: never "gone".
+    typingReply = { ok: false, description: "Method not allowed" };
+    expect(await gafferInChat(-300)).toBeNull();
+    typingReply = {
+      ok: false,
+      description: "Forbidden: bot is not a member of the supergroup chat",
+    };
+    expect(await gafferInChat(-300)).toBe(false);
+    typingReply = { ok: true };
     memberLookupFails = false;
     status = "kicked";
     expect(await gafferInChat(-300)).toBe(false);

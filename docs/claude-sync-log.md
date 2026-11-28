@@ -326,6 +326,9 @@ merged work, not open work.
 
 ## Log
 
+### 2026-11-28: OG B0T's own posts keep its group presence right (#358)
+#357 live, flag still false: the typing fallback failed too, while OG B0T kept posting in the signals group (its nudge at 18:26, message 8704), so the connection it posts through likely doesn't allow those membership calls. Now any successful OG B0T post into a group marks it present (`gafferPosted`), and only a clear "not a member/kicked/chat not found" counts as gone. The signals group's stale flag was set back to true in the database at 18:31 (one row; OG B0T had posted there minutes before); the scanner ran again at once (40 checks a minute, "copy bot has it").
+
 ### 2026-11-28: Presence check that works when getChatMember fails (#357)
 #356 was live but the flag stayed false: the self-heal's `getChatMember` (the same call the Boss's group sync makes) isn't answering "member" for OG B0T in the signals group, though OG B0T posts there fine; that call is the likely source of the 09:23 "left". `gafferInChat` now falls back to a silent `sendChatAction` "typing" when the member lookup fails, and the Boss's group sync uses it and never records "gone" on an unanswered check.
 

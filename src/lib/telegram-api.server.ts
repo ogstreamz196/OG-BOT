@@ -42,11 +42,20 @@ export async function telegramApi<T = unknown>(
         `[telegram] ${method} failed [${r.status}]: ${payload?.description ?? "unknown error"}`,
       );
     }
+    // OG B0T just posted in a group: that proves it's in (the register can
+    // go stale, and the membership lookups aren't always answered).
+    if (ok && POSTS.has(method) && Number(body.chat_id) < 0) {
+      void import("./telegram-worker.server")
+        .then((w) => w.gafferPosted(Number(body.chat_id)))
+        .catch(() => undefined);
+    }
     return { ...payload, ok };
   } catch {
     return null;
   }
 }
+
+const POSTS = new Set(["sendMessage", "sendPhoto", "sendAnimation", "sendDocument"]);
 
 /** Like telegramApi, but only the `result` of a successful call (else null). */
 export async function telegramCall<T = unknown>(
