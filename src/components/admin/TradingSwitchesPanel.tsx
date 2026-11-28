@@ -35,7 +35,7 @@ const GROUP: Row[] = [
   },
   {
     label: "Copy (your account)",
-    hint: "On: your account trades every signal and the group's results show your real account. Off: no new trades on your account, and the results show the demo account. Members switch their own copy.",
+    hint: "On: your account trades every signal and the group's results show your account. Off: no new trades on your account, and the results show the demo account. Members switch their own copy.",
     on: (s) => !s.settings.paused,
     action: (v) => (v ? "cs:resume" : "cs:pause"),
   },

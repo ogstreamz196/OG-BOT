@@ -112,7 +112,7 @@ export function panelText(
             : "⛔️ SIGNALS: OFF — nothing is posted to the group",
           s.paused
             ? "⬜️ COPY: OFF — your account takes no new trades; the group's results show the demo account"
-            : "✅ COPY: ON — your account trades every signal; the group's results show your real account",
+            : "✅ COPY: ON — your account trades every signal; the group's results show your account",
           `${board.group.deskCheck ? "✅ ON" : "⬜️ OFF"} — ${GROUP_LABEL.deskCheck} (a setting, it never stops the signals)${s.hft ? ", skipped while high-frequency is on" : ""}`,
           ...board.status.map((l) => `• ${l}`),
           "",

@@ -154,7 +154,7 @@ export function SignalsChatResetPanel() {
             </label>
             {realBal != null ? (
               <Button variant="outline" className="w-full" onClick={() => setBalance(String(Math.floor(realBal)))}>
-                💰 Use real account balance (${Math.floor(realBal).toLocaleString("en-GB")})
+                💰 Use account balance (${Math.floor(realBal).toLocaleString("en-GB")})
               </Button>
             ) : null}
             <div className="flex gap-2">
