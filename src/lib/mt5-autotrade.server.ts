@@ -266,6 +266,17 @@ export async function moveTakeProfit(
   return ok ? `take profit moved to ${level}` : `failed: ${res.data?.message ?? res.status}`;
 }
 
+/**
+ * MetaApi's clientId: it "must follow `${strategyId}_${positionId}_${orderId}`
+ * format" (alphanumeric parts, and with the comment at most 30 characters).
+ * A plain tag without the underscores was refused with "Validation failed"
+ * (the Boss's first real order, 2026-11-28). Pure.
+ */
+export function clientIdFor(tag: string): string {
+  const id = tag.replace(/[^A-Za-z0-9]/g, "").slice(-10) || "0";
+  return `OG_${id}_1`;
+}
+
 /** The MetaApi trade request for a signal (pure, so it can be tested). */
 export function tradeRequest(
   plan: SignalPlan,
@@ -307,7 +318,7 @@ export function tradeRequest(
           expiration: { type: "ORDER_TIME_SPECIFIED", time: expires },
         }),
     comment: "OG B0T",
-    clientId: ticketTag.slice(0, 20),
+    clientId: clientIdFor(ticketTag),
   };
 }
 

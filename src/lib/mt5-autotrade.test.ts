@@ -8,6 +8,7 @@ import {
   moveStopToEntry,
   moveTakeProfit,
   placeAutoTrade,
+  clientIdFor,
   tradeRequest,
   type Mt5Trade,
 } from "./mt5-autotrade.server";
@@ -121,7 +122,7 @@ describe("tradeRequest", () => {
       volume: 0.01,
       takeProfit: 2403.79,
       comment: "OG B0T",
-      clientId: "tag",
+      clientId: "OG_tag_1",
     });
   });
   it("limit and stop entries are pending orders that expire with the signal", () => {
@@ -333,5 +334,15 @@ describe("the hidden stop (no stop loss at Vantage)", () => {
       },
     ];
     expect(await guardHiddenStops(ended.db)).toBe(1);
+  });
+});
+
+describe("MetaApi's clientId format", () => {
+  it("strategy_position_order, alphanumeric, short enough with the comment", () => {
+    const id = clientIdFor(`ogb${Date.now().toString(36)}`);
+    expect(id).toMatch(/^OG_[A-Za-z0-9]{1,10}_1$/);
+    // With the "OG B0T" comment: 30 characters at most.
+    expect(id.length + "OG B0T".length).toBeLessThanOrEqual(30);
+    expect(clientIdFor("--")).toBe("OG_0_1");
   });
 });
