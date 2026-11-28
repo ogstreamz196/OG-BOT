@@ -326,7 +326,7 @@ merged work, not open work.
 
 ## Log
 
-### 2026-11-28: Two switches: Signals and Copy (#PRNUM)
+### 2026-11-28: Two switches: Signals and Copy (#359)
 The Boss asked for one signals on/off and one copy on/off per user. SIGNALS (`group.posting`) is now the only thing that starts or stops signals (per-market group switches removed). The Boss's COPY keeps `copy.settings.paused` and `mt5.autotrade` in step from the card, the switchboard and the MT5 panel; results show real while on, demo while off. Members: one 🤖 COPY switch of their own (the Boss's copy no longer pauses them), no lot/pairs (the Boss chose "copy on/off only"); manual trades unchanged and private. Boss's "Every switch" list updated. MetaApi region checked: live prices are coming through (London works); the 09:22 "Validation failed" order is still to look at.
 
 ### 2026-11-28: OG B0T's own posts keep its group presence right (#358)
