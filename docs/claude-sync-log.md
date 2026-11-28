@@ -326,7 +326,7 @@ merged work, not open work.
 
 ## Log
 
-### 2026-11-28: One-off MT5 test trade (#PRNUM)
+### 2026-11-28: One-off MT5 test trade (#361)
 The Boss asked for a manual 0.01 lot test trade. Claude can't tap Telegram or the site, so a one-shot request (`site_content` `mt5.testTrade`, fresh for 10 minutes, deleted before placing) makes the minute watcher place one 0.01-lot market order (bitcoin, buy) with a ~$1 take profit at Vantage and the hidden stop ~$1 behind, labelled TEST, not announced. Result in the watcher's reply (`testTrade`) and in `mt5_trades`.
 
 ### 2026-11-28: MT5 orders no longer refused: clientId format (#360)
