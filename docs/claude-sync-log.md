@@ -326,6 +326,9 @@ merged work, not open work.
 
 ## Log
 
+### 2026-11-28: MT5 trades go out with the alert (#PRNUM)
+The Boss: "place trades instantly and announce simultaneously in the signal group; a super fast scalp takes priority". The MT5 order used to be placed after the alert posted and after the follow bookkeeping (timing, clearing the older card, tracking, the results post). Now `postOnce` starts `deps.trade` as the card goes out; a 1- or 5-minute scalp's order is sent first and the post follows at once. Every scan path passes `trade`; `follow` keeps calling it first as the backstop for manual trades (`mt5_trades.setup_key` is unique, so never twice). Live state: auto-trading is on; the only order so far (09:22, BTC sell limit) was refused by MetaApi with "Validation failed" (before #353's error logging, so no detail). Not changed, flagged to the Boss: orders carry the stop loss and take profit at the broker, against the house rule.
+
 ### 2026-11-28: MT5 link label and hub error logging (#353)
 The MT5 status no longer says "connected" just because the hub answered: MetaApi answers from its last known data while the broker link is down, so the site says "not confirmed (check MetaApi)". The hub function `ogstreamz-metaapi` (version 5) now logs MetaApi's error replies with the call, the status and the message (cut to 160 characters), never the token. Checked: typecheck, vitest, build. The live account still shows Disconnected in MetaApi (broker login), so the status will stay unconfirmed until it connects.
 
