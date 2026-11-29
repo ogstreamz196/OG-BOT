@@ -326,7 +326,7 @@ merged work, not open work.
 
 ## Log
 
-### 2026-11-29: Rebate mode: trail at once instead of closing, gold above $300 (#PRNUM)
+### 2026-11-29: Rebate mode: trail at once instead of closing, gold above $300 (#365)
 The Boss renamed the switch to Rebate mode and changed #364: a trade in profit after the spread no longer closes at once, it gets a trailing stop straight away (start one spread past the entry once two spreads in profit at the close price, then the gain trail), so more trades win. Gold joins only with a balance over $300 (trading account, else test account). The 1-minute reversal entries stay. Tests in quick-profit.test.ts.
 
 ### 2026-11-29: Safety stop OFF = quick profit, for the rebate (#364)
