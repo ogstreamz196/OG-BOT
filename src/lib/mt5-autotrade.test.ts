@@ -172,17 +172,18 @@ describe("placeAutoTrade", () => {
     metaApi({ "/trade": { stringCode: "TRADE_RETCODE_DONE", orderId: "555", positionId: "555" } });
     const { db, tables } = fakeDb({ "mt5.autotrade": "on" });
     expect(await placeAutoTrade(db, btc())).toBe("opened");
-    expect(calls[0].url).toBe(
+    const order = calls.find((c) => c.url.endsWith("/trade"))!;
+    expect(order.url).toBe(
       "https://mt-client-api-v1.new-york.agiliumtrade.ai/users/current/accounts/acc/trade",
     );
-    expect(calls[0].body).toMatchObject({ actionType: "ORDER_TYPE_BUY", volume: 0.01 });
+    expect(order.body).toMatchObject({ actionType: "ORDER_TYPE_BUY", volume: 0.01 });
     expect(tables.mt5_trades[0]).toMatchObject({ status: "open", ticket: "555" });
     // The stop is the bot's own: recorded here, never sent.
-    expect(calls[0].body).not.toHaveProperty("stopLoss");
+    expect(order.body).not.toHaveProperty("stopLoss");
     expect(tables.mt5_trades[0]).toMatchObject({ stop_loss: 2395.46 });
     // The same setup again (another scan pass): no second trade.
     expect(await placeAutoTrade(db, btc())).toBe("skipped: already traded");
-    expect(calls).toHaveLength(1);
+    expect(calls.filter((c) => c.url.endsWith("/trade"))).toHaveLength(1);
   });
   it("records a broker rejection as failed", async () => {
     metaApi({ "/trade": { stringCode: "TRADE_RETCODE_INVALID_STOPS", message: "Invalid stops" } });

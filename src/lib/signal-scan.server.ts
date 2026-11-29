@@ -203,6 +203,8 @@ export async function buildScanDeps(
     post: postToSignalsChannel,
     follow,
     trade,
+    // The trading strategy (trade-strategy.ts): bitcoin only 15m/1h.
+    strategyBlocks: (await import("./trade-strategy")).strategyBlocks,
     confirm,
     paper,
     gate,
