@@ -107,9 +107,13 @@ export function panelText(
     ...(board
       ? [
           "📡 SIGNALS GROUP (this card is the switchboard)",
-          `${board.group.posting ? "✅ ON" : "⛔️ OFF"} — ${GROUP_LABEL.posting}${board.group.posting ? "" : ": nothing is posted to the group"}`,
-          `${board.group.gold ? "✅ ON" : "⬜️ OFF"} — ${GROUP_LABEL.gold}   ${board.group.bitcoin ? "✅ ON" : "⬜️ OFF"} — ${GROUP_LABEL.bitcoin}`,
-          `${board.group.deskCheck ? "✅ ON" : "⬜️ OFF"} — ${GROUP_LABEL.deskCheck}${s.hft ? " (skipped while high-frequency is on)" : ""}`,
+          board.group.posting
+            ? "✅ SIGNALS: ON — the bot posts signals to the group"
+            : "⛔️ SIGNALS: OFF — nothing is posted to the group",
+          s.paused
+            ? "⬜️ COPY: OFF — your account takes no new trades; the group's results show the demo account"
+            : "✅ COPY: ON — your account trades every signal; the group's results show your account",
+          `${board.group.deskCheck ? "✅ ON" : "⬜️ OFF"} — ${GROUP_LABEL.deskCheck} (a setting, it never stops the signals)${s.hft ? ", skipped while high-frequency is on" : ""}`,
           ...board.status.map((l) => `• ${l}`),
           "",
         ]
@@ -124,9 +128,9 @@ export function panelText(
     `📈 Markets: ${markets.length ? markets.map((m) => MARKET_LABEL[m] ?? m).join(" and ") : "none (nothing new is copied)"}`,
     `🔢 Max trades open at once: ${s.hft ? "no cap while high-frequency is on" : maxOpenOf(s)}`,
     `⏱ Joins a trade up to ${lateOf(s)} min after it opens`,
-    s.useBrokerStop
-      ? "🛑 Safety stop on the broker: ON (the bot's stop sits on the broker too, in case the laptop goes off)"
-      : "🛑 Safety stop on the broker: OFF (the copier closes trades itself, so keep it running)",
+    s.useBrokerStop === false
+      ? "💸 Rebate mode: ON (trades in profit after the spread trail their stop at once, so more of them win; new trades open on the 1-minute reversal; gold only with a balance over $300)"
+      : "💸 Rebate mode: OFF (normal exits)",
     "",
     "🎛 STRATEGIES (several run at once)",
     s.hft
@@ -160,18 +164,18 @@ export function panelKeyboard(
         ? [
             [
               g.posting
-                ? { text: "📡 Group posting: ON · tap to stop", callback_data: "eg:posting:off" }
-                : { text: "📡 Group posting: OFF · tap to start", callback_data: "eg:posting:on" },
+                ? { text: "📡 SIGNALS: ON · tap to stop", callback_data: "eg:posting:off" }
+                : { text: "📡 SIGNALS: OFF · tap to start", callback_data: "eg:posting:on" },
             ],
-            [flip("gold", "🥇 Gold"), flip("bitcoin", "₿ Bitcoin")],
-            [flip("deskCheck", "🧠 AI desk check")],
           ]
         : []),
+      // Your copy switch: your own account (MT5 and your copier), nobody else's.
       [
         s.paused
-          ? { text: "▶️ Resume copying", callback_data: "cs:resume" }
-          : { text: "⏸ Pause copying", callback_data: "cs:pause" },
+          ? { text: "🤖 COPY: OFF · tap to start", callback_data: "cs:resume" }
+          : { text: "🤖 COPY: ON · tap to stop", callback_data: "cs:pause" },
       ],
+      ...(g ? [[flip("deskCheck", "🧠 AI desk check")]] : []),
       // Lot size: three clear bands (replaces "same as the bot" + the multiplier).
       LOT_BAND_ORDER.map((b) => ({
         text: tick(typeof s.lot !== "number" && s.lotBand === b, `📏 ${lotBandLabel(b)}`),
@@ -194,8 +198,8 @@ export function panelKeyboard(
       [
         {
           text: s.useBrokerStop
-            ? "🛑 Safety stop: ON · tap to turn off"
-            : "🛑 Safety stop: OFF · tap to turn on",
+            ? "💸 Rebate mode: OFF · tap to turn on"
+            : "💸 Rebate mode: ON · tap to turn off",
           callback_data: s.useBrokerStop ? "cs:stop:off" : "cs:stop:on",
         },
       ],
@@ -234,9 +238,9 @@ export function applyPanelAction(
   });
   switch (kind) {
     case "pause":
-      return save({ paused: true }, "⏸ Paused: no new trades");
+      return save({ paused: true }, "🤖 Copy OFF: your account takes no new trades");
     case "resume":
-      return save({ paused: false }, "▶️ Copying new trades again");
+      return save({ paused: false }, "🤖 Copy ON: your account trades every signal");
     case "band": {
       if (!LOT_BAND_ORDER.includes(val as LotBand)) return { next: null, toast: "" };
       // Picking a band clears any fixed lot so the band is in charge.
@@ -430,6 +434,21 @@ async function saveSettings(
       { onConflict: "key" },
     );
   if (error) return false;
+  // The Boss's one copy switch also runs the MT5 auto-trading (so the
+  // group's results show the real account while copy is on, the demo when off).
+  if (what === "cs:pause" || what === "cs:resume") {
+    const { AUTOTRADE_KEY } = await import("./mt5-autotrade.server");
+    await admin
+      .from("site_content")
+      .upsert(
+        { key: AUTOTRADE_KEY, value: next.paused ? "off" : "on", updated_at: at },
+        { onConflict: "key" },
+      )
+      .then(
+        () => undefined,
+        () => undefined,
+      );
+  }
   await admin
     .from("boss_audit_log")
     .insert({

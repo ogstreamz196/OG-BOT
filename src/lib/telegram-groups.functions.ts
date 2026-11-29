@@ -130,18 +130,11 @@ export const syncTelegramGroup = createServerFn({ method: "POST" })
     const chat = await telegramApi<{ id: number; title?: string; type?: string }>("getChat", {
       chat_id: chatId,
     });
-    const me = await telegramApi<{ id: number }>("getMe", {});
-    const gafferStatus =
-      chat?.ok && me?.result?.id
-        ? (
-            await telegramApi<{ status?: string }>("getChatMember", {
-              chat_id: chatId,
-              user_id: me.result.id,
-            })
-          )?.result?.status
-        : undefined;
-    const gafferPresent = IN_CHAT.includes(gafferStatus ?? "");
-    if (chat?.ok || (await w.managedGroup(supabaseAdmin, chatId))) {
+    // Whether OG B0T is in (getChatMember, or a silent "typing" when that
+    // call fails): a check Telegram couldn't answer never records it as gone.
+    const inChat = chat?.ok ? await w.gafferInChat(chatId) : null;
+    const gafferPresent = inChat === true;
+    if (inChat !== null && (chat?.ok || (await w.managedGroup(supabaseAdmin, chatId)))) {
       await w.recordGaffer(
         supabaseAdmin,
         { id: chatId, title: chat?.result?.title, type: chat?.result?.type },

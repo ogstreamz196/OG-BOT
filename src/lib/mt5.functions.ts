@@ -188,8 +188,21 @@ export const saveMt5Settings = createServerFn({ method: "POST" })
     const db = supabaseAdmin as any;
     const at = new Date().toISOString();
     const rows: { key: string; value: string }[] = [];
-    if (data.autotrade !== undefined)
+    if (data.autotrade !== undefined) {
       rows.push({ key: AUTOTRADE_KEY, value: data.autotrade ? "on" : "off" });
+      // One copy switch: the Boss's copier follows it too (copy.settings.paused).
+      const { data: cur } = await db
+        .from("site_content")
+        .select("value")
+        .eq("key", "copy.settings")
+        .maybeSingle();
+      const { copySettings } = await import("./copy-feed");
+      const settings = copySettings((cur as { value?: string } | null)?.value);
+      rows.push({
+        key: "copy.settings",
+        value: JSON.stringify({ ...settings, paused: !data.autotrade }),
+      });
+    }
     if (data.copyLink !== undefined) rows.push({ key: COPY_LINK_KEY, value: data.copyLink });
     if (data.commissionPerLot !== undefined) {
       const { COMMISSION_KEY } = await import("./broker-quotes.server");

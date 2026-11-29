@@ -83,6 +83,22 @@ type PostDeps = {
   /** Keeps a silent shadow of a setup that isn't sent (signal-shadows.server.ts). */
   shadow?: (signal: Built, reason: ShadowReason) => Promise<void>;
   follow?: (signal: Built, messageId: number, card: string) => Promise<void>;
+  /**
+   * Places the Boss's MT5 trade for the alert (mt5-autotrade.server.ts). It
+   * starts with the post, not after it (the Boss, 2026-11-28: "place trades
+   * instantly and announce simultaneously in the signal group; a super fast
+   * scalp takes priority"): a 1- or 5-minute scalp's order goes first and the
+   * post follows the moment it's sent; anything slower goes at the same time
+   * as the post. follow still calls it as a backstop (the setup can only be
+   * traded once).
+   */
+  trade?: (signal: Built) => Promise<unknown>;
+  /**
+   * The trading strategy's filter (trade-strategy.ts strategyBlocks): why an
+   * alert for this market, chart and setup isn't posted, or null. The live
+   * scan always passes it (buildScanDeps).
+   */
+  strategyBlocks?: (market: string, frame: string, setup?: unknown) => string | null;
   now: () => number;
   /**
    * After this time the AI desk isn't asked in this run (it would overrun the
@@ -125,6 +141,11 @@ export function compactCard(reply: string): string {
 }
 
 /** The scanner's chart for a card's timeframe label ("1M", "5M", "15M", "1H"); 5m otherwise. */
+/** A super fast scalp (1- or 5-minute): its trade goes before its post. Pure. */
+export function isFastScalp(frame: SignalTimeframe): boolean {
+  return frame === "1m" || frame === "5m";
+}
+
 export function frameOf(label: string | undefined): SignalTimeframe {
   const f = (label ?? "").toLowerCase() as SignalTimeframe;
   return (["1m", "5m", "15m", "1h"] as SignalTimeframe[]).includes(f) ? f : "5m";
@@ -354,6 +375,19 @@ async function postOnce(
     note("switched_off");
     return false;
   }
+  // The strategy (trade-strategy.ts): bitcoin only from the 15-minute and
+  // 1-hour charts and never its losing setup; still followed silently.
+  const blocked =
+    deps.strategyBlocks?.(
+      plan.market,
+      frameOf(signal.summary?.timeframe),
+      (plan.feeds as { setup?: unknown } | undefined)?.setup,
+    ) ?? null;
+  if (blocked) {
+    await deps.shadow?.(signal, "spread").catch(() => undefined);
+    note("strategy_off", blocked);
+    return false;
+  }
   const nowIso = new Date(deps.now()).toISOString();
   // Alerts from before the Boss's last purge of the chat don't count any more.
   const { chatPurgedAt } = await import("./signal-chat.server");
@@ -420,7 +454,11 @@ async function postOnce(
   }
   if (deps.paper) signal = await deps.paper(signal).catch(() => signal);
   const text = card(signal);
+  // The trade and the announcement go together; a fast scalp's order first.
+  const placing = deps.trade ? deps.trade(signal).catch(() => undefined) : null;
+  if (placing && isFastScalp(frameOf(signal.summary?.timeframe))) await placing;
   const messageId = await deps.post(text);
+  await placing;
   if (messageId === null) {
     note("not_sent");
     return false;
@@ -1125,8 +1163,16 @@ export async function maybeReversalSignal(
   deps: PostDeps & { build: (ask: string) => Promise<Built> },
 ): Promise<string> {
   try {
-    const hft = await import("./copy-mirror.server").then((m) => m.hftOn()).catch(() => false);
-    if (!hft) return "off";
+    const mirror = await import("./copy-mirror.server");
+    const hft = await mirror.hftOn().catch(() => false);
+    // Quick-profit mode (safety stop off): reversals on the 1-minute candle,
+    // so a new trade opens as soon as the last one has banked its profit.
+    const quick = await mirror.quickProfitOn().catch(() => false);
+    if (!hft && !quick) return "off";
+    const frame = quick ? "1m" : "5m";
+    // Rebate mode trades gold only above the balance floor (more margin).
+    const goldOk =
+      hft || !quick || mirror.rebateAllowed("XAUUSD", await mirror.rebateBalance(admin));
     const { stepEveryMs } = await import("./engine-config");
     const now = deps.now();
     const { chatPurgedAt } = await import("./signal-chat.server");
@@ -1144,6 +1190,16 @@ export async function maybeReversalSignal(
     const out: string[] = [];
     for (const pair of BROADCAST_MARKETS) {
       const market = pair === "XAU" ? "XAUUSD" : "BTCUSD";
+      // Reversals are 1- and 5-minute trades: bitcoin's spread eats them.
+      const off = deps.strategyBlocks?.(market, frame);
+      if (off) {
+        out.push(`${market}: ${off}`);
+        continue;
+      }
+      if (market === "XAUUSD" && !goldOk) {
+        out.push(`${market}: rebate mode needs a balance over $${mirror.REBATE_GOLD_MIN_BALANCE}`);
+        continue;
+      }
       if (
         !reversalRoom(
           rows.filter((r) => r.market === market).map((r) => ({ reversal: !!r.feeds?.reversal })),
@@ -1161,7 +1217,7 @@ export async function maybeReversalSignal(
       await admin
         .from("site_content")
         .upsert({ key: reversalTryKey(market), value: at, updated_at: at }, { onConflict: "key" });
-      const signal = await deps.build(`${signalRequest(pair, "5m")} reversal:any`);
+      const signal = await deps.build(`${signalRequest(pair, frame)} reversal:any`);
       const plan = signal.plan;
       if (!plan?.feeds?.reversal) {
         out.push(`${market}: no reversal`);

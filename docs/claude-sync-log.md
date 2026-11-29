@@ -328,6 +328,45 @@ merged work, not open work.
 
 ## Log
 
+### 2026-11-29: Trading strategy: gold for volume, bitcoin 15m/1h only, slow growth (#366)
+The Boss asked for a strategy that maximises trades and grows the balance slowly, after a screenshot showing Vantage's ~$17 bitcoin spread. Built on the record (gold profitable on every chart; bitcoin's 1m/5m losing) and the HFT lab: `trade-strategy.ts` blocks bitcoin below 15 minutes and its losing setup (followed silently), and on the Boss's account gold needs a balance over $300, the lot grows 0.01 per $250 gained, and a 3% daily brake stops new orders. Rebate counting waits for the rebate rate. Real account so far: 17 bitcoin trades, 6 wins, −$2.53.
+
+### 2026-11-29: Rebate mode: trail at once instead of closing, gold above $300 (#365)
+The Boss renamed the switch to Rebate mode and changed #364: a trade in profit after the spread no longer closes at once, it gets a trailing stop straight away (start one spread past the entry once two spreads in profit at the close price, then the gain trail), so more trades win. Gold joins only with a balance over $300 (trading account, else test account). The 1-minute reversal entries stay. Tests in quick-profit.test.ts.
+
+### 2026-11-29: Safety stop OFF = quick profit, for the rebate (#364)
+The Boss: with the safety stop off, trades close as soon as they're in profit and another opens on the 1m candle reversal, to raise the trade count for the rebate. `quickProfitOn` (useBrokerStop explicitly false): the tracker banks every filled trade once in profit after the spread (as a win, "⚡ Banked in profit"), and the reversal step runs on 1-minute candles even without HFT. It was already off, so it is live on publish. Labels updated. Tests in quick-profit.test.ts.
+
+### 2026-11-28: No "real account" in Telegram (#363)
+The Boss: "Don't keep displaying the word real account in Telegram, no need at all ever." The results post's balance line is now "💰 Balance: $…", the purge card says "💰 Account balance $…" and "Account connected", and the Copy line says "the group's results show your account" (same wording on the website). Added to the house rules in CLAUDE.md.
+
+### 2026-11-28: Close ALL trades, and both closes hit Vantage at once (#362)
+The Boss wants to close all profitable trades and all trades with one button in the Copy Trader B0T. The 💰 Close trades card now has 🛑 Close ALL (two-tap confirm) beside Close all in profit, shows his Vantage positions, and both close the bot's Vantage positions at market straight away (`closeMt5Positions`; his own MT5 trades untouched) before the tracker closes the signals (Close ALL: winners as wins, the rest as called off). Tests in close-trades.test.ts.
+
+### 2026-11-28: One-off MT5 test trade (#361)
+The Boss asked for a manual 0.01 lot test trade. Claude can't tap Telegram or the site, so a one-shot request (`site_content` `mt5.testTrade`, fresh for 10 minutes, deleted before placing) makes the minute watcher place one 0.01-lot market order (bitcoin, buy) with a ~$1 take profit at Vantage and the hidden stop ~$1 behind, labelled TEST, not announced. Result in the watcher's reply (`testTrade`) and in `mt5_trades`.
+
+### 2026-11-28: MT5 orders no longer refused: clientId format (#360)
+The Boss's first real order (09:22, BTC sell limit) was refused by MetaApi with "Validation failed". MetaApi's docs: clientId "must follow `${strategyId}_${positionId}_${orderId}` format", and comment + clientId at most 30 characters; ours was `ogb<base36>`. Now `clientIdFor` sends `OG_<tag>_1`. The rest of the request matches the docs (openPrice and expiration for pending orders, no stop loss, TP optional). The Boss has set METAAPI_REGION to london and the account is connected; Signals and Copy are both on.
+
+### 2026-11-28: Two switches: Signals and Copy (#359)
+The Boss asked for one signals on/off and one copy on/off per user. SIGNALS (`group.posting`) is now the only thing that starts or stops signals (per-market group switches removed). The Boss's COPY keeps `copy.settings.paused` and `mt5.autotrade` in step from the card, the switchboard and the MT5 panel; results show real while on, demo while off. Members: one 🤖 COPY switch of their own (the Boss's copy no longer pauses them), no lot/pairs (the Boss chose "copy on/off only"); manual trades unchanged and private. Boss's "Every switch" list updated. MetaApi region checked: live prices are coming through (London works); the 09:22 "Validation failed" order is still to look at.
+
+### 2026-11-28: OG B0T's own posts keep its group presence right (#358)
+#357 live, flag still false: the typing fallback failed too, while OG B0T kept posting in the signals group (its nudge at 18:26, message 8704), so the connection it posts through likely doesn't allow those membership calls. Now any successful OG B0T post into a group marks it present (`gafferPosted`), and only a clear "not a member/kicked/chat not found" counts as gone. The signals group's stale flag was set back to true in the database at 18:31 (one row; OG B0T had posted there minutes before); the scanner ran again at once (40 checks a minute, "copy bot has it").
+
+### 2026-11-28: Presence check that works when getChatMember fails (#357)
+#356 was live but the flag stayed false: the self-heal's `getChatMember` (the same call the Boss's group sync makes) isn't answering "member" for OG B0T in the signals group, though OG B0T posts there fine; that call is the likely source of the 09:23 "left". `gafferInChat` now falls back to a silent `sendChatAction` "typing" when the member lookup fails, and the Boss's group sync uses it and never records "gone" on an unanswered check.
+
+### 2026-11-28: Signals stopped: stale "OG B0T left the group" (#356)
+Found while checking #355: since about 11:55 every scan skipped with `gaffer_not_in_group` and nothing posted. `telegram_managed_groups` had OG B0T as not present in the signals group since 09:23 (two minutes after the 09:21 purge), yet OG B0T posted its bored nudge there at 17:25. With privacy mode on it rarely gets a group message that would mark it present again. `managedGroup` now asks Telegram (getChatMember, at most every 5 minutes per chat) when the row says not present, and puts the row right. What flipped it at 09:23 is unknown (a my_chat_member or left_chat_member update around the purge).
+
+### 2026-11-28: No stop loss at Vantage: the bot holds it (#355)
+The Boss: "orders go to Vantage, it's all manually sent unless it's TP. Only the TP is set at Vantage and moved as we chase it, with the stop loss slowly behind." The MetaApi auto-trader no longer sends a stop loss: `tradeRequest` sends the take profit only, `moveStopToEntry` moves only the hidden stop in `mt5_trades.stop_loss`, `moveTakeProfit` modifies the take profit alone, and the new `guardHiddenStops` (every 12-second tracker pass) closes a position at market when Vantage's bid/ask reaches the hidden stop or its signal has ended. The Windows copier was already hidden-stop by default (`use_broker_stop` false). Tests in mt5-autotrade.test.ts.
+
+### 2026-11-28: MT5 trades go out with the alert (#354)
+The Boss: "place trades instantly and announce simultaneously in the signal group; a super fast scalp takes priority". The MT5 order used to be placed after the alert posted and after the follow bookkeeping (timing, clearing the older card, tracking, the results post). Now `postOnce` starts `deps.trade` as the card goes out; a 1- or 5-minute scalp's order is sent first and the post follows at once. Every scan path passes `trade`; `follow` keeps calling it first as the backstop for manual trades (`mt5_trades.setup_key` is unique, so never twice). Live state: auto-trading is on; the only order so far (09:22, BTC sell limit) was refused by MetaApi with "Validation failed" (before #353's error logging, so no detail). Not changed, flagged to the Boss: orders carry the stop loss and take profit at the broker, against the house rule.
+
 ### 2026-11-28: MT5 link label and hub error logging (#353)
 The MT5 status no longer says "connected" just because the hub answered: MetaApi answers from its last known data while the broker link is down, so the site says "not confirmed (check MetaApi)". The hub function `ogstreamz-metaapi` (version 5) now logs MetaApi's error replies with the call, the status and the message (cut to 160 characters), never the token. Checked: typecheck, vitest, build. The live account still shows Disconnected in MetaApi (broker login), so the status will stay unconfirmed until it connects.
 
