@@ -379,7 +379,7 @@ describe("the Boss's MT5 trade goes with the post", () => {
 });
 
 describe("the trading strategy at posting", () => {
-  test("with the live filter, a 5-minute bitcoin alert isn't posted, a 1-hour one is", async () => {
+  test("with the live filter, a 5-minute bitcoin alert is posted again (the Boss, 2026-11-29)", async () => {
     const { strategyBlocks } = await import("./trade-strategy");
     const at = (frame: string) => ({
       ...card("BTCUSD", "BUY", 90),
@@ -387,9 +387,6 @@ describe("the trading strategy at posting", () => {
     });
     const five = deps({ BTC: at("5M") });
     five.strategyBlocks = strategyBlocks;
-    expect((await scanAndBroadcast(fakeDb().db, five)).posted).toEqual([]);
-    const hour = deps({ BTC: at("1H") });
-    hour.strategyBlocks = strategyBlocks;
-    expect((await scanAndBroadcast(fakeDb().db, hour)).posted).toEqual(["BTCUSD BUY"]);
+    expect((await scanAndBroadcast(fakeDb().db, five)).posted).toEqual(["BTCUSD BUY"]);
   });
 });
