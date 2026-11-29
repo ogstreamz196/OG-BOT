@@ -328,6 +328,9 @@ merged work, not open work.
 
 ## Log
 
+### 2026-11-29: Bitcoin reversals pile on (#370)
+The Boss: "let it pile on positions, no problem with btc". reversalRoom no longer caps bitcoin reversals; gold keeps the two-per-market cap. The daily brake still counts closed trades only, so open positions can stack. Checked: typecheck and the reversal and broadcast tests. Full suite and build run before the PR.
+
 ### 2026-11-29: Bitcoin trades on every chart again (#369)
 The Boss: "should trade again", and "stop loss on profit". The 15-minute and 1-hour limit on bitcoin (#366) is removed; bitcoin still never posts "Liquidity sweep & reclaim". A bitcoin trade that hasn't cleared the spread stays open; once it is in profit after the spread its stop moves to profit (#365), closed at market by the bot. Checked: typecheck, the two strategy test files (22 passed). Full suite and build run before the PR.
 
