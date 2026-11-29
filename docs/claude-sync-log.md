@@ -328,7 +328,7 @@ merged work, not open work.
 
 ## Log
 
-### 2026-11-29: Bitcoin reversals pile on (#PR)
+### 2026-11-29: Bitcoin reversals pile on (#370)
 The Boss: "let it pile on positions, no problem with btc". reversalRoom no longer caps bitcoin reversals; gold keeps the two-per-market cap. The daily brake still counts closed trades only, so open positions can stack. Checked: typecheck and the reversal and broadcast tests. Full suite and build run before the PR.
 
 ### 2026-11-29: Bitcoin trades on every chart again (#369)
