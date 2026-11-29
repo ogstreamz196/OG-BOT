@@ -28,7 +28,7 @@ describe("the copy bot's settings card", () => {
     expect(t).toContain("Markets: Gold and Bitcoin");
     expect(t).toContain("Max trades open at once: 6");
     expect(t).toContain("Joins a trade up to 10 min after it opens");
-    expect(t).toContain("Safety stop on the broker: OFF");
+    expect(t).toContain("Safety stop: OFF = quick profit");
     expect(panelText({ paused: true, lot: 0.05, markets: ["XAUUSD"] })).toMatch(
       /PAUSED[\s\S]*0\.05 on every trade[\s\S]*Markets: Gold\n/,
     );

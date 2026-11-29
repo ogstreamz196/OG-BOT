@@ -10,7 +10,13 @@
  */
 
 export type SwitchArea =
-  "Everyone" | "Trading" | "Telegram" | "Members" | "Money" | "Services" | "You";
+  | "Everyone"
+  | "Trading"
+  | "Telegram"
+  | "Members"
+  | "Money"
+  | "Services"
+  | "You";
 
 export type BossSwitch = {
   name: string;
@@ -23,7 +29,12 @@ export type BossSwitch = {
   where: string;
   /** A Boss page (and tab) that has it. */
   to?:
-    "/admin" | "/admin/users" | "/admin/coins" | "/admin/signals" | "/admin/system" | "/settings";
+    | "/admin"
+    | "/admin/users"
+    | "/admin/coins"
+    | "/admin/signals"
+    | "/admin/system"
+    | "/settings";
   tab?: string;
   /** A Settings section (#id) when it lives on Settings. */
   hash?: string;
@@ -135,9 +146,9 @@ export const BOSS_SWITCHES: readonly BossSwitch[] = [
     tab: "controls",
   },
   {
-    name: "Broker stop",
-    on: "Copied trades carry a stop loss at the broker as a safety net.",
-    off: "No stop on the broker; the copier closes trades itself at its levels.",
+    name: "Safety stop",
+    on: "Normal exits: trades run to their targets and trailing stops; copiers also keep a stop on the broker.",
+    off: "Quick profit (for the rebate): every trade closes as soon as it's in profit after the spread, and a new one opens on the 1-minute reversal.",
     area: "Trading",
     where: "Signals › Control room › Switchboard (also on the Copy Trader B0T card)",
     to: "/admin/signals",

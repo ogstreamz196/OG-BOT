@@ -661,6 +661,11 @@ export async function watchSignals(now = Date.now()): Promise<{ active: number; 
   const closeIds = await import("./close-trades.server")
     .then((m) => m.closeAskIds(admin, now))
     .catch(() => new Set<string>());
+  // Quick-profit mode (safety stop off): every filled trade banks as soon as
+  // it's in profit after the spread.
+  const quickProfit = await import("./copy-mirror.server")
+    .then((m) => m.quickProfitOn())
+    .catch(() => false);
   // The Boss's "close ALL": every listed trade closes now, win or lose.
   const closeAll = await import("./close-trades.server")
     .then((m) => m.closeAllIds(admin, now))
@@ -881,7 +886,21 @@ export async function watchSignals(now = Date.now()): Promise<{ active: number; 
             `🛑 Closed by the Boss at ${exit.toLocaleString("en-GB", { minimumFractionDigits: dp, maximumFractionDigits: dp })}`,
           );
         }
-        if ((closeIds.has(row.id) || closeAll.has(row.id)) && running && inProfitNow) {
+        const quickBank =
+          quickProfit &&
+          !row.feeds?.bias &&
+          !!row.entered_at &&
+          (status === "open" || status === "tp1" || status === "tp2") &&
+          (await import("./copy-mirror.server")).inProfitAfterSpread(
+            row.direction,
+            Number(row.entry),
+            lastPrice,
+            half,
+          );
+        if (
+          ((closeIds.has(row.id) || closeAll.has(row.id)) && running && inProfitNow) ||
+          quickBank
+        ) {
           const dp = Math.max(0, Math.min(8, Number(row.decimals) || 2));
           const exit = Number(lastPrice.toFixed(dp));
           row.feeds = {
@@ -890,13 +909,14 @@ export async function watchSignals(now = Date.now()): Promise<{ active: number; 
               ...(row.feeds?.trail ?? { risk: Math.abs(Number(row.entry) - Number(row.stop)) }),
               stop: exit,
             },
-            closedBy: "boss",
+            closedBy:
+              quickBank && !closeIds.has(row.id) && !closeAll.has(row.id) ? "quick" : "boss",
           };
           update.feeds = { ...row.feeds };
           status = "breakeven";
           bossClosed = true;
           lines.push(
-            `🔒 Closed in profit by the Boss at ${exit.toLocaleString("en-GB", { minimumFractionDigits: dp, maximumFractionDigits: dp })}`,
+            `${row.feeds.closedBy === "quick" ? "⚡ Banked in profit at" : "🔒 Closed in profit by the Boss at"} ${exit.toLocaleString("en-GB", { minimumFractionDigits: dp, maximumFractionDigits: dp })}`,
           );
         }
         // A trailing stop that moved is saved even when nothing's announced.

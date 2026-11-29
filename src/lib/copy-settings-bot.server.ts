@@ -129,8 +129,8 @@ export function panelText(
     `🔢 Max trades open at once: ${s.hft ? "no cap while high-frequency is on" : maxOpenOf(s)}`,
     `⏱ Joins a trade up to ${lateOf(s)} min after it opens`,
     s.useBrokerStop
-      ? "🛑 Safety stop on the broker: ON (the bot's stop sits on the broker too, in case the laptop goes off)"
-      : "🛑 Safety stop on the broker: OFF (the copier closes trades itself, so keep it running)",
+      ? "🛑 Safety stop: ON (normal exits; the copier's stop sits on the broker too)"
+      : "⚡ Safety stop: OFF = quick profit: every trade closes as soon as it's in profit and a new one opens on the 1-minute reversal (more trades for the rebate)",
     "",
     "🎛 STRATEGIES (several run at once)",
     s.hft
@@ -198,8 +198,8 @@ export function panelKeyboard(
       [
         {
           text: s.useBrokerStop
-            ? "🛑 Safety stop: ON · tap to turn off"
-            : "🛑 Safety stop: OFF · tap to turn on",
+            ? "🛑 Safety stop: ON · tap for quick profit"
+            : "⚡ Safety stop: OFF (quick profit) · tap to turn on",
           callback_data: s.useBrokerStop ? "cs:stop:off" : "cs:stop:on",
         },
       ],

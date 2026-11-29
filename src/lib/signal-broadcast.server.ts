@@ -1144,8 +1144,13 @@ export async function maybeReversalSignal(
   deps: PostDeps & { build: (ask: string) => Promise<Built> },
 ): Promise<string> {
   try {
-    const hft = await import("./copy-mirror.server").then((m) => m.hftOn()).catch(() => false);
-    if (!hft) return "off";
+    const mirror = await import("./copy-mirror.server");
+    const hft = await mirror.hftOn().catch(() => false);
+    // Quick-profit mode (safety stop off): reversals on the 1-minute candle,
+    // so a new trade opens as soon as the last one has banked its profit.
+    const quick = await mirror.quickProfitOn().catch(() => false);
+    if (!hft && !quick) return "off";
+    const frame = quick ? "1m" : "5m";
     const { stepEveryMs } = await import("./engine-config");
     const now = deps.now();
     const { chatPurgedAt } = await import("./signal-chat.server");
@@ -1180,7 +1185,7 @@ export async function maybeReversalSignal(
       await admin
         .from("site_content")
         .upsert({ key: reversalTryKey(market), value: at, updated_at: at }, { onConflict: "key" });
-      const signal = await deps.build(`${signalRequest(pair, "5m")} reversal:any`);
+      const signal = await deps.build(`${signalRequest(pair, frame)} reversal:any`);
       const plan = signal.plan;
       if (!plan?.feeds?.reversal) {
         out.push(`${market}: no reversal`);

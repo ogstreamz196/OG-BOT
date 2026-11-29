@@ -65,7 +65,7 @@ const COPYING: Row[] = [
   },
   {
     label: "Safety stop at the broker",
-    hint: "Puts a stop loss on the broker in case the PC goes off. Off: the copier closes trades itself.",
+    hint: "On: normal exits, and the copier's stop sits on the broker too. Off = quick profit: every trade closes as soon as it's in profit after the spread and a new one opens on the 1-minute reversal (more trades for the rebate).",
     on: (s) => !!s.settings.useBrokerStop,
     action: (v) => `cs:stop:${v ? "on" : "off"}`,
   },
