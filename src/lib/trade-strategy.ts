@@ -3,11 +3,11 @@
 // built on the bot's own record and the HFT lab:
 //
 // - Vantage's bitcoin spread (~$17) is bigger than most 1-minute bitcoin
-//   moves: over 21 days bitcoin's 1- and 5-minute signals lost (−$596 on 191,
-//   −$527 on 378 on the test account) and every short-hold bitcoin strategy
-//   in the lab lost about one spread a trade. Bitcoin's 1-hour made money.
-//   So bitcoin posts only from the 15-minute and 1-hour charts, and never its
-//   worst setup (liquidity sweep & reclaim, −$750).
+//   moves. The Boss (2026-11-29: "should trade again") put bitcoin back on
+//   every chart. A trade that hasn't cleared the spread stays open, and once
+//   it's in profit after the spread its stop moves to profit (the bot closes
+//   at market, as before). Bitcoin still never posts its worst setup
+//   (liquidity sweep & reclaim, −$750).
 // - Gold made money on every chart (1-minute +$2,744 on 277, 5-minute
 //   +$2,636 on 251): gold carries the trade count.
 // - Slow growth on the Boss's account: 0.01 lot, one more 0.01 for every
@@ -17,16 +17,12 @@
 //
 // Pure and browser-safe.
 
-/** The charts bitcoin may post from (its spread eats the faster ones). */
-export const BTC_FRAMES = ["15m", "1h"] as const;
 /** Setups that lost on bitcoin over the record and aren't posted there. */
 export const BTC_BLOCKED_SETUPS = ["Liquidity sweep & reclaim"] as const;
 
 /** Why this alert isn't part of the strategy, or null when it is. Pure. */
 export function strategyBlocks(market: string, frame: string, setup?: unknown): string | null {
   if (!market.startsWith("BTC")) return null;
-  if (!(BTC_FRAMES as readonly string[]).includes(frame.toLowerCase()))
-    return `bitcoin only trades the 15-minute and 1-hour charts (its spread eats ${frame} moves)`;
   if (typeof setup === "string" && (BTC_BLOCKED_SETUPS as readonly string[]).includes(setup))
     return `${setup} loses on bitcoin`;
   return null;

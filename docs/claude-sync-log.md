@@ -20,6 +20,8 @@ add to it before merging. See `CLAUDE.md` for the routine.
 
 <!-- The Boss's shared to-do list: ideas agreed but not built yet. -->
 
+- **AI image, 3D and video rendering for the game (the Boss, 2026-11-29: "add it to my todo list as work which needs to be completed").** Full list in `docs/RENDERING-TODO.md`. Meshy and LTX Studio keys are in the OGSTREAMZ hub's Edge Function secrets (`MESHY_API_KEY`, `LTX_API_KEY`); use them only inside a hub function. Not started. Read the file before you pick it up.
+
 - **Leave Lovable: own Supabase, Cloudflare and GitHub (the Boss,
   2026-11-18; added to the list when he asked).** So the site, the bots and
   the signals never stop again when Lovable credits run out (they did on
@@ -325,6 +327,9 @@ merged work, not open work.
   progress).
 
 ## Log
+
+### 2026-11-29: Bitcoin trades on every chart again (#369)
+The Boss: "should trade again", and "stop loss on profit". The 15-minute and 1-hour limit on bitcoin (#366) is removed; bitcoin still never posts "Liquidity sweep & reclaim". A bitcoin trade that hasn't cleared the spread stays open; once it is in profit after the spread its stop moves to profit (#365), closed at market by the bot. Checked: typecheck, the two strategy test files (22 passed). Full suite and build run before the PR.
 
 ### 2026-11-29: Trading strategy: gold for volume, bitcoin 15m/1h only, slow growth (#366)
 The Boss asked for a strategy that maximises trades and grows the balance slowly, after a screenshot showing Vantage's ~$17 bitcoin spread. Built on the record (gold profitable on every chart; bitcoin's 1m/5m losing) and the HFT lab: `trade-strategy.ts` blocks bitcoin below 15 minutes and its losing setup (followed silently), and on the Boss's account gold needs a balance over $300, the lot grows 0.01 per $250 gained, and a 3% daily brake stops new orders. Rebate counting waits for the rebate rate. Real account so far: 17 bitcoin trades, 6 wins, −$2.53.
