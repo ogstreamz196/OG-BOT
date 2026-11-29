@@ -8,12 +8,11 @@ import {
 } from "./trade-strategy";
 
 describe("the trading strategy (the Boss, 2026-11-29)", () => {
-  it("bitcoin only from the 15-minute and 1-hour charts; gold from every chart", () => {
-    expect(strategyBlocks("BTCUSD", "1m")).toMatch(/15-minute and 1-hour/);
-    expect(strategyBlocks("BTCUSD", "5m")).toMatch(/spread/);
-    expect(strategyBlocks("BTCUSD", "15m")).toBeNull();
-    expect(strategyBlocks("BTCUSD", "1h")).toBeNull();
-    for (const f of ["1m", "5m", "15m", "1h"]) expect(strategyBlocks("XAUUSD", f)).toBeNull();
+  it("bitcoin and gold trade on every chart again (the Boss, 2026-11-29)", () => {
+    for (const f of ["1m", "5m", "15m", "1h"]) {
+      expect(strategyBlocks("BTCUSD", f)).toBeNull();
+      expect(strategyBlocks("XAUUSD", f)).toBeNull();
+    }
   });
 
   it("never bitcoin's losing setup; the same setup on gold is fine", () => {

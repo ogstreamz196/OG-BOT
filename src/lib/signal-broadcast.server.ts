@@ -375,8 +375,7 @@ async function postOnce(
     note("switched_off");
     return false;
   }
-  // The strategy (trade-strategy.ts): bitcoin only from the 15-minute and
-  // 1-hour charts and never its losing setup; still followed silently.
+  // The strategy (trade-strategy.ts): bitcoin never posts its losing setup; still followed silently.
   const blocked =
     deps.strategyBlocks?.(
       plan.market,
