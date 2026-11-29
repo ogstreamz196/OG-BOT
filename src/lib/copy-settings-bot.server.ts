@@ -128,9 +128,9 @@ export function panelText(
     `📈 Markets: ${markets.length ? markets.map((m) => MARKET_LABEL[m] ?? m).join(" and ") : "none (nothing new is copied)"}`,
     `🔢 Max trades open at once: ${s.hft ? "no cap while high-frequency is on" : maxOpenOf(s)}`,
     `⏱ Joins a trade up to ${lateOf(s)} min after it opens`,
-    s.useBrokerStop
-      ? "🛑 Safety stop: ON (normal exits; the copier's stop sits on the broker too)"
-      : "⚡ Safety stop: OFF = quick profit: every trade closes as soon as it's in profit and a new one opens on the 1-minute reversal (more trades for the rebate)",
+    s.useBrokerStop === false
+      ? "💸 Rebate mode: ON (trades in profit after the spread trail their stop at once, so more of them win; new trades open on the 1-minute reversal; gold only with a balance over $300)"
+      : "💸 Rebate mode: OFF (normal exits)",
     "",
     "🎛 STRATEGIES (several run at once)",
     s.hft
@@ -198,8 +198,8 @@ export function panelKeyboard(
       [
         {
           text: s.useBrokerStop
-            ? "🛑 Safety stop: ON · tap for quick profit"
-            : "⚡ Safety stop: OFF (quick profit) · tap to turn on",
+            ? "💸 Rebate mode: OFF · tap to turn on"
+            : "💸 Rebate mode: ON · tap to turn off",
           callback_data: s.useBrokerStop ? "cs:stop:off" : "cs:stop:on",
         },
       ],

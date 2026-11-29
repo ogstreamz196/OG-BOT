@@ -326,6 +326,9 @@ merged work, not open work.
 
 ## Log
 
+### 2026-11-29: Rebate mode: trail at once instead of closing, gold above $300 (#PRNUM)
+The Boss renamed the switch to Rebate mode and changed #364: a trade in profit after the spread no longer closes at once, it gets a trailing stop straight away (start one spread past the entry once two spreads in profit at the close price, then the gain trail), so more trades win. Gold joins only with a balance over $300 (trading account, else test account). The 1-minute reversal entries stay. Tests in quick-profit.test.ts.
+
 ### 2026-11-29: Safety stop OFF = quick profit, for the rebate (#364)
 The Boss: with the safety stop off, trades close as soon as they're in profit and another opens on the 1m candle reversal, to raise the trade count for the rebate. `quickProfitOn` (useBrokerStop explicitly false): the tracker banks every filled trade once in profit after the spread (as a win, "⚡ Banked in profit"), and the reversal step runs on 1-minute candles even without HFT. It was already off, so it is live on publish. Labels updated. Tests in quick-profit.test.ts.
 
