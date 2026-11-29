@@ -146,9 +146,9 @@ export const BOSS_SWITCHES: readonly BossSwitch[] = [
     tab: "controls",
   },
   {
-    name: "Safety stop",
-    on: "Normal exits: trades run to their targets and trailing stops; copiers also keep a stop on the broker.",
-    off: "Quick profit (for the rebate): every trade closes as soon as it's in profit after the spread, and a new one opens on the 1-minute reversal.",
+    name: "Rebate mode",
+    on: "For the broker's rebate: a trade in profit after the spread trails its stop at once (more wins), and new trades open on the 1-minute reversal. Gold only with a balance over $300.",
+    off: "Normal exits: trades run to their targets and trailing stops; copiers also keep a stop on the broker.",
     area: "Trading",
     where: "Signals › Control room › Switchboard (also on the Copy Trader B0T card)",
     to: "/admin/signals",
