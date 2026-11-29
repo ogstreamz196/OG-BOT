@@ -64,10 +64,10 @@ const COPYING: Row[] = [
     action: () => "cs:mk:BTCUSD",
   },
   {
-    label: "Safety stop at the broker",
-    hint: "On: normal exits, and the copier's stop sits on the broker too. Off = quick profit: every trade closes as soon as it's in profit after the spread and a new one opens on the 1-minute reversal (more trades for the rebate).",
-    on: (s) => !!s.settings.useBrokerStop,
-    action: (v) => `cs:stop:${v ? "on" : "off"}`,
+    label: "Rebate mode",
+    hint: "On: a trade in profit after the spread trails its stop at once (more wins), and new trades open on the 1-minute reversal, for the broker's rebate. Gold only with a balance over $300 (more margin). Off: normal exits.",
+    on: (s) => s.settings.useBrokerStop === false,
+    action: (v) => `cs:stop:${v ? "off" : "on"}`,
   },
 ];
 

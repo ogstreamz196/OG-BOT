@@ -1151,6 +1151,9 @@ export async function maybeReversalSignal(
     const quick = await mirror.quickProfitOn().catch(() => false);
     if (!hft && !quick) return "off";
     const frame = quick ? "1m" : "5m";
+    // Rebate mode trades gold only above the balance floor (more margin).
+    const goldOk =
+      hft || !quick || mirror.rebateAllowed("XAUUSD", await mirror.rebateBalance(admin));
     const { stepEveryMs } = await import("./engine-config");
     const now = deps.now();
     const { chatPurgedAt } = await import("./signal-chat.server");
@@ -1168,6 +1171,10 @@ export async function maybeReversalSignal(
     const out: string[] = [];
     for (const pair of BROADCAST_MARKETS) {
       const market = pair === "XAU" ? "XAUUSD" : "BTCUSD";
+      if (market === "XAUUSD" && !goldOk) {
+        out.push(`${market}: rebate mode needs a balance over $${mirror.REBATE_GOLD_MIN_BALANCE}`);
+        continue;
+      }
       if (
         !reversalRoom(
           rows.filter((r) => r.market === market).map((r) => ({ reversal: !!r.feeds?.reversal })),
