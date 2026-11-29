@@ -326,6 +326,9 @@ merged work, not open work.
 
 ## Log
 
+### 2026-11-29: Safety stop OFF = quick profit, for the rebate (#364)
+The Boss: with the safety stop off, trades close as soon as they're in profit and another opens on the 1m candle reversal, to raise the trade count for the rebate. `quickProfitOn` (useBrokerStop explicitly false): the tracker banks every filled trade once in profit after the spread (as a win, "⚡ Banked in profit"), and the reversal step runs on 1-minute candles even without HFT. It was already off, so it is live on publish. Labels updated. Tests in quick-profit.test.ts.
+
 ### 2026-11-28: No "real account" in Telegram (#363)
 The Boss: "Don't keep displaying the word real account in Telegram, no need at all ever." The results post's balance line is now "💰 Balance: $…", the purge card says "💰 Account balance $…" and "Account connected", and the Copy line says "the group's results show your account" (same wording on the website). Added to the house rules in CLAUDE.md.
 

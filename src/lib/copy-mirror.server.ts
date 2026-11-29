@@ -33,6 +33,51 @@ export async function hftOn(): Promise<boolean> {
   }
 }
 
+/**
+ * Quick-profit mode (the Boss, 2026-11-29: "when the safety stop is turned
+ * off it means trades close as soon as they are in profit and another one
+ * opens on the 1m candle reversal; this is to increase the number of trades
+ * so we can apply for the rebate"): the safety stop switch
+ * (copy.settings.useBrokerStop) set to off. Cached 15 seconds; off on any
+ * error or when the switch has never been set.
+ */
+export async function quickProfitOn(): Promise<boolean> {
+  try {
+    const { cached } = await import("./server-cache");
+    return await cached("copy-settings-quick", 15_000, async () => {
+      const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+      const { data } = await supabaseAdmin
+        .from("site_content")
+        .select("value")
+        .eq("key", "copy.settings")
+        .maybeSingle();
+      return quickProfitMode(copySettings((data as { value?: string } | null)?.value));
+    });
+  } catch {
+    return false;
+  }
+}
+
+/** Whether these copier settings mean quick-profit mode (safety stop off). Pure. */
+export function quickProfitMode(s: { useBrokerStop?: boolean }): boolean {
+  return s.useBrokerStop === false;
+}
+
+/**
+ * Whether a running trade is in profit at the price it would close at: a buy
+ * on the bid, a sell on the ask (`half` is half Vantage's spread, `mid` the
+ * mid price). Pure.
+ */
+export function inProfitAfterSpread(
+  direction: "BUY" | "SELL",
+  entry: number,
+  mid: number,
+  half: number,
+): boolean {
+  if (!Number.isFinite(mid) || !Number.isFinite(entry)) return false;
+  return direction === "BUY" ? mid - half > entry : mid + half < entry;
+}
+
 export async function mirrorCopier(
   admin: Admin,
   o: {
