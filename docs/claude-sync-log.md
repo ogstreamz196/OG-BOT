@@ -326,7 +326,7 @@ merged work, not open work.
 
 ## Log
 
-### 2026-11-29: Trading strategy: gold for volume, bitcoin 15m/1h only, slow growth (#PRNUM)
+### 2026-11-29: Trading strategy: gold for volume, bitcoin 15m/1h only, slow growth (#366)
 The Boss asked for a strategy that maximises trades and grows the balance slowly, after a screenshot showing Vantage's ~$17 bitcoin spread. Built on the record (gold profitable on every chart; bitcoin's 1m/5m losing) and the HFT lab: `trade-strategy.ts` blocks bitcoin below 15 minutes and its losing setup (followed silently), and on the Boss's account gold needs a balance over $300, the lot grows 0.01 per $250 gained, and a 3% daily brake stops new orders. Rebate counting waits for the rebate rate. Real account so far: 17 bitcoin trades, 6 wins, −$2.53.
 
 ### 2026-11-29: Rebate mode: trail at once instead of closing, gold above $300 (#365)
