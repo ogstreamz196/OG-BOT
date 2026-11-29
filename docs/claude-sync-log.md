@@ -328,7 +328,7 @@ merged work, not open work.
 
 ## Log
 
-### 2026-11-29: Bitcoin trades on every chart again (#PR)
+### 2026-11-29: Bitcoin trades on every chart again (#369)
 The Boss: "should trade again", and "stop loss on profit". The 15-minute and 1-hour limit on bitcoin (#366) is removed; bitcoin still never posts "Liquidity sweep & reclaim". A bitcoin trade that hasn't cleared the spread stays open; once it is in profit after the spread its stop moves to profit (#365), closed at market by the bot. Checked: typecheck, the two strategy test files (22 passed). Full suite and build run before the PR.
 
 ### 2026-11-29: Trading strategy: gold for volume, bitcoin 15m/1h only, slow growth (#366)
