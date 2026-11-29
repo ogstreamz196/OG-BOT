@@ -1142,8 +1142,12 @@ export function tagReversal(card: string, setup?: unknown): string {
   return `${card}\n🔄 Reversal: ${name}, one 1R target, stop to my entry at 0.5R`;
 }
 
-/** Whether a market has room for another reversal (fewer than REVERSALS_PER_MARKET running). Pure. */
-export function reversalRoom(running: { reversal?: boolean }[]): boolean {
+/**
+ * Whether a market has room for another reversal (fewer than REVERSALS_PER_MARKET running). Bitcoin
+ * has no cap (the Boss, 2026-11-29: "let it pile on positions, no problem with btc"). Pure.
+ */
+export function reversalRoom(running: { reversal?: boolean }[], market = ""): boolean {
+  if (market.startsWith("BTC")) return true;
   return running.filter((r) => r.reversal).length < REVERSALS_PER_MARKET;
 }
 
@@ -1202,6 +1206,7 @@ export async function maybeReversalSignal(
       if (
         !reversalRoom(
           rows.filter((r) => r.market === market).map((r) => ({ reversal: !!r.feeds?.reversal })),
+          market,
         )
       )
         continue;
