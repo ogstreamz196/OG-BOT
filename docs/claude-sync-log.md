@@ -20,6 +20,8 @@ add to it before merging. See `CLAUDE.md` for the routine.
 
 <!-- The Boss's shared to-do list: ideas agreed but not built yet. -->
 
+- **AI image, 3D and video rendering for the game (the Boss, 2026-11-29: "add it to my todo list as work which needs to be completed").** Full list in `docs/RENDERING-TODO.md`. Meshy and LTX Studio keys are in the OGSTREAMZ hub's Edge Function secrets (`MESHY_API_KEY`, `LTX_API_KEY`); use them only inside a hub function. Not started. Read the file before you pick it up.
+
 - **Leave Lovable: own Supabase, Cloudflare and GitHub (the Boss,
   2026-11-18; added to the list when he asked).** So the site, the bots and
   the signals never stop again when Lovable credits run out (they did on
