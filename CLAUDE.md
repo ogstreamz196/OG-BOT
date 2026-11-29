@@ -124,3 +124,10 @@ sync. Follow this every time.
   carry no stop loss or take profit at the broker: the bot closes with market
   orders when its own levels are reached, and every result counts the
   spread (a buy closes on the bid, a sell on the ask).
+
+## Meshy AI on the OGSTREAMZ hub (owner's standing rule, 2026-11-29: every repo on the hub, now and in future)
+
+- The OGSTREAMZ hub (Supabase project `zqwngcndkxgxuwqyxihi`) has the secret `MESHY_API_KEY` and a shared helper, the Edge Function **`ogstreamz-meshy`** (source in the CoDUB-Launchpad repo, `supabase/functions/ogstreamz-meshy/index.ts`). An app's **server** calls it with the hub service-role key: `POST { action: "balance" }`, `{ action: "image_to_3d", image_url, app }` → `{ task_id }`, `{ action: "status", task_id }`. Never call it from a browser and never put the key in an app.
+- Claude sessions in the owner's OGBOT cloud environment can also call `https://api.meshy.ai/openapi/v1/...` directly: the network proxy adds the key. Never paste, print or log it.
+- **Use Meshy as an aid, never the only way to make art.** It turns an **input image** into a 3D model and renders, so it needs a starting image first (an existing render, a sketch or a photo the owner provides). Plan another route when there's no suitable image.
+- Credits are limited: make a few test renders and get the owner's OK before using more, and say how many credits you used. Keep files small (WebP), no real people or brands, and keep anything children see safe and friendly.
