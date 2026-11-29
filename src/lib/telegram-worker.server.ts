@@ -136,7 +136,92 @@ export async function managedGroup(admin: Admin, chatId: number): Promise<Manage
       .select("*")
       .eq("chat_id", chatId)
       .maybeSingle();
-    return error ? null : ((data as ManagedGroup | null) ?? null);
+    if (error) return null;
+    const row = (data as ManagedGroup | null) ?? null;
+    // Says OG B0T isn't there: ask Telegram (it may be stale), and put it right.
+    if (
+      row &&
+      !row.og_bot_present &&
+      row.chat_type !== "channel" &&
+      (await gafferReallyIn(chatId))
+    ) {
+      await recordGaffer(admin, { id: chatId }, true);
+      return { ...row, og_bot_present: true };
+    }
+    return row;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * OG B0T's own post in a group went through: it's in. Puts a stale register
+ * right (at most every 10 minutes per chat; noteGafferHere). Never throws.
+ */
+export async function gafferPosted(chatId: number): Promise<void> {
+  try {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    await noteGafferHere(supabaseAdmin, { id: chatId });
+  } catch {
+    /* best effort */
+  }
+}
+
+// When each chat was last asked about (at most every 5 minutes).
+const askedTelegram = new Map<number, number>();
+
+/** Whether a membership status means "in the chat". Pure. */
+export function memberStatusIn(status: string | undefined): boolean {
+  return status === "member" || status === "administrator" || status === "creator";
+}
+
+/**
+ * Whether OG B0T is really in the chat, asked of Telegram (getChatMember on
+ * its own id). The register can go stale: on 2026-11-28 it said "left" from
+ * 09:23 while OG B0T was still in the signals group and posting, so the
+ * scanner sent nothing for hours; with privacy mode on, OG B0T rarely gets a
+ * group message to notice it's there. At most every 5 minutes per chat; any
+ * doubt is a no (the golden rule stands: never post where OG B0T isn't).
+ */
+async function gafferReallyIn(chatId: number): Promise<boolean> {
+  const last = askedTelegram.get(chatId) ?? 0;
+  if (Date.now() - last < 5 * 60_000) return false;
+  askedTelegram.set(chatId, Date.now());
+  return (await gafferInChat(chatId)) === true;
+}
+
+/**
+ * Asks Telegram whether OG B0T is in the chat: true, false, or null when
+ * Telegram couldn't say. getChatMember on its own id first; when that call
+ * itself fails (it did for the signals group on 2026-11-28 while OG B0T was
+ * posting there fine), a silent "typing" action, which only works for a
+ * member that may post. A clear "left"/"kicked" is false.
+ */
+export async function gafferInChat(chatId: number): Promise<boolean | null> {
+  try {
+    const { telegramApi } = await import("./telegram-api.server");
+    const me = await telegramApi<{ id?: number }>("getMe", {});
+    const id = me?.ok ? me.result?.id : undefined;
+    if (id) {
+      const m = await telegramApi<{ status?: string }>("getChatMember", {
+        chat_id: chatId,
+        user_id: id,
+      });
+      if (m?.ok && m.result?.status) return memberStatusIn(m.result.status);
+    }
+    const typing = await telegramApi<boolean>("sendChatAction", {
+      chat_id: chatId,
+      action: "typing",
+    });
+    if (typing?.ok) return true;
+    // Only a clear "not in this chat" is a no; anything else (a method the
+    // connection doesn't allow, an outage) is "couldn't say".
+    return typing &&
+      /not a member|kicked|chat not found|bot was removed|have no rights/i.test(
+        String((typing as { description?: string }).description ?? ""),
+      )
+      ? false
+      : null;
   } catch {
     return null;
   }

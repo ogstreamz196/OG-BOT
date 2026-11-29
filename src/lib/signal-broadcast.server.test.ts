@@ -329,3 +329,67 @@ describe("concurrency-scaled confidence bar", () => {
     expect(concurrencyBar(50)).toBe(CONCURRENCY_BAR_MAX);
   });
 });
+
+describe("the Boss's MT5 trade goes with the post", () => {
+  const withFrame = (frame: string) => ({
+    ...card("BTCUSD", "BUY", 90),
+    summary: { timeframe: frame } as never,
+  });
+
+  test("a fast scalp's order is sent before its post", async () => {
+    const { db } = fakeDb();
+    const order: string[] = [];
+    const d = deps({ BTC: withFrame("5M") });
+    const post = d.post;
+    d.post = async (t) => (order.push("post"), post(t));
+    d.trade = async () => {
+      await new Promise((r) => setTimeout(r, 20));
+      order.push("trade");
+    };
+    d.follow = async () => void order.push("follow");
+    expect((await scanAndBroadcast(db, d)).posted).toEqual(["BTCUSD BUY"]);
+    expect(order).toEqual(["trade", "post", "follow"]);
+  });
+
+  test("a slower alert's order starts with the post, not after the bookkeeping", async () => {
+    const { db } = fakeDb();
+    const order: string[] = [];
+    const d = deps({ BTC: withFrame("1H") });
+    const post = d.post;
+    d.post = async (t) => (order.push("post"), post(t));
+    d.trade = async () => {
+      order.push("trade started");
+      await new Promise((r) => setTimeout(r, 20));
+      order.push("trade sent");
+    };
+    d.follow = async () => void order.push("follow");
+    await scanAndBroadcast(db, d);
+    expect(order).toEqual(["trade started", "post", "trade sent", "follow"]);
+  });
+
+  test("a failed trade never stops the post", async () => {
+    const { db } = fakeDb();
+    const d = deps({ BTC: withFrame("5M") });
+    d.trade = async () => {
+      throw new Error("MetaApi down");
+    };
+    expect((await scanAndBroadcast(db, d)).posted).toEqual(["BTCUSD BUY"]);
+    expect(d.sent).toHaveLength(1);
+  });
+});
+
+describe("the trading strategy at posting", () => {
+  test("with the live filter, a 5-minute bitcoin alert isn't posted, a 1-hour one is", async () => {
+    const { strategyBlocks } = await import("./trade-strategy");
+    const at = (frame: string) => ({
+      ...card("BTCUSD", "BUY", 90),
+      summary: { timeframe: frame } as never,
+    });
+    const five = deps({ BTC: at("5M") });
+    five.strategyBlocks = strategyBlocks;
+    expect((await scanAndBroadcast(fakeDb().db, five)).posted).toEqual([]);
+    const hour = deps({ BTC: at("1H") });
+    hour.strategyBlocks = strategyBlocks;
+    expect((await scanAndBroadcast(fakeDb().db, hour)).posted).toEqual(["BTCUSD BUY"]);
+  });
+});

@@ -3,7 +3,12 @@ import {
   announceText,
   dealResult,
   followAutoTrades,
+  guardHiddenStops,
+  hiddenStopHit,
+  moveStopToEntry,
+  moveTakeProfit,
   placeAutoTrade,
+  clientIdFor,
   tradeRequest,
   type Mt5Trade,
 } from "./mt5-autotrade.server";
@@ -39,6 +44,7 @@ function fakeDb(settings: Record<string, string>, trades: Mt5Trade[] = []) {
     let filters: ((r: Record<string, unknown>) => boolean)[] = [];
     let pendingInsert: Record<string, unknown> | null = null;
     let pendingUpdate: Record<string, unknown> | null = null;
+    let pendingDelete = false;
     const q: Record<string, unknown> = {};
     const matches = () => rows.filter((r) => filters.every((f) => f(r)));
     q.select = () => q;
@@ -46,6 +52,13 @@ function fakeDb(settings: Record<string, string>, trades: Mt5Trade[] = []) {
     q.limit = () => q;
     q.eq = (k: string, v: unknown) => {
       filters.push((r) => r[k] === v);
+      if (pendingDelete) {
+        const gone = new Set(matches());
+        rows.splice(0, rows.length, ...rows.filter((r) => !gone.has(r)));
+        pendingDelete = false;
+        filters = [];
+        return Promise.resolve({ error: null });
+      }
       if (pendingUpdate) {
         for (const r of matches()) Object.assign(r, pendingUpdate);
         pendingUpdate = null;
@@ -54,6 +67,7 @@ function fakeDb(settings: Record<string, string>, trades: Mt5Trade[] = []) {
       }
       return q;
     };
+    q.gte = () => q;
     q.in = (k: string, vs: unknown[]) => {
       filters.push((r) => vs.includes(r[k]));
       return q;
@@ -73,6 +87,10 @@ function fakeDb(settings: Record<string, string>, trades: Mt5Trade[] = []) {
     };
     q.insert = (row: Record<string, unknown>) => {
       pendingInsert = row;
+      return q;
+    };
+    q.delete = () => {
+      pendingDelete = true;
       return q;
     };
     q.update = (patch: Record<string, unknown>) => {
@@ -109,15 +127,14 @@ afterEach(() => {
 });
 
 describe("tradeRequest", () => {
-  it("market orders: 0.01 lot, the bot's stop, Quick Scalp as take profit, rounded", () => {
+  it("market orders: 0.01 lot, Quick Scalp as take profit, no stop at the broker", () => {
     expect(tradeRequest(plan(), "XAUUSD", "tag")).toEqual({
       actionType: "ORDER_TYPE_BUY",
       symbol: "XAUUSD",
       volume: 0.01,
-      stopLoss: 2395.46,
       takeProfit: 2403.79,
       comment: "OG B0T",
-      clientId: "tag",
+      clientId: "OG_tag_1",
     });
   });
   it("limit and stop entries are pending orders that expire with the signal", () => {
@@ -155,14 +172,18 @@ describe("placeAutoTrade", () => {
     metaApi({ "/trade": { stringCode: "TRADE_RETCODE_DONE", orderId: "555", positionId: "555" } });
     const { db, tables } = fakeDb({ "mt5.autotrade": "on" });
     expect(await placeAutoTrade(db, btc())).toBe("opened");
-    expect(calls[0].url).toBe(
+    const order = calls.find((c) => c.url.endsWith("/trade"))!;
+    expect(order.url).toBe(
       "https://mt-client-api-v1.new-york.agiliumtrade.ai/users/current/accounts/acc/trade",
     );
-    expect(calls[0].body).toMatchObject({ actionType: "ORDER_TYPE_BUY", volume: 0.01 });
+    expect(order.body).toMatchObject({ actionType: "ORDER_TYPE_BUY", volume: 0.01 });
     expect(tables.mt5_trades[0]).toMatchObject({ status: "open", ticket: "555" });
+    // The stop is the bot's own: recorded here, never sent.
+    expect(order.body).not.toHaveProperty("stopLoss");
+    expect(tables.mt5_trades[0]).toMatchObject({ stop_loss: 2395.46 });
     // The same setup again (another scan pass): no second trade.
     expect(await placeAutoTrade(db, btc())).toBe("skipped: already traded");
-    expect(calls).toHaveLength(1);
+    expect(calls.filter((c) => c.url.endsWith("/trade"))).toHaveLength(1);
   });
   it("records a broker rejection as failed", async () => {
     metaApi({ "/trade": { stringCode: "TRADE_RETCODE_INVALID_STOPS", message: "Invalid stops" } });
@@ -237,5 +258,150 @@ describe("copy bot posts", () => {
   });
   it("adds up profit, swap and commission", () => {
     expect(dealResult([{ profit: 10 }, { swap: -1.255, commission: -0.5 }])).toBe(8.25);
+  });
+});
+
+describe("the hidden stop (no stop loss at Vantage)", () => {
+  const sig = {
+    market: "XAUUSD",
+    label: "Gold",
+    direction: "BUY" as const,
+    entry: 2400,
+    stop: 2395,
+    tp1: 2403,
+    tp2: 2406,
+    tp3: 2410,
+    pip: 0.1,
+    decimals: 2,
+  };
+  const KEY = "XAUUSD|BUY|2400.00|2395.00";
+
+  it("a buy is stopped on the bid, a sell on the ask", () => {
+    expect(hiddenStopHit({ direction: "BUY", stop_loss: 2395 }, { bid: 2395, ask: 2395.3 })).toBe(
+      true,
+    );
+    expect(hiddenStopHit({ direction: "BUY", stop_loss: 2395 }, { bid: 2395.1, ask: 2395.3 })).toBe(
+      false,
+    );
+    expect(hiddenStopHit({ direction: "SELL", stop_loss: 2405 }, { bid: 2404.8, ask: 2405 })).toBe(
+      true,
+    );
+    expect(
+      hiddenStopHit({ direction: "SELL", stop_loss: 2405 }, { bid: 2404.5, ask: 2404.9 }),
+    ).toBe(false);
+    expect(hiddenStopHit({ direction: "BUY", stop_loss: null }, { bid: 1, ask: 2 })).toBe(false);
+  });
+
+  it("a trailing stop moves only our record; a take profit move sends only the TP", async () => {
+    metaApi({ "/trade": { stringCode: "TRADE_RETCODE_DONE" } });
+    const { db, tables } = fakeDb({}, [trade({ setup_key: KEY, ticket: "71" })]);
+    expect(await moveStopToEntry(db, sig, 2401)).toBe("hidden stop moved to 2401");
+    expect(calls).toHaveLength(0);
+    expect(tables.mt5_trades[0]).toMatchObject({ stop_loss: 2401 });
+    expect(await moveTakeProfit(db, sig, 2404.5)).toBe("take profit moved to 2404.5");
+    expect(calls[0].body).toEqual({
+      actionType: "POSITION_MODIFY",
+      positionId: "71",
+      takeProfit: 2404.5,
+    });
+  });
+
+  it("closes at market when Vantage's bid reaches the hidden stop", async () => {
+    metaApi({
+      "/symbols/XAUUSD/current-price": { bid: 2394.9, ask: 2395.2 },
+      "/trade": { stringCode: "TRADE_RETCODE_DONE" },
+    });
+    const { db } = fakeDb({}, [trade({ setup_key: KEY, ticket: "81" })]);
+    expect(await guardHiddenStops(db)).toBe(1);
+    expect(calls.find((c) => c.url.endsWith("/trade"))?.body).toEqual({
+      actionType: "POSITION_CLOSE_ID",
+      positionId: "81",
+    });
+  });
+
+  it("leaves it alone above the stop, and closes it when its signal has ended", async () => {
+    metaApi({
+      "/symbols/BTCUSD/current-price": { bid: 90_500, ask: 90_520 },
+      "/trade": { stringCode: "TRADE_RETCODE_DONE" },
+    });
+    const btcKey = "BTCUSD|BUY|90000.00|89500.00";
+    const btcTrade = trade({
+      market: "BTCUSD",
+      setup_key: btcKey,
+      ticket: "91",
+      stop_loss: 89_500,
+    });
+    const live = fakeDb({}, [btcTrade]);
+    expect(await guardHiddenStops(live.db)).toBe(0);
+    expect(calls.some((c) => c.url.endsWith("/trade"))).toBe(false);
+    // The signal ran out of time (expired): the position closes at market.
+    const ended = fakeDb({}, [{ ...btcTrade, ticket: "92" }]);
+    ended.tables.trade_signals = [
+      {
+        ...sig,
+        market: "BTCUSD",
+        entry: 90_000,
+        stop: 89_500,
+        sender_worker: "trade",
+        status: "expired",
+      },
+    ];
+    expect(await guardHiddenStops(ended.db)).toBe(1);
+  });
+});
+
+describe("MetaApi's clientId format", () => {
+  it("strategy_position_order, alphanumeric, short enough with the comment", () => {
+    const id = clientIdFor(`ogb${Date.now().toString(36)}`);
+    expect(id).toMatch(/^OG_[A-Za-z0-9]{1,10}_1$/);
+    // With the "OG B0T" comment: 30 characters at most.
+    expect(id.length + "OG B0T".length).toBeLessThanOrEqual(30);
+    expect(clientIdFor("--")).toBe("OG_0_1");
+  });
+});
+
+describe("the Boss's one-off test trade", () => {
+  it("a buy enters on the ask, TP above, hidden stop the same distance below", async () => {
+    const { testTradeLevels } = await import("./mt5-autotrade.server");
+    expect(testTradeLevels("BUY", { bid: 90_000, ask: 90_020 }, 100)).toEqual({
+      entry: 90_020,
+      takeProfit: 90_120,
+      stop: 89_920,
+    });
+    expect(testTradeLevels("SELL", { bid: 90_000, ask: 90_020 }, 100)).toEqual({
+      entry: 90_000,
+      takeProfit: 89_900,
+      stop: 90_100,
+    });
+  });
+
+  it("places once from a fresh request, never from a stale one, with no stop at the broker", async () => {
+    const { maybeTestTrade } = await import("./mt5-autotrade.server");
+    metaApi({
+      "/symbols/BTCUSD/current-price": { bid: 90_000, ask: 90_020 },
+      "/trade": { stringCode: "TRADE_RETCODE_DONE", positionId: "777" },
+    });
+    const now = Date.now();
+    const fresh = fakeDb({
+      "mt5.testTrade": JSON.stringify({ market: "BTCUSD", at: new Date(now).toISOString() }),
+    });
+    expect(await maybeTestTrade(fresh.db, now)).toMatch(/^opened BUY BTCUSD 0\.01/);
+    // The request is gone: it can't place twice.
+    expect(fresh.tables.site_content).toHaveLength(0);
+    expect(await maybeTestTrade(fresh.db, now)).toBe("none");
+    const order = calls.find((c) => c.url.endsWith("/trade"))!.body!;
+    expect(order).toMatchObject({ actionType: "ORDER_TYPE_BUY", volume: 0.01 });
+    expect(order).not.toHaveProperty("stopLoss");
+    // (The price may come from an earlier test's cached quote: check the distances.)
+    const row = fresh.tables.mt5_trades[0] as Record<string, number | string>;
+    expect(row).toMatchObject({ status: "open", ticket: "777", label: "TEST" });
+    expect(Number(order.takeProfit) - Number(row.entry)).toBeCloseTo(100, 6);
+    expect(Number(row.entry) - Number(row.stop_loss)).toBeCloseTo(100, 6);
+
+    const stale = fakeDb({
+      "mt5.testTrade": JSON.stringify({ at: new Date(now - 11 * 60_000).toISOString() }),
+    });
+    expect(await maybeTestTrade(stale.db, now)).toBe("stale request");
+    expect(await maybeTestTrade(fakeDb({}).db, now)).toBe("none");
   });
 });

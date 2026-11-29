@@ -28,7 +28,7 @@ describe("the copy bot's settings card", () => {
     expect(t).toContain("Markets: Gold and Bitcoin");
     expect(t).toContain("Max trades open at once: 6");
     expect(t).toContain("Joins a trade up to 10 min after it opens");
-    expect(t).toContain("Safety stop on the broker: OFF");
+    expect(t).toContain("Rebate mode: OFF (normal exits)");
     expect(panelText({ paused: true, lot: 0.05, markets: ["XAUUSD"] })).toMatch(
       /PAUSED[\s\S]*0\.05 on every trade[\s\S]*Markets: Gold\n/,
     );
@@ -38,7 +38,8 @@ describe("the copy bot's settings card", () => {
     expect(texts({ markets: ["BTCUSD"] })).toEqual(
       expect.arrayContaining(["🥇 Gold", "✅ ₿ Bitcoin"]),
     );
-    expect(texts({ paused: true })).toContain("▶️ Resume copying");
+    expect(texts({ paused: true })).toContain("🤖 COPY: OFF · tap to start");
+    expect(texts({})).toContain("🤖 COPY: ON · tap to stop");
     for (const d of datas({})) expect(new TextEncoder().encode(d).length).toBeLessThanOrEqual(64);
   });
   it("every button does what it says", () => {

@@ -16,6 +16,7 @@ import {
   limitsFrom,
   isActive,
   profitLock,
+  GAIN_LOCK,
   targetsReached,
   tpTrailArm,
   trackRecordText,
@@ -661,6 +662,16 @@ export async function watchSignals(now = Date.now()): Promise<{ active: number; 
   const closeIds = await import("./close-trades.server")
     .then((m) => m.closeAskIds(admin, now))
     .catch(() => new Set<string>());
+  // Quick-profit mode (safety stop off): every filled trade banks as soon as
+  // it's in profit after the spread.
+  const mirror = await import("./copy-mirror.server");
+  const rebate = await mirror.quickProfitOn().catch(() => false);
+  // Gold joins rebate mode only above the balance floor (more margin).
+  const rebateBal = rebate ? await mirror.rebateBalance(admin).catch(() => null) : null;
+  // The Boss's "close ALL": every listed trade closes now, win or lose.
+  const closeAll = await import("./close-trades.server")
+    .then((m) => m.closeAllIds(admin, now))
+    .catch(() => new Set<string>());
 
   let eventCount = 0;
   for (const group of byMarket.values()) {
@@ -859,12 +870,59 @@ export async function watchSignals(now = Date.now()): Promise<{ active: number; 
         // stop at the exit), so it counts as a win, the test account books it
         // on the spread, and every copier closes because it's no longer active.
         let bossClosed = false;
-        if (
-          closeIds.has(row.id) &&
-          (status === "open" || status === "tp1" || status === "tp2") &&
+        const inProfitNow =
           Number.isFinite(lastPrice) &&
-          (lastPrice - Number(row.entry)) * (row.direction === "BUY" ? 1 : -1) > 0
+          (lastPrice - Number(row.entry)) * (row.direction === "BUY" ? 1 : -1) > 0;
+        const running = status === "open" || status === "tp1" || status === "tp2";
+        // "Close ALL" on a trade that isn't in profit: called off at the live
+        // price (status cancelled: out at the bid/ask on the test account,
+        // and every copier closes because it's no longer active).
+        if (closeAll.has(row.id) && running && Number.isFinite(lastPrice) && !inProfitNow) {
+          const dp = Math.max(0, Math.min(8, Number(row.decimals) || 2));
+          const exit = Number(lastPrice.toFixed(dp));
+          row.feeds = { ...row.feeds, closedBy: "boss" };
+          update.feeds = { ...row.feeds };
+          status = "cancelled";
+          bossClosed = true;
+          lines.push(
+            `🛑 Closed by the Boss at ${exit.toLocaleString("en-GB", { minimumFractionDigits: dp, maximumFractionDigits: dp })}`,
+          );
+        }
+        // Rebate mode: in profit after the spread, the stop goes past the
+        // entry at once and trails the price (gain trail), so more trades
+        // end as wins. Once per trade (not when it's already trailing).
+        if (
+          rebate &&
+          mirror.rebateAllowed(row.market, rebateBal) &&
+          !row.feeds?.bias &&
+          !!row.entered_at &&
+          running &&
+          row.feeds?.trail?.stop == null
         ) {
+          const start = mirror.rebateTrailStart(row.direction, Number(row.entry), lastPrice, half);
+          if (start != null) {
+            const dp = Math.max(0, Math.min(8, Number(row.decimals) || 2));
+            const stopAt = Number(start.toFixed(dp));
+            row.feeds = {
+              ...row.feeds,
+              trail: {
+                risk:
+                  Math.abs(Number(row.entry) - Number(row.stop)) ||
+                  Math.abs(stopAt - Number(row.entry)),
+                stop: stopAt,
+                gainKeep: GAIN_LOCK.keep,
+              },
+              rebate: true,
+            };
+            update.feeds = { ...row.feeds };
+            lines.push(
+              `💸 Rebate mode: in profit, stop to ${stopAt.toLocaleString("en-GB", { minimumFractionDigits: dp, maximumFractionDigits: dp })} and trailing`,
+            );
+            const { moveStopToEntry } = await import("./mt5-autotrade.server");
+            await moveStopToEntry(admin, row, stopAt).catch(() => undefined);
+          }
+        }
+        if ((closeIds.has(row.id) || closeAll.has(row.id)) && running && inProfitNow) {
           const dp = Math.max(0, Math.min(8, Number(row.decimals) || 2));
           const exit = Number(lastPrice.toFixed(dp));
           row.feeds = {

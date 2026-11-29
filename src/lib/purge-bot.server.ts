@@ -86,7 +86,7 @@ export function resetPanel(
     reply_markup: {
       inline_keyboard: [
         ...(real != null && real >= MIN_BALANCE
-          ? [[{ text: `${real === balance ? "✅ " : ""}💰 Real account ${money(real)}`, callback_data: `rs:bal:${real}` }]]
+          ? [[{ text: `${real === balance ? "✅ " : ""}💰 Account balance ${money(real)}`, callback_data: `rs:bal:${real}` }]]
           : []),
         RESET_BALANCES.slice(0, 2).map((n) => ({ text: tick(n), callback_data: `rs:bal:${n}` })),
         RESET_BALANCES.slice(2).map((n) => ({ text: tick(n), callback_data: `rs:bal:${n}` })),
@@ -169,7 +169,7 @@ export async function resetReply(
       realBalance: realBal,
       note:
         realBal != null
-          ? `💰 Real account connected: its balance starts the new run.`
+          ? `💰 Account connected: its balance starts the new run.`
           : `⚠️ Pick a start balance between ${money(MIN_BALANCE)} and ${money(MAX_BALANCE)}, e.g. /reset 2500`,
     });
   return resetPanel(ask.balance, current, { realBalance: realBal });

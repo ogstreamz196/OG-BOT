@@ -37,16 +37,25 @@ export async function buildScanDeps(
 
   type SignalPlan = import("./trade-signal-context.server").SignalPlan;
 
+  // The Boss's MT5 trade for an alert (started with the post: postOnce).
+  const trade: NonNullable<ScanDeps["trade"]> = async (signal) => {
+    if (!signal.plan || chatId === null) return;
+    const { placeAutoTrade } = await import("./mt5-autotrade.server");
+    return placeAutoTrade(admin, signal.plan as SignalPlan);
+  };
   const follow: NonNullable<ScanDeps["follow"]> = async (signal, messageId, card) => {
     if (!signal.plan || chatId === null) return;
+    // Backstop for posts that don't start the trade themselves (manual
+    // trades): first thing, before the bookkeeping. A setup already traded
+    // with its post is skipped (mt5_trades.setup_key is unique).
+    const placing = trade(signal).catch(() => undefined);
     const { alertTiming } = await import("./signal-timing.server");
     const timing = await alertTiming(signal, Date.now()).catch(() => null);
     if (timing) signal.plan.feeds = { ...(signal.plan.feeds ?? {}), timing };
     await sc.clearOlderPair(admin, chatId, signal.plan.market, messageId);
     await sc.trackSignalMessage(admin, chatId, messageId, signal.plan.market, "card");
     await sc.refreshScore(admin, chatId);
-    const { placeAutoTrade } = await import("./mt5-autotrade.server");
-    await placeAutoTrade(admin, signal.plan as SignalPlan);
+    await placing;
     const { data: owner } = await admin
       .from("user_roles")
       .select("user_id")
@@ -193,6 +202,9 @@ export async function buildScanDeps(
     alertBar: (market: string) => alertBar(admin, market),
     post: postToSignalsChannel,
     follow,
+    trade,
+    // The trading strategy (trade-strategy.ts): bitcoin only 15m/1h.
+    strategyBlocks: (await import("./trade-strategy")).strategyBlocks,
     confirm,
     paper,
     gate,
