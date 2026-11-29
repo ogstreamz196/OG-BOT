@@ -93,6 +93,12 @@ type PostDeps = {
    * traded once).
    */
   trade?: (signal: Built) => Promise<unknown>;
+  /**
+   * The trading strategy's filter (trade-strategy.ts strategyBlocks): why an
+   * alert for this market, chart and setup isn't posted, or null. The live
+   * scan always passes it (buildScanDeps).
+   */
+  strategyBlocks?: (market: string, frame: string, setup?: unknown) => string | null;
   now: () => number;
   /**
    * After this time the AI desk isn't asked in this run (it would overrun the
@@ -367,6 +373,19 @@ async function postOnce(
   const { groupAllows } = await import("./engine-config");
   if (!groupAllows(engineCfg.group, plan.market)) {
     note("switched_off");
+    return false;
+  }
+  // The strategy (trade-strategy.ts): bitcoin only from the 15-minute and
+  // 1-hour charts and never its losing setup; still followed silently.
+  const blocked =
+    deps.strategyBlocks?.(
+      plan.market,
+      frameOf(signal.summary?.timeframe),
+      (plan.feeds as { setup?: unknown } | undefined)?.setup,
+    ) ?? null;
+  if (blocked) {
+    await deps.shadow?.(signal, "spread").catch(() => undefined);
+    note("strategy_off", blocked);
     return false;
   }
   const nowIso = new Date(deps.now()).toISOString();
@@ -1171,6 +1190,12 @@ export async function maybeReversalSignal(
     const out: string[] = [];
     for (const pair of BROADCAST_MARKETS) {
       const market = pair === "XAU" ? "XAUUSD" : "BTCUSD";
+      // Reversals are 1- and 5-minute trades: bitcoin's spread eats them.
+      const off = deps.strategyBlocks?.(market, frame);
+      if (off) {
+        out.push(`${market}: ${off}`);
+        continue;
+      }
       if (market === "XAUUSD" && !goldOk) {
         out.push(`${market}: rebate mode needs a balance over $${mirror.REBATE_GOLD_MIN_BALANCE}`);
         continue;

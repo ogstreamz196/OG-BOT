@@ -16,6 +16,7 @@ export const SCAN_OUTCOMES = [
   "not_sent",
   "check_failed",
   "build_failed",
+  "strategy_off",
 ] as const;
 export type ScanOutcome = (typeof SCAN_OUTCOMES)[number];
 
@@ -40,6 +41,7 @@ export const OUTCOME_LABEL: Record<ScanOutcome, string> = {
   not_sent: "Telegram didn't take the post",
   check_failed: "couldn't check running trades",
   build_failed: "the chart didn't load",
+  strategy_off: "not in the strategy (bitcoin: 15-minute and 1-hour only)",
 };
 
 export type ScanRun = {

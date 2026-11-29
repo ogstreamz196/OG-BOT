@@ -278,12 +278,57 @@ export function clientIdFor(tag: string): string {
   return `OG_${id}_1`;
 }
 
+/** Today's (UTC) realised result on the Boss's account, from the bot's closed trades. */
+async function todaysResult(admin: Admin): Promise<number> {
+  try {
+    const day = new Date();
+    day.setUTCHours(0, 0, 0, 0);
+    const { data } = await admin
+      .from(MT5_TABLE)
+      .select("profit")
+      .eq("status", "closed")
+      .gte("closed_at", day.toISOString())
+      .limit(1000);
+    return ((data ?? []) as { profit: number | null }[]).reduce(
+      (n, r) => n + (Number(r.profit) || 0),
+      0,
+    );
+  } catch {
+    return 0;
+  }
+}
+
+/** The growth ladder's starting balance: saved the first time a balance is seen. */
+export const GROWTH_START_KEY = "mt5.growthStart";
+async function growthStart(admin: Admin, balance: number | null): Promise<number | null> {
+  try {
+    const { data } = await admin
+      .from("site_content")
+      .select("value")
+      .eq("key", GROWTH_START_KEY)
+      .maybeSingle();
+    const saved = Number((data as { value?: string } | null)?.value);
+    if (Number.isFinite(saved) && saved > 0) return saved;
+    if (balance == null || !(balance > 0)) return null;
+    await admin
+      .from("site_content")
+      .upsert(
+        { key: GROWTH_START_KEY, value: String(balance), updated_at: new Date().toISOString() },
+        { onConflict: "key" },
+      );
+    return balance;
+  } catch {
+    return null;
+  }
+}
+
 /** The MetaApi trade request for a signal (pure, so it can be tested). */
 export function tradeRequest(
   plan: SignalPlan,
   symbol: string,
   ticketTag: string,
   now = Date.now(),
+  volume: number = AUTOTRADE_LOT,
 ) {
   const buy = plan.direction === "BUY";
   // A pending order waits only as long as the signal's learned fill window.
@@ -308,7 +353,7 @@ export function tradeRequest(
   return {
     actionType,
     symbol,
-    volume: AUTOTRADE_LOT,
+    volume,
     // No stop loss at Vantage: the bot holds it (guardHiddenStops).
     // Quick Scalp: the first target, the one a win is counted on.
     takeProfit: round(plan.targets[0], dp),
@@ -345,6 +390,16 @@ export async function placeAutoTrade(admin: Admin, plan: SignalPlan): Promise<st
     if (!MARKETS.includes(plan.market)) return "skipped: market";
     if (plan.confidencePct < AUTOTRADE_MIN_CONFIDENCE) return "skipped: under 70%";
     if (!(await autotradeOn(admin))) return "skipped: switched off";
+    // The strategy (trade-strategy.ts): the account's balance decides gold
+    // (more margin: only over $300), the lot (growth ladder) and the daily brake.
+    const strat = await import("./trade-strategy");
+    const mirror = await import("./copy-mirror.server");
+    const balance = await mirror.rebateBalance(admin);
+    if (!mirror.rebateAllowed(plan.market, balance))
+      return `skipped: gold needs a balance over $${mirror.REBATE_GOLD_MIN_BALANCE}`;
+    if (strat.dailyBrakeHit(await todaysResult(admin), balance))
+      return "skipped: daily brake (3% down today)";
+    const volume = strat.growthLot(balance, await growthStart(admin, balance));
     const { setupKey } = await import("./signal-results.server");
     const key = setupKey({
       id: "",
@@ -360,7 +415,7 @@ export async function placeAutoTrade(admin: Admin, plan: SignalPlan): Promise<st
       decimals: plan.decimals,
     });
     const symbol = brokerSymbol(plan.market);
-    const request = tradeRequest(plan, symbol, `ogb${Date.now().toString(36)}`);
+    const request = tradeRequest(plan, symbol, `ogb${Date.now().toString(36)}`, Date.now(), volume);
     // Claim the setup first, so a retry or a second scan can't trade it twice.
     const { data: row, error: claimErr } = await admin
       .from(MT5_TABLE)

@@ -326,6 +326,9 @@ merged work, not open work.
 
 ## Log
 
+### 2026-11-29: Trading strategy: gold for volume, bitcoin 15m/1h only, slow growth (#366)
+The Boss asked for a strategy that maximises trades and grows the balance slowly, after a screenshot showing Vantage's ~$17 bitcoin spread. Built on the record (gold profitable on every chart; bitcoin's 1m/5m losing) and the HFT lab: `trade-strategy.ts` blocks bitcoin below 15 minutes and its losing setup (followed silently), and on the Boss's account gold needs a balance over $300, the lot grows 0.01 per $250 gained, and a 3% daily brake stops new orders. Rebate counting waits for the rebate rate. Real account so far: 17 bitcoin trades, 6 wins, −$2.53.
+
 ### 2026-11-29: Rebate mode: trail at once instead of closing, gold above $300 (#365)
 The Boss renamed the switch to Rebate mode and changed #364: a trade in profit after the spread no longer closes at once, it gets a trailing stop straight away (start one spread past the entry once two spreads in profit at the close price, then the gain trail), so more trades win. Gold joins only with a balance over $300 (trading account, else test account). The 1-minute reversal entries stay. Tests in quick-profit.test.ts.
 
