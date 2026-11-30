@@ -23,6 +23,7 @@ const ALLOWED: { method: string; re: RegExp }[] = [
   { method: "POST", re: /^\/trade$/ },
   { method: "GET", re: /^\/history-deals\/position\/[A-Za-z0-9_-]{1,40}$/ },
   { method: "GET", re: /^\/symbols\/[A-Za-z0-9._-]{1,30}\/current-price$/ },
+  { method: "GET", re: /^\/symbols\/[A-Za-z0-9._-]{1,30}\/specification$/ },
   { method: "GET", re: /^\/historical-market-data\/symbols\/[A-Za-z0-9._-]{1,30}\/timeframes\/[0-9a-zA-Z]{1,5}\/candles$/ },
 ];
 
