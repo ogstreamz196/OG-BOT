@@ -328,6 +328,9 @@ merged work, not open work.
 
 ## Log
 
+### 2026-11-30: Silver in the engine (#PR)
+The Boss: "Ok do it". Silver (XAGUSD) is now in SIGNAL_MARKETS. Its candles come first from Vantage through the hub's historical route (Instrument.broker, brokerCandles, source "Vantage"); the Yahoo silver futures remain the fallback. The pairs switch starts off, so nothing posts until the Boss turns it on. Not verified against the live account: the Vantage XAGUSD candle read, and the symbol name. Known cost: the scanner now also builds silver plans each cycle, which may use AI budget even while the switch is off. Oil is not in the engine yet. Checks: typecheck and the full suite (1203 passed).
+
 ### 2026-11-30: Market switches for gold, bitcoin and all other pairs; commodities in the universe (#376)
 The Boss: commodities pay the most; add a Telegram toggle for all pairs, next to gold and bitcoin, and make sure every toggle works. Gold and bitcoin switches had stopped gating anything on 2026-11-28; groupAllows now checks the posting switch, then each market's own switch. Added the pairs switch (eg:pairs), buttons on the Telegram card and rows on the website panel, and silver (XAGUSD) and oil (USOIL) to the universe. Silver and oil symbol names, contract sizes and pip values are unconfirmed. The copy card's market buttons (cs:mk) and lot bands were not traced end to end. Checks: typecheck and the full suite.
 
