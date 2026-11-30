@@ -328,7 +328,7 @@ merged work, not open work.
 
 ## Log
 
-### 2026-11-30: MT5 account risk sizing and broker stops (#PR)
+### 2026-11-30: MT5 account risk sizing and broker stops (#373)
 The Boss: each order gets its stop loss and TP1 at the broker; the lot comes from the live balance and a 10/25/50% account risk shared by every open trade; TP1 grows 50% per step of risk; quick scalps (0.02) sit outside the budget. Built: src/lib/risk-sizing.ts (pure, tested), placeAutoTrade reads the live balance, the risk setting and the live spread. Not built yet: $4 trailing start, runner stop at halfway to TP1, the quick scalp, removing the Telegram lot card, the risk toggle in Signals. Checked: typecheck, vitest (1194 passed), build.
 
 ### 2026-11-30: Home: CoDUB and Squishy City cards (#372)
