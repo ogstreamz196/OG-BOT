@@ -12,6 +12,11 @@ import signals from "./og-signals.webp";
 import signals480 from "./og-signals-480.webp";
 import ogKeys from "./og-keys.webp";
 import ogKeys480 from "./og-keys-480.webp";
+// Sister apps for families (2026-11-30): CoDUB (badge from its 3D welcome scene) and Squishy City (its app icon).
+import codub from "./og-codub.webp";
+import codub480 from "./og-codub-480.webp";
+import squishyCity from "./og-squishy-city.webp";
+import squishyCity480 from "./og-squishy-city-480.webp";
 
 export type ModeArt = { src: string; srcSet: string };
 
@@ -29,4 +34,6 @@ export const modeArt = {
   signals: art(signals480, signals),
   // Coming-soon teaser (scripts/brand/make-og-keys-teaser.py, from the master logo).
   ogKeys: art(ogKeys480, ogKeys),
+  codub: art(codub480, codub),
+  squishyCity: art(squishyCity480, squishyCity),
 };
