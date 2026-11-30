@@ -16,6 +16,8 @@ export type Instrument = {
   yahoo?: string;
   /** Binance spot symbol (crypto, and PAXG as a spot-gold proxy). */
   binance?: string;
+  /** Vantage's own MT5 symbol, read as candles through the hub (MetaApi). Tried first when set. */
+  broker?: string;
   /**
    * Binance USDⓈ-M perpetual tracking the real market (gold: XAUUSDT, one
    * troy ounce of spot gold, listed January 2026). Tried before `binance`.
@@ -129,6 +131,7 @@ const FIXED: { re: RegExp; make: () => Instrument }[] = [
       code: "XAGUSD",
       asset: "metal",
       yahoo: "SI=F",
+      broker: "XAGUSD",
       pip: 0.01,
       spot: "XAG/USD",
       sourceNote: "priced from silver futures; spot at your broker can differ slightly",
