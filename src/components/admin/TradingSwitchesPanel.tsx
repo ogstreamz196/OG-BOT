@@ -102,6 +102,12 @@ const STRATEGIES: Row[] = [
     action: (v) => `cs:hft:${v ? "on" : "off"}`,
   },
   {
+    label: "Flood mode",
+    hint: "Boss only. Up to 10 trades open or pending at once on your account. Off by default.",
+    on: (s) => !!s.settings.flood,
+    action: (v) => `cs:flood:${v ? "on" : "off"}`,
+  },
+  {
     label: "Sniper entries",
     hint: "Wait at the last gap or a retest with a limit order, tight stop behind the structure.",
     on: (s) => s.strategies.sniper,

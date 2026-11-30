@@ -308,7 +308,12 @@ export type CopySettings = {
   multiplier?: number;
   /** High-frequency mode: faster checks and more trades open at once. */
   hft?: boolean;
+  /** Flood mode (the Boss, 2026-11-30): at most FLOOD_MAX_OPEN trades open or pending at once on the Boss's account. */
+  flood?: boolean;
 };
+
+/** Flood mode's cap: trades open or pending at once on the Boss's account (the Boss, 2026-11-30: "10 open at any 1 time"). */
+export const FLOOD_MAX_OPEN = 10;
 
 /**
  * Remote settings for every copier (the Boss, 2026-11-11: settings editable
@@ -341,6 +346,7 @@ export function copySettings(value: string | null | undefined): CopySettings {
   if (typeof t.useBrokerStop === "boolean") out.useBrokerStop = t.useBrokerStop;
   if (MULTIPLIERS.includes(Number(t.multiplier))) out.multiplier = Number(t.multiplier);
   if (typeof t.hft === "boolean") out.hft = t.hft;
+  if (typeof t.flood === "boolean") out.flood = t.flood;
   for (const k of Object.keys(out) as (keyof CopySettings)[])
     if (out[k] === undefined) delete out[k];
   return out;
