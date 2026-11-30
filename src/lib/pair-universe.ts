@@ -21,6 +21,10 @@ export const PAIRS: PairSpec[] = [
   { symbol: "AUDUSD", market: "AUDUSD", contractSize: 100000, rebate: { kind: "pips", amount: 1.2, pipValueUsd: 10 } },
   { symbol: "NZDUSD", market: "NZDUSD", contractSize: 100000, rebate: { kind: "pips", amount: 1.2, pipValueUsd: 10 } },
   { symbol: "ETHUSD", market: "ETHUSD", contractSize: 1, rebate: { kind: "perMillion", amount: 15 } },
+  // Commodities pay the most (the Boss, 2026-11-30). Vantage's symbol name, contract size and pip value
+  // are unconfirmed for these two: check them against the MT5 symbol list before the first trade.
+  { symbol: "XAGUSD", market: "XAGUSD", contractSize: 5000, rebate: { kind: "pips", amount: 1.2, pipValueUsd: 50 } },
+  { symbol: "USOIL", market: "USOIL", contractSize: 1000, rebate: { kind: "pips", amount: 1.2, pipValueUsd: 10 } },
 ];
 
 /** The rebate on one lot, in dollars, at a given price (for pips: the pip value; for crypto: the notional). */

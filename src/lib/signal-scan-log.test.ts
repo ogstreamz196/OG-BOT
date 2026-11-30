@@ -80,14 +80,17 @@ describe("group switches", () => {
       posting: true,
       gold: true,
       bitcoin: true,
+      pairs: true,
       deskCheck: true,
     });
     const c = cleanEngineConfig({ group: { gold: false, posting: "nope" } });
-    expect(c.group).toEqual({ posting: true, gold: false, bitcoin: true, deskCheck: true });
-    // One switch only: the old per-market switches don't stop anything.
-    expect(groupAllows(c.group, "XAUUSD")).toBe(true);
+    expect(c.group).toEqual({ posting: true, gold: false, bitcoin: true, pairs: true, deskCheck: true });
+    // Each market has its own switch under the posting switch (the Boss, 2026-11-30).
+    expect(groupAllows(c.group, "XAUUSD")).toBe(false); // gold is off in this fixture
     expect(groupAllows(c.group, "BTCUSD")).toBe(true);
+    expect(groupAllows(c.group, "XAGUSD")).toBe(true); // every other pair follows the pairs switch
     expect(groupAllows({ ...c.group, posting: false }, "BTCUSD")).toBe(false);
+    expect(groupAllows({ ...c.group, pairs: false }, "XAGUSD")).toBe(false);
   });
   it("taps flip one switch", () => {
     const r = applyGroupTap(DEFAULT_ENGINE_CONFIG, "eg:posting:off");
