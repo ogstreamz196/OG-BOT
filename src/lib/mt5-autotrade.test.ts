@@ -170,9 +170,19 @@ describe("placeAutoTrade", () => {
     metaApi({});
     const { db } = fakeDb({ "mt5.autotrade": "on" });
     expect(await placeAutoTrade(db, btc({ feeds: { bias: true } }))).toBe("skipped: bias call");
-    expect(await placeAutoTrade(db, btc({ market: "EURUSD" }))).toBe("skipped: market");
+    expect(await placeAutoTrade(db, btc({ market: "NAS100" }))).toBe("skipped: market");
     expect(await placeAutoTrade(db, btc({ confidencePct: 69 }))).toBe("skipped: under 70%");
     expect(calls).toHaveLength(0);
+    // A listed pair with no confirmed contract size from Vantage is never traded (metaApi answers 404 for its specification).
+    metaApi({ "/account-information": { balance: 1000 } });
+    const eurSpreads = JSON.stringify({
+      v: 1,
+      markets: { EURUSD: { buckets: {}, last: { spread: 0.0001, at: Date.now() } } },
+    });
+    const { db: dbEur } = fakeDb({ "mt5.autotrade": "on", "signals.spreads": eurSpreads });
+    expect(await placeAutoTrade(dbEur, btc({ market: "EURUSD", entry: 1.1, stop: 1.099 }))).toBe(
+      "skipped: Vantage's contract size isn't confirmed for this pair",
+    );
   });
   it("places the trade once per setup and records it", async () => {
     metaApi({

@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
+  contractMatches,
+  floodMarketRoom,
   riskPerLotUsd,
   effectiveStopDistance,
   openRiskOf,
@@ -75,5 +77,19 @@ describe("pair contract sizes", () => {
   it("sizes EURUSD by its 100,000 unit contract", () => {
     // 0.0010 stop + 0.00010 spread = 0.0011 x 100,000 = $110 per lot.
     expect(riskPerLotUsd("EURUSD", 0.001, 0.0001)).toBeCloseTo(110, 6);
+  });
+});
+
+describe("contractMatches and flood's per-market cap", () => {
+  it("accepts only Vantage's contract size for the market, within half a percent", () => {
+    expect(contractMatches("EURUSD", 100000)).toBe(true);
+    expect(contractMatches("EURUSD", 10000)).toBe(false);
+    expect(contractMatches("EURUSD", undefined)).toBe(false);
+    expect(contractMatches("CL-OIL", 1000)).toBe(false); // not in the sizing list: never matches
+  });
+  it("keeps flood to two trades per market", () => {
+    expect(floodMarketRoom(0)).toBe(true);
+    expect(floodMarketRoom(1)).toBe(true);
+    expect(floodMarketRoom(2)).toBe(false);
   });
 });

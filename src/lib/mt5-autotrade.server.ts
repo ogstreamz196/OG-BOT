@@ -20,6 +20,7 @@
 import type { SignalPlan } from "./trade-signal-context.server";
 import { SIGNAL_MARKETS } from "./signal-markets";
 import * as risk from "./risk-sizing";
+import { BROKER_SYMBOLS } from "./trade-signal";
 import { linkedAccountId, loadLinkedAccount } from "./mt5-link.server";
 import { hubFunction, hubMetaApiSet } from "./ai-keys.server";
 
@@ -32,7 +33,27 @@ export const AUTOTRADE_LOT = 0.01;
 export const AUTOTRADE_MIN_CONFIDENCE = 70;
 // Markets the Boss's account trades. Gold and bitcoin only: the other markets are signal-only until the
 // Boss confirms their Vantage contract sizes (pair-universe.ts). SIGNAL_MARKETS is for posting.
-const MARKETS: string[] = ["XAUUSD", "BTCUSD"];
+// Gold and bitcoin, plus the diversified pairs (the Boss, 2026-11-30: "try different pairs, prioritise confidence").
+// A pair must pass the contract-size check against Vantage's own specification before it trades.
+const MARKETS: string[] = ["XAUUSD", "BTCUSD", ...Object.keys(BROKER_SYMBOLS)];
+const CORE_MARKETS = ["XAUUSD", "BTCUSD"];
+
+const specCache = new Map<string, { exp: number; size: unknown }>();
+/** Vantage's contract size for a symbol (from its specification, cached an hour), or undefined when unknown. Never throws. */
+export async function brokerContractSize(symbol: string): Promise<unknown> {
+  const hit = specCache.get(symbol);
+  if (hit && hit.exp > Date.now()) return hit.size;
+  try {
+    const r = await metaApi<{ contractSize?: unknown }>(`/symbols/${encodeURIComponent(symbol)}/specification`, {
+      timeoutMs: 5_000,
+    });
+    const size = r.ok ? r.data?.contractSize : undefined;
+    specCache.set(symbol, { exp: Date.now() + 3_600_000, size });
+    return size;
+  } catch {
+    return undefined;
+  }
+}
 
 export type Mt5Trade = {
   id: string;
@@ -438,6 +459,21 @@ export async function openCount(admin: Admin): Promise<number> {
   }
 }
 
+/** Trades open or pending in one market. Never throws (counts as at the cap on error). */
+export async function openCountIn(admin: Admin, market: string): Promise<number> {
+  try {
+    const { data, error } = await admin
+      .from(MT5_TABLE)
+      .select("id")
+      .in("status", ["open", "pending"])
+      .eq("market", market);
+    if (error) return Number.POSITIVE_INFINITY;
+    return (data ?? []).length;
+  } catch {
+    return Number.POSITIVE_INFINITY;
+  }
+}
+
 /** Dollars at risk on the trades already open or pending. Never throws. */
 export async function openRiskUsd(admin: Admin, spreads: Record<string, number>): Promise<number> {
   try {
@@ -495,7 +531,17 @@ export async function placeAutoTrade(admin: Admin, plan: SignalPlan): Promise<st
     if (flood) {
       const open = await openCount(admin);
       if (open >= FLOOD_MAX_OPEN) return `skipped: flood mode is at ${FLOOD_MAX_OPEN} open`;
+      // Diversify: at most FLOOD_PER_MARKET trades in one market at a time.
+      if (!risk.floodMarketRoom(await openCountIn(admin, plan.market)))
+        return `skipped: flood mode keeps ${risk.FLOOD_PER_MARKET} per market`;
     }
+    // The contract size must match Vantage's own (a pair that doesn't match is never traded).
+    const brokerSize = await brokerContractSize(brokerSymbol(plan.market));
+    const isCore = CORE_MARKETS.includes(plan.market);
+    if (!isCore && !risk.contractMatches(plan.market, brokerSize))
+      return "skipped: Vantage's contract size isn't confirmed for this pair";
+    if (isCore && brokerSize != null && !risk.contractMatches(plan.market, brokerSize))
+      return "skipped: Vantage's contract size differs from the one the sizing uses";
     const volume = sized.lot;
     const eff = risk.effectiveStopDistance(stopDistance, spread);
     const stopLevel = plan.direction === "BUY" ? plan.entry - eff : plan.entry + eff;

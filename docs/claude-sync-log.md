@@ -328,6 +328,9 @@ merged work, not open work.
 
 ## Log
 
+### 2026-11-30: Diversified MT5 pairs: silver, EURUSD, GBPUSD, USOUSD (#383)
+The Boss: "try and do different pairs, don't be strict, diversify but prioritise confidence". The MT5 account now trades gold, bitcoin and the four broker-priced pairs. Each pair must match Vantage's own contract size (the hub now reads /symbols/{s}/specification, deployed as version 16). Flood mode allows at most two trades per market. Not built: ranking competing alerts by confidence within the flood slots, and replacing a closed trade within a minute.
+
 ### 2026-11-30: Entries database, trade frequency, and three more markets scanned (#382)
 The Boss: "do what u need to", then the engine. Migration 20261130010000 adds flood and spread_at_entry to mt5_trades (needs applying in Lovable, the database is theirs). Trades record both (best effort). trade-frequency.ts counts trades per day with flood on and off, and getMt5Status returns it. EURUSD, GBPUSD and USOUSD are scanned (SIGNAL_MARKETS, Vantage candles first). The MT5 account still trades only gold and bitcoin, because the other contract sizes are unconfirmed (an earlier change had let silver through; corrected). Checks: typecheck, the full suite and the build.
 
