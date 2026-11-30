@@ -343,21 +343,23 @@ export function resultsAnnouncement(
           : "🛑 Took a loss on the last one. Shake it off, son.";
   const lastTen = r.form.slice(-10);
   const decided = r.wins + r.losses;
+  // With a balance (the Boss's order, 2026-11-30): balance first, then the tally, then the rest of the post.
+  const tally = decided
+    ? [
+        // With the money lines below (the copied trades), the counter says it's
+        // every signal OG B0T gives, so the two never look like they disagree.
+        `🏆 ${Math.round((r.wins / decided) * 100)}% win rate · ✅ ${r.wins} · 🛑 ${r.losses}${demo ? " · every signal" : ""}`,
+      ]
+    : [];
   return [
+    ...(demo ? [demo, ...tally] : []),
     copy ? "📋 COPY TRADER B0T" : "📣 OG TRADE BOT RESULTS",
     ...(copy?.copying ?? []),
     hype,
     ...(lastTen.length ? [lastTen.map((f) => (f === "won" ? "✅" : "🛑")).join("")] : []),
-    // With the money lines below (the copied trades), the counter says it's
-    // every signal OG B0T gives, so the two never look like they disagree.
-    ...(decided
-      ? [
-          `🏆 ${Math.round((r.wins / decided) * 100)}% win rate · ✅ ${r.wins} · 🛑 ${r.losses}${demo ? " · every signal" : ""}`,
-        ]
-      : []),
+    ...(demo ? [] : tally),
     ...Object.entries(byMarket ?? {})
       .filter(([m, v]) => Number.isFinite(v) && !isRetiredMarket(m))
       .map(([m, v]) => `${MARKET_NAMES[m] ?? m} ${cash(v)}`),
-    ...(demo ? [demo] : []),
   ].join("\n");
 }
