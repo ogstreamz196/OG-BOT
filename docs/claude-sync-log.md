@@ -328,6 +328,9 @@ merged work, not open work.
 
 ## Log
 
+### 2026-11-30: Home: CoDUB and Squishy City cards (#372)
+The Boss (via the CoDUB Claude session): "Add codub and squishi city as cards on home page". Two family app cards sit between OG Carrom and the OG Keys teaser on the members' home and the welcome page (`src/components/home/FamilyAppCards.tsx`, art `src/assets/og-codub*.webp` and `og-squishy-city*.webp`). CoDUB opens codub.download and is website only, since its plans are paid by card (native-policy); Squishy City opens squishy.city and shows everywhere. Both open in a new tab. Checked with tsc, vitest and vite build, plus desktop and phone screenshots.
+
 ### 2026-11-30: Results post: balance first, then the tally (#371)
 The Boss: "write balance in first line followed by the tally followed by rest of message". With a balance, the results post now opens with the balance, then the win-rate tally, then the rest. Without one, the post keeps its old order. Checked: typecheck, signal-record and signal-chat tests. Full suite and build run before the PR.
 
