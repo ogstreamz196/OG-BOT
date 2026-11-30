@@ -498,15 +498,11 @@ export async function placeAutoTrade(admin: Admin, plan: SignalPlan): Promise<st
     if (!MARKETS.includes(plan.market)) return "skipped: market";
     if (plan.confidencePct < AUTOTRADE_MIN_CONFIDENCE) return "skipped: under 70%";
     if (!(await autotradeOn(admin))) return "skipped: switched off";
-    // The strategy (trade-strategy.ts): the account's balance decides gold
-    // (more margin: only over $300), the lot (growth ladder) and the daily brake.
+    // The strategy (trade-strategy.ts): the daily brake. No balance rule on gold (the Boss, 2026-11-30).
     const strat = await import("./trade-strategy");
-    const mirror = await import("./copy-mirror.server");
     // Live: the balance is read from the broker at the moment of the order (the Boss, 2026-11-30).
     const balance = await realBalance(admin);
     if (balance == null) return "skipped: balance unknown (MetaApi didn't answer)";
-    if (!mirror.rebateAllowed(plan.market, balance))
-      return `skipped: gold needs a balance over $${mirror.REBATE_GOLD_MIN_BALANCE}`;
     if (strat.dailyBrakeHit(await todaysResult(admin), balance))
       return "skipped: daily brake (3% down today)";
     // Account risk (docs/RISK-SIZING-SPEC.md): the Boss's risk setting of the whole balance, shared by
