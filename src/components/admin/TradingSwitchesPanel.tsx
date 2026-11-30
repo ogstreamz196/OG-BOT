@@ -3,9 +3,11 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Loader2, Minus, Plus, SlidersHorizontal } from "lucide-react";
 import { toast } from "sonner";
 import { Switch } from "@/components/ui/switch";
-import { LOT_BAND_ORDER, lotBandLabel } from "@/lib/copy-feed";
+import { RISK_STEPS } from "@/lib/risk-sizing";
 import {
+  getRiskSetting,
   getTradingSwitches,
+  setRiskSetting,
   setTradingSwitch,
   type TradingSwitches,
 } from "@/lib/trading-switches.functions";
@@ -114,6 +116,17 @@ export function TradingSwitchesPanel() {
   const get = useServerFn(getTradingSwitches);
   const set = useServerFn(setTradingSwitch);
   const q = useQuery({ queryKey: KEY, queryFn: () => get() });
+  const getRisk = useServerFn(getRiskSetting);
+  const setRisk = useServerFn(setRiskSetting);
+  const riskQ = useQuery({ queryKey: ["mt5-risk"], queryFn: () => getRisk() });
+  const saveRisk = useMutation({
+    mutationFn: (riskPct: number) => setRisk({ data: { riskPct } }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["mt5-risk"] });
+      toast.success("Account risk saved");
+    },
+    onError: () => toast.error("Couldn't save that. Try again."),
+  });
   const flip = useMutation({
     mutationFn: (action: string) => set({ data: { action } }),
     onSuccess: (r) => {
@@ -199,22 +212,21 @@ export function TradingSwitchesPanel() {
 
           <div>
             <h3 className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
-              Lot size range
+              Account risk
             </h3>
             <p className="mb-2 text-xs text-muted-foreground">
-              {s.settings.lotBand
-                ? "Bigger lots when the signal's surer; high-frequency uses the top of the range."
-                : "No range picked yet: copiers use the bot's own lot. Pick one to set yours."}
+              Share of your whole balance risked across every open trade together. Each step up
+              in risk also grows TP1 by 50%. Lots are worked out from your live balance.
             </p>
             <div className="flex flex-wrap gap-2">
-              {LOT_BAND_ORDER.map((b) => {
-                const on = typeof s.settings.lot !== "number" && s.settings.lotBand === b;
+              {RISK_STEPS.map((pct) => {
+                const on = riskQ.data?.riskPct === pct;
                 return (
                   <button
-                    key={b}
+                    key={pct}
                     type="button"
-                    disabled={busy}
-                    onClick={() => flip.mutate(`cs:band:${b}`)}
+                    disabled={saveRisk.isPending || riskQ.isLoading}
+                    onClick={() => saveRisk.mutate(pct)}
                     aria-pressed={on}
                     className={`rounded-lg border px-3 py-1.5 text-sm font-semibold transition disabled:opacity-60 ${
                       on
@@ -222,17 +234,11 @@ export function TradingSwitchesPanel() {
                         : "border-border bg-card/60 text-muted-foreground hover:text-foreground"
                     }`}
                   >
-                    {lotBandLabel(b)}
+                    {pct}%
                   </button>
                 );
               })}
             </div>
-            {typeof s.settings.lot === "number" && (
-              <p className="mt-2 text-xs text-amber-300">
-                A fixed lot of {s.settings.lot} is set (typed in Telegram). Picking a range replaces
-                it.
-              </p>
-            )}
           </div>
 
           <div>
