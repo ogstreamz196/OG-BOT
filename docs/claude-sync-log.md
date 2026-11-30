@@ -328,7 +328,7 @@ merged work, not open work.
 
 ## Log
 
-### 2026-11-30: All Vantage commodities and oil listed; rebate mode focuses on entries (#PR)
+### 2026-11-30: All Vantage commodities and oil listed; rebate mode focuses on entries (#379)
 The Boss: "Use all of them pairs" (the three Vantage symbol screenshots), and rebate mode should turn off all other modes and focus on maximum entries. Every instrument from the screenshots is in pair-universe.ts; null contract sizes mean listed but not traded. Rebate mode (cs:stop:off) turns the sniper, hedges, range hedge, patterns alongside and the AI desk wait off, and turns high-frequency on (rebateFocus in engine-config.ts). Not yet: the engine does not scan these instruments (only gold, bitcoin and silver), and most contract sizes and pip values are unconfirmed.
 
 ### 2026-11-30: Oil symbol corrected to USOUSD (checked on the Vantage symbol list)
