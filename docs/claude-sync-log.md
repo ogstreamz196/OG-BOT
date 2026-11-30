@@ -328,6 +328,9 @@ merged work, not open work.
 
 ## Log
 
+### 2026-11-30: Flood mode: at most 10 MT5 trades open or pending (#PR)
+The Boss: "10 open at any 1 time". A Boss-only switch in the copy card and the website Strategies list (off by default). While on, placeAutoTrade skips new MT5 trades at 10 open or pending. It does not add alerts yet. Not built: automatic spread scanning and the pre-order grid. Checks: typecheck and the full suite (1207 passed).
+
 ### 2026-11-30: All Vantage commodities and oil listed; rebate mode focuses on entries (#379)
 The Boss: "Use all of them pairs" (the three Vantage symbol screenshots), and rebate mode should turn off all other modes and focus on maximum entries. Every instrument from the screenshots is in pair-universe.ts; null contract sizes mean listed but not traded. Rebate mode (cs:stop:off) turns the sniper, hedges, range hedge, patterns alongside and the AI desk wait off, and turns high-frequency on (rebateFocus in engine-config.ts). Not yet: the engine does not scan these instruments (only gold, bitcoin and silver), and most contract sizes and pip values are unconfirmed.
 
