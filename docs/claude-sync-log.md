@@ -328,7 +328,7 @@ merged work, not open work.
 
 ## Log
 
-### 2026-11-30: Pair universe and broker candles, foundation (#PR)
+### 2026-11-30: Pair universe and broker candles, foundation (#375)
 The Boss: "Build the pairs", ranked by rebate and confidence. This is the foundation only: the hub function ogstreamz-metaapi (version 14) now also reads MetaApi historical candles (read only, startTime and limit as the only query keys). src/lib/broker-candles.ts parses them (pure, tested). src/lib/pair-universe.ts lists EURUSD, GBPUSD, AUDUSD, NZDUSD and ETHUSD with Vantage contract sizes and the rebate terms from the Introducer Appendix (pips per lot for forex, $15 per million for crypto), ranked by rebate per lot. risk-sizing.ts knows their contract sizes. Not built yet: the engine does not trade these pairs (SIGNAL_MARKETS is still gold and bitcoin), no confidence ranking, and the pip value of gold and silver under the rebate terms is unconfirmed. Compliance note: the Introducer Agreement clauses 4.11, 4.19(c), 4.24, 6.8(f) and 6.8(k) bear on rebate-driven scalping and on posting signals to a group; the Boss says it is for bot users, not his own account, and asked to proceed.
 
 ### 2026-11-30: MT5 account risk sizing and broker stops (#373)
