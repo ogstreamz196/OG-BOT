@@ -34,6 +34,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { ogBotLogo } from "@/assets/ogbot-logo";
 import { modeArt } from "@/assets/mode-art";
+import { FamilyAppCards } from "@/components/home/FamilyAppCards";
 import masterLogo from "@/assets/og-bot-master-logo.webp";
 import { ModeCard } from "@/components/welcome/ModeCard";
 import { OgPowers } from "@/components/welcome/OgPowers";
@@ -1173,11 +1174,12 @@ function Hero() {
             cta="Play OG Carrom"
             onClick={() => void carrom.open()}
           />
+          <FamilyAppCards delay={signalsPortal.enabled ? 0.5 : 0.4} />
           {/* Teaser: OG KEYS, the coming password and API key vault. */}
           <ModeCard
             tone="silver"
             className="og-rise"
-            style={{ animationDelay: signalsPortal.enabled ? "0.5s" : "0.4s" }}
+            style={{ animationDelay: signalsPortal.enabled ? "0.7s" : "0.6s" }}
             image={modeArt.ogKeys}
             imageAlt="OG KEYS coming soon badge"
             eyebrow="Coming soon"
