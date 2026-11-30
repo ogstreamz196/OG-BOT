@@ -328,6 +328,9 @@ merged work, not open work.
 
 ## Log
 
+### 2026-11-30: Telegram menu for other users; PRO package expiry shown as stream profile expiry; Vault pass status (#PR)
+The Boss: simplify the menu for other users (no signal controls), show the PRO package expiry labelled "Stream profile expiry", and show Vault pass active or inactive. Done: the "/" command list and the help text drop /signals and the old /vip name; the /pro reply and the menu button say "Stream profile expiry"; the /pro reply shows "Vault pass: active or inactive" (from vip_pass_purchases; logins are never shown there). Not done: the bottom bar still shows the generate-signal button to everyone (it is covered by six flow tests and set at several call sites; the Boss needs a separate bar); manual trade simplification; a full check that every Telegram control matches the signal group. Declined: collecting streaming logins in Telegram and sharing a login list with Vault buyers.
+
 ### 2026-11-30: Diversified MT5 pairs: silver, EURUSD, GBPUSD, USOUSD (#383)
 The Boss: "try and do different pairs, don't be strict, diversify but prioritise confidence". The MT5 account now trades gold, bitcoin and the four broker-priced pairs. Each pair must match Vantage's own contract size (the hub now reads /symbols/{s}/specification, deployed as version 16). Flood mode allows at most two trades per market. Not built: ranking competing alerts by confidence within the flood slots, and replacing a closed trade within a minute.
 
