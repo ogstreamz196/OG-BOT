@@ -120,9 +120,5 @@ sync. Follow this every time.
   `src/lib/native-policy.ts`. New features like these are website-only from
   the start. Never break the website to do it, and keep the Android project
   building in Android Studio.
-- **Balance first, and no stop or take profit on the order book.** Protect
-  profit before chasing it (the 70/30 profit lock, the trailing stop as a
-  take profit is about to hit). When the real trading bot is built, orders
-  carry no stop loss or take profit at the broker: the bot closes with market
-  orders when its own levels are reached, and every result counts the
-  spread (a buy closes on the bid, a sell on the ask).
+- **Balance first, and every trade carries its stop loss and take profit at the broker (the Boss, 2026-11-30: "change rule").** Protect
+  profit before chasing it. Each order goes to Vantage with the bot's stop loss and first take profit, so the trade still has both if the bot disconnects. The bot still manages the trail, the half close and the runner, and closes at market when its own levels are reached. Every result counts the spread (a buy closes on the bid, a sell on the ask).
