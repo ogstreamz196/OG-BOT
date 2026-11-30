@@ -38,7 +38,7 @@ export function allowedAction(a: unknown): a is string {
       /^cs:open:(-1|1)$/.test(a) ||
       /^cs:(stop|hft):(on|off)$/.test(a) ||
       /^es:(sniper|hedges|rangeHedge|patternsAlongside):(on|off)$/.test(a) ||
-      /^eg:(posting|gold|bitcoin|deskCheck):(on|off)$/.test(a))
+      /^eg:(posting|gold|bitcoin|pairs|deskCheck):(on|off)$/.test(a))
   );
 }
 
