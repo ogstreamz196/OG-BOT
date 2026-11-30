@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import {
   inProfitAfterSpread,
   quickProfitMode,
-  REBATE_GOLD_MIN_BALANCE,
   rebateAllowed,
   rebateTrailStart,
 } from "./copy-mirror.server";
@@ -34,11 +33,9 @@ describe("rebate mode (the old safety stop switch, off)", () => {
     expect(rebateTrailStart("BUY", 100, NaN, 0.3)).toBeNull();
   });
 
-  it("bitcoin always; gold only with a balance over $300", () => {
-    expect(REBATE_GOLD_MIN_BALANCE).toBe(300);
+  it("every market, gold included, with no balance rule (the Boss, 2026-11-30)", () => {
     expect(rebateAllowed("BTCUSD", null)).toBe(true);
-    expect(rebateAllowed("XAUUSD", 300)).toBe(false);
-    expect(rebateAllowed("XAUUSD", 300.01)).toBe(true);
-    expect(rebateAllowed("XAUUSD", null)).toBe(false);
+    expect(rebateAllowed("XAUUSD", 1)).toBe(true);
+    expect(rebateAllowed("XAUUSD", null)).toBe(true);
   });
 });
