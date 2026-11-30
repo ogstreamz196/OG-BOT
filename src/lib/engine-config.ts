@@ -87,6 +87,25 @@ export const GROUP_LABEL: Record<keyof GroupSwitches, string> = {
   deskCheck: "🧠 AI desk double-check",
 };
 
+/**
+ * Rebate mode focus (the Boss, 2026-11-30: "turns off all other modes and focuses on maximum entries"):
+ * the four strategy switches and the AI desk wait go off, so every alert that passes the confidence floor
+ * can enter. The caller turns high-frequency on with the copier settings. Pure.
+ */
+export function rebateFocus(cfg: EngineConfig): EngineConfig {
+  return {
+    ...cfg,
+    strategies: {
+      ...cfg.strategies,
+      sniper: false,
+      hedges: false,
+      rangeHedge: false,
+      patternsAlongside: false,
+    },
+    group: { ...cfg.group, deskCheck: false },
+  };
+}
+
 /** Whether the group switches let an alert for this market out now. Pure. */
 export function groupAllows(g: GroupSwitches, market: string): boolean {
   // The posting switch is the master: off, nothing is posted. Under it, each market has its own

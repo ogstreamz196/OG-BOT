@@ -1,42 +1,81 @@
-// The pairs the bot may trade, with Vantage's contract sizes and rebate terms (the Introducer Appendix,
-// STP and ECN columns). Pure and browser-safe. Only pairs whose profit is in dollars are listed, so the
-// risk maths in risk-sizing.ts applies without a currency conversion.
+// The instruments the bot may trade, with Vantage's MT5 symbol names (the Boss's list, 2026-11-30:
+// Commodities, Oil and Silver from the Vantage symbol browser) and the rebate terms from the Introducer
+// Appendix. Pure and browser-safe.
+//
+// Where Vantage's contract size or pip value is not known yet it is null. Null means the instrument
+// is listed but not traded: sizing refuses it (risk-sizing.ts) and it pays no rebate estimate.
 
 export type PairSpec = {
   /** Vantage's symbol name (MT5). */
   symbol: string;
-  /** The market key the engine and risk code use. */
+  /** The market key the engine and risk code use. Same as the symbol here. */
   market: string;
-  /** Units per 1.0 lot (price moves times this is dollars per lot). */
-  contractSize: number;
+  /** Units per 1.0 lot (price moves times this is dollars per lot). Null until confirmed. */
+  contractSize: number | null;
   /** Rebate terms: pips per lot (forex, oil, gold, silver) or dollars per million of volume (the rest). */
   rebate:
-    | { kind: "pips"; amount: number; pipValueUsd: number }
+    | { kind: "pips"; amount: number; pipValueUsd: number | null }
     | { kind: "perMillion"; amount: number };
 };
 
+/** Oil and silver pay pips per lot (Appendix, Products-STP); everything else in this list pays per million. */
+const PIPS = (pipValueUsd: number | null) => ({ kind: "pips" as const, amount: 1.2, pipValueUsd });
+const PER_MILLION = { kind: "perMillion" as const, amount: 15 };
+
+const spec = (symbol: string, contractSize: number | null, rebate: PairSpec["rebate"]): PairSpec => ({
+  symbol,
+  market: symbol,
+  contractSize,
+  rebate,
+});
+
 export const PAIRS: PairSpec[] = [
-  { symbol: "EURUSD", market: "EURUSD", contractSize: 100000, rebate: { kind: "pips", amount: 1.2, pipValueUsd: 10 } },
-  { symbol: "GBPUSD", market: "GBPUSD", contractSize: 100000, rebate: { kind: "pips", amount: 1.2, pipValueUsd: 10 } },
-  { symbol: "AUDUSD", market: "AUDUSD", contractSize: 100000, rebate: { kind: "pips", amount: 1.2, pipValueUsd: 10 } },
-  { symbol: "NZDUSD", market: "NZDUSD", contractSize: 100000, rebate: { kind: "pips", amount: 1.2, pipValueUsd: 10 } },
-  { symbol: "ETHUSD", market: "ETHUSD", contractSize: 1, rebate: { kind: "perMillion", amount: 15 } },
-  // Commodities pay the most (the Boss, 2026-11-30). Vantage's symbol name, contract size and pip value
-  // were checked on the Vantage MT5 symbol list (2026-11-30): silver is XAGUSD and WTI oil is USOUSD. Contract sizes and pip values are still unconfirmed: check them before the first trade.
-  { symbol: "XAGUSD", market: "XAGUSD", contractSize: 5000, rebate: { kind: "pips", amount: 1.2, pipValueUsd: 50 } },
-  { symbol: "USOUSD", market: "USOIL", contractSize: 1000, rebate: { kind: "pips", amount: 1.2, pipValueUsd: 10 } },
+  // Forex and crypto already in the universe.
+  spec("EURUSD", 100000, PIPS(10)),
+  spec("GBPUSD", 100000, PIPS(10)),
+  spec("AUDUSD", 100000, PIPS(10)),
+  spec("NZDUSD", 100000, PIPS(10)),
+  spec("ETHUSD", 1, PER_MILLION),
+
+  // Silver (Vantage: "Silver" group). XAGUSD's contract size is an assumption until confirmed.
+  spec("XAGUSD", 5000, PIPS(50)),
+  spec("XAGAUD", null, PIPS(null)),
+
+  // Oil (Vantage: "Oil" group). USOUSD's contract size is an assumption until confirmed.
+  spec("CL-OIL", null, PIPS(null)),
+  spec("UKOUSD", null, PIPS(null)),
+  spec("UKOUSDft", null, PIPS(null)),
+  spec("USOUSD", 1000, PIPS(10)),
+
+  // Commodities (Vantage: "Commodities.r" group). Pay per million of volume.
+  spec("COPPER-Cr", null, PER_MILLION),
+  spec("Cocoa-Cr", null, PER_MILLION),
+  spec("Coffee-Cr", null, PER_MILLION),
+  spec("Cotton-Cr", null, PER_MILLION),
+  spec("GAS-Cr", null, PER_MILLION),
+  spec("GASOIL-Cr", null, PER_MILLION),
+  spec("NG-Cr", null, PER_MILLION),
+  spec("OJ-Cr", null, PER_MILLION),
+  spec("Soybean-Cr", null, PER_MILLION),
+  spec("Sugar-Cr", null, PER_MILLION),
+  spec("Wheat-Cr", null, PER_MILLION),
+  spec("XPDUSD.r", null, PER_MILLION),
+  spec("XPTUSD.r", null, PER_MILLION),
 ];
 
-/** The rebate on one lot, in dollars, at a given price (for pips: the pip value; for crypto: the notional). */
-export function rebatePerLotUsd(spec: PairSpec, price: number): number {
-  if (spec.rebate.kind === "pips") return spec.rebate.amount * spec.rebate.pipValueUsd;
-  if (!(price > 0)) return 0;
-  const notional = price * spec.contractSize;
-  return (spec.rebate.amount * notional) / 1_000_000;
+/** The rebate on one lot, in dollars, at a given price. Zero when the terms or the contract aren't known. */
+export function rebatePerLotUsd(s: PairSpec, price: number): number {
+  if (s.rebate.kind === "pips") {
+    return s.rebate.pipValueUsd == null ? 0 : s.rebate.amount * s.rebate.pipValueUsd;
+  }
+  if (!(price > 0) || s.contractSize == null) return 0;
+  const notional = price * s.contractSize;
+  return (s.rebate.amount * notional) / 1_000_000;
 }
 
 /** Pairs ordered by rebate per lot at the given prices (highest first). Unknown prices count as 0. */
 export function rankByRebate(prices: Record<string, number>): { spec: PairSpec; rebateUsd: number }[] {
-  return PAIRS.map((spec) => ({ spec, rebateUsd: rebatePerLotUsd(spec, prices[spec.market] ?? 0) }))
-    .sort((a, b) => b.rebateUsd - a.rebateUsd);
+  return PAIRS.map((s) => ({ spec: s, rebateUsd: rebatePerLotUsd(s, prices[s.market] ?? 0) })).sort(
+    (a, b) => b.rebateUsd - a.rebateUsd,
+  );
 }
