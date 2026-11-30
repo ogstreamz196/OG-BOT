@@ -328,7 +328,7 @@ merged work, not open work.
 
 ## Log
 
-### 2026-11-30: Spread scanner covers every instrument in the universe (#PR)
+### 2026-11-30: Spread scanner covers every instrument in the universe (#381)
 The Boss: "Do scanner". recordSpreads (broker-quotes.server.ts) now reads the live bid and ask for every instrument in pair-universe.ts, once a minute, read only, and keeps each hour-of-week average in site_content signals.spreads. Not built: flood-mode frequency measurement (needs a flood flag stored with each trade), replacement entries within a minute, per-pair pattern learning and an entries database (the last needs a migration Lovable must apply).
 
 ### 2026-11-30: Flood mode: at most 10 MT5 trades open or pending (#380)
