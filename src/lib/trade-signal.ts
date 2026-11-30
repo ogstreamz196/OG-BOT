@@ -107,7 +107,54 @@ const CRYPTO_NAMES: Record<string, string> = {
   chainlink: "LINK",
 };
 
+/** Vantage's MT5 symbol for each signal market that is read from the broker's own candles. */
+export const BROKER_SYMBOLS: Record<string, string> = {
+  XAGUSD: "XAGUSD",
+  EURUSD: "EURUSD",
+  GBPUSD: "GBPUSD",
+  USOUSD: "USOUSD",
+};
+
 const FIXED: { re: RegExp; make: () => Instrument }[] = [
+  {
+    re: /\b(eur\s*\/?\s*usd|euro)\b/i,
+    make: () => ({
+      label: "EUR/USD (Euro)",
+      code: "EURUSD",
+      asset: "forex",
+      yahoo: "EURUSD=X",
+      broker: "EURUSD",
+      pip: 0.0001,
+      spot: "EUR/USD",
+      sourceNote: "priced from Vantage's own EURUSD candles",
+    }),
+  },
+  {
+    re: /\b(gbp\s*\/?\s*usd|cable)\b/i,
+    make: () => ({
+      label: "GBP/USD (Cable)",
+      code: "GBPUSD",
+      asset: "forex",
+      yahoo: "GBPUSD=X",
+      broker: "GBPUSD",
+      pip: 0.0001,
+      spot: "GBP/USD",
+      sourceNote: "priced from Vantage's own GBPUSD candles",
+    }),
+  },
+  {
+    re: /\b(usousd|wti)\b/i,
+    make: () => ({
+      label: "WTI Oil (USOUSD)",
+      code: "USOUSD",
+      asset: "commodity",
+      yahoo: "CL=F",
+      broker: "USOUSD",
+      pip: 0.01,
+      spot: "WTI",
+      sourceNote: "priced from Vantage's own WTI cash candles",
+    }),
+  },
   {
     re: /\b(xau\s*\/?\s*usd|gold)\b/i,
     make: () => ({
