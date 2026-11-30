@@ -30,7 +30,9 @@ export const AUTOTRADE_KEY = "mt5.autotrade";
 export const COPY_LINK_KEY = "mt5.copyLink";
 export const AUTOTRADE_LOT = 0.01;
 export const AUTOTRADE_MIN_CONFIDENCE = 70;
-const MARKETS: string[] = [...SIGNAL_MARKETS];
+// Markets the Boss's account trades. Gold and bitcoin only: the other markets are signal-only until the
+// Boss confirms their Vantage contract sizes (pair-universe.ts). SIGNAL_MARKETS is for posting.
+const MARKETS: string[] = ["XAUUSD", "BTCUSD"];
 
 export type Mt5Trade = {
   id: string;
@@ -489,7 +491,8 @@ export async function placeAutoTrade(admin: Admin, plan: SignalPlan): Promise<st
     if (!sized) return "skipped: the account's risk budget is used up";
     // Flood mode (the Boss, 2026-11-30): at most FLOOD_MAX_OPEN trades open or pending at once.
     const { FLOOD_MAX_OPEN } = await import("./copy-feed");
-    if (await floodOn(admin)) {
+    const flood = await floodOn(admin);
+    if (flood) {
       const open = await openCount(admin);
       if (open >= FLOOD_MAX_OPEN) return `skipped: flood mode is at ${FLOOD_MAX_OPEN} open`;
     }
@@ -549,6 +552,13 @@ export async function placeAutoTrade(admin: Admin, plan: SignalPlan): Promise<st
       .select("*")
       .maybeSingle();
     if (claimErr || !row) return "skipped: already traded";
+    // The entries database (migration 20261130010000): flood mode and the spread paid at entry. Best effort:
+    // a trade is never blocked by these columns.
+    try {
+      await admin.from(MT5_TABLE).update({ flood, spread_at_entry: spread }).eq("id", row.id);
+    } catch {
+      // columns not there yet: the trade still goes ahead
+    }
     const res = await metaApi<TradeReply>("/trade", { method: "POST", body: request });
     const code = res.data?.stringCode ?? "";
     const ticket = res.data?.positionId || res.data?.orderId || null;
