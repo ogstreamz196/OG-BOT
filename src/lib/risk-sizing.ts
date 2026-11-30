@@ -114,3 +114,20 @@ export function openRiskOf(
   }
   return Math.round(total * 100) / 100;
 }
+
+/**
+ * Whether Vantage's own contract size for a market matches the one the sizing uses. Within 0.5%. Pure.
+ * An unknown broker value never matches, so an unconfirmed market is not traded.
+ */
+export function contractMatches(market: string, brokerContractSize: unknown): boolean {
+  const ours = CONTRACT_SIZE[market];
+  const theirs = Number(brokerContractSize);
+  if (!ours || !Number.isFinite(theirs) || theirs <= 0) return false;
+  return Math.abs(theirs - ours) / ours <= 0.005;
+}
+
+/** Flood mode's per-market cap: trades open or pending in one market. Pure. */
+export const FLOOD_PER_MARKET = 2;
+export function floodMarketRoom(openInMarket: number): boolean {
+  return openInMarket < FLOOD_PER_MARKET;
+}
