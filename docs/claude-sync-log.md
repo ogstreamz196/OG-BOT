@@ -328,6 +328,9 @@ merged work, not open work.
 
 ## Log
 
+### 2026-11-30: Spread scanner covers every instrument in the universe (#PR)
+The Boss: "Do scanner". recordSpreads (broker-quotes.server.ts) now reads the live bid and ask for every instrument in pair-universe.ts, once a minute, read only, and keeps each hour-of-week average in site_content signals.spreads. Not built: flood-mode frequency measurement (needs a flood flag stored with each trade), replacement entries within a minute, per-pair pattern learning and an entries database (the last needs a migration Lovable must apply).
+
 ### 2026-11-30: Flood mode: at most 10 MT5 trades open or pending (#380)
 The Boss: "10 open at any 1 time". A Boss-only switch in the copy card and the website Strategies list (off by default). While on, placeAutoTrade skips new MT5 trades at 10 open or pending. It does not add alerts yet. Not built: automatic spread scanning and the pre-order grid. Checks: typecheck and the full suite (1207 passed).
 
