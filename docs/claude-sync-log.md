@@ -328,7 +328,7 @@ merged work, not open work.
 
 ## Log
 
-### 2026-11-30: Diversified MT5 pairs: silver, EURUSD, GBPUSD, USOUSD (#PR)
+### 2026-11-30: Diversified MT5 pairs: silver, EURUSD, GBPUSD, USOUSD (#383)
 The Boss: "try and do different pairs, don't be strict, diversify but prioritise confidence". The MT5 account now trades gold, bitcoin and the four broker-priced pairs. Each pair must match Vantage's own contract size (the hub now reads /symbols/{s}/specification, deployed as version 16). Flood mode allows at most two trades per market. Not built: ranking competing alerts by confidence within the flood slots, and replacing a closed trade within a minute.
 
 ### 2026-11-30: Entries database, trade frequency, and three more markets scanned (#382)
