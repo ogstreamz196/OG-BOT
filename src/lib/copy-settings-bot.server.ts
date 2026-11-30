@@ -175,6 +175,12 @@ export function panelKeyboard(
           ? { text: "🤖 COPY: OFF · tap to start", callback_data: "cs:resume" }
           : { text: "🤖 COPY: ON · tap to stop", callback_data: "cs:pause" },
       ],
+      ...(g
+        ? [
+            [flip("gold", "🥇 Gold"), flip("bitcoin", "₿ Bitcoin")],
+            [flip("pairs", "🌐 All other pairs")],
+          ]
+        : []),
       ...(g ? [[flip("deskCheck", "🧠 AI desk check")]] : []),
       // Lot size: three clear bands (replaces "same as the bot" + the multiplier).
       LOT_BAND_ORDER.map((b) => ({

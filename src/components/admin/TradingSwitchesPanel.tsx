@@ -43,6 +43,27 @@ const GROUP: Row[] = [
   },
 ];
 
+const MARKETS: Row[] = [
+  {
+    label: "Gold signals",
+    hint: "Gold alerts go to the group. Off: gold is followed silently.",
+    on: (s) => s.board?.group.gold ?? true,
+    action: (v) => `eg:gold:${v ? "on" : "off"}`,
+  },
+  {
+    label: "Bitcoin signals",
+    hint: "Bitcoin alerts go to the group. Off: bitcoin is followed silently.",
+    on: (s) => s.board?.group.bitcoin ?? true,
+    action: (v) => `eg:bitcoin:${v ? "on" : "off"}`,
+  },
+  {
+    label: "All other pairs",
+    hint: "Every other pair (silver, oil, forex and the rest). Off: they are followed silently.",
+    on: (s) => s.board?.group.pairs ?? true,
+    action: (v) => `eg:pairs:${v ? "on" : "off"}`,
+  },
+];
+
 const DESK: Row[] = [
   {
     label: "AI desk double-check",
@@ -201,6 +222,7 @@ export function TradingSwitchesPanel() {
               </ul>
             ) : null}
             {rows(GROUP)}
+            {rows(MARKETS)}
           </div>
 
           <div>

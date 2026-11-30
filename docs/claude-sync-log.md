@@ -328,6 +328,9 @@ merged work, not open work.
 
 ## Log
 
+### 2026-11-30: Market switches for gold, bitcoin and all other pairs; commodities in the universe (#376)
+The Boss: commodities pay the most; add a Telegram toggle for all pairs, next to gold and bitcoin, and make sure every toggle works. Gold and bitcoin switches had stopped gating anything on 2026-11-28; groupAllows now checks the posting switch, then each market's own switch. Added the pairs switch (eg:pairs), buttons on the Telegram card and rows on the website panel, and silver (XAGUSD) and oil (USOIL) to the universe. Silver and oil symbol names, contract sizes and pip values are unconfirmed. The copy card's market buttons (cs:mk) and lot bands were not traced end to end. Checks: typecheck and the full suite.
+
 ### 2026-11-30: Pair universe and broker candles, foundation (#375)
 The Boss: "Build the pairs", ranked by rebate and confidence. This is the foundation only: the hub function ogstreamz-metaapi (version 14) now also reads MetaApi historical candles (read only, startTime and limit as the only query keys). src/lib/broker-candles.ts parses them (pure, tested). src/lib/pair-universe.ts lists EURUSD, GBPUSD, AUDUSD, NZDUSD and ETHUSD with Vantage contract sizes and the rebate terms from the Introducer Appendix (pips per lot for forex, $15 per million for crypto), ranked by rebate per lot. risk-sizing.ts knows their contract sizes. Not built yet: the engine does not trade these pairs (SIGNAL_MARKETS is still gold and bitcoin), no confidence ranking, and the pip value of gold and silver under the rebate terms is unconfirmed. Compliance note: the Introducer Agreement clauses 4.11, 4.19(c), 4.24, 6.8(f) and 6.8(k) bear on rebate-driven scalping and on posting signals to a group; the Boss says it is for bot users, not his own account, and asked to proceed.
 

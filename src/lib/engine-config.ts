@@ -55,6 +55,8 @@ export type GroupSwitches = {
   gold: boolean;
   /** Bitcoin alerts. */
   bitcoin: boolean;
+  /** Every other pair: silver, oil, the forex pairs and the rest of the universe (pair-universe.ts). */
+  pairs: boolean;
   /**
    * Engine alerts wait for the AI desk to back them. High-frequency mode skips
    * the wait either way (it takes 10-20 seconds). The confidence floor and the
@@ -74,21 +76,25 @@ export const GROUP_KEYS: readonly (keyof GroupSwitches)[] = [
   "posting",
   "gold",
   "bitcoin",
+  "pairs",
   "deskCheck",
 ];
 export const GROUP_LABEL: Record<keyof GroupSwitches, string> = {
   posting: "📡 Signals group posting",
   gold: "🥇 Gold signals",
   bitcoin: "₿ Bitcoin signals",
+  pairs: "🌐 All other pairs",
   deskCheck: "🧠 AI desk double-check",
 };
 
 /** Whether the group switches let an alert for this market out now. Pure. */
-export function groupAllows(g: GroupSwitches, _market: string): boolean {
-  // One switch starts and stops the signals (the Boss, 2026-11-28: "only one
-  // toggle to turn the bot on to start sending signals or turn off"). The old
-  // per-market gold/bitcoin switches no longer stop anything.
-  return g.posting;
+export function groupAllows(g: GroupSwitches, market: string): boolean {
+  // The posting switch is the master: off, nothing is posted. Under it, each market has its own
+  // switch (the Boss, 2026-11-30: "a toggle that enables all pairs or just btc or gold as it is").
+  if (!g.posting) return false;
+  if (market === "XAUUSD") return g.gold;
+  if (market.startsWith("BTC")) return g.bitcoin;
+  return g.pairs;
 }
 
 /**
@@ -142,7 +148,7 @@ export const DEFAULT_ENGINE_CONFIG: EngineConfig = {
     patternsAlongside: false,
   },
   // All on: the group posts as it always has until the Boss flips one.
-  group: { posting: true, gold: true, bitcoin: true, deskCheck: true },
+  group: { posting: true, gold: true, bitcoin: true, pairs: true, deskCheck: true },
 };
 
 /**
@@ -266,6 +272,7 @@ export function cleanEngineConfig(input: unknown): EngineConfig {
       posting: bool(gr.posting, d.group.posting),
       gold: bool(gr.gold, d.group.gold),
       bitcoin: bool(gr.bitcoin, d.group.bitcoin),
+      pairs: bool(gr.pairs, d.group.pairs),
       deskCheck: bool(gr.deskCheck, d.group.deskCheck),
     },
   };
