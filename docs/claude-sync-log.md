@@ -328,7 +328,7 @@ merged work, not open work.
 
 ## Log
 
-### 2026-11-30: Flood mode: at most 10 MT5 trades open or pending (#PR)
+### 2026-11-30: Flood mode: at most 10 MT5 trades open or pending (#380)
 The Boss: "10 open at any 1 time". A Boss-only switch in the copy card and the website Strategies list (off by default). While on, placeAutoTrade skips new MT5 trades at 10 open or pending. It does not add alerts yet. Not built: automatic spread scanning and the pre-order grid. Checks: typecheck and the full suite (1207 passed).
 
 ### 2026-11-30: All Vantage commodities and oil listed; rebate mode focuses on entries (#379)
