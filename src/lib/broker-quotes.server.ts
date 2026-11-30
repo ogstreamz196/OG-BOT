@@ -133,9 +133,10 @@ async function setting(admin: Admin, key: string): Promise<string | null> {
 /** Records each signal market's spread at Vantage (once a minute, from the watcher). Never throws. */
 export async function recordSpreads(admin: Admin, now = Date.now()): Promise<string> {
   try {
-    const quotes = await Promise.all(
-      ([...SIGNAL_MARKETS] as string[]).map(async (m) => [m, await brokerQuote(m)] as const),
-    );
+    // Every instrument in the universe (the spread scanner, the Boss's 2026-11-30 ask): read only, no orders.
+    const { PAIRS } = await import("./pair-universe");
+    const markets = [...new Set<string>([...SIGNAL_MARKETS, ...PAIRS.map((p) => p.market)])];
+    const quotes = await Promise.all(markets.map(async (m) => [m, await brokerQuote(m)] as const));
     const live = quotes.filter(([, q]) => q);
     if (!live.length) return "no quotes";
     const model = parseSpreads(await setting(admin, SPREADS_KEY));
@@ -146,7 +147,7 @@ export async function recordSpreads(admin: Admin, now = Date.now()): Promise<str
         { key: SPREADS_KEY, value: JSON.stringify(model), updated_at: new Date(now).toISOString() },
         { onConflict: "key" },
       );
-    return live.map(([m, q]) => `${m} ${q!.spread.toFixed(m === "BTCUSD" ? 1 : 2)}`).join(", ");
+    return live.map(([m, q]) => `${m} ${q!.spread.toFixed(m === "BTCUSD" || m === "ETHUSD" ? 1 : 4)}`).join(", ");
   } catch {
     return "failed";
   }
