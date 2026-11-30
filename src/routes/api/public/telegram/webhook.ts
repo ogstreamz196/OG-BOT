@@ -665,7 +665,6 @@ const INTRO_TEXT =
   "<b>OG B0T here.</b> No filter, no bullshit, and no wasting my fucking time.\n\n" +
   "🧠 <b>Ask anything</b>: advice, ideas, homework, whatever's on your mind.\n" +
   "⚽ <b>Sports</b>: fixtures, scores and kick-off times.\n" +
-  "📈 <b>Signals</b>: live bitcoin setups.\n" +
   "🔥 <b>Cuss me</b>: start a cuss battle. Go on, try me.\n\n" +
   "Type something or smash the buttons below.";
 
@@ -796,7 +795,7 @@ function menuPanel(isBoss: boolean, siteUrl: string, foul: FoulAccess) {
   return {
     inline_keyboard: [
       [{ text: foulText, callback_data: "menu:foul" }],
-      [menuButton("👑 PRO expiry", "vip"), menuButton("🔐 Vault pass", "vault")],
+      [menuButton("👑 Stream profile expiry", "vip"), menuButton("🔐 Vault pass", "vault")],
       [menuButton("🎧 My tracks", "tracks"), menuButton("💰 Balance", "balance")],
       [menuButton("🛒 Buy coins", "buy"), menuButton("⚽ Sports Guide", "sports")],
       [menuButton("👤 My profile", "me"), menuButton("❓ Help", "help")],
@@ -825,11 +824,10 @@ Just type to chat with me, same brain as the in-app messenger. Or use the button
 
 🎧 <b>Music, PRO & Vault</b>
 /tracks  your latest tracks to download and share
-/vip  your PRO status and expiry date
+/pro  your PRO package, stream profile expiry and Vault pass status
 /vault  your OG Vault login
 
-📈 <b>Signals & sports</b>
-/signals  live bitcoin signals
+⚽ <b>Sports</b>
 /sports  the Sports Guide (try <code>/sports arsenal</code>)
 
 👤 <b>You</b>
@@ -2912,14 +2910,14 @@ async function handleTelegramUpdate(
         body =
           `👑 <b>You're OG B0T PRO!</b>\n\n` +
           vipId +
-          `📅 Renews/expires: <b>${fmtDate(new Date(paidEnd).toISOString())}</b>` +
+          `📅 Stream profile expiry: <b>${fmtDate(new Date(paidEnd).toISOString())}</b>` +
           (sub?.cancel_at_period_end ? " (cancelled — PRO ends on this date)" : " (auto-renews)");
       } else if (trialEnd) {
         const daysLeft = Math.ceil((trialEnd - now) / 86400000);
         body =
           `👑 <b>Free PRO trial active!</b>\n\n` +
           vipId +
-          `📅 Trial ends: <b>${fmtDate(new Date(trialEnd).toISOString())}</b> (${daysLeft} day${daysLeft === 1 ? "" : "s"} left)\n\n` +
+          `📅 Stream profile expiry (trial ends): <b>${fmtDate(new Date(trialEnd).toISOString())}</b> (${daysLeft} day${daysLeft === 1 ? "" : "s"} left)\n\n` +
           `Upgrade in the app to keep PRO after the trial.`;
       } else if (
         roles.includes("vip") &&
@@ -2930,7 +2928,7 @@ async function handleTelegramUpdate(
         body =
           `👑 <b>You're OG B0T PRO!</b>\n\n` +
           vipId +
-          `📅 PRO ends: <b>${fmtDate(vipRow.expires_at)}</b> (${daysLeft} day${daysLeft === 1 ? "" : "s"} left)`;
+          `📅 Stream profile expiry: <b>${fmtDate(vipRow.expires_at)}</b> (${daysLeft} day${daysLeft === 1 ? "" : "s"} left)`;
       } else if (isVipRole) {
         body = `👑 <b>You're OG B0T PRO!</b>\n\n` + vipId + `📅 No expiry — lifetime/boss PRO.`;
       } else {
@@ -2938,6 +2936,13 @@ async function handleTelegramUpdate(
           `🆓 <b>Free plan</b>, no active PRO.\n\n` +
           `PRO unlocks every style, Foul Mouth mode and your own OG PRO ID.`;
       }
+      // Vault pass status: active or inactive only. The logins themselves are never shown here.
+      const { data: vaultOwned } = await admin
+        .from("vip_pass_purchases")
+        .select("id")
+        .eq("user_id", linkedProfile.id)
+        .maybeSingle();
+      body += `\n\n🔐 Vault pass: <b>${vaultOwned || isBoss ? "active" : "inactive"}</b>`;
       await show(body, {
         reply_markup: {
           inline_keyboard: [[{ text: "👑 Open PRO Store", url: await siteLink("/store") }]],
