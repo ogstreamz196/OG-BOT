@@ -8,7 +8,7 @@
  * deleted). To retire one, take it out of SIGNAL_MARKETS and add it to
  * RETIRED_MARKETS; to bring it back, the reverse.
  */
-export const SIGNAL_MARKETS = ["XAUUSD", "BTCUSD"] as const;
+export const SIGNAL_MARKETS = ["XAUUSD", "BTCUSD", "XAGUSD"] as const;
 export type SignalMarket = (typeof SIGNAL_MARKETS)[number];
 
 /** Markets that used to have signals and don't any more (none right now). */

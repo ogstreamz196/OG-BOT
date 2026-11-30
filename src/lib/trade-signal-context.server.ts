@@ -249,6 +249,17 @@ export async function candles(
   const limit = interval === "1d" ? 365 : interval === "1h" ? 1000 : 500;
   const tries: [string, () => Promise<Candle[]>][] = [];
   const { binance, kraken, yahoo, futures } = inst;
+  // Vantage's own candles first when the instrument names its MT5 symbol (silver): the broker's price.
+  if (inst.broker) {
+    const broker = inst.broker;
+    tries.push([
+      "Vantage",
+      async () => {
+        const { brokerCandles } = await import("./broker-candles.server");
+        return clean(await brokerCandles(broker, interval, limit));
+      },
+    ]);
+  }
   // The real market's perpetual first (gold), then the proxy token.
   if (futures) tries.push([FUTURES_SOURCE, () => fromBinanceFutures(futures, interval, limit)]);
   if (binance) {

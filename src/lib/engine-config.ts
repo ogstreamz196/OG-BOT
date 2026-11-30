@@ -148,7 +148,8 @@ export const DEFAULT_ENGINE_CONFIG: EngineConfig = {
     patternsAlongside: false,
   },
   // All on: the group posts as it always has until the Boss flips one.
-  group: { posting: true, gold: true, bitcoin: true, pairs: true, deskCheck: true },
+  // Other pairs start off: the Boss turns them on (2026-11-30), so nothing new posts by itself.
+  group: { posting: true, gold: true, bitcoin: true, pairs: false, deskCheck: true },
 };
 
 /**
