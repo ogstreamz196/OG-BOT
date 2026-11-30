@@ -218,6 +218,15 @@ export function panelKeyboard(
           callback_data: s.hft ? "cs:hft:off" : "cs:hft:on",
         },
       ],
+      // Flood mode (Boss only): at most 10 trades open or pending at once.
+      [
+        {
+          text: s.flood
+            ? "🌊 Flood mode: ON (10 open max) · tap to turn off"
+            : "🌊 Flood mode: OFF · tap to turn on",
+          callback_data: s.flood ? "cs:flood:off" : "cs:flood:on",
+        },
+      ],
       ...STRATEGY_KEYS.map((k) => [
         {
           text: `${STRATEGY_LABEL[k]}: ${strategies[k] ? "ON · tap off" : "OFF · tap on"}`,
@@ -296,6 +305,11 @@ export function applyPanelAction(
       return save(
         { hft: val === "on" },
         val === "on" ? "⚡ High-frequency: ON" : "⚡ High-frequency: OFF",
+      );
+    case "flood":
+      return save(
+        { flood: val === "on" },
+        val === "on" ? "🌊 Flood mode: ON (up to 10 trades at once)" : "🌊 Flood mode: OFF",
       );
     case "refresh":
       return { next: null, toast: "Up to date" };

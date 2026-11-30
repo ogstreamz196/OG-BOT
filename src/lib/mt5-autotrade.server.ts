@@ -414,6 +414,28 @@ export async function currentSpreads(admin: Admin): Promise<Record<string, numbe
   return out;
 }
 
+/** Whether flood mode is on in the Boss's copier settings. Never throws (off on any error). */
+export async function floodOn(admin: Admin): Promise<boolean> {
+  try {
+    const { data } = await admin.from("site_content").select("value").eq("key", "copy.settings").maybeSingle();
+    const { copySettings } = await import("./copy-feed");
+    return copySettings((data as { value?: string } | null)?.value).flood === true;
+  } catch {
+    return false;
+  }
+}
+
+/** Trades open or pending on the Boss's account right now. Never throws (counts as at the cap on error). */
+export async function openCount(admin: Admin): Promise<number> {
+  try {
+    const { data, error } = await admin.from(MT5_TABLE).select("id").in("status", ["open", "pending"]);
+    if (error) return Number.POSITIVE_INFINITY;
+    return (data ?? []).length;
+  } catch {
+    return Number.POSITIVE_INFINITY;
+  }
+}
+
 /** Dollars at risk on the trades already open or pending. Never throws. */
 export async function openRiskUsd(admin: Admin, spreads: Record<string, number>): Promise<number> {
   try {
@@ -465,6 +487,12 @@ export async function placeAutoTrade(admin: Admin, plan: SignalPlan): Promise<st
       spread,
     });
     if (!sized) return "skipped: the account's risk budget is used up";
+    // Flood mode (the Boss, 2026-11-30): at most FLOOD_MAX_OPEN trades open or pending at once.
+    const { FLOOD_MAX_OPEN } = await import("./copy-feed");
+    if (await floodOn(admin)) {
+      const open = await openCount(admin);
+      if (open >= FLOOD_MAX_OPEN) return `skipped: flood mode is at ${FLOOD_MAX_OPEN} open`;
+    }
     const volume = sized.lot;
     const eff = risk.effectiveStopDistance(stopDistance, spread);
     const stopLevel = plan.direction === "BUY" ? plan.entry - eff : plan.entry + eff;
