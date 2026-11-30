@@ -328,6 +328,9 @@ merged work, not open work.
 
 ## Log
 
+### 2026-11-30: MT5 account risk sizing and broker stops (#PR)
+The Boss: each order gets its stop loss and TP1 at the broker; the lot comes from the live balance and a 10/25/50% account risk shared by every open trade; TP1 grows 50% per step of risk; quick scalps (0.02) sit outside the budget. Built: src/lib/risk-sizing.ts (pure, tested), placeAutoTrade reads the live balance, the risk setting and the live spread. Not built yet: $4 trailing start, runner stop at halfway to TP1, the quick scalp, removing the Telegram lot card, the risk toggle in Signals. Checked: typecheck, vitest (1194 passed), build.
+
 ### 2026-11-30: Home: CoDUB and Squishy City cards (#372)
 The Boss (via the CoDUB Claude session): "Add codub and squishi city as cards on home page". Two family app cards sit between OG Carrom and the OG Keys teaser on the members' home and the welcome page (`src/components/home/FamilyAppCards.tsx`, art `src/assets/og-codub*.webp` and `og-squishy-city*.webp`). CoDUB opens codub.download and is website only, since its plans are paid by card (native-policy); Squishy City opens squishy.city and shows everywhere. Both open in a new tab. Checked with tsc, vitest and vite build, plus desktop and phone screenshots.
 

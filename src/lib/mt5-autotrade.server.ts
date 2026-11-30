@@ -19,6 +19,7 @@
 // Never throws into the signal flow, and never logs the token.
 import type { SignalPlan } from "./trade-signal-context.server";
 import { SIGNAL_MARKETS } from "./signal-markets";
+import * as risk from "./risk-sizing";
 import { linkedAccountId, loadLinkedAccount } from "./mt5-link.server";
 import { hubFunction, hubMetaApiSet } from "./ai-keys.server";
 
@@ -382,6 +383,53 @@ const DONE = new Set(["TRADE_RETCODE_DONE", "TRADE_RETCODE_PLACED", "TRADE_RETCO
  * Called when the scanner has just posted an alert: places the Boss's trade
  * for it, once per setup. Never throws.
  */
+/** site_content key for the Boss's account risk setting (10, 25 or 50, percent of the balance). */
+export const RISK_KEY = "mt5.riskPct";
+
+/** The Boss's account risk setting. 10% when nothing is set. Never throws. */
+export async function riskSetting(admin: Admin): Promise<risk.RiskPct> {
+  try {
+    const { data } = await admin.from("site_content").select("value").eq("key", RISK_KEY).maybeSingle();
+    return risk.riskPctOf((data as { value?: unknown } | null)?.value);
+  } catch {
+    return risk.DEFAULT_RISK_PCT;
+  }
+}
+
+/** Each market's current spread in price, from the broker's recorded spreads. Missing means unknown. Never throws. */
+export async function currentSpreads(admin: Admin): Promise<Record<string, number>> {
+  const out: Record<string, number> = {};
+  try {
+    const bq = await import("./broker-quotes.server");
+    const { data } = await admin.from("site_content").select("value").eq("key", bq.SPREADS_KEY).maybeSingle();
+    const model = bq.parseSpreads((data as { value?: string } | null)?.value);
+    const now = Date.now();
+    for (const m of Object.keys(risk.CONTRACT_SIZE)) {
+      const v = bq.latestSpread(model, m, now) ?? bq.typicalSpread(model, m, now);
+      if (v != null && v > 0) out[m] = v;
+    }
+  } catch {
+    // no spreads recorded: the caller skips the trade
+  }
+  return out;
+}
+
+/** Dollars at risk on the trades already open or pending. Never throws. */
+export async function openRiskUsd(admin: Admin, spreads: Record<string, number>): Promise<number> {
+  try {
+    const { data } = await admin
+      .from(MT5_TABLE)
+      .select("market, volume, entry, stop_loss")
+      .in("status", ["open", "pending"]);
+    const rows = ((data ?? []) as { market: string; volume: number; entry: number; stop_loss: number }[]).map(
+      (r) => ({ market: r.market, volume: Number(r.volume), entry: Number(r.entry), stop: Number(r.stop_loss) }),
+    );
+    return risk.openRiskOf(rows, spreads);
+  } catch {
+    return 0;
+  }
+}
+
 export async function placeAutoTrade(admin: Admin, plan: SignalPlan): Promise<string> {
   try {
     await loadLinkedAccount(admin);
@@ -394,12 +442,32 @@ export async function placeAutoTrade(admin: Admin, plan: SignalPlan): Promise<st
     // (more margin: only over $300), the lot (growth ladder) and the daily brake.
     const strat = await import("./trade-strategy");
     const mirror = await import("./copy-mirror.server");
-    const balance = await mirror.rebateBalance(admin);
+    // Live: the balance is read from the broker at the moment of the order (the Boss, 2026-11-30).
+    const balance = await realBalance(admin);
+    if (balance == null) return "skipped: balance unknown (MetaApi didn't answer)";
     if (!mirror.rebateAllowed(plan.market, balance))
       return `skipped: gold needs a balance over $${mirror.REBATE_GOLD_MIN_BALANCE}`;
     if (strat.dailyBrakeHit(await todaysResult(admin), balance))
       return "skipped: daily brake (3% down today)";
-    const volume = strat.growthLot(balance, await growthStart(admin, balance));
+    // Account risk (docs/RISK-SIZING-SPEC.md): the Boss's risk setting of the whole balance, shared by
+    // every open trade, at the broker's live spread for this market.
+    const spreads = await currentSpreads(admin);
+    const spread = spreads[plan.market];
+    if (!(spread > 0)) return "skipped: the broker's spread isn't known yet";
+    const riskPct = await riskSetting(admin);
+    const stopDistance = Math.abs(plan.entry - plan.stop);
+    const sized = risk.sizeNormalLot({
+      balance,
+      riskPct,
+      openRiskUsd: await openRiskUsd(admin, spreads),
+      market: plan.market,
+      stopDistance,
+      spread,
+    });
+    if (!sized) return "skipped: the account's risk budget is used up";
+    const volume = sized.lot;
+    const eff = risk.effectiveStopDistance(stopDistance, spread);
+    const stopLevel = plan.direction === "BUY" ? plan.entry - eff : plan.entry + eff;
     const { setupKey } = await import("./signal-results.server");
     const key = setupKey({
       id: "",
@@ -415,7 +483,22 @@ export async function placeAutoTrade(admin: Admin, plan: SignalPlan): Promise<st
       decimals: plan.decimals,
     });
     const symbol = brokerSymbol(plan.market);
-    const request = tradeRequest(plan, symbol, `ogb${Date.now().toString(36)}`, Date.now(), volume);
+    const base = tradeRequest(plan, symbol, `ogb${Date.now().toString(36)}`, Date.now(), volume);
+    // Sent to Vantage with the stop and the first take profit (the Boss's rule, 2026-11-30): the trade
+    // keeps both if the bot disconnects. TP1 is a dollar profit after the spread on this lot.
+    const tp1 = risk.priceForUsdProfit({
+      entry: plan.entry,
+      direction: plan.direction,
+      usd: risk.tp1Usd(riskPct),
+      lot: volume,
+      market: plan.market,
+      spread,
+    });
+    const request = {
+      ...base,
+      takeProfit: round(tp1, plan.decimals),
+      stopLoss: round(stopLevel, plan.decimals),
+    };
     // Claim the setup first, so a retry or a second scan can't trade it twice.
     const { data: row, error: claimErr } = await admin
       .from(MT5_TABLE)
@@ -428,8 +511,8 @@ export async function placeAutoTrade(admin: Admin, plan: SignalPlan): Promise<st
         order_type: request.actionType,
         volume: request.volume,
         entry: round(plan.entry, plan.decimals),
-        // The bot's own stop, never sent to the broker.
-        stop_loss: round(plan.stop, plan.decimals),
+        // The stop is also at the broker (sent with the order).
+        stop_loss: round(stopLevel, plan.decimals),
         take_profit: request.takeProfit,
         confidence_pct: plan.confidencePct,
         status: "pending",

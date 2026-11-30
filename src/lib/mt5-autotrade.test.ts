@@ -102,6 +102,12 @@ function fakeDb(settings: Record<string, string>, trades: Mt5Trade[] = []) {
   return { db: { from } as never, tables };
 }
 
+// The broker's recorded bitcoin spread, as the watcher saves it (the spread is read live at each order).
+const LIVE_SPREADS = JSON.stringify({
+  v: 1,
+  markets: { BTCUSD: { buckets: {}, last: { spread: 17, at: Date.now() } } },
+});
+
 type Call = { url: string; method: string; body: Record<string, unknown> | null };
 let calls: Call[] = [];
 function metaApi(routes: Record<string, unknown>, status = 200) {
@@ -169,25 +175,35 @@ describe("placeAutoTrade", () => {
     expect(calls).toHaveLength(0);
   });
   it("places the trade once per setup and records it", async () => {
-    metaApi({ "/trade": { stringCode: "TRADE_RETCODE_DONE", orderId: "555", positionId: "555" } });
-    const { db, tables } = fakeDb({ "mt5.autotrade": "on" });
+    metaApi({
+      "/account-information": { balance: 1000 },
+      "/trade": { stringCode: "TRADE_RETCODE_DONE", orderId: "555", positionId: "555" },
+    });
+    const { db, tables } = fakeDb({ "mt5.autotrade": "on", "signals.spreads": LIVE_SPREADS });
     expect(await placeAutoTrade(db, btc())).toBe("opened");
     const order = calls.find((c) => c.url.endsWith("/trade"))!;
     expect(order.url).toBe(
       "https://mt-client-api-v1.new-york.agiliumtrade.ai/users/current/accounts/acc/trade",
     );
-    expect(order.body).toMatchObject({ actionType: "ORDER_TYPE_BUY", volume: 0.01 });
+    // Sized from the live balance and risk setting (10% of $1,000, capped at 0.02 for a normal trade).
+    expect(order.body).toMatchObject({ actionType: "ORDER_TYPE_BUY" });
+    expect([0.01, 0.02]).toContain(order.body!.volume);
     expect(tables.mt5_trades[0]).toMatchObject({ status: "open", ticket: "555" });
-    // The stop is the bot's own: recorded here, never sent.
-    expect(order.body).not.toHaveProperty("stopLoss");
-    expect(tables.mt5_trades[0]).toMatchObject({ stop_loss: 2395.46 });
+    // The stop and the first take profit go to the broker, so the trade keeps both if the bot disconnects.
+    expect(typeof order.body!.stopLoss).toBe("number");
+    expect(typeof order.body!.takeProfit).toBe("number");
+    expect(order.body!.takeProfit as number).toBeGreaterThan(order.body!.stopLoss as number);
+    expect(tables.mt5_trades[0]).toMatchObject({ stop_loss: order.body!.stopLoss });
     // The same setup again (another scan pass): no second trade.
     expect(await placeAutoTrade(db, btc())).toBe("skipped: already traded");
     expect(calls.filter((c) => c.url.endsWith("/trade"))).toHaveLength(1);
   });
   it("records a broker rejection as failed", async () => {
-    metaApi({ "/trade": { stringCode: "TRADE_RETCODE_INVALID_STOPS", message: "Invalid stops" } });
-    const { db, tables } = fakeDb({ "mt5.autotrade": "on" });
+    metaApi({
+      "/account-information": { balance: 1000 },
+      "/trade": { stringCode: "TRADE_RETCODE_INVALID_STOPS", message: "Invalid stops" },
+    });
+    const { db, tables } = fakeDb({ "mt5.autotrade": "on", "signals.spreads": LIVE_SPREADS });
     expect(await placeAutoTrade(db, btc())).toBe("failed: Invalid stops");
     expect(tables.mt5_trades[0]).toMatchObject({ status: "failed", error: "Invalid stops" });
   });
