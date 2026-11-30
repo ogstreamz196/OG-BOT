@@ -1,6 +1,6 @@
 # Risk sizing and dollar targets for the MT5 bot (draft for the Boss to confirm)
 
-Status: draft, nothing built yet. Written 2026-11-30 from the Boss's instructions. Read this with
+Status: partly built (2026-11-30). The sizing, live balance, risk budget and broker stop and TP1 are in place (src/lib/risk-sizing.ts, placeAutoTrade). Not built yet: the trailing stop at $4, the runner stop at halfway, the quick scalp, the Telegram lot card removal, and the risk toggle on the Signals controls. Read this with
 CLAUDE.md (the broker stop rule changed that day) and AGENTS.md (MT5 auto-trading).
 
 ## Units
@@ -44,7 +44,14 @@ Every order goes to Vantage with the bot's stop loss and the first take profit (
 price). If the bot disconnects, the trade still has both. The bot keeps managing the trail, the half
 close and the runner, and closes at market when its levels are reached.
 
-## Open questions for the Boss
+## Decisions (the Boss, 2026-11-30)
+
+- TP1 grows by 50% for each step of risk: $10 at 10%, $15 at 25%, $22.50 at 50%.
+- Quick scalps (0.02 lot) sit outside the risk budget.
+- The balance is read live from the broker at each order, and lot size is worked out from it at that moment.
+- The broker stop loss and first take profit are sent with every order (CLAUDE.md, changed 2026-11-30).
+
+## Open questions (answered above, kept for the record)
 
 1. Does TP1 scale with the risk setting? For example $10 at 10%, $25 at 25%, $50 at 50%. Or is $10
    fixed and only the lot changes?
