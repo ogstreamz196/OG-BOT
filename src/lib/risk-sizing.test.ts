@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  riskPerLotUsd,
   effectiveStopDistance,
   openRiskOf,
   priceForUsdProfit,
@@ -67,5 +68,12 @@ describe("openRiskOf", () => {
       { XAUUSD: 0.35, BTCUSD: 17 },
     );
     expect(risk).toBeCloseTo(0.01 * 5.35 * 100 + 0.01 * 117, 2);
+  });
+});
+
+describe("pair contract sizes", () => {
+  it("sizes EURUSD by its 100,000 unit contract", () => {
+    // 0.0010 stop + 0.00010 spread = 0.0011 x 100,000 = $110 per lot.
+    expect(riskPerLotUsd("EURUSD", 0.001, 0.0001)).toBeCloseTo(110, 6);
   });
 });

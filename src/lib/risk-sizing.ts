@@ -1,4 +1,6 @@
 // Account risk sizing for the MT5 bot (docs/RISK-SIZING-SPEC.md). Pure and browser-safe.
+import { PAIRS } from "./pair-universe";
+
 // Money is in dollars of account profit or loss after the spread. Vantage's contract sizes: gold 100 oz
 // per lot, bitcoin 1 coin per lot. Spreads are the broker's live numbers, passed in by the caller.
 
@@ -11,8 +13,12 @@ export const DEFAULT_RISK_PCT: RiskPct = 10;
 export const TP1_BASE_USD = 10;
 export const TP1_GROWTH = 1.5;
 
-/** Vantage's contract size per lot, by market. */
-export const CONTRACT_SIZE: Record<string, number> = { XAUUSD: 100, BTCUSD: 1 };
+/** Vantage's contract size per lot, by market: gold and bitcoin, then the pairs in pair-universe.ts. */
+export const CONTRACT_SIZE: Record<string, number> = {
+  XAUUSD: 100,
+  BTCUSD: 1,
+  ...Object.fromEntries(PAIRS.map((p) => [p.market, p.contractSize])),
+};
 
 export const LOT_STEP = 0.01;
 export const MIN_LOT = 0.01;
