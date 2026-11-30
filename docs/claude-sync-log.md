@@ -328,7 +328,7 @@ merged work, not open work.
 
 ## Log
 
-### 2026-11-30: Entries database, trade frequency, and three more markets scanned (#PR)
+### 2026-11-30: Entries database, trade frequency, and three more markets scanned (#382)
 The Boss: "do what u need to", then the engine. Migration 20261130010000 adds flood and spread_at_entry to mt5_trades (needs applying in Lovable, the database is theirs). Trades record both (best effort). trade-frequency.ts counts trades per day with flood on and off, and getMt5Status returns it. EURUSD, GBPUSD and USOUSD are scanned (SIGNAL_MARKETS, Vantage candles first). The MT5 account still trades only gold and bitcoin, because the other contract sizes are unconfirmed (an earlier change had let silver through; corrected). Checks: typecheck, the full suite and the build.
 
 ### 2026-11-30: Spread scanner covers every instrument in the universe (#381)
