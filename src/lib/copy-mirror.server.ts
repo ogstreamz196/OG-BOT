@@ -38,8 +38,8 @@ export async function hftOn(): Promise<boolean> {
  * the old safety stop switch (copy.settings.useBrokerStop) set to off. In
  * rebate mode a trade that's in profit after the spread gets a trailing stop
  * at once (rebateTrailStart), so more trades end as wins, and new trades open
- * on the 1-minute reversal. Gold only while the balance is over
- * REBATE_GOLD_MIN_BALANCE (gold uses more margin). Cached 15 seconds; off on
+ * on the 1-minute reversal. No balance rule on gold (the Boss, 2026-11-30).
+ * Cached 15 seconds; off on
  * any error or when the switch has never been set.
  */
 export async function quickProfitOn(): Promise<boolean> {
@@ -64,13 +64,9 @@ export function quickProfitMode(s: { useBrokerStop?: boolean }): boolean {
   return s.useBrokerStop === false;
 }
 
-/** Gold joins rebate mode only above this balance (it uses more margin). */
-export const REBATE_GOLD_MIN_BALANCE = 300;
-
-/** Whether rebate mode applies to this market at this balance. Pure. */
-export function rebateAllowed(market: string, balance: number | null): boolean {
-  if (!market.startsWith("XAU")) return true;
-  return balance != null && balance > REBATE_GOLD_MIN_BALANCE;
+/** Whether rebate mode applies to this market: every market, gold included, with no balance rule (the Boss, 2026-11-30). Pure. */
+export function rebateAllowed(_market: string, _balance: number | null): boolean {
+  return true;
 }
 
 /**

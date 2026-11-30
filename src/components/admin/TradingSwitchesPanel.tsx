@@ -88,7 +88,7 @@ const COPYING: Row[] = [
   },
   {
     label: "Rebate mode",
-    hint: "On: a trade in profit after the spread trails its stop at once (more wins), and new trades open on the 1-minute reversal, for the broker's rebate. Gold only with a balance over $300 (more margin). Off: normal exits.",
+    hint: "On: a trade in profit after the spread trails its stop at once (more wins), and new trades open on the 1-minute reversal, for the broker's rebate. Off: normal exits.",
     on: (s) => s.settings.useBrokerStop === false,
     action: (v) => `cs:stop:${v ? "off" : "on"}`,
   },

@@ -129,7 +129,7 @@ export function panelText(
     `🔢 Max trades open at once: ${s.hft ? "no cap while high-frequency is on" : maxOpenOf(s)}`,
     `⏱ Joins a trade up to ${lateOf(s)} min after it opens`,
     s.useBrokerStop === false
-      ? "💸 Rebate mode: ON (trades in profit after the spread trail their stop at once, so more of them win; new trades open on the 1-minute reversal; gold only with a balance over $300)"
+      ? "💸 Rebate mode: ON (trades in profit after the spread trail their stop at once, so more of them win; new trades open on the 1-minute reversal)"
       : "💸 Rebate mode: OFF (normal exits)",
     "",
     "🎛 STRATEGIES (several run at once)",
