@@ -560,7 +560,18 @@ export async function applyCopierAction(
   }
   const current = await loadSettings(admin);
   const strategies = await loadStrategies(admin);
-  const { next, toast } = applyPanelAction(current, data);
+  const applied = applyPanelAction(current, data);
+  let { next, toast } = applied;
+  if (next && data === "cs:stop:off") {
+    // Rebate mode (the Boss, 2026-11-30): the other modes go off and high-frequency is on, for the most entries.
+    const { engineConfig, saveEngineConfig } = await import("./engine-config.server");
+    const { rebateFocus } = await import("./engine-config");
+    const cfg: EngineConfig = await engineConfig();
+    const focusedOk = await saveEngineConfig(admin, rebateFocus(cfg), userId).catch(() => null);
+    if (!focusedOk) return { ok: false, toast: "Couldn't save that. Try again.", settings: current, strategies };
+    next = { ...next, hft: true };
+    toast = `${toast} Other modes off, high-frequency on.`;
+  }
   if (!next) return { ok: false, toast: toast || "No change", settings: current, strategies };
   if (!(await saveSettings(admin, userId, next, data)))
     return { ok: false, toast: "Couldn't save that. Try again.", settings: current, strategies };
