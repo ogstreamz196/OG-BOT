@@ -79,3 +79,16 @@ describe("cleanEngineConfig", () => {
     expect(c.strategies.patternsAlongside).toBe(false);
   });
 });
+
+describe("rebate focus", () => {
+  it("turns the other strategies and the AI desk wait off, and leaves the posting switch alone", async () => {
+    const { rebateFocus, DEFAULT_ENGINE_CONFIG } = await import("./engine-config");
+    const f = rebateFocus(DEFAULT_ENGINE_CONFIG);
+    expect(f.strategies.sniper).toBe(false);
+    expect(f.strategies.hedges).toBe(false);
+    expect(f.strategies.rangeHedge).toBe(false);
+    expect(f.strategies.patternsAlongside).toBe(false);
+    expect(f.group.deskCheck).toBe(false);
+    expect(f.group.posting).toBe(true);
+  });
+});

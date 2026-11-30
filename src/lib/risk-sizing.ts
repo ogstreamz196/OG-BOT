@@ -17,7 +17,10 @@ export const TP1_GROWTH = 1.5;
 export const CONTRACT_SIZE: Record<string, number> = {
   XAUUSD: 100,
   BTCUSD: 1,
-  ...Object.fromEntries(PAIRS.map((p) => [p.market, p.contractSize])),
+  // Only instruments whose contract size is confirmed: null means listed, not traded.
+  ...Object.fromEntries(
+    PAIRS.filter((p) => p.contractSize != null).map((p) => [p.market, p.contractSize as number]),
+  ),
 };
 
 export const LOT_STEP = 0.01;
