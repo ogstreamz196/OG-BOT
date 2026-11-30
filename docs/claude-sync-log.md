@@ -328,7 +328,7 @@ merged work, not open work.
 
 ## Log
 
-### 2026-11-30: Results post: balance first, then the tally (#PR)
+### 2026-11-30: Results post: balance first, then the tally (#371)
 The Boss: "write balance in first line followed by the tally followed by rest of message". With a balance, the results post now opens with the balance, then the win-rate tally, then the rest. Without one, the post keeps its old order. Checked: typecheck, signal-record and signal-chat tests. Full suite and build run before the PR.
 
 ### 2026-11-29: Bitcoin reversals pile on (#370)
