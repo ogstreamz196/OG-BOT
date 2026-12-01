@@ -345,7 +345,7 @@ merged work, not open work.
 
 ## Log
 
-### 2026-12-01: Free PC copier beside MetaApi, limit orders by balance, Battle Zone bite back, simpler menus (#PRNUM)
+### 2026-12-01: Free PC copier beside MetaApi, limit orders by balance, Battle Zone bite back, simpler menus (#419)
 The Boss: the copy card now shows both ways (☁️ cloud MetaApi, paid, PC can be off; 🖥 free OG SIGNAL BOT token on a Windows PC that must stay on) with the difference. Limit orders: 5 per pair and 5/10/20 in all by balance. Battle Zone: the logs showed every reply since 24 Nov came from the polite models; the swearing model is first again with 9s to itself. Menus: OG B0T's menu and "/" list cut down, the copy bot gives members the copy card and one button, and the Boss's card is short lines. Webhooks: all three bots OK. Still to check: the scan timeouts after #418.
 
 ### 2026-12-01: Signal scan inside 50 seconds; MetaApi's cost in the month's profit (#418)
