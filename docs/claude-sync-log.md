@@ -328,6 +328,9 @@ merged work, not open work.
 
 ## Log
 
+### 2026-12-01: HFT learns: weak setups are paused on the Boss's MT5 account (#PR)
+While HFT is on, placeAutoTrade skips a setup on a market once it has at least LEARN_MIN_TRADES (8) closed trades with a negative average profit (hft-learning.ts, hftLearnedBlock over the last 300 closed trades). It only removes trades; it never changes a stop, a target or a lot. Pauses lift as the record recovers. Not built yet: learning from the shadow trades, tuning stops or targets from the record, and a scorecard view on the card.
+
 ### 2026-12-01: Copy card wiring audit: Telegram routing fixed, max trades on the Boss's MT5 account (#390)
 Audit of every card button (manual trades excluded). Fixed: the Telegram card handled time frames (ef:) and the BTC test button through the panel handler, so those taps did nothing; they now go through applyCopierAction, the same as the website. The Boss's MT5 account now obeys the card's max trades (maxTradesNow in placeAutoTrade), as the copier does. Checked as wired: signals (group master), copy pause, AI desk check (signal-broadcast), lot range (copy-feed), gold/bitcoin/all pairs (groupAllows), late joining (og_copier.py reads maxLateMinutes), max trades in the copier (og_copier.py MAX_OPEN), HFT/rebate (quick-profit mode), flood, hold time on the Boss's MT5 account (followAutoTrades), time frames (scan route), BTC test (watch route). Gap: the Windows copier does not apply hold time. Not done: 30-minute charts.
 
