@@ -345,7 +345,7 @@ merged work, not open work.
 
 ## Log
 
-### 2026-12-01: Signal scan inside 50 seconds; MetaApi's cost in the month's profit (#PRNUM)
+### 2026-12-01: Signal scan inside 50 seconds; MetaApi's cost in the month's profit (#418)
 After #417 the watcher stopped timing out (4 in 4 on time, the HFT lab reports "late"), but the signal scan still timed out 3 in 4, so the flood fill (HFT's top-up to 10 trades) was often cut off. The scan's steps now run against a 34s deadline, the last passes start by 30s, and the flood fill gets until 44s. The Boss sent MetaApi's rates (cloud-g2 $0.0127575 an hour): his copy card now shows the month's MetaApi hosting and the month after costs (trades + rebate − MetaApi). Which tier his account is on (g1 or g2) is still to confirm with him.
 
 ### 2026-12-01: Minute watcher stays inside 50 seconds (#417)
