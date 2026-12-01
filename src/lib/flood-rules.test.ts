@@ -29,3 +29,19 @@ describe("flood mode (the Boss, 2026-12-01)", () => {
     expect(floodPicks([s(72), null, s(90, true), s(65), s(88)]).map((x) => x.plan.confidencePct)).toEqual([88, 72]);
   });
 });
+
+describe("the limit order book (up to 5, diversified, strongest first)", () => {
+  it("one per market, a stronger signal replaces a weaker one", async () => {
+    const { limitBookChoice } = await import("./flood-rules");
+    const book = [
+      { id: "a", market: "XAUUSD", confidence: 80 },
+      { id: "b", market: "BTCUSD", confidence: 72 },
+    ];
+    expect(limitBookChoice(book, "EURUSD", 70)).toEqual({ place: true });
+    expect(limitBookChoice(book, "XAUUSD", 78).place).toBe(false);
+    expect(limitBookChoice(book, "XAUUSD", 85)).toEqual({ place: true, replace: "a" });
+    const full = [...book, { id: "c", market: "EURUSD", confidence: 75 }, { id: "d", market: "GBPUSD", confidence: 71 }, { id: "e", market: "XAGUSD", confidence: 90 }];
+    expect(limitBookChoice(full, "USOUSD", 71).place).toBe(false);
+    expect(limitBookChoice(full, "USOUSD", 76)).toEqual({ place: true, replace: "d" });
+  });
+});
