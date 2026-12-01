@@ -13,6 +13,7 @@ import {
   buildManualTrade,
   clampSl,
   clampTp,
+  CONTRACT_VALUE,
   MANUAL_DEFAULTS,
   MARKET_LABEL,
   type Market,
@@ -91,6 +92,16 @@ export function parseDraft(value: string | null | undefined): Draft {
 const money = (n: number) =>
   `$${n.toLocaleString("en-GB", { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
 
+/**
+ * Dollars a price move is worth on the draft's lot (the Boss, 2026-12-01: show the stop and target as money made
+ * or lost, with the price move second). Null when the lot is set by a risk % instead. Pure.
+ */
+export function moveUsd(d: Pick<Draft, "market" | "lot">, distance: number): number | null {
+  if (!d.lot) return null;
+  return Math.round(distance * CONTRACT_VALUE[d.market] * d.lot * 100) / 100;
+}
+const cash = (n: number) => `$${n.toFixed(2)}`;
+
 /** The size line: the fixed lot, or the risk % with the lot it works out to now. Pure. */
 export function sizeLine(d: Draft, balance: number | null, account = "the test account"): string {
   if (d.lot) return `📏 Size: ${d.lot} lot`;
@@ -138,7 +149,13 @@ export function manualText(
     "",
     `${d.direction === "BUY" ? "🟢 BUY" : "🔴 SELL"} ${name} at the price when you place it`,
     sizeLine(d, balance, scope === "own" ? "your balance" : "the test account"),
-    `🛑 Stop: ${money(d.sl)} away · 🎯 Target: ${money(d.tp)} away (1:${rr})`,
+    moveUsd(d, d.sl) != null
+      ? `🛑 Stop: lose about ${cash(moveUsd(d, d.sl)!)} (price moves ${money(d.sl)})`
+      : `🛑 Stop: price moves ${money(d.sl)} against you`,
+    moveUsd(d, d.tp) != null
+      ? `🎯 Target: make about ${cash(moveUsd(d, d.tp)!)} (price moves ${money(d.tp)}) · reward 1:${rr}`
+      : `🎯 Target: price moves ${money(d.tp)} your way · reward 1:${rr}`,
+    "The spread comes off both, so the real figures are a little lower.",
     trailLine(d),
     "",
     d.confirming
@@ -184,12 +201,18 @@ export function manualKeyboard(d: Draft): { inline_keyboard: Button[][] } {
       })),
       [
         { text: "➖", callback_data: `mt:sl:-${step}` },
-        { text: `🛑 Stop ${money(d.sl)}`, callback_data: "mt:noop" },
+        {
+          text: moveUsd(d, d.sl) != null ? `🛑 Lose ${cash(moveUsd(d, d.sl)!)}` : `🛑 Move ${money(d.sl)}`,
+          callback_data: "mt:noop",
+        },
         { text: "➕", callback_data: `mt:sl:${step}` },
       ],
       [
         { text: "➖", callback_data: `mt:tp:-${step}` },
-        { text: `🎯 Target ${money(d.tp)}`, callback_data: "mt:noop" },
+        {
+          text: moveUsd(d, d.tp) != null ? `🎯 Make ${cash(moveUsd(d, d.tp)!)}` : `🎯 Move ${money(d.tp)}`,
+          callback_data: "mt:noop",
+        },
         { text: "➕", callback_data: `mt:tp:${step}` },
       ],
       [
