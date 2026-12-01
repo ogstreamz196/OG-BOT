@@ -1348,6 +1348,12 @@ async function announce(admin: Admin, t: Mt5Trade, event: "opened" | "closed") {
       },
       key,
     );
+    // The balance post always goes last, so it's the one in everyone's notification (the Boss, 2026-12-01):
+    // after a trade message it's posted again underneath.
+    if (sent.ok) {
+      const { refreshScore } = await import("./signal-chat.server");
+      await refreshScore(admin, chatId).catch(() => "failed");
+    }
     // The opened message is kept up to date with the trade's value (liveAnnounce).
     const mid = sent.ok ? sent.result?.message_id : undefined;
     if (event === "opened" && mid)
@@ -1365,6 +1371,48 @@ async function announce(admin: Admin, t: Mt5Trade, event: "opened" | "closed") {
 }
 
 const announceKey = (tradeId: string) => `mt5.announce.${tradeId}`;
+
+/**
+ * The tally from the Boss's real closed trades (the Boss, 2026-12-01: the last dot was red while the last
+ * trade "closed in profit"): each closed trade since `since`, oldest first, won when it made money and lost
+ * when it lost (a flat close isn't counted), so the dots, the win rate and the balance always agree with the
+ * "CLOSED IN PROFIT / AT A LOSS" messages. Null when it can't be read or nothing has closed. Never throws.
+ */
+export async function realTradeForm(
+  admin: Admin,
+  since: string | null,
+): Promise<{ form: ("won" | "lost")[]; wins: number; losses: number } | null> {
+  try {
+    let q = admin
+      .from(MT5_TABLE)
+      .select("profit, closed_at, label")
+      .eq("status", "closed")
+      .not("closed_at", "is", null)
+      .order("closed_at", { ascending: true })
+      .limit(1000);
+    if (since) q = q.gte("closed_at", since);
+    const { data, error } = await q;
+    if (error) return null;
+    const form = realForm((data ?? []) as { profit: unknown; label: string | null }[]);
+    if (!form.length) return null;
+    return {
+      form,
+      wins: form.filter((f) => f === "won").length,
+      losses: form.filter((f) => f === "lost").length,
+    };
+  } catch {
+    return null;
+  }
+}
+
+/** Won or lost for each closed trade by its profit, leaving out test trades and flat closes. Pure. */
+export function realForm(rows: { profit: unknown; label: string | null }[]): ("won" | "lost")[] {
+  return rows
+    .filter(
+      (r) => r.label !== TEST_LABEL && Number.isFinite(Number(r.profit)) && Number(r.profit) !== 0,
+    )
+    .map((r) => (Number(r.profit) > 0 ? "won" : "lost"));
+}
 
 /**
  * Edits the copy bot's "I have placed…" message with the trade's value now (open) or its result

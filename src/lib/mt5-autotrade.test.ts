@@ -435,3 +435,17 @@ describe("the Boss's one-off test trade", () => {
     expect(await maybeTestTrade(fakeDb({}).db, now)).toBe("none");
   });
 });
+
+describe("realForm: the tally from the Boss's real closed trades (2026-12-01)", () => {
+  it("won when it made money, lost when it lost, flat and test trades left out", async () => {
+    const { realForm } = await import("./mt5-autotrade.server");
+    expect(
+      realForm([
+        { profit: "-18.3", label: "XAG/USD" },
+        { profit: "0.76", label: "XAU/USD" },
+        { profit: 0, label: "XAU/USD" },
+        { profit: "5", label: "TEST" },
+      ]),
+    ).toEqual(["lost", "won"]);
+  });
+});

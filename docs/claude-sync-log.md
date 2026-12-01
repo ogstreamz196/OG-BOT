@@ -345,6 +345,10 @@ merged work, not open work.
 
 ## Log
 
+### 2026-12-01: MetaApi is paid; the tally follows the real trades and the balance post goes last (#416)
+The Boss: MetaApi isn't free (members pay it privately), so step 1 on /copy and the /copy card say so. Then, with a screenshot: the tally's last dot was red while the last trade closed +$0.76, and the close message came after the balance. The dots and win rate now come from the real closed MT5 trades whenever the real balance is shown (`realTradeForm`), the results post is re-posted under every copy bot trade message, and it notifies (was silent).
+The Boss: MetaApi isn't free; he paid and members pay privately. Step 1 on the /copy page and the copy bot's /copy card now say MetaApi is a paid service members pay directly.
+
 ### 2026-12-01: Copy trading steps checked and made exact (#415)
 The Boss: "verify that telegram has the exact correct steps". The copy bot's /copy card now has four numbered steps (MetaApi sign-up, copy the token from API access, paste it on ogbot.co.uk/copy signed in with the token, MT5 account number, password and server, then back to /copy to turn copying on and pick the risk), names the real Settings path to link Telegram (Settings → OG B0T on Telegram → Connect Telegram), and no longer calls MetaApi free (not verified). The /copy page says the same.
 
