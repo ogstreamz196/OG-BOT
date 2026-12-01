@@ -328,6 +328,9 @@ merged work, not open work.
 
 ## Log
 
+### 2026-12-01: Manual trade: stop and target worded as money first (#PR)
+The Boss: the stop and target limits are right but the wording confused him. The manual trade card now says "🛑 Stop: lose about $6.00 (price moves $3)" and "🎯 Target: make about $12.00 (price moves $6)", and the buttons read "🛑 Lose $6.00" and "🎯 Make $12.00" (moveUsd: price move × contract size × lot). With a risk % instead of a lot it still shows the price move. The limits and steps are unchanged.
+
 ### 2026-12-01: Copy card explains every button and lists each open trade (#393)
 The card message now lists each open or pending trade on the Boss's account under the balance: symbol, side, lot, entry, stop, take profit and live profit from the broker (or "waiting to fill"), up to 10 with a count of the rest (openTradeLine, Board.account.trades from mt5_trades and MetaApi /positions). Every button has a one-line description: pairs posted, AI desk, lot size, copier markets, max trades, late, hold, charts, HFT, flood, test BTC and refresh.
 
