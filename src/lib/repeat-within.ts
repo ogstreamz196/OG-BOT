@@ -7,7 +7,12 @@
  */
 export async function repeatWithin<T>(
   job: (pass: number) => Promise<T>,
-  opts: { everyMs: number; lastStartMs: number },
+  opts: {
+    everyMs: number;
+    lastStartMs: number;
+    /** Stop early (no more passes, the call ends) once a run's result says there's nothing to do. */
+    stopWhen?: (result: T) => boolean;
+  },
   clock: { now: () => number; sleep: (ms: number) => Promise<void> } = {
     now: Date.now,
     sleep: (ms) => new Promise((r) => setTimeout(r, ms)),
@@ -23,7 +28,9 @@ export async function repeatWithin<T>(
     // A slow run can push the next one past the cut-off: skip it then.
     if (clock.now() - start > opts.lastStartMs) break;
     try {
-      results.push(await job(pass));
+      const r = await job(pass);
+      results.push(r);
+      if (opts.stopWhen?.(r)) break;
     } catch (e) {
       console.warn(`[cron] pass ${pass} failed`, (e as Error).message);
     }
