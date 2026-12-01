@@ -504,11 +504,11 @@ export function trackRecordText(rows: ClosedSignal[], days: number): string | nu
 }
 
 /**
- * The Boss (2026-12-01): "delete the trades that have closed, keep chat tidy".
- * A finished trade's card leaves the signals chat this long after it closes,
- * so members still see how it ended first.
+ * The Boss (2026-12-01): "delete the trades that have closed, keep chat tidy",
+ * then "remove closed trades as soon as they are done or expired": a finished
+ * trade's card leaves the signals chat straight away.
  */
-export const CLOSED_CARD_GRACE_MS = 5 * 60_000;
+export const CLOSED_CARD_GRACE_MS = 0;
 
 /** Which finished cards are due to leave the chat now (closed long enough ago). */
 export function closedCardsDue<

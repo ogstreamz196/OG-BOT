@@ -147,9 +147,13 @@ describe("closedCardsDue (tidy the signals chat)", () => {
     message_id,
     closed_at: closedMinsAgo == null ? null : new Date(now - closedMinsAgo * 60_000).toISOString(),
   });
-  it("takes closed cards once the grace has passed", () => {
-    const due = closedCardsDue([row("stopped", 6), row("tp3", 10), row("breakeven", 2)], now);
-    expect(due.map((r) => r.status)).toEqual(["stopped", "tp3"]);
+  it("takes closed and expired cards straight away", () => {
+    const due = closedCardsDue([row("stopped", 6), row("tp3", 10), row("expired", 0)], now);
+    expect(due.map((r) => r.status)).toEqual(["stopped", "tp3", "expired"]);
+  });
+  it("can still wait a grace period", () => {
+    const due = closedCardsDue([row("stopped", 6), row("breakeven", 2)], now, 5 * 60_000);
+    expect(due.map((r) => r.status)).toEqual(["stopped"]);
   });
   it("never takes a trade still in play, or one with no card or close time", () => {
     const due = closedCardsDue(

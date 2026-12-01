@@ -262,6 +262,45 @@ export function chatLiveLine(row: Row, price: number, now: number, _lots?: numbe
     : `📍 ${fmt(price)} · ${when}`;
 }
 
+/**
+ * The signals chat's card while a trade is live (the Boss, 2026-12-01: "make
+ * the pending order display entry price, tp and sl. Nice n simple clutter
+ * free"): side and pair, entry, take profit, stop loss (where the stop is now,
+ * once it has trailed), and one line with the price now.
+ */
+export function simpleChatCard(
+  row: Pick<
+    Row,
+    "direction" | "label" | "timeframe" | "entry" | "stop" | "tp1" | "decimals" | "feeds"
+  >,
+  status: SignalStatus,
+  price: number | null,
+  now: number,
+): string {
+  const fmt = (n: number) => Number(n).toFixed(row.decimals);
+  const buy = row.direction === "BUY";
+  const sl = trailOf(row) ?? Number(row.stop);
+  const when = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Europe/London",
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(new Date(now));
+  return [
+    `${buy ? "🟢 BUY" : "🔴 SELL"} ${row.label}${row.timeframe ? ` · ${row.timeframe.toUpperCase()}` : ""}`,
+    `📍 Entry ${fmt(Number(row.entry))}`,
+    `🎯 TP ${fmt(Number(row.tp1))}`,
+    `🛑 SL ${fmt(sl)}`,
+    ...(price != null && Number.isFinite(price)
+      ? [
+          "",
+          `${status === "pending" ? "⏳ Pending" : "✅ In the trade"} · now ${fmt(price)} · ${when}`,
+        ]
+      : status === "pending"
+        ? ["", "⏳ Pending"]
+        : []),
+  ].join("\n");
+}
+
 /** The signals chat's line when the take profit becomes a trailing stop. */
 export function chatTrailArmLine(row: Row, stop: number): string {
   const { fmt } = formatter(row);
@@ -1170,22 +1209,34 @@ export async function watchSignals(now = Date.now()): Promise<{ active: number; 
             (live &&
               lastPrice !== Number(row.last_price) &&
               now - (row.last_edit_at ? Date.parse(row.last_edit_at) : 0) >= LIVE_EDIT_MS));
+        // The signals chat: every live card switches to the simple layout once.
+        if (inChat && isActive(status) && !row.feeds?.simple) {
+          row.feeds = { ...row.feeds, simple: true };
+          update.feeds = {
+            ...((update.feeds as SignalFeeds | undefined) ?? row.feeds),
+            simple: true,
+          };
+          reshaped = true;
+        }
         let merged = false;
-        if (editDue) {
+        if (editDue || (inChat && reshaped && row.chat_id && row.message_id && isActive(status))) {
           const shown = inChat ? chatJournal(row.card!, log) : { card: row.card!, log };
           const edited = await senderCall(row, "editMessageText", {
             chat_id: row.chat_id,
             message_id: row.message_id,
-            text: journalCard(
-              shown.card,
-              shown.log,
-              live
-                ? inChat
-                  ? chatLiveLine({ ...row, status }, lastPrice, now, chatLots)
-                  : liveLine({ ...row, status }, lastPrice, now)
-                : null,
-              !!(row.entered_at || update.entered_at),
-            ),
+            text:
+              inChat && isActive(status)
+                ? simpleChatCard(row, status, Number.isFinite(lastPrice) ? lastPrice : null, now)
+                : journalCard(
+                    shown.card,
+                    shown.log,
+                    live
+                      ? inChat
+                        ? chatLiveLine({ ...row, status }, lastPrice, now, chatLots)
+                        : liveLine({ ...row, status }, lastPrice, now)
+                      : null,
+                    !!(row.entered_at || update.entered_at),
+                  ),
             disable_web_page_preview: true,
           });
           merged = edited !== null;
