@@ -16,6 +16,7 @@ import {
   type CopySettings,
   type LotBand,
 } from "./copy-feed";
+import { nextMaxOpen } from "./risk-sizing";
 import {
   GROUP_LABEL,
   STRATEGY_KEYS,
@@ -29,7 +30,65 @@ import {
  * group switches and the scan log's status lines. Optional, so the card still
  * draws without them.
  */
-export type Board = { group: GroupSwitches; status: string[] };
+export type Board = {
+  group: GroupSwitches;
+  status: string[];
+  /** The largest chart the scanner reads, in minutes (the card's time frames). */
+  frameMax?: number;
+  /** The Boss's account: balance (null when MetaApi is silent), trades open or pending, and the tally. */
+  account?: {
+    balance: number | null;
+    open: number;
+    wins: number;
+    losses: number;
+    form: string[];
+    /** The open and pending trades on the Boss's account, with live profit from the broker when known. */
+    trades?: OpenTrade[];
+    /** The rebate this calendar month on the bot's closed trades (the Boss's eyes only). */
+    rebate?: { gbp: number; lots: number };
+  };
+};
+
+export type OpenTrade = {
+  symbol: string;
+  direction: string;
+  volume: number;
+  entry: number;
+  stop: number;
+  tp: number;
+  status: string;
+  profit: number | null;
+};
+
+const num = (n: number) => n.toLocaleString("en-GB", { maximumFractionDigits: 5 });
+const usd = (n: number) => `${n < 0 ? "−" : "+"}$${Math.abs(n).toFixed(2)}`;
+
+/** One open trade, as the card lists it. Pure. */
+export function openTradeLine(t: OpenTrade): string {
+  const side = t.direction === "SELL" ? "🔴 SELL" : "🟢 BUY";
+  const result = t.status === "pending" ? "⏳ waiting to fill" : t.profit == null ? "profit —" : usd(t.profit);
+  return `• ${t.symbol} ${side} ${t.volume} lot @ ${num(t.entry)} · SL ${num(t.stop)} · TP ${num(t.tp)} · ${result}`;
+}
+
+/** The account lines at the top of the card (the Boss's order: balance, open trades, tally). Pure. */
+export function accountLines(a?: Board["account"]): string[] {
+  if (!a) return [];
+  const bal = a.balance == null ? "not available right now" : `$${a.balance.toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  const decided = a.wins + a.losses;
+  const rate = decided ? `${Math.round((a.wins / decided) * 100)}% win rate` : "no trades settled yet";
+  return [
+    `💰 Balance: ${bal}`,
+    // The rebate is for the Boss only: this card, never the signals group.
+    ...(a.rebate && a.rebate.lots > 0
+      ? [`💸 Rebate this month: about £${a.rebate.gbp.toFixed(2)} on ${a.rebate.lots} lots`]
+      : []),
+    `📂 Open trades: ${a.open}${a.open ? "" : " (none right now)"}`,
+    ...(a.trades ?? []).slice(0, 10).map(openTradeLine),
+    ...(a.open > 10 ? [`…and ${a.open - 10} more`] : []),
+    `🏆 ${rate} · ✅ ${a.wins} · 🛑 ${a.losses}`,
+    ...(a.form.length ? [a.form.join("")] : []),
+  ];
+}
 
 type Admin = any;
 
@@ -57,6 +116,8 @@ const MARKET_NAMES: Record<string, string> = {
 };
 export const LOT_CHOICES = [0.01, 0.02, 0.05, 0.1];
 export const OPEN_BUTTON = "⚙️ Copier settings";
+/** The bottom-keyboard BTC test trade (the Boss, 2026-12-01: in place of manual trade). */
+export const TEST_BUTTON = "🧪 BTC test trade";
 
 const COMMANDS = [
   "settings",
@@ -106,6 +167,8 @@ export function panelText(
     ...(note ? [note, ""] : []),
     ...(board
       ? [
+          ...accountLines(board.account),
+          "",
           "📡 SIGNALS GROUP (this card is the switchboard)",
           board.group.posting
             ? "✅ SIGNALS: ON — the bot posts signals to the group"
@@ -113,7 +176,8 @@ export function panelText(
           s.paused
             ? "⬜️ COPY: OFF — your account takes no new trades; the group's results show the demo account"
             : "✅ COPY: ON — your account trades every signal; the group's results show your account",
-          `${board.group.deskCheck ? "✅ ON" : "⬜️ OFF"} — ${GROUP_LABEL.deskCheck} (a setting, it never stops the signals)${s.hft ? ", skipped while high-frequency is on" : ""}`,
+          `📈 Pairs posted: 🥇 Gold ${board.group.gold ? "✅" : "⬜"} · ₿ BTC ${board.group.bitcoin ? "✅" : "⬜"} · 🌐 All other pairs ${board.group.pairs ? "✅" : "⬜"} — tap a pair to post it or stop it`,
+          `${board.group.deskCheck ? "✅ ON" : "⬜️ OFF"} — ${GROUP_LABEL.deskCheck}: an alert waits for the AI desk to agree first (it never stops the signals)`,
           ...board.status.map((l) => `• ${l}`),
           "",
         ]
@@ -124,19 +188,19 @@ export function panelText(
     s.paused
       ? "⏸ PAUSED: no new trades. Open trades are still managed and closed."
       : "▶️ COPYING: new trades are copied.",
-    `📏 Lot size: ${lot}`,
-    `📈 Markets: ${markets.length ? markets.map((m) => MARKET_LABEL[m] ?? m).join(" and ") : "none (nothing new is copied)"}`,
-    `🔢 Max trades open at once: ${s.hft ? "no cap while high-frequency is on" : maxOpenOf(s)}`,
-    `⏱ Joins a trade up to ${lateOf(s)} min after it opens`,
-    s.useBrokerStop === false
-      ? "💸 Rebate mode: ON (trades in profit after the spread trail their stop at once, so more of them win; new trades open on the 1-minute reversal; gold only with a balance over $300)"
-      : "💸 Rebate mode: OFF (normal exits)",
-    "",
-    "🎛 STRATEGIES (several run at once)",
+    `📏 Lot size: ${lot} — the size of each trade`,
+    `📈 Markets: ${markets.length ? markets.map((m) => MARKET_LABEL[m] ?? m).join(" and ") : "none (nothing new is copied)"} — what the copier on your PC trades`,
+    `🔢 Max trades open at once: ${maxOpenOf(s)} — new trades wait once this many are open (steps of 5, up to 20)`,
+    `⏱ Late: joins a trade up to ${lateOf(s)} min after it opens`,
+    s.holdMin
+      ? `⏳ Hold: a trade still open after ${s.holdMin} min is closed at market`
+      : "⏳ Hold: off (a trade closes only at its stop, take profit or trail)",
+    `📊 Charts: the scanner reads every chart up to ${board?.frameMax && board.frameMax < 60 ? `${board.frameMax}m` : "1h"} — shorter charts give more, quicker trades`,
     s.hft
-      ? "⚡ High-frequency: ON (more trades, no cap on open trades, entries 30s apart, more hedges; bitcoin at the top of your lot range, gold too from $400 and at the bottom of it under that)"
-      : "⚡ High-frequency: OFF",
-    ...STRATEGY_KEYS.map((k) => `${strategies[k] ? "✅ ON" : "⬜️ OFF"} — ${STRATEGY_LABEL[k]}`),
+      ? "⚡ HFT (with rebate mode): ON — keeps 10 trades open (1-minute charts, tight stops, $2 targets, 2 per market) plus up to 5 limit orders waiting"
+      : "⚡ HFT (with rebate mode): OFF — normal exits",
+    "🧪 Test BTC — places one 0.01 BTC trade with a stop and a target, to check your account trades",
+    "🔄 Refresh — reloads this card with the latest numbers",
     "",
     "Tap a button to change it.",
   ].join("\n");
@@ -153,71 +217,57 @@ export function panelKeyboard(
   const tick = (on: boolean, label: string) => `${on ? "✅ " : ""}${label}`;
   const markets = marketsOf(s);
   const g = board?.group;
-  const flip = (k: keyof GroupSwitches, label: string) => ({
-    text: `${label}: ${g![k] ? "ON" : "OFF"}`,
+  const on = (k: keyof GroupSwitches, label: string) => ({
+    text: `${label} ${g![k] ? "✅" : "⬜"}`,
     callback_data: `eg:${k}:${g![k] ? "off" : "on"}`,
   });
+  const stepRow = (action: string, step: number, label: string) => [
+    { text: "➖", callback_data: `${action}:-${step}` },
+    { text: label, callback_data: "cs:noop" },
+    { text: "➕", callback_data: `${action}:${step}` },
+  ];
+  const frameName = (m: number) => (m >= 60 ? "1h" : `${m}m`);
   return {
+    // Short labels: Telegram splits a row evenly, so long middle labels get cut off (the Boss, 2026-12-01).
     inline_keyboard: [
-      // The signals group's switchboard first: what the signals bot posts.
-      ...(g
-        ? [
-            [
-              g.posting
-                ? { text: "📡 SIGNALS: ON · tap to stop", callback_data: "eg:posting:off" }
-                : { text: "📡 SIGNALS: OFF · tap to start", callback_data: "eg:posting:on" },
-            ],
-          ]
-        : []),
-      // Your copy switch: your own account (MT5 and your copier), nobody else's.
+      // Signals and copy, side by side.
       [
-        s.paused
-          ? { text: "🤖 COPY: OFF · tap to start", callback_data: "cs:resume" }
-          : { text: "🤖 COPY: ON · tap to stop", callback_data: "cs:pause" },
+        ...(g
+          ? [
+              {
+                text: g.posting ? "📡 Signals ✅" : "📡 Signals ⬜",
+                callback_data: g.posting ? "eg:posting:off" : "eg:posting:on",
+              },
+            ]
+          : []),
+        {
+          text: s.paused ? "🤖 Copy ⬜" : "🤖 Copy ✅",
+          callback_data: s.paused ? "cs:resume" : "cs:pause",
+        },
       ],
-      ...(g ? [[flip("deskCheck", "🧠 AI desk check")]] : []),
-      // Lot size: three clear bands (replaces "same as the bot" + the multiplier).
+      // Lot size range.
       LOT_BAND_ORDER.map((b) => ({
-        text: tick(typeof s.lot !== "number" && s.lotBand === b, `📏 ${lotBandLabel(b)}`),
+        text: tick(typeof s.lot !== "number" && s.lotBand === b, lotBandLabel(b).replace(/ – /g, "–")),
         callback_data: `cs:band:${b}`,
       })),
+      // Pairs: gold, bitcoin, or every other pair.
+      ...(g ? [[on("gold", "🥇 Gold"), on("bitcoin", "₿ BTC"), on("pairs", "🌐 All")]] : []),
+      // Max trades, hold time, late joining and charts: − value +.
+      stepRow("cs:open", 5, `🔢 Max ${maxOpenOf(s)}`),
+      stepRow("cs:hold", 5, `⏳ Hold ${s.holdMin ? `${s.holdMin}m` : "off"}`),
+      stepRow("cs:late", 5, `⏱ Late ${lateOf(s)}m`),
       [
-        { text: tick(markets.includes("XAUUSD"), "🥇 Gold"), callback_data: "cs:mk:XAUUSD" },
-        { text: tick(markets.includes("BTCUSD"), "₿ Bitcoin"), callback_data: "cs:mk:BTCUSD" },
+        { text: "➖", callback_data: "ef:-1" },
+        { text: `📊 Up to ${frameName(board?.frameMax ?? 60)}`, callback_data: "cs:noop" },
+        { text: "➕", callback_data: "ef:1" },
       ],
+      // HFT (with rebate mode), flood rules built in (the Boss, 2026-12-01: no separate flood button).
+      [{ text: s.hft ? "⚡ HFT ✅" : "⚡ HFT ⬜", callback_data: s.hft ? "cs:hft:off" : "cs:hft:on" }],
+      // The AI desk check and the Boss's BTC test trade.
       [
-        { text: "➖", callback_data: "cs:open:-1" },
-        { text: `🔢 ${maxOpenOf(s)} trades max`, callback_data: "cs:noop" },
-        { text: "➕", callback_data: "cs:open:1" },
+        ...(g ? [on("deskCheck", "🧠 AI desk")] : []),
+        { text: "🧪 Test BTC", callback_data: "cs:test:btc" },
       ],
-      [
-        { text: "➖", callback_data: "cs:late:-5" },
-        { text: `⏱ Join up to ${lateOf(s)} min late`, callback_data: "cs:noop" },
-        { text: "➕", callback_data: "cs:late:5" },
-      ],
-      [
-        {
-          text: s.useBrokerStop
-            ? "💸 Rebate mode: OFF · tap to turn on"
-            : "💸 Rebate mode: ON · tap to turn off",
-          callback_data: s.useBrokerStop ? "cs:stop:off" : "cs:stop:on",
-        },
-      ],
-      // Strategies: high-frequency plus the signal strategy switches.
-      [
-        {
-          text: s.hft
-            ? "⚡ High-frequency: ON · tap to turn off"
-            : "⚡ High-frequency: OFF · tap to turn on",
-          callback_data: s.hft ? "cs:hft:off" : "cs:hft:on",
-        },
-      ],
-      ...STRATEGY_KEYS.map((k) => [
-        {
-          text: `${STRATEGY_LABEL[k]}: ${strategies[k] ? "ON · tap off" : "OFF · tap on"}`,
-          callback_data: `es:${k}:${strategies[k] ? "off" : "on"}`,
-        },
-      ]),
       [{ text: "🔄 Refresh", callback_data: "cs:refresh" }],
     ],
   };
@@ -267,9 +317,18 @@ export function applyPanelAction(
       return save({ markets }, `${MARKET_LABEL[val]} ${on ? "off" : "on"}`);
     }
     case "open": {
-      const n = maxOpenOf(current) + Number(val);
-      if (!(n >= 1 && n <= 20)) return { next: null, toast: "Between 1 and 20 trades" };
+      // Max trades in steps of 5, 5 to 20 (the Boss, 2026-12-01).
+      const n = nextMaxOpen(maxOpenOf(current), Number(val));
       return save({ maxOpen: n }, `🔢 Up to ${n} trades open`);
+    }
+    case "hold": {
+      // Trade hold time: off (0) or 5 to 60 minutes, in steps of 5 (the Boss, 2026-12-01).
+      const cur = Number(current.holdMin ?? 0);
+      const next = Math.min(60, Math.max(0, Math.round((cur + Number(val)) / 5) * 5));
+      return save(
+        { holdMin: next },
+        next ? `⏳ Trades close after ${next} min` : "⏳ Hold time off (no limit)",
+      );
     }
     case "late": {
       const n = lateOf(current) + Number(val);
@@ -287,9 +346,15 @@ export function applyPanelAction(
       return save({ multiplier: m }, `🎯 Risk multiplier: ${multLabel(m)}`);
     }
     case "hft":
+      // HFT and rebate mode are one switch now (the Boss, 2026-12-01): on = HFT with the broker stop off.
       return save(
-        { hft: val === "on" },
-        val === "on" ? "⚡ High-frequency: ON" : "⚡ High-frequency: OFF",
+        { hft: val === "on", useBrokerStop: val !== "on" },
+        val === "on" ? "⚡ HFT (rebate): ON" : "⚡ HFT (rebate): OFF",
+      );
+    case "flood":
+      return save(
+        { flood: val === "on" },
+        val === "on" ? "🌊 Flood mode: ON (up to 10 trades at once)" : "🌊 Flood mode: OFF",
       );
     case "refresh":
       return { next: null, toast: "Up to date" };
@@ -304,10 +369,10 @@ export function applyPanelAction(
 export function bossKeyboard(generateText: string) {
   return {
     keyboard: [
-      [{ text: OPEN_BUTTON }, { text: "✋ Manual trade" }],
+      // The BTC test trade replaces manual trade; ⚡ and 💰 share the bottom row (the Boss, 2026-12-01).
+      [{ text: OPEN_BUTTON }, { text: TEST_BUTTON }],
       [{ text: "👥 Copier users" }, { text: "🧹 Purge & reset" }],
-      [{ text: "💰 Close trades" }],
-      [{ text: generateText }],
+      [{ text: generateText }, { text: "💰 Close trades" }],
     ],
     is_persistent: true,
     resize_keyboard: true,
@@ -483,7 +548,61 @@ export async function loadBoard(admin: Admin, now = Date.now()): Promise<Board |
     const { loadScanLog } = await import("./signal-scan-log.server");
     const { scanStatus } = await import("./signal-scan-log");
     const [cfg, log] = await Promise.all([engineConfig(), loadScanLog(admin)]);
-    return { group: cfg.group, status: scanStatus(log, now) };
+    const { realBalance } = await import("./mt5-autotrade.server");
+    const { signalRecord } = await import("./signal-record.server");
+    const { metaApi } = await import("./mt5-autotrade.server");
+    const month = new Date(now);
+    month.setUTCDate(1);
+    month.setUTCHours(0, 0, 0, 0);
+    const [balance, record, rows, positions, closedThisMonth] = await Promise.all([
+      realBalance(admin).catch(() => null),
+      signalRecord(admin).catch(() => null),
+      admin
+        .from("mt5_trades")
+        .select("symbol, direction, volume, entry, stop_loss, take_profit, status, ticket")
+        .in("status", ["open", "pending"])
+        .order("created_at", { ascending: false })
+        .limit(50)
+        .then((r: { data?: unknown[] }) => (r.data ?? []) as Record<string, unknown>[])
+        .catch(() => [] as Record<string, unknown>[]),
+      metaApi<{ id?: string; profit?: number }[]>("/positions", { timeoutMs: 5_000 }).catch(() => null),
+      admin
+        .from("mt5_trades")
+        .select("market, volume, label")
+        .eq("status", "closed")
+        .gte("closed_at", month.toISOString())
+        .limit(5000)
+        .then((r: { data?: unknown[] }) => (r.data ?? []) as { market: string; volume: number; label: string }[])
+        .catch(() => [] as { market: string; volume: number; label: string }[]),
+    ]);
+    const { rebateEarned } = await import("./trade-strategy");
+    const rebate = rebateEarned(
+      (closedThisMonth as { market: string; volume: number; label: string }[]).filter((t) => t.label !== "TEST"),
+    );
+    const live = new Map<string, number>();
+    if (positions?.ok && Array.isArray(positions.data))
+      for (const p of positions.data) if (p.id && Number.isFinite(Number(p.profit))) live.set(String(p.id), Number(p.profit));
+    const openRows = rows.length;
+    const trades: OpenTrade[] = (rows as Record<string, unknown>[]).map((r: Record<string, unknown>) => ({
+      symbol: String(r.symbol ?? ""),
+      direction: String(r.direction ?? ""),
+      volume: Number(r.volume),
+      entry: Number(r.entry),
+      stop: Number(r.stop_loss),
+      tp: Number(r.take_profit),
+      status: String(r.status ?? ""),
+      profit: r.ticket != null && live.has(String(r.ticket)) ? live.get(String(r.ticket))! : null,
+    }));
+    const account = {
+      balance,
+      open: openRows,
+      wins: record?.wins ?? 0,
+      losses: record?.losses ?? 0,
+      form: ((record?.form ?? []) as string[]).slice(-10).map((f) => (f === "won" ? "✅" : "🛑")),
+      trades,
+      rebate,
+    };
+    return { group: cfg.group, status: scanStatus(log, now), account, frameMax: cfg.frameMax };
   } catch {
     return undefined;
   }
@@ -521,6 +640,37 @@ export async function applyCopierAction(
   strategies: StrategyToggles;
   board?: Board;
 }> {
+  if (data === "cs:test:btc") {
+    // Boss only: asks the watcher for one small BTC test trade (the normal test path, within a minute).
+    const { TEST_TRADE_KEY } = await import("./mt5-autotrade.server");
+    const req = JSON.stringify({ market: "BTCUSD", direction: "BUY", at: new Date().toISOString() });
+    const { error } = await (admin as any)
+      .from("site_content")
+      .upsert({ key: TEST_TRADE_KEY, value: req, updated_at: new Date().toISOString() }, { onConflict: "key" });
+    return {
+      ok: !error,
+      toast: error ? "Couldn't request the test. Try again." : "🧪 BTC test trade requested: placed within a minute",
+      settings: await loadSettings(admin),
+      strategies: await loadStrategies(admin),
+      board: await loadBoard(admin),
+    };
+  }
+  if (data.startsWith("ef:")) {
+    // Chart time frames (the card's − and +): saved in the engine config, like the signal switches.
+    const { engineConfig, saveEngineConfig } = await import("./engine-config.server");
+    const { applyFrameTap } = await import("./engine-config");
+    const cfg: EngineConfig = await engineConfig();
+    const { next, toast } = applyFrameTap(cfg, data);
+    const settings = await loadSettings(admin);
+    const saved = next ? await saveEngineConfig(admin, next, userId).catch(() => null) : null;
+    return {
+      ok: !!saved,
+      toast: !next ? toast || "No change" : saved ? toast : "Couldn't save that. Try again.",
+      settings,
+      strategies: (saved ?? cfg).strategies,
+      board: await loadBoard(admin),
+    };
+  }
   if (data.startsWith("eg:")) {
     const { engineConfig, saveEngineConfig } = await import("./engine-config.server");
     const { applyGroupTap } = await import("./engine-config");
@@ -566,6 +716,17 @@ export async function applyCopierAction(
  * settings card, after applying a typed command), or null when it isn't one
  * or isn't the Boss, so the usual reply goes instead.
  */
+/** "🧪 BTC test trade" from the Boss: asks for the test trade and shows the card with the answer. */
+export async function testTradeReply(admin: Admin, chatId: number, sent: string): Promise<Panel | null> {
+  if (sent.trim() !== TEST_BUTTON) return null;
+  const boss = await isBossChat(admin, chatId).catch(
+    () => ({ ok: false }) as { ok: boolean; userId?: string },
+  );
+  if (!boss.ok) return null;
+  const r = await applyCopierAction(admin, String(boss.userId ?? ""), "cs:test:btc");
+  return card(r.settings, r.strategies, r.toast, r.board);
+}
+
 export async function copySettingsReply(
   admin: Admin,
   chatId: number,
@@ -616,6 +777,11 @@ export async function copySettingsTap(
       toast: nextCfg ? `✅ ${toast}` : toast || "Up to date",
       panel: card(settings, cfg.strategies, undefined, board),
     };
+  }
+  // Time frames (ef:) and the BTC test button go through the same handler as the website.
+  if (data.startsWith("ef:") || data === "cs:test:btc") {
+    const r = await applyCopierAction(admin, String(boss.userId ?? ""), data);
+    return { toast: r.toast, panel: card(r.settings, r.strategies, undefined, r.board) };
   }
   const board = await loadBoard(admin);
   // A strategy switch (es:…) edits the engine config, not the copier settings.

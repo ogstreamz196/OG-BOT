@@ -38,8 +38,8 @@ export async function hftOn(): Promise<boolean> {
  * the old safety stop switch (copy.settings.useBrokerStop) set to off. In
  * rebate mode a trade that's in profit after the spread gets a trailing stop
  * at once (rebateTrailStart), so more trades end as wins, and new trades open
- * on the 1-minute reversal. Gold only while the balance is over
- * REBATE_GOLD_MIN_BALANCE (gold uses more margin). Cached 15 seconds; off on
+ * on the 1-minute reversal. No balance rule on gold (the Boss, 2026-11-30).
+ * Cached 15 seconds; off on
  * any error or when the switch has never been set.
  */
 export async function quickProfitOn(): Promise<boolean> {
@@ -64,13 +64,9 @@ export function quickProfitMode(s: { useBrokerStop?: boolean }): boolean {
   return s.useBrokerStop === false;
 }
 
-/** Gold joins rebate mode only above this balance (it uses more margin). */
-export const REBATE_GOLD_MIN_BALANCE = 300;
-
-/** Whether rebate mode applies to this market at this balance. Pure. */
-export function rebateAllowed(market: string, balance: number | null): boolean {
-  if (!market.startsWith("XAU")) return true;
-  return balance != null && balance > REBATE_GOLD_MIN_BALANCE;
+/** Whether rebate mode applies to this market: every market, gold included, with no balance rule (the Boss, 2026-11-30). Pure. */
+export function rebateAllowed(_market: string, _balance: number | null): boolean {
+  return true;
 }
 
 /**
@@ -82,6 +78,8 @@ export function rebateAllowed(market: string, balance: number | null): boolean {
  * tracker's gain trail follows the price from there, never back. The stop,
  * or null while it isn't that far yet. Pure.
  */
+import { MIN_STOP_SPREADS } from "./risk-sizing";
+
 export function rebateTrailStart(
   direction: "BUY" | "SELL",
   entry: number,
@@ -93,7 +91,9 @@ export function rebateTrailStart(
   // No spread known: a hair (0.01%) so it still clears the costs.
   const spread = Math.max(2 * Math.max(0, half), entry * 0.0001);
   const closeGain = (mid - side * Math.max(0, half) - entry) * side;
-  if (closeGain < 2 * spread) return null;
+  // The stop sits a spread past the entry (a win after the spread) and at least MIN_STOP_SPREADS
+  // spreads behind the price it would close at, so a market close isn't triggered by the spread alone.
+  if (closeGain < (1 + MIN_STOP_SPREADS) * spread) return null;
   return entry + side * spread;
 }
 

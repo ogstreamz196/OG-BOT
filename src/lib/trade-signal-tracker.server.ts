@@ -4,7 +4,7 @@
 // timeframe trend turns against it or time runs out, keeps a live price line
 // on the signal card, and builds the honest track record shown on new
 // signals. Outcome rules live in trade-signal-outcome.ts.
-import type { Instrument } from "./trade-signal";
+import { BROKER_SYMBOLS, type Instrument } from "./trade-signal";
 import type { SignalFeeds, SignalPlan } from "./trade-signal-context.server";
 import { backtestKey, parseSavedBacktest, type SavedBacktest } from "./trade-signal-backtest";
 import { shiftCandles, spotOffset } from "./trade-signal-extras";
@@ -614,6 +614,8 @@ function instrumentFor(row: Row): Instrument {
     yahoo: row.feeds.yahoo,
     pip: row.pip ?? undefined,
     ...(row.feeds.spot ? { spot: row.feeds.spot } : {}),
+    // Vantage's own candles for the broker-priced markets (silver, EUR/USD, GBP/USD, WTI oil).
+    ...(BROKER_SYMBOLS[row.market] ? { broker: BROKER_SYMBOLS[row.market] } : {}),
   };
 }
 

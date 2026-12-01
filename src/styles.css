@@ -973,6 +973,94 @@ button.graffiti-accent:hover {
   .og-rise { animation: none; }
 }
 .wc-blob { animation: wc-blob 14s ease-in-out infinite; }
+
+/* ── The 3D wallpaper (WelcomeBackdrop) ─────────────────────────────────────
+   It sits on <body> at z-index -1: above the mascot wallpaper (body::before,
+   -2) and, coming earlier in the page, under the smoky tint (body::after, -1). */
+.og-wp { z-index: -1; }
+/*
+   Under the smoky tint (body::after) like the blobs, so text always wins. The
+   cards live only in the side margins on wide screens; the middle stays clear. */
+.og-wp-glow {
+  background:
+    radial-gradient(60% 45% at 50% 115%, oklch(0.55 0.2 255 / 0.3), transparent 70%),
+    radial-gradient(28% 45% at 0% 55%, oklch(0.6 0.2 255 / 0.14), transparent 70%),
+    radial-gradient(28% 45% at 100% 45%, oklch(0.6 0.2 255 / 0.14), transparent 70%);
+}
+.og-wp-embers {
+  background-image:
+    radial-gradient(2px 2px at 6% 80%, oklch(0.85 0.12 240 / 0.8), transparent 60%),
+    radial-gradient(1.5px 1.5px at 12% 40%, oklch(0.8 0.15 30 / 0.7), transparent 60%),
+    radial-gradient(2px 2px at 3% 20%, oklch(0.85 0.12 240 / 0.6), transparent 60%),
+    radial-gradient(1.5px 1.5px at 94% 70%, oklch(0.85 0.12 240 / 0.8), transparent 60%),
+    radial-gradient(2px 2px at 88% 30%, oklch(0.8 0.15 30 / 0.6), transparent 60%),
+    radial-gradient(1.5px 1.5px at 97% 10%, oklch(0.85 0.12 240 / 0.7), transparent 60%);
+  background-size: 100% 60%;
+  background-repeat: repeat-y;
+  opacity: 0.55;
+  /* Only at the edges: the reading area in the middle stays clean. */
+  -webkit-mask-image: linear-gradient(90deg, #000 0 14%, transparent 24% 76%, #000 86%);
+  mask-image: linear-gradient(90deg, #000 0 14%, transparent 24% 76%, #000 86%);
+  animation: og-wp-rise 22s linear infinite;
+}
+@keyframes og-wp-rise {
+  from { background-position: 0 0; }
+  to { background-position: 0 -60vh; }
+}
+.og-wp-cards {
+  --wp-x: 0;
+  --wp-y: 0;
+  perspective: 1100px;
+  perspective-origin: 50% 40%;
+}
+.og-wp-card {
+  position: absolute;
+  width: clamp(64px, calc(var(--wp-size) * 0.88 * 100vw / 1440), 170px);
+  aspect-ratio: 1;
+  transform-style: preserve-3d;
+  transform:
+    translate3d(
+      calc(var(--wp-x) * var(--wp-depth) * 30px),
+      calc(var(--wp-y) * var(--wp-depth) * 24px),
+      calc(var(--wp-depth) * 40px)
+    )
+    rotateY(calc(var(--wp-tilt) + var(--wp-x) * 8deg))
+    rotateX(calc(var(--wp-y) * -8deg));
+  transition: transform 0.6s cubic-bezier(0.2, 0.7, 0.2, 1);
+  opacity: 0.9;
+}
+.og-wp-card img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 18px;
+  box-shadow:
+    0 24px 40px -14px rgb(0 0 0 / 0.75),
+    0 0 0 1px oklch(0.8 0.1 255 / 0.3),
+    0 0 26px oklch(0.6 0.2 255 / 0.35);
+  animation: og-wp-float 10s ease-in-out infinite;
+  animation-delay: var(--wp-delay, 0s);
+}
+/* A glossy edge, so each card reads as a lit 3D tile. */
+.og-wp-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 18px;
+  background: linear-gradient(135deg, rgb(255 255 255 / 0.22), transparent 38%, transparent 70%, rgb(120 170 255 / 0.12));
+  pointer-events: none;
+}
+@keyframes og-wp-float {
+  0%, 100% { transform: translateY(0) rotateZ(0deg); }
+  50% { transform: translateY(-10px) rotateZ(1.2deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .og-wp-embers, .og-wp-card img { animation: none; }
+  .og-wp-card { transition: none; }
+}
+/* High contrast: no decoration behind the text at all. */
+html.hc .og-wp-cards, html.hc .og-wp-embers { display: none; }
 .wc-bounce-soft { animation: wc-bounce-soft 2.4s ease-in-out infinite; }
 .wc-shimmer {
   background: linear-gradient(90deg, transparent, oklch(1 0 0 / 0.15), transparent);

@@ -27,19 +27,16 @@ describe("the copy bot's settings card", () => {
     expect(t).toContain("Lot size: the bot's own lot");
     expect(t).toContain("Markets: Gold and Bitcoin");
     expect(t).toContain("Max trades open at once: 6");
-    expect(t).toContain("Joins a trade up to 10 min after it opens");
-    expect(t).toContain("Rebate mode: OFF (normal exits)");
+    expect(t).toContain("Late: joins a trade up to 10 min after it opens");
+    expect(t).toContain("HFT (with rebate mode): OFF");
     expect(panelText({ paused: true, lot: 0.05, markets: ["XAUUSD"] })).toMatch(
-      /PAUSED[\s\S]*0\.05 on every trade[\s\S]*Markets: Gold\n/,
+      /PAUSED[\s\S]*0\.05 on every trade[\s\S]*Markets: Gold —/,
     );
   });
   it("ticks what's chosen, and every button fits Telegram's 64-byte limit", () => {
-    expect(texts({ lotBand: "small" })).toContain("✅ 📏 0.01 – 0.05");
-    expect(texts({ markets: ["BTCUSD"] })).toEqual(
-      expect.arrayContaining(["🥇 Gold", "✅ ₿ Bitcoin"]),
-    );
-    expect(texts({ paused: true })).toContain("🤖 COPY: OFF · tap to start");
-    expect(texts({})).toContain("🤖 COPY: ON · tap to stop");
+    expect(texts({ lotBand: "small" })).toContain("✅ 0.01–0.05");
+    expect(texts({ paused: true })).toContain("🤖 Copy ⬜");
+    expect(texts({})).toContain("🤖 Copy ✅");
     for (const d of datas({})) expect(new TextEncoder().encode(d).length).toBeLessThanOrEqual(64);
   });
   it("every button does what it says", () => {
@@ -52,13 +49,13 @@ describe("the copy bot's settings card", () => {
     expect(applyPanelAction({ markets: ["BTCUSD"] }, "cs:mk:XAUUSD").next).toEqual({
       markets: ["XAUUSD", "BTCUSD"],
     });
-    expect(applyPanelAction({}, "cs:open:1").next).toEqual({ maxOpen: 7 });
+    expect(applyPanelAction({}, "cs:open:5").next).toEqual({ maxOpen: 10 });
     expect(applyPanelAction({}, "cs:late:-5").next).toEqual({ maxLateMinutes: 5 });
     expect(applyPanelAction({}, "cs:stop:on").next).toEqual({ useBrokerStop: true });
   });
   it("won't leave no markets or go out of range; refresh and labels change nothing", () => {
     expect(applyPanelAction({ markets: ["XAUUSD"] }, "cs:mk:XAUUSD")).toMatchObject({ next: null });
-    expect(applyPanelAction({ maxOpen: 1 }, "cs:open:-1")).toMatchObject({ next: null });
+    expect(applyPanelAction({ maxOpen: 5 }, "cs:open:-5")).toMatchObject({ next: { maxOpen: 5 } });
     expect(applyPanelAction({ maxLateMinutes: 60 }, "cs:late:5")).toMatchObject({ next: null });
     expect(applyPanelAction({}, "cs:refresh").next).toBeNull();
     expect(applyPanelAction({}, "cs:noop").next).toBeNull();
@@ -66,7 +63,7 @@ describe("the copy bot's settings card", () => {
   });
   it("every copier button on the card is handled (strategy switches go to the engine)", () => {
     for (const d of datas({}))
-      if (d !== "cs:noop" && d !== "cs:refresh" && !d.startsWith("es:"))
+      if (d !== "cs:noop" && d !== "cs:refresh" && !d.startsWith("es:") && !d.startsWith("ef:") && d !== "cs:test:btc")
         expect(applyPanelAction({}, d).toast).not.toBe("");
   });
 });
@@ -86,18 +83,12 @@ describe("typed commands still work", () => {
     expect(applyCommand({}, "/markets gold").next).toEqual({ markets: ["XAUUSD"] });
     expect(applyCommand({}, "/lot 9")).toMatchObject({ next: null });
   });
-  it("the Boss's keyboard: ⚙️ settings and ✋ manual trade above the ⚡ signal button", () => {
-    expect(
-      bossKeyboard("⚡ Generate BTC Signal Now")
-        .keyboard.flat()
-        .map((b) => b.text),
-    ).toEqual([
-      OPEN_BUTTON,
-      "✋ Manual trade",
-      "👥 Copier users",
-      "🧹 Purge & reset",
-      "💰 Close trades",
-      "⚡ Generate BTC Signal Now",
+  it("the Boss's keyboard: ⚙️ settings and 🧪 BTC test trade, ⚡ and 💰 side by side at the bottom", () => {
+    const kb = bossKeyboard("⚡ Generate Signal Now").keyboard;
+    expect(kb.map((row) => row.map((b) => b.text))).toEqual([
+      [OPEN_BUTTON, "🧪 BTC test trade"],
+      ["👥 Copier users", "🧹 Purge & reset"],
+      ["⚡ Generate Signal Now", "💰 Close trades"],
     ]);
   });
 });
@@ -106,11 +97,11 @@ describe("lot bands, strategies and high-frequency", () => {
   it("offers the three lot bands and picks one (clearing any fixed lot)", () => {
     // Nothing is ticked until a range is picked: the lot is then the bot's own.
     expect(texts({})).toEqual(
-      expect.arrayContaining(["📏 0.01 – 0.05", "📏 0.02 – 0.1", "📏 0.1 – 0.5"]),
+      expect.arrayContaining(["0.01–0.05", "0.02–0.1", "0.1–0.5"]),
     );
     expect(panelText({})).toContain("the bot's own lot. Tap a range");
     expect(panelText({ multiplier: 2 })).toContain("the bot's own lot × 2.");
-    expect(texts({ lotBand: "small" })).toContain("✅ 📏 0.01 – 0.05");
+    expect(texts({ lotBand: "small" })).toContain("✅ 0.01–0.05");
     expect(panelText({ lotBand: "small" })).toContain("0.01 – 0.05 (bigger");
     expect(applyPanelAction({}, "cs:band:medium").next).toMatchObject({ lotBand: "medium" });
     expect(applyPanelAction({ lot: 0.1 }, "cs:band:large").next).toMatchObject({
@@ -124,16 +115,35 @@ describe("lot bands, strategies and high-frequency", () => {
     expect(applyPanelAction({}, "cs:mult:10").next).toBeNull();
     expect(applyPanelAction({}, "cs:mult:3").next).toBeNull();
   });
-  it("shows a strategies section with high-frequency and the engine switches", () => {
+  it("has no trade-type switches on the card: every trade type stays on (the Boss, 2026-12-01)", () => {
     const t = panelText({});
-    expect(t).toContain("STRATEGIES");
-    expect(t).toContain("High-frequency: OFF");
-    expect(t).toContain("Counter-trend hedges");
-    // The strategy switches point at the engine config (es:…), not copy settings.
-    expect(datas({})).toEqual(expect.arrayContaining(["es:hedges:on", "es:sniper:on"]));
+    expect(t).not.toContain("STRATEGIES");
+    expect(t).toContain("HFT (with rebate mode): OFF");
+    expect(datas({}).some((d) => d.startsWith("es:"))).toBe(false);
   });
-  it("toggles high-frequency mode", () => {
-    expect(applyPanelAction({}, "cs:hft:on").next).toEqual({ hft: true });
-    expect(applyPanelAction({ hft: true }, "cs:hft:off").next).toEqual({ hft: false });
+  it("HFT and rebate mode are one switch", () => {
+    expect(applyPanelAction({}, "cs:hft:on").next).toEqual({ hft: true, useBrokerStop: false });
+    expect(applyPanelAction({ hft: true }, "cs:hft:off").next).toEqual({
+      hft: false,
+      useBrokerStop: true,
+    });
+  });
+});
+
+describe("open trades on the card", () => {
+  it("lists each open trade with its side, lot, levels and live profit", async () => {
+    const { openTradeLine, accountLines } = await import("./copy-settings-bot.server");
+    const t = { symbol: "BTCUSD", direction: "BUY", volume: 0.02, entry: 90100, stop: 89900, tp: 90400, status: "open", profit: 1.2 };
+    expect(openTradeLine(t)).toBe("• BTCUSD 🟢 BUY 0.02 lot @ 90,100 · SL 89,900 · TP 90,400 · +$1.20");
+    expect(openTradeLine({ ...t, status: "pending" })).toContain("waiting to fill");
+    const lines = accountLines({ balance: 150, open: 1, wins: 3, losses: 1, form: ["✅", "🛑"], trades: [t] });
+    expect(lines.slice(0, 3)).toEqual([
+      "💰 Balance: $150.00",
+      "📂 Open trades: 1",
+      "• BTCUSD 🟢 BUY 0.02 lot @ 90,100 · SL 89,900 · TP 90,400 · +$1.20",
+    ]);
+    expect(accountLines({ balance: 150, open: 0, wins: 0, losses: 0, form: [], trades: [] })[1]).toBe(
+      "📂 Open trades: 0 (none right now)",
+    );
   });
 });

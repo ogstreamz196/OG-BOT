@@ -9,8 +9,9 @@ sync. Follow this every time.
 1. `git fetch origin` and look at what's new on `lovable-sync` since you last
    worked: `git log --oneline -30 origin/lovable-sync`. Read the commit
    messages and, for anything touching what you're about to change, the diff.
-2. Read `docs/claude-sync-log.md`: the newest entries, and the **In progress**
-   list at the top.
+2. Read `docs/claude-sync-log.md`: the newest entries, the **In progress**
+   list at the top, and the **To-do list (handover)** under it. When the Boss
+   says "to-do list" or "handover", that's the section he means.
 3. Check open pull requests and branches pushed in the last day. If another
    Claude's open work touches the same files as your task, don't edit them in
    parallel: say so to the person you're working for and wait, or build on
@@ -120,9 +121,5 @@ sync. Follow this every time.
   `src/lib/native-policy.ts`. New features like these are website-only from
   the start. Never break the website to do it, and keep the Android project
   building in Android Studio.
-- **Balance first, and no stop or take profit on the order book.** Protect
-  profit before chasing it (the 70/30 profit lock, the trailing stop as a
-  take profit is about to hit). When the real trading bot is built, orders
-  carry no stop loss or take profit at the broker: the bot closes with market
-  orders when its own levels are reached, and every result counts the
-  spread (a buy closes on the bid, a sell on the ask).
+- **Balance first, and every trade carries its stop loss and take profit at the broker (the Boss, 2026-11-30: "change rule").** Protect
+  profit before chasing it. Each order goes to Vantage with the bot's stop loss and first take profit, so the trade still has both if the bot disconnects. The bot still manages the trail, the half close and the runner, and closes at market when its own levels are reached. Every result counts the spread (a buy closes on the bid, a sell on the ask).

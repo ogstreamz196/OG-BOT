@@ -308,7 +308,14 @@ export type CopySettings = {
   multiplier?: number;
   /** High-frequency mode: faster checks and more trades open at once. */
   hft?: boolean;
+  /** Flood mode (the Boss, 2026-11-30): at most FLOOD_MAX_OPEN trades open or pending at once on the Boss's account. */
+  flood?: boolean;
+  /** Trade hold time in minutes (the Boss, 2026-12-01). 0 means no limit. */
+  holdMin?: number;
 };
+
+/** Flood mode's cap: trades open or pending at once on the Boss's account (the Boss, 2026-11-30: "10 open at any 1 time"). */
+export const FLOOD_MAX_OPEN = 10;
 
 /**
  * Remote settings for every copier (the Boss, 2026-11-11: settings editable
@@ -341,6 +348,8 @@ export function copySettings(value: string | null | undefined): CopySettings {
   if (typeof t.useBrokerStop === "boolean") out.useBrokerStop = t.useBrokerStop;
   if (MULTIPLIERS.includes(Number(t.multiplier))) out.multiplier = Number(t.multiplier);
   if (typeof t.hft === "boolean") out.hft = t.hft;
+  if (typeof t.flood === "boolean") out.flood = t.flood;
+  if (typeof t.holdMin === "number" && t.holdMin >= 0 && t.holdMin <= 60) out.holdMin = Math.round(t.holdMin);
   for (const k of Object.keys(out) as (keyof CopySettings)[])
     if (out[k] === undefined) delete out[k];
   return out;
@@ -401,9 +410,9 @@ function bandOrBotLot(
   return r(base * mult);
 }
 
-/** The most trades the copier keeps open (no cap in high-frequency mode), as og_copier does. Pure. */
+/** The most trades the copier keeps open: the max-trades button, up to 20, with or without HFT (the Boss, 2026-12-01). Pure. */
 export function copierMaxOpen(s: CopySettings): number {
-  return s.hft ? Number.POSITIVE_INFINITY : (s.maxOpen ?? 6);
+  return Math.min(20, s.maxOpen ?? 6);
 }
 
 /**

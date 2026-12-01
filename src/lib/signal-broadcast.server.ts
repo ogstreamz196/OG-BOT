@@ -31,6 +31,16 @@ export const BROADCAST_MIN_CONFIDENCE = 65;
 const TOP_CONFIDENCE = 90;
 /** Gold and Bitcoin (the Boss brought gold back, 2026-11-07). */
 export const BROADCAST_MARKETS: SignalPair[] = ["XAU", "BTC"];
+
+/**
+ * The other signal markets the scan reads when the "All other pairs" switch is on (silver, EURUSD,
+ * GBPUSD, US oil: SIGNAL_MARKETS past gold and bitcoin). They were never scanned before, so the switch
+ * posted nothing (the Boss, 2026-12-01: "havnt seen any other pairs"). Pure.
+ */
+export function extraScanAsks(markets: readonly string[], frame: SignalTimeframe, pairsOn: boolean): string[] {
+  if (!pairsOn) return [];
+  return markets.filter((m) => m !== "XAUUSD" && m !== "BTCUSD").map((m) => `${m} signal ${frame}`);
+}
 const POSTS = "signal_broadcasts";
 
 type Built = {
@@ -163,13 +173,29 @@ export async function scanAndBroadcast(
   const posted: string[] = [];
   let checked = 0;
   const scanMarkets = deps.markets ?? BROADCAST_MARKETS;
-  const scans = (deps.frames ?? ["5m"]).flatMap((frame) =>
-    scanMarkets.map((pair) => ({ pair, frame })),
-  );
-  for (const { pair, frame } of scans) {
+  // The other pairs join the full scan only (not a one-market send), and only while their switch is on.
+  let pairsOn = false;
+  if (!deps.markets) {
+    try {
+      const { engineConfig } = await import("./engine-config.server");
+      pairsOn = Boolean((await engineConfig()).group.pairs);
+    } catch {
+      pairsOn = false;
+    }
+  }
+  const { SIGNAL_MARKETS } = await import("./signal-markets");
+  const scans = (deps.frames ?? ["5m"]).flatMap((frame) => [
+    ...scanMarkets.map((pair) => ({ pair: pair as string, frame, ask: signalRequest(pair, frame) })),
+    ...extraScanAsks(SIGNAL_MARKETS, frame, pairsOn).map((ask) => ({
+      pair: ask.split(" ")[0],
+      frame,
+      ask,
+    })),
+  ]);
+  for (const { pair, frame, ask } of scans) {
     let signal: Built;
     try {
-      signal = await deps.build(signalRequest(pair, frame));
+      signal = await deps.build(ask);
     } catch (e) {
       console.warn(`[signals] scan of ${pair} ${frame} failed`, e);
       deps.note?.({ market: pair, frame, outcome: "build_failed" });
@@ -347,6 +373,37 @@ async function roomForAnother(
  * running ones (roomForAnother), then follows it and logs it in
  * signal_broadcasts. True if it went.
  */
+/**
+ * A signal ready to announce: as it is when it's a market entry; a waiting entry moved to a market entry
+ * at Vantage's live price (the side it fills on) once price is close (signal-entry.ts), else null.
+ */
+async function enterAtMarket(signal: Built): Promise<Built | null> {
+  const plan = signal.plan as
+    | (NonNullable<Built["plan"]> & {
+        entryType?: "market" | "limit" | "stop";
+        stop: number;
+        targets?: number[];
+        decimals?: number;
+      })
+    | undefined;
+  if (!plan) return null;
+  if (!plan.entryType || plan.entryType === "market") return signal;
+  const { nearEntry, shiftLevels, marketCard } = await import("./signal-entry");
+  const { brokerQuote } = await import("./broker-quotes.server");
+  const q = await brokerQuote(plan.market).catch(() => null);
+  const price = q ? (plan.direction === "BUY" ? q.ask : q.bid) : Number(signal.summary?.price);
+  if (!nearEntry(plan, price)) return null;
+  const dp = plan.decimals ?? signal.summary?.decimals ?? 2;
+  const px = Number(price.toFixed(dp));
+  const moved = shiftLevels(plan, px);
+  return {
+    ...signal,
+    reply: marketCard(signal.reply, plan.entry, px, dp),
+    plan: { ...moved, feeds: { ...plan.feeds, enteredAtMarket: { from: plan.entry, type: plan.entryType } } },
+    ...(signal.summary ? { summary: shiftLevels(signal.summary, px) } : {}),
+  };
+}
+
 async function postOnce(
   admin: Admin,
   deps: PostDeps,
@@ -355,8 +412,37 @@ async function postOnce(
   askDesk = false,
 ) {
   let signal = found;
-  const plan = signal.plan;
-  if (!plan) return false;
+  if (!signal.plan) return false;
+  // A waiting (pullback or breakout) entry isn't announced: it goes out as a market entry once price is
+  // close, else it waits silently for the next minute's scan (the Boss, 2026-12-01).
+  const entered = await enterAtMarket(signal);
+  if (!entered) {
+    // HFT (flood rules): a clear signal still away from its entry goes in MetaTrader's limit order book,
+    // silently (up to 5, one per market, strongest first: placeAutoTrade). It's announced when it fills.
+    const hftBook = await import("./mt5-autotrade.server").then((m) => m.floodOn(admin)).catch(() => false);
+    if (hftBook && deps.trade) {
+      // Only what could be posted: the market switched on, not a blocked setup, not held back by the gate.
+      const cfg = await import("./engine-config.server")
+        .then((m) => m.engineConfig())
+        .catch(() => DEFAULT_ENGINE_CONFIG);
+      const { groupAllows } = await import("./engine-config");
+      const p = signal.plan;
+      const ok =
+        groupAllows(cfg.group, p.market) &&
+        !deps.strategyBlocks?.(p.market, frameOf(signal.summary?.timeframe), (p.feeds as { setup?: unknown } | undefined)?.setup) &&
+        !(deps.gate ? await deps.gate(signal).catch(() => null) : null);
+      if (ok) await deps.trade(signal).catch(() => undefined);
+    }
+    deps.note?.({
+      market: signal.plan.market,
+      frame: frameOf(signal.summary?.timeframe),
+      outcome: "waiting_entry",
+      confidence: signal.plan.confidencePct,
+    });
+    return false;
+  }
+  signal = entered;
+  const plan = signal.plan!;
   const note = (outcome: import("./signal-scan-log").ScanOutcome, detail?: string) =>
     deps.note?.({
       market: plan.market,
@@ -476,6 +562,55 @@ async function postOnce(
     created_at: new Date(deps.now()).toISOString(),
   });
   return true;
+}
+
+/**
+ * Flood mode (flood-rules.ts, the Boss, 2026-12-01): after the scan and the HFT steps have had their
+ * turn, the slots left of FLOOD_MAX_OPEN are filled from every allowed market's 1-minute chart, strongest
+ * first, with flood's tighter stop and take profit. Runs every minute, so a closed trade's slot is
+ * refilled at the next scan. Each pick still goes through postOnce (not the same setup twice, the gate,
+ * a waiting entry only once price is close) and the account's own checks. Never throws.
+ */
+export async function maybeFloodFill(admin: Admin, deps: ScanDeps): Promise<string> {
+  try {
+    const mt5 = await import("./mt5-autotrade.server");
+    if (!(await mt5.floodOn(admin))) return "off";
+    const { FLOOD_MAX_OPEN } = await import("./copy-feed");
+    const rules = await import("./flood-rules");
+    const slots = rules.floodSlots(await mt5.openCount(admin, ["open"]), FLOOD_MAX_OPEN);
+    if (!slots) return "full";
+    const cfg = await import("./engine-config.server")
+      .then((m) => m.engineConfig())
+      .catch(() => DEFAULT_ENGINE_CONFIG);
+    const { groupAllows } = await import("./engine-config");
+    const { SIGNAL_MARKETS } = await import("./signal-markets");
+    const markets = SIGNAL_MARKETS.filter((m) => groupAllows(cfg.group, m));
+    const built = await Promise.all(
+      markets.map((m) => deps.build(`${m} signal ${rules.FLOOD_FRAME}`).catch(() => null)),
+    );
+    type FloodPlan = NonNullable<Built["plan"]> & {
+      stop: number;
+      targets: number[];
+      decimals?: number;
+    };
+    let placed = 0;
+    for (const s of rules.floodPicks(built as (Built & { plan?: FloodPlan })[])) {
+      if (placed >= slots) break;
+      const p = s.plan as FloodPlan;
+      const dp = p.decimals ?? s.summary?.decimals ?? 2;
+      const tight = rules.floodLevels(p, dp);
+      const flood: Built = {
+        ...s,
+        reply: rules.floodCard(s.reply, tight, dp),
+        plan: { ...tight, feeds: { ...p.feeds, flood: true } },
+      };
+      if (await postOnce(admin, deps, flood, (x) => channelCard(x.reply), false)) placed++;
+    }
+    return placed ? `filled ${placed}` : "nothing ready";
+  } catch (e) {
+    console.warn("[signals] flood fill failed", e instanceof Error ? e.message : "error");
+    return "failed";
+  }
 }
 
 /** After the desk turns an alert down, that side of that market isn't re-asked for this long. */
@@ -1173,9 +1308,6 @@ export async function maybeReversalSignal(
     const quick = await mirror.quickProfitOn().catch(() => false);
     if (!hft && !quick) return "off";
     const frame = quick ? "1m" : "5m";
-    // Rebate mode trades gold only above the balance floor (more margin).
-    const goldOk =
-      hft || !quick || mirror.rebateAllowed("XAUUSD", await mirror.rebateBalance(admin));
     const { stepEveryMs } = await import("./engine-config");
     const now = deps.now();
     const { chatPurgedAt } = await import("./signal-chat.server");
@@ -1197,10 +1329,6 @@ export async function maybeReversalSignal(
       const off = deps.strategyBlocks?.(market, frame);
       if (off) {
         out.push(`${market}: ${off}`);
-        continue;
-      }
-      if (market === "XAUUSD" && !goldOk) {
-        out.push(`${market}: rebate mode needs a balance over $${mirror.REBATE_GOLD_MIN_BALANCE}`);
         continue;
       }
       if (

@@ -3,7 +3,10 @@
 // account calls the bot makes, for the one account in METAAPI_ACCOUNT_ID. Callers must hold a hub
 // server key (the same check as ogstreamz-ai). Never returns, logs or stores the token.
 //
-//   POST { method: "GET"|"POST", path, body? }   with the hub service key
+//   POST { method: "GET"|"POST", path, body?, query? }   with the hub service key
+//
+// Trading calls go to the client API. Historical candles (read only) go to the market-data API, with
+// startTime and limit as the only query keys.
 //
 // Secrets (Edge Function secrets): METAAPI_TOKEN, METAAPI_ACCOUNT_ID, METAAPI_REGION (default new-york).
 // Deployed with JWT checks off: the hub's new secret keys aren't JWTs; this checks the caller itself.
@@ -20,7 +23,23 @@ const ALLOWED: { method: string; re: RegExp }[] = [
   { method: "POST", re: /^\/trade$/ },
   { method: "GET", re: /^\/history-deals\/position\/[A-Za-z0-9_-]{1,40}$/ },
   { method: "GET", re: /^\/symbols\/[A-Za-z0-9._-]{1,30}\/current-price$/ },
+  { method: "GET", re: /^\/symbols\/[A-Za-z0-9._-]{1,30}\/specification$/ },
+  { method: "GET", re: /^\/historical-market-data\/symbols\/[A-Za-z0-9._-]{1,30}\/timeframes\/[0-9a-zA-Z]{1,5}\/candles$/ },
 ];
+
+/** Query keys a candle read may send. Anything else is refused. */
+function candleQuery(q: unknown): URLSearchParams | null {
+  const out = new URLSearchParams();
+  if (q === undefined) return out;
+  if (!q || typeof q !== "object") return null;
+  for (const [k, v] of Object.entries(q as Record<string, unknown>)) {
+    const s = String(v);
+    if (k === "startTime" && /^\d{4}-\d{2}-\d{2}T[\d:.]+Z$/.test(s)) out.set(k, s);
+    else if (k === "limit" && /^\d{1,4}$/.test(s) && Number(s) <= 1000) out.set(k, s);
+    else return null;
+  }
+  return out;
+}
 
 async function sha(s: string) {
   const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s));
@@ -57,7 +76,7 @@ Deno.serve(async (req) => {
   const token = env("METAAPI_TOKEN");
   const account = env("METAAPI_ACCOUNT_ID");
   if (!token || !account) return reply({ error: "MetaApi isn't set up in the hub" }, 503);
-  let b: { method?: string; path?: string; body?: unknown };
+  let b: { method?: string; path?: string; body?: unknown; query?: unknown };
   try {
     b = await req.json();
   } catch {
@@ -66,8 +85,13 @@ Deno.serve(async (req) => {
   const method = (b.method ?? "GET").toUpperCase();
   const path = String(b.path ?? "");
   if (!ALLOWED.some((a) => a.method === method && a.re.test(path))) return reply({ error: "call not allowed" }, 400);
+  const isCandles = path.startsWith("/historical-market-data/");
+  const qs = isCandles ? candleQuery(b.query) : b.query === undefined ? new URLSearchParams() : null;
+  if (!qs) return reply({ error: "query not allowed" }, 400);
   const region = (env("METAAPI_REGION") || "new-york").replace(/[^a-z0-9-]/gi, "");
-  const url = `https://mt-client-api-v1.${region}.agiliumtrade.ai/users/current/accounts/${encodeURIComponent(account)}${path}`;
+  const host = isCandles ? "mt-market-data-client-api-v1" : "mt-client-api-v1";
+  const query = qs.toString() ? `?${qs.toString()}` : "";
+  const url = `https://${host}.${region}.agiliumtrade.ai/users/current/accounts/${encodeURIComponent(account)}${path}${query}`;
   try {
     const res = await fetch(url, {
       method,
