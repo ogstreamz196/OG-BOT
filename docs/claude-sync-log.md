@@ -328,7 +328,7 @@ merged work, not open work.
 
 ## Log
 
-### 2026-12-01: Manual trade: stop and target set in dollars of profit (#PR)
+### 2026-12-01: Manual trade: stop and target set in dollars of profit (#395)
 The Boss: "show it in 3usd profit instead of price movement". With a lot picked, the card shows only dollars ("🛑 Stop: lose $6.00 if it goes against you", "🎯 Target: make $12.00 profit"), the − and + buttons move them $1 at a time at that lot (mt:slusd / mt:tpusd), and changing the lot keeps the same dollars. The spread-safe minimum price move still applies (on bitcoin 0.02 lot that is about $1). With a risk % instead of a lot, it still shows the price move.
 
 ### 2026-12-01: Manual trade: stop and target worded as money first (#394)
