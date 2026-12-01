@@ -92,3 +92,17 @@ describe("rebate focus", () => {
     expect(f.group.posting).toBe(true);
   });
 });
+
+describe("chart time frames 1m to 60m", () => {
+  it("lists every chart up to the chosen one, and steps with − and +", async () => {
+    const { framesUpTo, applyFrameTap, DEFAULT_ENGINE_CONFIG } = await import("./engine-config");
+    expect(framesUpTo(60)).toEqual(["1m", "5m", "15m", "1h"]);
+    expect(framesUpTo(5)).toEqual(["1m", "5m"]);
+    expect(framesUpTo(1)).toEqual(["1m"]);
+    const down = applyFrameTap(DEFAULT_ENGINE_CONFIG, "ef:-1");
+    expect(down.next?.frameMax).toBe(15);
+    expect(applyFrameTap({ ...DEFAULT_ENGINE_CONFIG, frameMax: 1 }, "ef:-1").next).toBeNull();
+    expect(applyFrameTap(DEFAULT_ENGINE_CONFIG, "ef:1").next).toBeNull();
+    expect(applyFrameTap(DEFAULT_ENGINE_CONFIG, "ef:9").next).toBeNull();
+  });
+});

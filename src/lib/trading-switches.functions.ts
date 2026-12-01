@@ -37,6 +37,7 @@ export function allowedAction(a: unknown): a is string {
       /^cs:mk:(XAUUSD|BTCUSD)$/.test(a) ||
       /^cs:open:(-1|1)$/.test(a) ||
       /^cs:(stop|hft|flood):(on|off)$/.test(a) ||
+      /^ef:(-1|1)$/.test(a) ||
       /^es:(sniper|hedges|rangeHedge|patternsAlongside):(on|off)$/.test(a) ||
       /^eg:(posting|gold|bitcoin|pairs|deskCheck):(on|off)$/.test(a))
   );

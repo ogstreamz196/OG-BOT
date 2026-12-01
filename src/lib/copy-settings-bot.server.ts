@@ -32,6 +32,8 @@ import {
 export type Board = {
   group: GroupSwitches;
   status: string[];
+  /** The largest chart the scanner reads, in minutes (the card's time frames). */
+  frameMax?: number;
   /** The Boss's account: balance (null when MetaApi is silent), trades open or pending, and the tally. */
   account?: { balance: number | null; open: number; wins: number; losses: number; form: string[] };
 };
@@ -147,7 +149,7 @@ export function panelText(
       : "▶️ COPYING: new trades are copied.",
     `📏 Lot size: ${lot}`,
     `📈 Markets: ${markets.length ? markets.map((m) => MARKET_LABEL[m] ?? m).join(" and ") : "none (nothing new is copied)"}`,
-    `🔢 Max trades open at once: ${s.hft ? "no cap while high-frequency is on" : maxOpenOf(s)}`,
+    `🔢 Max trades open at once: ${maxOpenOf(s)}`,
     `⏱ Joins a trade up to ${lateOf(s)} min after it opens`,
     s.hft
       ? "⚡ HFT (with rebate mode): ON — more trades, smaller tighter ones, every trade type on"
@@ -209,6 +211,12 @@ export function panelKeyboard(
         { text: "➖", callback_data: "cs:late:-5" },
         { text: `⏱ Join up to ${lateOf(s)} min late`, callback_data: "cs:noop" },
         { text: "➕", callback_data: "cs:late:5" },
+      ],
+      // Chart time frames: from 1m up to 60m, with − and +.
+      [
+        { text: "➖", callback_data: "ef:-1" },
+        { text: `⏱ Charts up to ${board?.frameMax ?? 60}m`, callback_data: "cs:noop" },
+        { text: "➕", callback_data: "ef:1" },
       ],
       // 7. HFT, merged with rebate mode: one switch sets both.
       [
@@ -518,7 +526,7 @@ export async function loadBoard(admin: Admin, now = Date.now()): Promise<Board |
       losses: record?.losses ?? 0,
       form: ((record?.form ?? []) as string[]).slice(-10).map((f) => (f === "won" ? "✅" : "🛑")),
     };
-    return { group: cfg.group, status: scanStatus(log, now), account };
+    return { group: cfg.group, status: scanStatus(log, now), account, frameMax: cfg.frameMax };
   } catch {
     return undefined;
   }
@@ -556,6 +564,22 @@ export async function applyCopierAction(
   strategies: StrategyToggles;
   board?: Board;
 }> {
+  if (data.startsWith("ef:")) {
+    // Chart time frames (the card's − and +): saved in the engine config, like the signal switches.
+    const { engineConfig, saveEngineConfig } = await import("./engine-config.server");
+    const { applyFrameTap } = await import("./engine-config");
+    const cfg: EngineConfig = await engineConfig();
+    const { next, toast } = applyFrameTap(cfg, data);
+    const settings = await loadSettings(admin);
+    const saved = next ? await saveEngineConfig(admin, next, userId).catch(() => null) : null;
+    return {
+      ok: !!saved,
+      toast: !next ? toast || "No change" : saved ? toast : "Couldn't save that. Try again.",
+      settings,
+      strategies: (saved ?? cfg).strategies,
+      board: await loadBoard(admin),
+    };
+  }
   if (data.startsWith("eg:")) {
     const { engineConfig, saveEngineConfig } = await import("./engine-config.server");
     const { applyGroupTap } = await import("./engine-config");
