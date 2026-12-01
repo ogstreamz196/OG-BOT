@@ -17,6 +17,7 @@ export const SCAN_OUTCOMES = [
   "check_failed",
   "build_failed",
   "strategy_off",
+  "waiting_entry",
 ] as const;
 export type ScanOutcome = (typeof SCAN_OUTCOMES)[number];
 
@@ -42,6 +43,7 @@ export const OUTCOME_LABEL: Record<ScanOutcome, string> = {
   check_failed: "couldn't check running trades",
   build_failed: "the chart didn't load",
   strategy_off: "not in the strategy (bitcoin: 15-minute and 1-hour only)",
+  waiting_entry: "waiting silently for price to reach the entry",
 };
 
 export type ScanRun = {
