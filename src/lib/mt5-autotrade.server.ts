@@ -687,8 +687,8 @@ export async function placeAutoTrade(admin: Admin, plan: SignalPlan): Promise<st
       quoteUsd,
     });
     if (!sized) return "skipped: the account's risk budget is used up";
-    // Flood rules (HFT, the Boss, 2026-12-01): at most FLOOD_MAX_OPEN trades open, plus up to
-    // LIMIT_ORDERS_MAX limit orders waiting at the broker (one per market, strongest first).
+    // Flood rules (HFT, the Boss, 2026-12-01): at most FLOOD_MAX_OPEN trades open, plus limit orders
+    // waiting at the broker: up to 5 per pair, and 5/10/20 in all by the balance (strongest first).
     const { FLOOD_MAX_OPEN } = await import("./copy-feed");
     const flood = await floodOn(admin);
     const waitingOrder = plan.entryType !== "market";
@@ -704,7 +704,7 @@ export async function placeAutoTrade(admin: Admin, plan: SignalPlan): Promise<st
         market: string;
         confidence_pct: number | null;
       }[];
-      const { limitBookChoice } = await import("./flood-rules");
+      const { limitBookChoice, limitOrdersMax } = await import("./flood-rules");
       const choice = limitBookChoice(
         book.map((o) => ({
           id: o.id,
@@ -713,6 +713,7 @@ export async function placeAutoTrade(admin: Admin, plan: SignalPlan): Promise<st
         })),
         plan.market,
         plan.confidencePct,
+        limitOrdersMax(balance),
       );
       if (!choice.place) return `skipped: ${choice.why}`;
       if (choice.replace) replaceOrder = book.find((o) => o.id === choice.replace) ?? null;

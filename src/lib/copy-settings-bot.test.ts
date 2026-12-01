@@ -30,7 +30,7 @@ describe("the copy bot's settings card", () => {
     expect(t).toContain("Late: joins a trade up to 10 min after it opens");
     expect(t).toContain("HFT (with rebate mode): OFF");
     expect(panelText({ paused: true, lot: 0.05, markets: ["XAUUSD"] })).toMatch(
-      /PAUSED[\s\S]*0\.05 on every trade[\s\S]*Markets: Gold —/,
+      /PAUSED[\s\S]*0\.05 on every trade[\s\S]*Markets: Gold\n/,
     );
   });
   it("ticks what's chosen, and every button fits Telegram's 64-byte limit", () => {

@@ -51,7 +51,7 @@ describe("the signals group switchboard on the card", () => {
   it("shows the section and the status, and every switch button is accepted", async () => {
     const { panelText } = await import("./copy-settings-bot.server");
     const text = panelText({}, strat, undefined, board);
-    expect(text).toMatch(/📡 SIGNALS GROUP/);
+    expect(text).toMatch(/📈 Posting: 🥇 Gold/);
     // Signals (posting) and the Boss's copy, then the per-market switches.
     expect(text).toMatch(/✅ SIGNALS: ON/);
     expect(text).toMatch(/✅ COPY: ON/);

@@ -196,7 +196,7 @@ export async function placeOwnTrade(
     if (isExpired(o.key, Date.now()))
       return { ok: false, text: "⚠️ Your access has run out. Renew at ogbot.co.uk/copier." };
     if (o.key.paused)
-      return { ok: false, text: "⚠️ You've paused new trades. Resume them on 📟 My copier first." };
+      return { ok: false, text: "⚠️ You've paused new trades. Resume them on 🖥 My PC copier first." };
     const { buildTradeSignal } = await import("./trade-signal-context.server");
     const { signalRequest } = await import("./telegram-signals");
     const draft = o.draft;

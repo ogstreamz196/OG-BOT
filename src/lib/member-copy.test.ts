@@ -53,3 +53,25 @@ describe("storage and the form", () => {
     ).toBeNull();
   });
 });
+
+describe("the two ways to copy (paid cloud and free PC)", () => {
+  it("shows both, the difference, and the PC steps for Python or the app", async () => {
+    const { copyWaysText, memberCardButtons, publicView } = await import("./member-copy");
+    const t = copyWaysText("https://ogbot.co.uk");
+    expect(t).toContain("☁️ CLOUD (MetaApi, paid)");
+    expect(t).toContain("🖥 FREE (on your own Windows PC)");
+    expect(t).toContain("your computer can be OFF");
+    expect(t).toContain("only copies while your PC is on");
+    expect(t).toContain("start_og_signal_bot.bat");
+    expect(t).not.toContain("OGSignalBot.exe");
+    const z = copyWaysText("https://ogbot.co.uk", true);
+    expect(z).toContain("OGSignalBot.exe");
+    expect(z).not.toContain("start_og_signal_bot.bat");
+    expect(t.length).toBeLessThan(4000);
+    const b = memberCardButtons(publicView(null), "https://ogbot.co.uk");
+    expect(b.inline_keyboard.flat().map((x) => ("url" in x ? x.url : ""))).toEqual([
+      "https://ogbot.co.uk/copy",
+      "https://ogbot.co.uk/copier",
+    ]);
+  });
+});

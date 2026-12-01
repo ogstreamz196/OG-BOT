@@ -144,6 +144,19 @@ export function CopyTradingPage() {
               Copy every OG B0T signal on your own MT5 account, automatically. Three easy steps,
               then turn copying on here or in the Copy Trader B0T on Telegram (send /copy):
             </p>
+            <div className="grid gap-2 rounded-lg border border-border p-3 text-xs text-muted-foreground sm:grid-cols-2">
+              <p>
+                <b className="text-foreground">☁️ Cloud (MetaApi, below):</b> runs 24/7 on
+                MetaApi&apos;s servers, so your computer can be off. Costs a monthly MetaApi fee.
+              </p>
+              <p>
+                <b className="text-foreground">🖥 Free on your Windows PC:</b> no MetaApi fee, but
+                it only copies while your PC is on with MT5 open.{" "}
+                <a href="/copier" className="font-semibold text-emerald-400 underline">
+                  Set up the free copier
+                </a>
+              </p>
+            </div>
             <Steps />
             <ConnectForm onDone={() => refresh(true)} />
           </>

@@ -769,6 +769,7 @@ const MENU_ACTIONS = {
   stats: "/stats",
   users: "/users",
   strategies: "/strategies",
+  copy: "/signalbot",
   open: "/menu",
 } as const;
 type MenuKey = keyof typeof MENU_ACTIONS;
@@ -796,10 +797,11 @@ function menuPanel(isBoss: boolean, siteUrl: string, foul: FoulAccess) {
   return {
     inline_keyboard: [
       [{ text: foulText, callback_data: "menu:foul" }],
-      [menuButton("👑 Stream profile expiry", "vip"), menuButton("🔐 Vault pass", "vault")],
-      [menuButton("🎧 My tracks", "tracks"), menuButton("💰 Balance", "balance")],
-      [menuButton("🛒 Buy coins", "buy"), menuButton("⚽ Sports Guide", "sports")],
-      [menuButton("👤 My profile", "me"), menuButton("❓ Help", "help")],
+      // Simple for members (the Boss, 2026-12-01): coins hold the buy button, PRO holds the Vault
+      // pass; /vault, /buy and /me still work when typed.
+      [menuButton("🎧 My tracks", "tracks"), menuButton("💰 Coins", "balance")],
+      [menuButton("👑 PRO & Vault", "vip"), menuButton("⚽ Sports Guide", "sports")],
+      [menuButton("📈 Copy trading", "copy"), menuButton("❓ Help", "help")],
       ...(isBoss
         ? [
             // Strategy switches live on the copy bot's settings card; the
@@ -1561,7 +1563,11 @@ async function runChatAI(
       ...history,
       { role: "user", content: currentUserText },
     ];
-    const aiOpts = { foulMouth, smart: true, feature: group ? "telegram_group_chat" : "telegram_chat" };
+    const aiOpts = {
+      foulMouth,
+      smart: true,
+      feature: group ? "telegram_group_chat" : "telegram_chat",
+    };
     // The reply streams in: first words go out straight away and the message
     // grows as OG Bot writes; it's set to the final text at the end.
     const { createLiveReply } = await import("@/lib/telegram-live-reply");
@@ -2079,7 +2085,12 @@ async function handleSportsGroupChat(
 
   const fromId = msg.from?.id;
   const name = msg.from?.first_name ?? null;
-  const ctx: GroupContext = { replyTo: msg.message_id, thread: undefined, name: name ?? undefined, user: msg.from };
+  const ctx: GroupContext = {
+    replyTo: msg.message_id,
+    thread: undefined,
+    name: name ?? undefined,
+    user: msg.from,
+  };
   const send = (body: string, extra: Record<string, unknown> = {}) =>
     reply(chat_id, body, { ...groupSendExtra(ctx), ...extra });
 
@@ -2477,7 +2488,11 @@ export const Route = createFileRoute("/api/public/telegram/webhook")({
               if (typeof updateId === "number") {
                 const { error: dup } = await sgAdmin
                   .from("telegram_processed_updates")
-                  .insert({ update_id: updateId, chat_id: SPORTS_GUIDE_CHAT_ID, kind: "sports_group" });
+                  .insert({
+                    update_id: updateId,
+                    chat_id: SPORTS_GUIDE_CHAT_ID,
+                    kind: "sports_group",
+                  });
                 if (dup?.code === "23505") return Response.json({ ok: true, duplicate: true });
               }
               return await handleSportsGroupChat(sgAdmin, sgPost as GroupMessage);
@@ -2638,7 +2653,13 @@ async function handleTelegramUpdate(
     if (isGenerateSignal(trimmed)) {
       await tidyScreens(chat_id);
       const { bestMarketAsk } = await import("@/lib/trade-signal-context.server");
-      await runChatAI(admin, linkedProfile.id, chat_id, await bestMarketAsk(GENERATE_SIGNAL_FRAME), roles);
+      await runChatAI(
+        admin,
+        linkedProfile.id,
+        chat_id,
+        await bestMarketAsk(GENERATE_SIGNAL_FRAME),
+        roles,
+      );
       return Response.json({ ok: true, signals: "run" });
     }
     // An old coin button: straight to the live signal.
@@ -2692,16 +2713,19 @@ async function handleTelegramUpdate(
     }
     // OG SIGNAL BOT: the Copy Trader B0T's link, where members set their lot
     // size and pairs and place manual trades (the Boss, 2026-11-22).
-    if (/^\/(signalbot|copier)\b/i.test(trimmed)) {
+    if (/^\/(signalbot|copier|copy)\b/i.test(trimmed)) {
       const { copyBotLink } = await import("@/lib/copier-keys.server");
       const link = await copyBotLink(admin).catch(() => null);
-      await screen(
-        chat_id,
+      await show(
         link
-          ? "🤖 <b>OG SIGNAL BOT</b>\nYour copier controls are in the Copy Trader B0T: lot size, which pairs, pause, and manual trades with a hidden trailing stop.\nGet the app and your days at ogbot.co.uk/copier."
-          : "🤖 <b>OG SIGNAL BOT</b>\nGet the app and your days at ogbot.co.uk/copier.",
+          ? "📈 <b>Copy OG B0T's trades on your own MT5</b>\n☁️ Cloud with MetaApi (paid, your computer can be off) or 🖥 free on your own Windows PC (it must stay on).\nOpen the Copy Trader B0T: it shows both, step by step."
+          : "📈 <b>Copy OG B0T's trades on your own MT5</b>\n☁️ Cloud: ogbot.co.uk/copy · 🖥 Free on your PC: ogbot.co.uk/copier",
         link
-          ? { reply_markup: { inline_keyboard: [[{ text: "📟 Open the Copy Trader B0T", url: link }]] } }
+          ? {
+              reply_markup: {
+                inline_keyboard: [[{ text: "📈 Open the Copy Trader B0T", url: link }]],
+              },
+            }
           : {},
       );
       return Response.json({ ok: true, signalbot: true });

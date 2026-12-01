@@ -16,7 +16,7 @@ beforeEach(() => {
 afterEach(() => {
   globalThis.fetch = realFetch;
   process.env = { ...ENV };
-  aiTiming.freeHedgeMs = 3_000;
+  aiTiming.freeHedgeMs = 9_000;
 });
 
 describe("Battle Zone clapbacks", () => {

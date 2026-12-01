@@ -137,26 +137,65 @@ export function connectProblem(i: {
   return null;
 }
 
+/** The website page with the free PC copier (the OG SIGNAL BOT token, its files and the app). */
+export const FREE_COPIER_PATH = "/copier";
+
+/**
+ * The two ways to copy, side by side (the Boss, 2026-12-01: "add the free local option using copy
+ * token … alongside the paid MetaApi version … the difference between paid and free, benefit of
+ * not keeping computer turned on"). `zip` is true when the Boss has put the Windows app's download
+ * link up (copy.downloadUrl): then the PC steps are the app's, else the Python ones. Pure.
+ */
+export function copyWaysText(site: string, zip = false): string {
+  const pcSteps = zip
+    ? [
+        "1️⃣ On " + site + FREE_COPIER_PATH + " (signed in), claim your OG SIGNAL BOT token.",
+        "2️⃣ Tap Download OG SIGNAL BOT for Windows and unzip it (right-click → Extract All).",
+        "3️⃣ Open OGSignalBot.exe and sign in with your ogbot.co.uk username and password. It finds MetaTrader 5 (or helps you install it) and asks for your MT5 login once.",
+        "4️⃣ In MT5 turn on Algo Trading (the button at the top goes green), then press Start in the app.",
+      ]
+    : [
+        "1️⃣ On " + site + FREE_COPIER_PATH + " (signed in), claim your OG SIGNAL BOT token.",
+        "2️⃣ Install MetaTrader 5, log in to your trading account and turn on Algo Trading (the button at the top goes green).",
+        "3️⃣ Install Python 3.12 from python.org. On the first screen tick Add python.exe to PATH.",
+        "4️⃣ Back on " +
+          FREE_COPIER_PATH +
+          ", tap Get my token and config.ini, then download og_copier.py, requirements.txt and start_og_signal_bot.bat into the same folder as config.ini.",
+        "5️⃣ Double-click start_og_signal_bot.bat and leave its window open.",
+      ];
+  return [
+    "📈 Copy OG B0T's trades on your own MT5 account. Two ways:",
+    "",
+    "☁️ CLOUD (MetaApi, paid)",
+    "1️⃣ Sign up at MetaApi: " +
+      METAAPI_SIGNUP_URL +
+      " (you pay MetaApi directly for your account).",
+    "2️⃣ In the MetaApi app (" +
+      METAAPI_TOKEN_URL +
+      ") open API access and copy your token (one long line of letters and dots).",
+    "3️⃣ Open " +
+      site +
+      CONNECT_PATH +
+      " (signed in), paste the token, then type your MT5 account number, password and server (e.g. VantageInternational-Live 3).",
+    "4️⃣ Come back here and send /copy: turn copying ON and pick your risk (25% or 50%).",
+    "🔐 Keep your MetaApi token safe: you need it again if you reconnect. Your MT5 password goes straight to MetaApi and is never stored.",
+    "",
+    "🖥 FREE (on your own Windows PC)",
+    ...pcSteps,
+    "",
+    "⚖️ Which one?",
+    "☁️ Cloud: runs 24/7 on MetaApi's servers, so your computer can be OFF. Nothing to install, and you control it from here (/copy). Costs a monthly MetaApi fee, roughly $9 to $29.",
+    "🖥 Free: no MetaApi fee. But it only copies while your PC is on and awake, MT5 is open and the copier is running. If the PC sleeps, shuts down or loses internet, new trades are missed and open ones aren't managed (a Windows VPS keeps it on all the time).",
+  ].join("\n");
+}
+
 /** The copy card in Telegram (shared words with the website). Pure. */
-export function memberCardText(v: ReturnType<typeof publicView>, site: string): string {
-  if (!v.linked)
-    return [
-      "📈 Copy OG B0T's trades on your own MT5 account",
-      "",
-      "1️⃣ Sign up at MetaApi: " +
-        METAAPI_SIGNUP_URL +
-        " (MetaApi is a paid service: you pay MetaApi directly for your own account).",
-      "2️⃣ In the MetaApi app (" +
-        METAAPI_TOKEN_URL +
-        ") open API access and copy your token (one long line of letters and dots).",
-      "3️⃣ Open " +
-        site +
-        CONNECT_PATH +
-        " (signed in to your OG B0T account), paste the token, then type your MT5 account number, password and server (e.g. VantageInternational-Live 3).",
-      "4️⃣ Come back here and send /copy: turn copying ON and pick your risk (25% or 50%).",
-      "",
-      "🔐 Save your MetaApi token somewhere safe: you'll need it again if you ever reconnect. Your MT5 password goes straight to MetaApi and is never stored.",
-    ].join("\n");
+export function memberCardText(
+  v: ReturnType<typeof publicView>,
+  site: string,
+  zip = false,
+): string {
+  if (!v.linked) return copyWaysText(site, zip);
   const money = (n: number | null) =>
     n == null
       ? "checking…"
@@ -176,7 +215,12 @@ export function memberCardText(v: ReturnType<typeof publicView>, site: string): 
 
 export function memberCardButtons(v: ReturnType<typeof publicView>, site: string) {
   if (!v.linked)
-    return { inline_keyboard: [[{ text: "🔗 Connect my MT5", url: site + CONNECT_PATH }]] };
+    return {
+      inline_keyboard: [
+        [{ text: "☁️ Cloud: connect MetaApi", url: site + CONNECT_PATH }],
+        [{ text: "🖥 Free: PC copier", url: site + FREE_COPIER_PATH }],
+      ],
+    };
   return {
     inline_keyboard: [
       [
