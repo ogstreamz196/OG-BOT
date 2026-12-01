@@ -102,3 +102,27 @@ describe("the signals chat's I'm bored message", () => {
     expect(chatNudgeDue(NaN, null, now)).toBe(true);
   });
 });
+
+describe("the dictionary (the Boss, 2026-12-01)", () => {
+  it("always carries OG B0T's own words: PRO not VIP, cuss not roast", async () => {
+    const { OG_DICTIONARY } = await import("./og-persona.server");
+    const p = buildSystemPrompt({ ...base, foulMouth: true });
+    expect(p).toContain(OG_DICTIONARY);
+    expect(OG_DICTIONARY).toContain('never "VIP"');
+  });
+  it("never sends a pasted code dump or the stale June dictionary", async () => {
+    const { usableOverride } = await import("./og-persona.server");
+    expect(usableOverride("OG BOT — CODE BACKUP\n# FILE: src/routes/og-bot.tsx")).toBeNull();
+    expect(
+      usableOverride('import a from "b";\nconst x = 1;\nexport const y = () => {\nreturn 2;'),
+    ).toBeNull();
+    expect(usableOverride("OG = the boss; Sonix = the platform")).toBeNull();
+    expect(usableOverride("Foul-mouthed, confident, warm.")).toBe("Foul-mouthed, confident, warm.");
+    const p = buildSystemPrompt({
+      ...base,
+      foulMouth: true,
+      bossScript: "OG BOT — CODE BACKUP\n# FILE: x",
+    });
+    expect(p).not.toContain("CODE BACKUP");
+  });
+});

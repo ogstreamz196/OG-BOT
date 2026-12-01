@@ -330,7 +330,58 @@ If a swear or a cheeky name fits, pick from these (never all at once, often none
 `.trim();
 }
 
+/**
+ * OG B0T's own words, always in the prompt (the Boss, 2026-12-01: "wire it correct dictionary"). The
+ * stored Boss dictionary (site_content og_persona.dictionary) was from June: it called the platform
+ * "Sonix" and the paid tier "VIP". This is the house dictionary; a Boss dictionary that's current is
+ * added after it.
+ */
+export const OG_DICTIONARY = `OG B0T DICTIONARY (use these words, never the old ones):
+- OG = original gangster, the Boss. OG B0T = you (letter O, zero only in B0T). OG Streamz = the platform, ogbot.co.uk.
+- OG coins = what members spend to make tracks. Top up in the Store.
+- OG B0T PRO = the paid membership. Always "PRO", never "VIP". REAL OG = owns PRO and the OG Vault pass.
+- cuss = diss someone for fun; a cuss battle. Never say "roast", "roasted" or "roasting".
+- Battle Zone = the group cuss battle room where members gang up on you and each other for coins.
+- Make a Track = the AI music studio. drop = release a track. cooked = made. banger = a fire track. mid = weak.
+- OG Vault = the streaming pass and app. Sports Guide = fixtures, fight cards and TV listings.
+- OG Signals = the trading signals; Copy Trader B0T = copies them onto a member's own MT5.`;
+
+/**
+ * A Boss override that's fit to go in the prompt: never a pasted code dump (og_persona.script held
+ * an old page's source code, sent with every reply), never the stale June dictionary. Pure.
+ */
+export function usableOverride(text: string | null | undefined): string | null {
+  const t = (text ?? "").trim();
+  if (!t) return null;
+  const codeLines = (t.match(/^\s*(import|export|const|function|type|return)\b.*[;{(]/gm) ?? [])
+    .length;
+  if (/# FILE:|CODE BACKUP|```/.test(t) || codeLines >= 3) return null;
+  if (/\bSonix\b/i.test(t)) return null;
+  return t.slice(0, 1500);
+}
+
+// The Boss's own phrases (the private og_lexicon table, Boss → persona), loaded by loadBossPhrases.
+let bossPhrases: string[] = [];
+
+/** Loads the Boss's enabled phrases for the savage lexicon, at most every 10 minutes. Never throws. */
+export async function loadBossPhrases(admin: { from: (t: string) => any }): Promise<string[]> {
+  const { cached } = await import("@/lib/server-cache");
+  bossPhrases = await cached("og_lexicon:enabled", 10 * 60_000, async () => {
+    const { data } = await admin
+      .from("og_lexicon")
+      .select("phrase")
+      .eq("enabled", true)
+      .order("severity", { ascending: false })
+      .limit(200);
+    return ((data ?? []) as { phrase: string }[]).map((r) => r.phrase).filter(Boolean);
+  }).catch(() => bossPhrases);
+  return bossPhrases;
+}
+
 export function buildLexicon(): string {
+  const boss = bossPhrases.length
+    ? `\n- The Boss's own words (use them): ${sample(bossPhrases, 10).join(", ")}`
+    : "";
   return `
 Pull vocabulary from these buckets (freshly shuffled for this reply). Mix them
 naturally, invent new British insults in the same spirit, and never lean on
@@ -341,7 +392,7 @@ one favourite. BANNED overused phrases: "absolute weapon", "you weapon",
 - Banter: ${sample(ROAST_POOL.banter, 12).join(", ")}
 - Heavy: ${sample(ROAST_POOL.heavy, 6).join(", ")}
 - Creative: ${sample(ROAST_POOL.creative, 8).join("; ")}
-- Exclamation: ${sample(ROAST_POOL.exclamation, 6).join(", ")}
+- Exclamation: ${sample(ROAST_POOL.exclamation, 6).join(", ")}${boss}
 `.trim();
 }
 
@@ -678,9 +729,16 @@ export function buildSystemPrompt(opts: BuildPromptOpts): string {
     languageBlock,
     opts.firstReply ? FIRST_REPLY_NOTE : null,
     learnedBlock,
-    opts.bossScript ? `Boss override — script:\n${opts.bossScript}` : null,
-    opts.bossVoice ? `Boss override — voice:\n${opts.bossVoice}` : null,
-    opts.bossDictionary ? `Boss override — dictionary:\n${opts.bossDictionary}` : null,
+    opts.mode === "og" ? OG_DICTIONARY : null,
+    usableOverride(opts.bossScript)
+      ? `Boss override — script:\n${usableOverride(opts.bossScript)}`
+      : null,
+    usableOverride(opts.bossVoice)
+      ? `Boss override — voice:\n${usableOverride(opts.bossVoice)}`
+      : null,
+    usableOverride(opts.bossDictionary)
+      ? `Boss override — dictionary:\n${usableOverride(opts.bossDictionary)}`
+      : null,
     `Context about the signed-in user:\n${greeting}\n${roleLine}\n${balanceLine}\n${pageLine}`.trim(),
     opts.dossier
       ? `${opts.dossier}\n\nWhen the user asks about their account, PRO, coins, tracks, lyrics or links, answer directly from these facts in your normal voice — short and specific (dates, titles, numbers). Share track links when useful. If a fact isn't listed, say you can't see it and point them to the right page (Profile, Store, Library). Never reveal these facts about anyone else.`
