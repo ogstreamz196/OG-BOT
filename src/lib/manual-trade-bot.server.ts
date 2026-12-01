@@ -23,6 +23,18 @@ export const MANUAL_BUTTON = "✋ Manual trade";
 export const MANUAL_LOTS = [0.01, 0.05, 0.1, 0.5];
 export const MANUAL_RISKS = [0.5, 1, 2];
 
+/**
+ * One − or + on the manual lot (the Boss, 2026-12-01): 0.02 steps up to 1.0, then 0.1 steps, never below
+ * 0.02 or above 10. Pure.
+ */
+export function nextManualLot(lot: number, dir: 1 | -1): number {
+  const cur = Number.isFinite(lot) && lot > 0 ? lot : 0.02;
+  const step = dir > 0 ? (cur < 0.999 ? 0.02 : 0.1) : cur > 1.001 ? 0.1 : 0.02;
+  let next = cur + dir * step;
+  if (dir < 0 && cur > 1.001 && next < 1) next = 1; // coming down from above 1.0, stop at 1.0
+  return Math.min(10, Math.max(0.02, Math.round(next * 100) / 100));
+}
+
 export type Draft = {
   market: Market;
   direction: "BUY" | "SELL";
@@ -46,7 +58,7 @@ export type TradeScope = "group" | "own";
 export const DEFAULT_DRAFT: Draft = {
   market: "XAUUSD",
   direction: "BUY",
-  lot: 0.05,
+  lot: 0.02,
   riskPct: null,
   sl: MANUAL_DEFAULTS.XAUUSD.sl,
   tp: MANUAL_DEFAULTS.XAUUSD.tp,
@@ -58,12 +70,13 @@ export function parseDraft(value: string | null | undefined): Draft {
   try {
     const d = JSON.parse(value ?? "") as Partial<Draft>;
     const market: Market = d.market === "BTCUSD" ? "BTCUSD" : "XAUUSD";
-    const lot = MANUAL_LOTS.includes(Number(d.lot)) ? Number(d.lot) : null;
+    const n = Number(d.lot);
+    const lot = Number.isFinite(n) && n >= 0.02 && n <= 10 ? Math.round(n * 100) / 100 : null;
     const riskPct = MANUAL_RISKS.includes(Number(d.riskPct)) ? Number(d.riskPct) : null;
     return {
       market,
       direction: d.direction === "SELL" ? "SELL" : "BUY",
-      lot: lot ?? (riskPct ? null : 0.05),
+      lot: lot ?? (riskPct ? null : 0.02),
       riskPct: lot ? null : riskPct,
       sl: clampSl(market, Number(d.sl) || MANUAL_DEFAULTS[market].sl),
       tp: clampTp(market, Number(d.tp) || MANUAL_DEFAULTS[market].tp),
@@ -159,10 +172,12 @@ export function manualKeyboard(d: Draft): { inline_keyboard: Button[][] } {
         { text: tick(d.direction === "BUY", "🟢 BUY"), callback_data: "mt:dir:BUY" },
         { text: tick(d.direction === "SELL", "🔴 SELL"), callback_data: "mt:dir:SELL" },
       ],
-      MANUAL_LOTS.map((n) => ({
-        text: tick(d.lot === n, `${n} lot`),
-        callback_data: `mt:lot:${n}`,
-      })),
+      // Lot size: − and + (0.02 steps up to 1.0, then 0.1 steps).
+      [
+        { text: "➖", callback_data: "mt:lot:-1" },
+        { text: `📏 ${d.lot ?? "risk"} lot`, callback_data: "mt:noop" },
+        { text: "➕", callback_data: "mt:lot:1" },
+      ],
       MANUAL_RISKS.map((n) => ({
         text: tick(!d.lot && d.riskPct === n, `Risk ${n}%`),
         callback_data: `mt:risk:${n}`,
@@ -215,8 +230,9 @@ export function applyManualTap(
         val === "SELL" ? "SELL" : "BUY",
       );
     case "lot": {
-      const n = Number(val);
-      return MANUAL_LOTS.includes(n) ? keep({ ...d, lot: n, riskPct: null }, `${n} lot`) : keep(d);
+      const dir = Number(val) < 0 ? -1 : 1;
+      const n = nextManualLot(d.lot ?? 0.02, dir);
+      return keep({ ...d, lot: n, riskPct: null }, `${n} lot`);
     }
     case "risk": {
       const n = Number(val);
