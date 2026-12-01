@@ -20,6 +20,8 @@ add to it before merging. See `CLAUDE.md` for the routine.
 
 <!-- The Boss's shared to-do list: ideas agreed but not built yet. -->
 
+- **PRIORITY: record how reliable each candle source is, so the weaker one can go (the Boss, 2026-12-01: "add to todo list as priority and let my partner Claude do it").** Binance, Binance data, Gemini, Kraken and Yahoo all act while the signals group posting switch is on. Each candle fetch should record in a new backend table: the source, the market, how long it took, whether it worked or the error, and whether its last price agreed with the others. A report (or a page in Signals) then shows which source is the most reliable and dependable, so the Boss can remove the others. Rules: stored data is never deleted (CLAUDE.md); the new table is a migration (Lovable applies it, or a Claude with database tools does); keep it cheap, since it runs on every scan. Starting points: `candles()` in `src/lib/trade-signal-context.server.ts` (the race), `src/lib/gemini-candles.ts` (Gemini). Partner's Claude to lead; the Boss's Claude reviews.
+
 - **Leave Lovable: own Supabase, Cloudflare and GitHub (the Boss,
   2026-11-18; added to the list when he asked).** So the site, the bots and
   the signals never stop again when Lovable credits run out (they did on
