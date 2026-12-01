@@ -30,7 +30,7 @@ describe("the copy bot's settings card", () => {
     expect(t).toContain("Late: joins a trade up to 10 min after it opens");
     expect(t).toContain("HFT (with rebate mode): OFF");
     expect(panelText({ paused: true, lot: 0.05, markets: ["XAUUSD"] })).toMatch(
-      /PAUSED[\s\S]*0\.05 on every trade[\s\S]*Markets: Gold\n/,
+      /PAUSED[\s\S]*0\.05 on every trade[\s\S]*Markets: Gold —/,
     );
   });
   it("ticks what's chosen, and every button fits Telegram's 64-byte limit", () => {
@@ -133,5 +133,23 @@ describe("lot bands, strategies and high-frequency", () => {
       hft: false,
       useBrokerStop: true,
     });
+  });
+});
+
+describe("open trades on the card", () => {
+  it("lists each open trade with its side, lot, levels and live profit", async () => {
+    const { openTradeLine, accountLines } = await import("./copy-settings-bot.server");
+    const t = { symbol: "BTCUSD", direction: "BUY", volume: 0.02, entry: 90100, stop: 89900, tp: 90400, status: "open", profit: 1.2 };
+    expect(openTradeLine(t)).toBe("• BTCUSD 🟢 BUY 0.02 lot @ 90,100 · SL 89,900 · TP 90,400 · +$1.20");
+    expect(openTradeLine({ ...t, status: "pending" })).toContain("waiting to fill");
+    const lines = accountLines({ balance: 150, open: 1, wins: 3, losses: 1, form: ["✅", "🛑"], trades: [t] });
+    expect(lines.slice(0, 3)).toEqual([
+      "💰 Balance: $150.00",
+      "📂 Open trades: 1",
+      "• BTCUSD 🟢 BUY 0.02 lot @ 90,100 · SL 89,900 · TP 90,400 · +$1.20",
+    ]);
+    expect(accountLines({ balance: 150, open: 0, wins: 0, losses: 0, form: [], trades: [] })[1]).toBe(
+      "📂 Open trades: 0 (none right now)",
+    );
   });
 });

@@ -36,8 +36,37 @@ export type Board = {
   /** The largest chart the scanner reads, in minutes (the card's time frames). */
   frameMax?: number;
   /** The Boss's account: balance (null when MetaApi is silent), trades open or pending, and the tally. */
-  account?: { balance: number | null; open: number; wins: number; losses: number; form: string[] };
+  account?: {
+    balance: number | null;
+    open: number;
+    wins: number;
+    losses: number;
+    form: string[];
+    /** The open and pending trades on the Boss's account, with live profit from the broker when known. */
+    trades?: OpenTrade[];
+  };
 };
+
+export type OpenTrade = {
+  symbol: string;
+  direction: string;
+  volume: number;
+  entry: number;
+  stop: number;
+  tp: number;
+  status: string;
+  profit: number | null;
+};
+
+const num = (n: number) => n.toLocaleString("en-GB", { maximumFractionDigits: 5 });
+const usd = (n: number) => `${n < 0 ? "−" : "+"}$${Math.abs(n).toFixed(2)}`;
+
+/** One open trade, as the card lists it. Pure. */
+export function openTradeLine(t: OpenTrade): string {
+  const side = t.direction === "SELL" ? "🔴 SELL" : "🟢 BUY";
+  const result = t.status === "pending" ? "⏳ waiting to fill" : t.profit == null ? "profit —" : usd(t.profit);
+  return `• ${t.symbol} ${side} ${t.volume} lot @ ${num(t.entry)} · SL ${num(t.stop)} · TP ${num(t.tp)} · ${result}`;
+}
 
 /** The account lines at the top of the card (the Boss's order: balance, open trades, tally). Pure. */
 export function accountLines(a?: Board["account"]): string[] {
@@ -47,7 +76,9 @@ export function accountLines(a?: Board["account"]): string[] {
   const rate = decided ? `${Math.round((a.wins / decided) * 100)}% win rate` : "no trades settled yet";
   return [
     `💰 Balance: ${bal}`,
-    `📂 Open trades: ${a.open}`,
+    `📂 Open trades: ${a.open}${a.open ? "" : " (none right now)"}`,
+    ...(a.trades ?? []).slice(0, 10).map(openTradeLine),
+    ...(a.open > 10 ? [`…and ${a.open - 10} more`] : []),
     `🏆 ${rate} · ✅ ${a.wins} · 🛑 ${a.losses}`,
     ...(a.form.length ? [a.form.join("")] : []),
   ];
@@ -137,7 +168,8 @@ export function panelText(
           s.paused
             ? "⬜️ COPY: OFF — your account takes no new trades; the group's results show the demo account"
             : "✅ COPY: ON — your account trades every signal; the group's results show your account",
-          `${board.group.deskCheck ? "✅ ON" : "⬜️ OFF"} — ${GROUP_LABEL.deskCheck} (a setting, it never stops the signals)`,
+          `📈 Pairs posted: 🥇 Gold ${board.group.gold ? "✅" : "⬜"} · ₿ BTC ${board.group.bitcoin ? "✅" : "⬜"} · 🌐 All other pairs ${board.group.pairs ? "✅" : "⬜"} — tap a pair to post it or stop it`,
+          `${board.group.deskCheck ? "✅ ON" : "⬜️ OFF"} — ${GROUP_LABEL.deskCheck}: an alert waits for the AI desk to agree first (it never stops the signals)`,
           ...board.status.map((l) => `• ${l}`),
           "",
         ]
@@ -148,17 +180,22 @@ export function panelText(
     s.paused
       ? "⏸ PAUSED: no new trades. Open trades are still managed and closed."
       : "▶️ COPYING: new trades are copied.",
-    `📏 Lot size: ${lot}`,
-    `📈 Markets: ${markets.length ? markets.map((m) => MARKET_LABEL[m] ?? m).join(" and ") : "none (nothing new is copied)"}`,
-    `🔢 Max trades open at once: ${maxOpenOf(s)}`,
+    `📏 Lot size: ${lot} — the size of each trade`,
+    `📈 Markets: ${markets.length ? markets.map((m) => MARKET_LABEL[m] ?? m).join(" and ") : "none (nothing new is copied)"} — what the copier on your PC trades`,
+    `🔢 Max trades open at once: ${maxOpenOf(s)} — new trades wait once this many are open (steps of 5, up to 20)`,
     `⏱ Late: joins a trade up to ${lateOf(s)} min after it opens`,
     s.holdMin
       ? `⏳ Hold: a trade still open after ${s.holdMin} min is closed at market`
       : "⏳ Hold: off (a trade closes only at its stop, take profit or trail)",
-    `📊 Charts: the scanner reads every chart up to ${board?.frameMax && board.frameMax < 60 ? `${board.frameMax}m` : "1h"}`,
+    `📊 Charts: the scanner reads every chart up to ${board?.frameMax && board.frameMax < 60 ? `${board.frameMax}m` : "1h"} — shorter charts give more, quicker trades`,
     s.hft
       ? "⚡ HFT (with rebate mode): ON — more trades, smaller tighter ones, every trade type on"
       : "⚡ HFT (with rebate mode): OFF — normal exits",
+    s.flood
+      ? "🌊 Flood: ON — at most 10 trades open or pending, 2 per market"
+      : "🌊 Flood: OFF — the max-trades setting is the only limit",
+    "🧪 Test BTC — places one 0.01 BTC trade with a stop and a target, to check your account trades",
+    "🔄 Refresh — reloads this card with the latest numbers",
     "",
     "Tap a button to change it.",
   ].join("\n");
@@ -511,22 +548,41 @@ export async function loadBoard(admin: Admin, now = Date.now()): Promise<Board |
     const [cfg, log] = await Promise.all([engineConfig(), loadScanLog(admin)]);
     const { realBalance } = await import("./mt5-autotrade.server");
     const { signalRecord } = await import("./signal-record.server");
-    const [balance, record, openRows] = await Promise.all([
+    const { metaApi } = await import("./mt5-autotrade.server");
+    const [balance, record, rows, positions] = await Promise.all([
       realBalance(admin).catch(() => null),
       signalRecord(admin).catch(() => null),
       admin
         .from("mt5_trades")
-        .select("id")
+        .select("symbol, direction, volume, entry, stop_loss, take_profit, status, ticket")
         .in("status", ["open", "pending"])
-        .then((r: { data?: unknown[] }) => r.data?.length ?? 0)
-        .catch(() => 0),
+        .order("created_at", { ascending: false })
+        .limit(50)
+        .then((r: { data?: unknown[] }) => (r.data ?? []) as Record<string, unknown>[])
+        .catch(() => [] as Record<string, unknown>[]),
+      metaApi<{ id?: string; profit?: number }[]>("/positions", { timeoutMs: 5_000 }).catch(() => null),
     ]);
+    const live = new Map<string, number>();
+    if (positions?.ok && Array.isArray(positions.data))
+      for (const p of positions.data) if (p.id && Number.isFinite(Number(p.profit))) live.set(String(p.id), Number(p.profit));
+    const openRows = rows.length;
+    const trades: OpenTrade[] = (rows as Record<string, unknown>[]).map((r: Record<string, unknown>) => ({
+      symbol: String(r.symbol ?? ""),
+      direction: String(r.direction ?? ""),
+      volume: Number(r.volume),
+      entry: Number(r.entry),
+      stop: Number(r.stop_loss),
+      tp: Number(r.take_profit),
+      status: String(r.status ?? ""),
+      profit: r.ticket != null && live.has(String(r.ticket)) ? live.get(String(r.ticket))! : null,
+    }));
     const account = {
       balance,
       open: openRows,
       wins: record?.wins ?? 0,
       losses: record?.losses ?? 0,
       form: ((record?.form ?? []) as string[]).slice(-10).map((f) => (f === "won" ? "✅" : "🛑")),
+      trades,
     };
     return { group: cfg.group, status: scanStatus(log, now), account, frameMax: cfg.frameMax };
   } catch {

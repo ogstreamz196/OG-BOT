@@ -328,6 +328,9 @@ merged work, not open work.
 
 ## Log
 
+### 2026-12-01: Copy card explains every button and lists each open trade (#393)
+The card message now lists each open or pending trade on the Boss's account under the balance: symbol, side, lot, entry, stop, take profit and live profit from the broker (or "waiting to fill"), up to 10 with a count of the rest (openTradeLine, Board.account.trades from mt5_trades and MetaApi /positions). Every button has a one-line description: pairs posted, AI desk, lot size, copier markets, max trades, late, hold, charts, HFT, flood, test BTC and refresh.
+
 ### 2026-12-01: Copy card layout: short labels, nothing cut off; hold explained (#392)
 The Boss asked what "Hold" means and for a better layout. Telegram splits a row evenly, so the long middle labels were cut off. The card now uses short labels (✅/⬜ for switches; "🔢 Max 10", "⏳ Hold off", "⏱ Late 5m", "📊 Up to 1h"), puts Signals and Copy on one row, HFT and Flood on one row, and the AI desk and the BTC test together. The card text explains each setting in one line, including hold (a trade still open after that many minutes is closed at market; off means no time limit). Button actions are unchanged (the wiring test still passes).
 
