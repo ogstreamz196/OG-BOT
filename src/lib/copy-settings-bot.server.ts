@@ -46,6 +46,8 @@ export type Board = {
     trades?: OpenTrade[];
     /** The rebate this calendar month on the bot's closed trades (the Boss's eyes only). */
     rebate?: { gbp: number; lots: number };
+    /** The month so far after costs: closed trades' profit, the rebate, MetaApi's hosting (the Boss only). */
+    month?: { pnlUsd: number; rebateUsd: number; hostingUsd: number; netUsd: number };
   };
 };
 
@@ -88,6 +90,13 @@ export function accountLines(a?: Board["account"]): string[] {
     ...(a.rebate && a.rebate.lots > 0
       ? [`💸 Rebate this month: about £${a.rebate.gbp.toFixed(2)} on ${a.rebate.lots} lots`]
       : []),
+    // MetaApi is paid by the hour (the Boss, 2026-12-01): the month's profit counts it.
+    ...(a.month
+      ? [
+          `🖥 MetaApi hosting this month: about −$${a.month.hostingUsd.toFixed(2)}`,
+          `📊 Month after costs: ${usd(a.month.netUsd)} (trades ${usd(a.month.pnlUsd)}, rebate +$${a.month.rebateUsd.toFixed(2)}, MetaApi −$${a.month.hostingUsd.toFixed(2)})`,
+        ]
+      : []),
     `📂 Open trades: ${a.open}${a.open ? "" : " (none right now)"}`,
     ...(a.trades ?? []).slice(0, 10).map(openTradeLine),
     ...(a.open > 10 ? [`…and ${a.open - 10} more`] : []),
@@ -97,6 +106,7 @@ export function accountLines(a?: Board["account"]): string[] {
 }
 
 type Admin = any;
+type ClosedRow = { market: string; volume: number; label: string; profit: number | null };
 
 /** Short labels for the strategy switches shown in the copier card. */
 const STRATEGY_LABEL: Record<keyof StrategyToggles, string> = {
@@ -584,22 +594,22 @@ export async function loadBoard(admin: Admin, now = Date.now()): Promise<Board |
       ),
       admin
         .from("mt5_trades")
-        .select("market, volume, label")
+        .select("market, volume, label, profit")
         .eq("status", "closed")
         .gte("closed_at", month.toISOString())
         .limit(5000)
-        .then(
-          (r: { data?: unknown[] }) =>
-            (r.data ?? []) as { market: string; volume: number; label: string }[],
-        )
-        .catch(() => [] as { market: string; volume: number; label: string }[]),
+        .then((r: { data?: unknown[] }) => (r.data ?? []) as ClosedRow[])
+        .catch(() => [] as ClosedRow[]),
     ]);
-    const { rebateEarned } = await import("./trade-strategy");
-    const rebate = rebateEarned(
-      (closedThisMonth as { market: string; volume: number; label: string }[]).filter(
-        (t) => t.label !== "TEST",
-      ),
-    );
+    const { rebateEarned, metaApiHostingUsd, monthAfterCosts } = await import("./trade-strategy");
+    const counted = (closedThisMonth as ClosedRow[]).filter((t) => t.label !== "TEST");
+    const rebate = rebateEarned(counted);
+    // The month after costs: MetaApi's hosting counts from the 1st (the account runs all month).
+    const monthNet = monthAfterCosts({
+      pnlUsd: counted.reduce((s, t) => s + (Number(t.profit) || 0), 0),
+      rebateGbp: rebate.gbp,
+      hostingUsd: metaApiHostingUsd(month.getTime(), now),
+    });
     const live = new Map<string, number>();
     if (positions?.ok && Array.isArray(positions.data))
       for (const p of positions.data)
@@ -625,6 +635,7 @@ export async function loadBoard(admin: Admin, now = Date.now()): Promise<Board |
       form: ((record?.form ?? []) as string[]).slice(-10).map((f) => (f === "won" ? "✅" : "🛑")),
       trades,
       rebate,
+      month: monthNet,
     };
     return { group: cfg.group, status: scanStatus(log, now), account, frameMax: cfg.frameMax };
   } catch {
