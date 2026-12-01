@@ -345,7 +345,7 @@ merged work, not open work.
 
 ## Log
 
-### 2026-12-01: Longer hold trades in the mix (#PRNUM)
+### 2026-12-01: Longer hold trades in the mix (#421)
 Long holds run in every mode (were HFT only), from the 1-hour chart first, up to 2 per market; the never-a-loss lock waits for half the stop distance on a hold. The hub already holds OG B0T (og_bot) beside Padel Rival (padel) and OG Vault (public vault_* tables).
 
 ### 2026-12-01: OG B0T savage again, the right dictionary (and its hub copy), never-a-loss lock, wick sniper (#420)
