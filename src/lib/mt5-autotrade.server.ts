@@ -577,7 +577,8 @@ export async function placeAutoTrade(admin: Admin, plan: SignalPlan): Promise<st
     if (await hftLearnedBlock(admin, plan.market, plan.label))
       return `skipped: HFT has learned this setup loses money on ${plan.market}`;
     // The card's max trades: the Boss's account never holds more than this many open or pending.
-    const cap = await maxTradesNow(admin);
+    // Flood mode fills the account up to FLOOD_MAX_OPEN, past a lower max-trades setting (the Boss, 2026-12-01).
+    const cap = flood ? Math.max(await maxTradesNow(admin), FLOOD_MAX_OPEN) : await maxTradesNow(admin);
     if ((await openCount(admin)) >= cap) return `skipped: max trades (${cap}) already open`;
     // The contract size must match Vantage's own (a pair that doesn't match is never traded).
     const brokerSize = await brokerContractSize(brokerSymbol(plan.market));
@@ -610,7 +611,8 @@ export async function placeAutoTrade(admin: Admin, plan: SignalPlan): Promise<st
     const tp1 = risk.priceForUsdProfit({
       entry: plan.entry,
       direction: plan.direction,
-      usd: risk.tp1Usd(riskPct),
+      // A flood trade takes the quick scalp's few dollars (flood-rules.ts); the rest, the risk setting's TP1.
+      usd: (plan.feeds as { flood?: boolean } | undefined)?.flood ? (await import("./flood-rules")).FLOOD_TP_USD : risk.tp1Usd(riskPct),
       lot: volume,
       market: plan.market,
       spread,
@@ -952,7 +954,7 @@ export async function guardHiddenStops(admin: Admin, now = Date.now()): Promise<
 
 /* ── Following trades ─────────────────────────────────────────────────── */
 
-type Position = { id: string; profit?: number };
+type Position = { id: string; profit?: number; swap?: number };
 type Order = { id: string };
 type Deal = {
   positionId?: string;
@@ -1013,6 +1015,11 @@ export async function followAutoTrades(admin: Admin, now = Date.now()): Promise<
     )
       return 0;
     const open = new Set(positions.data.map((p) => String(p.id)));
+    // Each open trade's value on its "I have placed…" message, every minute (the Boss, 2026-12-01).
+    const value = new Map(positions.data.map((p) => [String(p.id), Number(p.profit ?? 0) + Number(p.swap ?? 0)]));
+    for (const t of trades)
+      if (t.status === "open" && t.ticket && value.has(t.ticket))
+        await liveAnnounce(admin, t, value.get(t.ticket) ?? null);
     const waiting = new Set(orders.data.map((o) => String(o.id)));
     let changed = 0;
     // Hold time (the Boss, 2026-12-01): an open trade past its hold time is closed at market.
@@ -1064,6 +1071,7 @@ export async function followAutoTrades(admin: Admin, now = Date.now()): Promise<
         .eq("id", t.id);
       // A pending order that filled and closed between two checks: open, then close.
       if (t.status === "pending") await announce(admin, { ...t, status: "open" }, "opened");
+      await liveAnnounce(admin, closed, profit, true);
       await announce(admin, closed, "closed");
       changed++;
     }
@@ -1083,14 +1091,21 @@ const usd = (n: number) =>
   })}`;
 
 /** What the copy bot posts (pure, so it can be tested). */
-export function announceText(t: Mt5Trade, event: "opened" | "closed"): string {
-  const dp = String(t.entry).split(".")[1]?.length ?? 2;
-  const f = (n: number) => Number(n).toFixed(Math.min(dp, 5));
+/** The trade's value right now, in profit or loss (the Boss, 2026-12-01). Pure. */
+export function liveValueLine(profit: number | null): string {
+  if (profit == null || !Number.isFinite(profit)) return "⏳ Now: reading the position…";
+  if (profit > 0) return `📈 Now: ${usd(profit)} in profit`;
+  if (profit < 0) return `📉 Now: ${usd(profit)} in loss`;
+  return "⚖️ Now: $0.00";
+}
+
+export function announceText(t: Mt5Trade, event: "opened" | "closed", live: number | null = 0): string {
+  // Just what was placed, then its value (the Boss, 2026-12-01: "I have placed a buy or sell on x pair
+  // @ x lot. Then show the current value of the trade position"); kept up to date by followAutoTrades.
   if (event === "opened")
     return [
-      `🤖 COPY BOT · ${t.direction === "BUY" ? "🟢 BOUGHT" : "🔴 SOLD"} ${t.symbol} ${t.volume} lot`,
-      `▶️ ${f(t.entry)} · 🛑 SL ${f(t.stop_loss)} (held by the bot) · 🎯 TP ${f(t.take_profit)}`,
-      `The Boss's account just took this one. Copy it and ride along, or don't and cry later.`,
+      `${t.direction === "BUY" ? "🟢" : "🔴"} I have placed a ${t.direction === "BUY" ? "buy" : "sell"} on ${t.symbol} @ ${t.volume} lot`,
+      liveValueLine(live),
     ].join("\n");
   const won = Number(t.profit) > 0;
   return [
@@ -1133,7 +1148,7 @@ async function announce(admin: Admin, t: Mt5Trade, event: "opened" | "closed") {
       if (group && group.chat_type !== "channel" && !(await f.fleetAllowed(bot.id, chatId))) return;
     }
     const link = await copyLink(admin);
-    await f.fleetApi(
+    const sent = await f.fleetApi<{ message_id?: number }>(
       bot.id,
       "sendMessage",
       {
@@ -1146,8 +1161,72 @@ async function announce(admin: Admin, t: Mt5Trade, event: "opened" | "closed") {
       },
       key,
     );
+    // The opened message is kept up to date with the trade's value (liveAnnounce).
+    const mid = sent.ok ? sent.result?.message_id : undefined;
+    if (event === "opened" && mid)
+      await admin.from("site_content").upsert(
+        {
+          key: announceKey(t.id),
+          value: JSON.stringify({ chat: chatId, mid, bot: bot.id, last: 0 }),
+          updated_at: new Date().toISOString(),
+        },
+        { onConflict: "key" },
+      );
   } catch {
     /* announcing is best effort */
+  }
+}
+
+const announceKey = (tradeId: string) => `mt5.announce.${tradeId}`;
+
+/**
+ * Edits the copy bot's "I have placed…" message with the trade's value now (open) or its result
+ * (closed). Only when the value changed by a cent. Best effort, never throws.
+ */
+async function liveAnnounce(admin: Admin, t: Mt5Trade, profit: number | null, closed = false) {
+  try {
+    if (t.label === TEST_LABEL || profit == null) return;
+    const { data } = await admin.from("site_content").select("value").eq("key", announceKey(t.id)).maybeSingle();
+    const a = JSON.parse((data as { value?: string } | null)?.value ?? "null") as {
+      chat?: number;
+      mid?: number;
+      bot?: string;
+      last?: number;
+      done?: boolean;
+    } | null;
+    if (!a?.chat || !a.mid || !a.bot || a.done) return;
+    const value = Math.round(profit * 100) / 100;
+    if (!closed && value === a.last) return;
+    const key = process.env["TELEGRAM_CREDENTIAL_KEY"];
+    if (!key) return;
+    const f = await import("./telegram-fleet.server");
+    const link = await copyLink(admin);
+    const head = announceText(t, "opened").split("\n")[0];
+    const tail = closed
+      ? `${value > 0 ? "✅ Closed" : value < 0 ? "🛑 Closed" : "⚖️ Closed"}: ${usd(value)}`
+      : liveValueLine(value);
+    await f.fleetApi(
+      a.bot,
+      "editMessageText",
+      {
+        chat_id: a.chat,
+        message_id: a.mid,
+        text: `${head}\n${tail}`,
+        disable_web_page_preview: true,
+        ...(link ? { reply_markup: { inline_keyboard: [[{ text: "📋 Copy my trades", url: link }]] } } : {}),
+      },
+      key,
+    );
+    await admin.from("site_content").upsert(
+      {
+        key: announceKey(t.id),
+        value: JSON.stringify({ ...a, last: value, ...(closed ? { done: true } : {}) }),
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: "key" },
+    );
+  } catch {
+    /* best effort */
   }
 }
 
