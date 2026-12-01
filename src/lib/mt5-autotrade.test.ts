@@ -170,7 +170,7 @@ describe("placeAutoTrade", () => {
     metaApi({});
     const { db } = fakeDb({ "mt5.autotrade": "on" });
     expect(await placeAutoTrade(db, btc({ feeds: { bias: true } }))).toBe("skipped: bias call");
-    expect(await placeAutoTrade(db, btc({ market: "NAS100" }))).toBe("skipped: market");
+    expect(await placeAutoTrade(db, btc({ market: "US500" }))).toBe("skipped: market");
     expect(await placeAutoTrade(db, btc({ confidencePct: 69 }))).toBe("skipped: under 70%");
     expect(calls).toHaveLength(0);
     // A listed pair with no confirmed contract size from Vantage is never traded (metaApi answers 404 for its specification).

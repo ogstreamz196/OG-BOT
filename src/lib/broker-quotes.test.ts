@@ -67,6 +67,9 @@ describe("brokerLevels", () => {
 describe("the spread scanner stays inside MetaApi's limits", () => {
   it("reads only the signal markets, never the whole pair universe", async () => {
     const { scannedMarkets } = await import("./broker-quotes.server");
-    expect(scannedMarkets()).toEqual(["XAUUSD", "BTCUSD", "XAGUSD", "EURUSD", "GBPUSD", "USOUSD"]);
+    const now = scannedMarkets();
+    expect(now.slice(0, 2)).toEqual(["XAUUSD", "BTCUSD"]);
+    // The other pairs a few at a time (MetaApi's rate limit), never the whole pair universe.
+    expect(now.length).toBe(8);
   });
 });

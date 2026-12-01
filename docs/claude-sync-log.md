@@ -345,6 +345,9 @@ merged work, not open work.
 
 ## Log
 
+### 2026-12-01: The Boss's pair list: 27 more markets (#PR)
+The Boss sent a list of pairs "if my broker accepts it". Checked every symbol against Vantage's specification through `ogstreamz-metaapi`: all there except USDHKD (trading disabled); US30 is `DJ30.r`, NAS100 `NAS100.r`, GER40 `GER40.r`, natural gas `NG-Cr`. Added to `SIGNAL_MARKETS` and `BROKER_SYMBOLS` (Vantage candles), scanned a few per minute (`rotating`, `EXTRA_PER_PASS` 6) behind the 🌐 All other pairs switch. MT5 auto-trading stays on USD-priced pairs with confirmed contract sizes (now UKOUSD too); the rest are signals only for now. Fixed `usdPerLotMove` for oil (1,000 not 100,000). Checked with tsc, vitest and build.
+
 ### 2026-12-01: Signals chat: closed trades leave the chat (#409)
 The Boss: "For ogbot signal group, delete the trades that have closed. Keep chat tidy". Every trade-signal-watch run now calls `tidyClosedCards` (`src/lib/trade-signal-tracker.server.ts`): a finished card in the signals chat (and its not-reached notice) is deleted 5 minutes after `closed_at` (`CLOSED_CARD_GRACE_MS`, `closedCardsDue` in `trade-signal-outcome.ts`, tested), then its `chat_id` is cleared; a pair with nothing in play also loses its leftover tracked update messages. No trade data is deleted. Checked with tsc, vitest and vite build.
 
