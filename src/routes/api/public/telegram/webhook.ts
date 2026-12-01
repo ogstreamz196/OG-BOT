@@ -9,6 +9,7 @@ import {
   BACK_BUTTON,
   HOLDING_BUTTON,
   GENERATE_SIGNAL_KEYBOARD,
+  GENERATE_SIGNAL_FRAME,
   GENERATE_SIGNAL_TEXT,
   isGenerateSignal,
   oldSignalBarButton,
@@ -731,8 +732,8 @@ async function clearRecentChat(chat_id: number, upToMessageId: number) {
   if (ids.length) await tg("deleteMessages", { chat_id, message_ids: ids });
 }
 
-// The bottom bar is always showing: the full-width "⚡ Generate BTC Signal
-// Now" button (Bitcoin is the only market, so one tap, no signal sub-menu),
+// The bottom bar is always showing: the full-width "⚡ Generate Signal
+// Now" button (every market scouted, the strongest sent; no signal sub-menu),
 // then Menu and Clear chat. Menu opens one panel of the important things
 // (inline buttons under the message).
 const kb = (rows: string[][]) => ({
@@ -1827,7 +1828,7 @@ const GROUP_HELP =
   "🎯 <b>cuss</b> @someone to set me on them\n" +
   "👋 New members get initiated the second they walk in\n" +
   "💬 <b>og</b> then a proper question\n" +
-  "📈 <b>signal btc</b> for a scalp, add <b>holding</b> for 1-hour\n\n" +
+  "📈 <b>signal</b> for the strongest market right now, <b>signal btc</b> or <b>signal gold</b> for one market, add <b>holding</b> for 1-hour\n\n" +
   "📈 Signals are free for everyone in the group. For the rest I only answer people connected to OG B0T. Not connected? I'll give you the link. Coins, PRO, the Vault and your tracks stay private in my DM.";
 
 const CONNECT_NUDGE =
@@ -1939,7 +1940,7 @@ async function isBossTelegramUser(
 }
 
 /**
- * Whether OG B0T sees a plain "⚡ Generate BTC Signal Now" tap in a group:
+ * Whether OG B0T sees a plain "⚡ Generate Signal Now" tap in a group:
  * only when Telegram lets it read every message (Group Privacy off) or it's
  * an admin there. Anywhere else the button would do nothing, so it isn't
  * shown (members can still type /signal). Cached 6 hours per group.
@@ -1957,7 +1958,7 @@ async function hearsTaps(chatId: number): Promise<boolean> {
 }
 
 /**
- * Puts the always-on "⚡ Generate BTC Signal Now" button at the bottom of a
+ * Puts the always-on "⚡ Generate Signal Now" button at the bottom of a
  * group (a persistent reply keyboard everyone sees), at most once a day per
  * group, and only where OG B0T hears the taps. The signals chat gets it on
  * every results post instead. Never throws.
@@ -1970,7 +1971,7 @@ async function ensureGroupButton(chatId: number) {
     await cached(`tg-group-button:${chatId}`, 24 * 3_600_000, async () => {
       await tg("sendMessage", {
         chat_id: chatId,
-        text: "⚡ Free BTC signals for everyone here: tap the button below any time 👇",
+        text: "⚡ Free signals for everyone here, on any market: tap the button below any time 👇",
         reply_markup: GENERATE_SIGNAL_KEYBOARD,
         disable_notification: true,
       });
@@ -1986,8 +1987,8 @@ async function ensureGroupButton(chatId: number) {
  * "signal btc", "roast @dave", "og who wins tonight", or just "help".
  */
 function plainCommand(line: string): { 1: string; 3: string } | null {
-  // The signals chat's "⚡ Generate BTC Signal Now" button: a Bitcoin scalp.
-  if (isGenerateSignal(line)) return { 1: "signal", 3: "btc" };
+  // The signals chat's "⚡ Generate Signal Now" button: every market scouted.
+  if (isGenerateSignal(line)) return { 1: "signal", 3: "" };
   const m = /^(signals?|cuss|roast|og|ask|help)\b[\s,:!.?-]*([\s\S]*)$/i.exec(line);
   if (!m) return null;
   const cmd = m[1].toLowerCase();
@@ -2222,7 +2223,7 @@ async function handleGroupMessage(
     ? { 1: slash[1], 3: slash[3] }
     : plainCommand(withoutMention(text));
 
-  // A tap on the "⚡ Generate BTC Signal Now" button: its message is cleared
+  // A tap on the "⚡ Generate Signal Now" button: its message is cleared
   // straight away (no wall of taps in the chat) and the signal tags the member
   // instead of replying to it.
   const tapped = !slash && isGenerateSignal(withoutMention(text));
@@ -2298,11 +2299,15 @@ async function handleGroupMessage(
       await ensureGroupButton(chat_id);
       return Response.json({ ok: true, group: "help" });
     } else if (cmd === "signal" || cmd === "signals") {
-      // Bitcoin is the only market, so no picker: a bare /signal is a BTC
-      // scalp (gold still gets its "retired" line).
-      const pair = /\b(gold|xau)/i.test(arg) ? "XAU" : "BTC";
       // A scalp unless they ask for holding.
-      ask = signalRequest(pair, /\b(hold|holding|1\s?h|swing)\b/i.test(arg) ? "1h" : "5m");
+      const frame = /\b(hold|holding|1\s?h|swing)\b/i.test(arg) ? "1h" : "5m";
+      if (/\b(gold|xau)/i.test(arg)) ask = signalRequest("XAU", frame);
+      else if (/\b(btc|bitcoin)\b/i.test(arg)) ask = signalRequest("BTC", frame);
+      else {
+        // The ⚡ button or a bare /signal: every market scouted, the strongest sent (the Boss, 2026-12-01).
+        const { bestMarketAsk } = await import("@/lib/trade-signal-context.server");
+        ask = await bestMarketAsk(frame);
+      }
       signalAsk = true;
     } else if (cmd === "cuss" || cmd === "roast") {
       // "cuss" is the word (the Boss's rule); the old "roast" still works.
@@ -2629,8 +2634,14 @@ async function handleTelegramUpdate(
       );
       return Response.json({ ok: true, signals: "run" });
     }
-    // A signal button (⚡ Generate BTC Signal Now, or an old coin button):
-    // straight to the live signal.
+    // The ⚡ button: every market scouted, the strongest sent (the Boss, 2026-12-01).
+    if (isGenerateSignal(trimmed)) {
+      await tidyScreens(chat_id);
+      const { bestMarketAsk } = await import("@/lib/trade-signal-context.server");
+      await runChatAI(admin, linkedProfile.id, chat_id, await bestMarketAsk(GENERATE_SIGNAL_FRAME), roles);
+      return Response.json({ ok: true, signals: "run" });
+    }
+    // An old coin button: straight to the live signal.
     const signalButton = Object.hasOwn(SIGNAL_BUTTONS, trimmed) ? SIGNAL_BUTTONS[trimmed] : null;
     if (signalButton && (!signalButton.bossOnly || isBoss)) {
       await tidyScreens(chat_id);
@@ -2995,10 +3006,13 @@ async function handleTelegramUpdate(
     if (isGenerateSignal(unlinkedText) || oldSignalBarButton(unlinkedText)) {
       const mid = (msg as { message_id?: number }).message_id;
       if (mid) void tg("deleteMessage", { chat_id, message_id: mid });
+      const { bestMarketAsk } = await import("@/lib/trade-signal-context.server");
       await freeGroupSignal(
         admin,
         chat_id,
-        signalRequest("BTC", unlinkedText === HOLDING_BUTTON ? "1h" : "5m"),
+        isGenerateSignal(unlinkedText)
+          ? await bestMarketAsk(GENERATE_SIGNAL_FRAME)
+          : signalRequest("BTC", unlinkedText === HOLDING_BUTTON ? "1h" : "5m"),
         { name: msg.from?.first_name },
       );
       return Response.json({ ok: true, free_signal: true });

@@ -85,7 +85,7 @@ describe("typed commands still work", () => {
   });
   it("the Boss's keyboard: ⚙️ settings and ✋ manual trade above the ⚡ signal button", () => {
     expect(
-      bossKeyboard("⚡ Generate BTC Signal Now")
+      bossKeyboard("⚡ Generate Signal Now")
         .keyboard.flat()
         .map((b) => b.text),
     ).toEqual([
@@ -94,7 +94,7 @@ describe("typed commands still work", () => {
       "👥 Copier users",
       "🧹 Purge & reset",
       "💰 Close trades",
-      "⚡ Generate BTC Signal Now",
+      "⚡ Generate Signal Now",
     ]);
   });
 });
