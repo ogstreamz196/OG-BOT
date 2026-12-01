@@ -51,11 +51,63 @@ export function tp1Usd(riskPct: RiskPct): number {
   return Math.round(TP1_BASE_USD * Math.pow(TP1_GROWTH, steps) * 100) / 100;
 }
 
-/** Dollars at risk per 1.0 lot for a stop distance and spread in price terms (the spread is paid on the way in and out). */
-export function riskPerLotUsd(market: string, stopDistance: number, spread: number): number {
+/**
+ * The currency a market's profit is paid in (the Boss, 2026-12-01: crosses auto-trade too, so profit in yen,
+ * euros or rand is turned into dollars). Oil, gas, the US indices and crypto pay in dollars; the DAX in euros;
+ * six-letter pairs (and gold crosses) in their last three letters. Pure.
+ */
+export function quoteCurrency(market: string): string {
+  const m = market.toUpperCase();
+  if (m === "GER40") return "EUR";
+  if (m === "US30" || m === "NAS100" || m === "NATGAS" || m === "USOUSD" || m === "UKOUSD")
+    return "USD";
+  return /^[A-Z]{6}$/.test(m) ? m.slice(3) : "USD";
+}
+
+/** The pair whose price gives a currency's value in dollars, and whether to invert it (USDJPY: 1/price). */
+export const USD_RATE_PAIR: Record<string, { pair: string; invert: boolean }> = {
+  EUR: { pair: "EURUSD", invert: false },
+  GBP: { pair: "GBPUSD", invert: false },
+  AUD: { pair: "AUDUSD", invert: false },
+  NZD: { pair: "NZDUSD", invert: false },
+  JPY: { pair: "USDJPY", invert: true },
+  CAD: { pair: "USDCAD", invert: true },
+};
+
+/**
+ * Dollars per one unit of the market's profit currency: 1 for dollars; 1/price for a USD/xxx pair (its own
+ * price converts it); otherwise from another pair's mid price (USD_RATE_PAIR, `mids`). NaN when unknown, so
+ * the sizing refuses the trade instead of guessing. Pure.
+ */
+export function quoteToUsd(
+  market: string,
+  price: number,
+  mids: Record<string, number> = {},
+): number {
+  const q = quoteCurrency(market);
+  if (q === "USD") return 1;
+  if (/^USD[A-Z]{3}$/.test(market.toUpperCase())) return price > 0 ? 1 / price : NaN;
+  const via = USD_RATE_PAIR[q];
+  const mid = via ? Number(mids[via.pair]) : NaN;
+  if (!(mid > 0)) return NaN;
+  return via.invert ? 1 / mid : mid;
+}
+
+/**
+ * Dollars at risk per 1.0 lot for a stop distance and spread in price terms (the spread is paid on the way in
+ * and out). `quoteUsd` turns the profit currency into dollars (quoteToUsd); a market that doesn't pay in
+ * dollars needs it, or the answer is NaN.
+ */
+export function riskPerLotUsd(
+  market: string,
+  stopDistance: number,
+  spread: number,
+  quoteUsd?: number,
+): number {
   const contract = CONTRACT_SIZE[market];
-  if (!contract || !(stopDistance > 0) || !(spread >= 0)) return NaN;
-  return (stopDistance + spread) * contract;
+  const q = quoteUsd ?? (quoteCurrency(market) === "USD" ? 1 : NaN);
+  if (!contract || !(stopDistance > 0) || !(spread >= 0) || !(q > 0)) return NaN;
+  return (stopDistance + spread) * contract * q;
 }
 
 /** Stop distance the bot will use: never closer than MIN_STOP_SPREADS spreads. */
@@ -74,11 +126,13 @@ export function sizeNormalLot(args: {
   market: string;
   stopDistance: number;
   spread: number;
+  /** Dollars per unit of the profit currency (quoteToUsd); needed for markets that don't pay in dollars. */
+  quoteUsd?: number;
 }): { lot: number; riskUsd: number } | null {
   const { balance, riskPct, openRiskUsd, market, spread } = args;
   if (!(balance > 0)) return null;
   const stop = effectiveStopDistance(args.stopDistance, spread);
-  const perLot = riskPerLotUsd(market, stop, spread);
+  const perLot = riskPerLotUsd(market, stop, spread, args.quoteUsd);
   if (!Number.isFinite(perLot) || perLot <= 0) return null;
   const budget = (balance * riskPct) / 100 - Math.max(0, openRiskUsd);
   if (budget <= 0) return null;
@@ -99,10 +153,13 @@ export function priceForUsdProfit(args: {
   lot: number;
   market: string;
   spread: number;
+  /** Dollars per unit of the profit currency (quoteToUsd); needed for markets that don't pay in dollars. */
+  quoteUsd?: number;
 }): number {
   const contract = CONTRACT_SIZE[args.market];
-  if (!contract || !(args.lot > 0)) return NaN;
-  const move = args.usd / (args.lot * contract) + args.spread;
+  const q = args.quoteUsd ?? (quoteCurrency(args.market) === "USD" ? 1 : NaN);
+  if (!contract || !(args.lot > 0) || !(q > 0)) return NaN;
+  const move = args.usd / (args.lot * contract * q) + args.spread;
   return args.direction === "BUY" ? args.entry + move : args.entry - move;
 }
 
@@ -110,11 +167,17 @@ export function priceForUsdProfit(args: {
 export function openRiskOf(
   trades: { market: string; volume: number; entry: number; stop: number }[],
   spreads: Record<string, number>,
+  mids: Record<string, number> = {},
 ): number {
   let total = 0;
   for (const t of trades) {
     const spread = spreads[t.market] ?? 0;
-    const per = riskPerLotUsd(t.market, Math.abs(t.entry - t.stop), spread);
+    const per = riskPerLotUsd(
+      t.market,
+      Math.abs(t.entry - t.stop),
+      spread,
+      quoteToUsd(t.market, t.entry, mids),
+    );
     if (Number.isFinite(per)) total += per * t.volume;
   }
   return Math.round(total * 100) / 100;

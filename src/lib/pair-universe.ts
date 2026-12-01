@@ -41,6 +41,27 @@ export const PAIRS: PairSpec[] = [
   spec("NZDUSD", 100000, PIPS(10)),
   spec("ETHUSD", 1, PER_MILLION),
 
+  // The Boss's list (2026-12-01), each contract size read from Vantage's own specification. They pay in
+  // another currency, which the sizing turns into dollars (quoteToUsd in risk-sizing.ts).
+  spec("USDJPY", 100000, PIPS(null)),
+  spec("USDCAD", 100000, PIPS(null)),
+  spec("USDTRY", 100000, PIPS(null)),
+  spec("USDZAR", 100000, PIPS(null)),
+  spec("USDMXN", 100000, PIPS(null)),
+  spec("USDSEK", 100000, PIPS(null)),
+  spec("USDNOK", 100000, PIPS(null)),
+  spec("USDDKK", 100000, PIPS(null)),
+  spec("USDSGD", 100000, PIPS(null)),
+  spec("GBPNZD", 100000, PIPS(null)),
+  spec("GBPAUD", 100000, PIPS(null)),
+  spec("GBPJPY", 100000, PIPS(null)),
+  spec("EURNZD", 100000, PIPS(null)),
+  spec("EURAUD", 100000, PIPS(null)),
+  spec("AUDNZD", 100000, PIPS(null)),
+  spec("XAUEUR", 100, PIPS(null)),
+  spec("XAUAUD", 100, PIPS(null)),
+  spec("XAUJPY", 100, PIPS(null)),
+
   // Silver (Vantage: "Silver" group). XAGUSD's contract size is an assumption until confirmed.
   spec("XAGUSD", 5000, PIPS(50)),
   spec("XAGAUD", null, PIPS(null)),

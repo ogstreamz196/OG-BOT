@@ -1,14 +1,16 @@
 import { describe, expect, it } from "vitest";
 import {
+  contractMatches,
+  effectiveStopDistance,
+  floodMarketRoom,
   holdExpired,
   nextMaxOpen,
-  contractMatches,
-  floodMarketRoom,
-  riskPerLotUsd,
-  effectiveStopDistance,
   openRiskOf,
   priceForUsdProfit,
+  quoteCurrency,
+  quoteToUsd,
   riskPctOf,
+  riskPerLotUsd,
   sizeNormalLot,
   tp1Usd,
 } from "./risk-sizing";
@@ -172,5 +174,43 @@ describe("a waiting order must be near Vantage's price", () => {
     expect(entryNearPrice(90_100, 91_000, 300)).toBe(true); // BTC: room 1200
     expect(entryNearPrice(89_000, 91_000, 300)).toBe(false);
     expect(entryNearPrice(4000, 0, 3)).toBe(true); // no price: no opinion
+  });
+});
+
+describe("profit in other currencies (the Boss, 2026-12-01: crosses auto-trade too)", () => {
+  it("knows the currency each market pays in", () => {
+    expect(quoteCurrency("EURUSD")).toBe("USD");
+    expect(quoteCurrency("GBPJPY")).toBe("JPY");
+    expect(quoteCurrency("XAUEUR")).toBe("EUR");
+    expect(quoteCurrency("GER40")).toBe("EUR");
+    expect(quoteCurrency("US30")).toBe("USD");
+  });
+  it("turns it into dollars at the broker's rate", () => {
+    expect(quoteToUsd("EURUSD", 1.1)).toBe(1);
+    expect(quoteToUsd("USDJPY", 150)).toBeCloseTo(1 / 150, 10);
+    expect(quoteToUsd("GBPJPY", 190, { USDJPY: 150 })).toBeCloseTo(1 / 150, 10);
+    expect(quoteToUsd("EURAUD", 1.65, { AUDUSD: 0.66 })).toBe(0.66);
+    expect(quoteToUsd("GBPNZD", 2.2)).toBeNaN(); // no NZDUSD rate: refused, never guessed
+  });
+  it("sizes a yen cross on dollars, not yen", () => {
+    // 0.50 yen stop on GBPJPY at 150 yen a dollar: 0.5 x 100,000 / 150 = $333.33 a lot.
+    expect(riskPerLotUsd("GBPJPY", 0.5, 0, 1 / 150)).toBeCloseTo(333.33, 1);
+    expect(riskPerLotUsd("GBPJPY", 0.5, 0)).toBeNaN();
+    // $10 profit at 0.01 lots on USDJPY at 150: a 1.5 yen move (plus the spread).
+    expect(
+      priceForUsdProfit({
+        entry: 150,
+        direction: "BUY",
+        usd: 10,
+        lot: 0.01,
+        market: "USDJPY",
+        spread: 0,
+        quoteUsd: 1 / 150,
+      }),
+    ).toBeCloseTo(151.5, 6);
+  });
+  it("crosses are confirmed for trading at Vantage's contract sizes", () => {
+    expect(contractMatches("GBPJPY", 100000)).toBe(true);
+    expect(contractMatches("XAUEUR", 100)).toBe(true);
   });
 });

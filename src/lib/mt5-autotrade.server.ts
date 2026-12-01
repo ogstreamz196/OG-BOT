@@ -598,6 +598,30 @@ export async function openCountIn(
   }
 }
 
+/**
+ * Vantage's mid prices of the pairs that turn these markets' profit currencies into dollars
+ * (risk.USD_RATE_PAIR), for risk.quoteToUsd. Only the ones needed are read. Never throws.
+ */
+export async function usdRateMids(markets: string[]): Promise<Record<string, number>> {
+  const out: Record<string, number> = {};
+  const pairs = new Set<string>();
+  for (const m of markets) {
+    const q = risk.quoteCurrency(m);
+    if (q === "USD" || /^USD[A-Z]{3}$/.test(m)) continue;
+    const via = risk.USD_RATE_PAIR[q];
+    if (via) pairs.add(via.pair);
+  }
+  if (!pairs.size) return out;
+  const { brokerQuote } = await import("./broker-quotes.server");
+  await Promise.all(
+    [...pairs].map(async (p) => {
+      const q = await brokerQuote(p).catch(() => null);
+      if (q && q.mid > 0) out[p] = q.mid;
+    }),
+  );
+  return out;
+}
+
 /** Dollars at risk on the trades already open or pending. Never throws. */
 export async function openRiskUsd(admin: Admin, spreads: Record<string, number>): Promise<number> {
   try {
@@ -613,7 +637,7 @@ export async function openRiskUsd(admin: Admin, spreads: Record<string, number>)
       entry: Number(r.entry),
       stop: Number(r.stop_loss),
     }));
-    return risk.openRiskOf(rows, spreads);
+    return risk.openRiskOf(rows, spreads, await usdRateMids(rows.map((r) => r.market)));
   } catch {
     return 0;
   }
@@ -649,6 +673,10 @@ export async function placeAutoTrade(admin: Admin, plan: SignalPlan): Promise<st
       if (q && !risk.entryNearPrice(plan.entry, q.mid, stopDistance))
         return "skipped: the entry is too far from Vantage's price to fill";
     }
+    // Profit paid in another currency (the crosses, yen, rand…) is turned into dollars at Vantage's own rate.
+    const quoteUsd = risk.quoteToUsd(plan.market, plan.entry, await usdRateMids([plan.market]));
+    if (!(quoteUsd > 0))
+      return "skipped: the rate to turn this pair's profit into dollars isn't known yet";
     const sized = risk.sizeNormalLot({
       balance,
       riskPct,
@@ -656,6 +684,7 @@ export async function placeAutoTrade(admin: Admin, plan: SignalPlan): Promise<st
       market: plan.market,
       stopDistance,
       spread,
+      quoteUsd,
     });
     if (!sized) return "skipped: the account's risk budget is used up";
     // Flood rules (HFT, the Boss, 2026-12-01): at most FLOOD_MAX_OPEN trades open, plus up to
@@ -742,6 +771,7 @@ export async function placeAutoTrade(admin: Admin, plan: SignalPlan): Promise<st
       lot: volume,
       market: plan.market,
       spread,
+      quoteUsd,
     });
     const request = {
       ...base,
