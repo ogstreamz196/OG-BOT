@@ -8,7 +8,52 @@
  * deleted). To retire one, take it out of SIGNAL_MARKETS and add it to
  * RETIRED_MARKETS; to bring it back, the reverse.
  */
-export const SIGNAL_MARKETS = ["XAUUSD", "BTCUSD", "XAGUSD", "EURUSD", "GBPUSD", "USOUSD"] as const;
+export const SIGNAL_MARKETS = [
+  "XAUUSD",
+  "BTCUSD",
+  "XAGUSD",
+  "EURUSD",
+  "GBPUSD",
+  "USOUSD",
+  // The Boss's list (2026-12-01), every one checked against Vantage's own symbols. USDHKD is listed at
+  // Vantage but not tradable on the account, so it's left out; US30 is Vantage's DJ30.r.
+  "XAUEUR",
+  "XAUAUD",
+  "XAUJPY",
+  "USDTRY",
+  "USDZAR",
+  "USDMXN",
+  "USDSEK",
+  "USDNOK",
+  "USDDKK",
+  "USDSGD",
+  "GBPNZD",
+  "GBPAUD",
+  "GBPJPY",
+  "EURNZD",
+  "EURAUD",
+  "AUDNZD",
+  "UKOUSD",
+  "NATGAS",
+  "USDJPY",
+  "AUDUSD",
+  "USDCAD",
+  "ETHUSD",
+  "US30",
+  "NAS100",
+  "GER40",
+] as const;
+
+/**
+ * Past gold and bitcoin there are many markets, so each pass reads a few of them in turn (MetaApi has a
+ * rate limit): EXTRA_PER_PASS of them, a different few each time `slot` moves on. Pure.
+ */
+export const EXTRA_PER_PASS = 6;
+export function rotating<T>(list: readonly T[], slot: number, n = EXTRA_PER_PASS): T[] {
+  if (list.length <= n) return [...list];
+  const start = (((Math.floor(slot) * n) % list.length) + list.length) % list.length;
+  return Array.from({ length: n }, (_, i) => list[(start + i) % list.length]);
+}
 export type SignalMarket = (typeof SIGNAL_MARKETS)[number];
 
 /** Markets that used to have signals and don't any more (none right now). */

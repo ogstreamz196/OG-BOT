@@ -301,9 +301,13 @@ describe("gold is back (the Boss, 2026-11-07)", () => {
     expect(fetchSpy).toHaveBeenCalled();
   });
 
-  it("an ask naming no market goes to bitcoin", async () => {
+  it("an ask naming no market goes to the strongest signal market", async () => {
+    // With the Boss's longer pair list (2026-12-01) it's gold, bitcoin or one of the pairs read this minute.
     const { bestMarketAsk } = await import("./trade-signal-context.server");
-    expect(await bestMarketAsk("give me a signal")).toBe("BTCUSD signal give me a signal");
+    const { SIGNAL_MARKETS } = await import("./signal-markets");
+    const ask = await bestMarketAsk("give me a signal");
+    expect(ask.endsWith(" signal give me a signal")).toBe(true);
+    expect(SIGNAL_MARKETS as readonly string[]).toContain(ask.split(" ")[0]);
   });
 });
 
