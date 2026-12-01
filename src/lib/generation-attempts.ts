@@ -40,6 +40,7 @@ export async function updateAttempt(id: string | null, patch: Patch) {
 }
 
 export function describeError(e: unknown): Record<string, unknown> {
-  if (e instanceof Error) return { name: e.name, message: e.message, stack: e.stack?.slice(0, 1500) };
+  if (e instanceof Error)
+    return { name: e.name, message: e.message, stack: e.stack?.slice(0, 1500) };
   return { value: String(e) };
 }

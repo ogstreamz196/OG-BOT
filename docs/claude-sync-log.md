@@ -345,6 +345,9 @@ merged work, not open work.
 
 ## Log
 
+### 2026-12-01: The take profit follows the trailing stop, at Vantage too (#PR)
+The Boss (with an MT5 screenshot): "I want sl to start trailing when price hits 50% between entry n tp1" and "I want tp to keep moving up as sl follows". Arming at 50% was already the rule (`TP_TRAIL.ARM`), but only the bot's hidden stop moved, so Vantage's SL never did. Now an armed trail (`feeds.trail.follow`) moves the take profit too (`followingTp`: one TP distance ahead of the stop, never back, capped at 3x), and `trailAtBroker` sends both to Vantage in one change (throttled to moves of a tenth of the TP distance). The simple chat card shows the moving TP. Tests in `trade-signal-outcome.test.ts` and `simple-chat-card.test.ts`.
+
 ### 2026-12-01: The Boss's pair list: 27 more markets (#411)
 The Boss sent a list of pairs "if my broker accepts it". Checked every symbol against Vantage's specification through `ogstreamz-metaapi`: all there except USDHKD (trading disabled); US30 is `DJ30.r`, NAS100 `NAS100.r`, GER40 `GER40.r`, natural gas `NG-Cr`. Added to `SIGNAL_MARKETS` and `BROKER_SYMBOLS` (Vantage candles), scanned a few per minute (`rotating`, `EXTRA_PER_PASS` 6) behind the 🌐 All other pairs switch. MT5 auto-trading stays on USD-priced pairs with confirmed contract sizes (now UKOUSD too); the rest are signals only for now. Fixed `usdPerLotMove` for oil (1,000 not 100,000). Checked with tsc, vitest and build.
 ### 2026-12-01: Signals chat: closed trades go at once, simple Entry / TP / SL cards (#410)

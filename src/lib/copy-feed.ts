@@ -349,7 +349,8 @@ export function copySettings(value: string | null | undefined): CopySettings {
   if (MULTIPLIERS.includes(Number(t.multiplier))) out.multiplier = Number(t.multiplier);
   if (typeof t.hft === "boolean") out.hft = t.hft;
   if (typeof t.flood === "boolean") out.flood = t.flood;
-  if (typeof t.holdMin === "number" && t.holdMin >= 0 && t.holdMin <= 60) out.holdMin = Math.round(t.holdMin);
+  if (typeof t.holdMin === "number" && t.holdMin >= 0 && t.holdMin <= 60)
+    out.holdMin = Math.round(t.holdMin);
   for (const k of Object.keys(out) as (keyof CopySettings)[])
     if (out[k] === undefined) delete out[k];
   return out;

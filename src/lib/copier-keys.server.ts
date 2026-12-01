@@ -187,9 +187,7 @@ export async function copierLogin(
 /* ── the copy feed ──────────────────────────────────────────────────────── */
 
 export type CopyAccess =
-  | { kind: "master" }
-  | { kind: "user"; access: Access; message?: string }
-  | null;
+  { kind: "master" } | { kind: "user"; access: Access; message?: string } | null;
 
 /**
  * Who a copy-feed request is from: the Boss's own token (as before), a user's

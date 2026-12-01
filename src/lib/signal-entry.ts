@@ -41,7 +41,12 @@ export function shiftLine(line: string, delta: number, dp: number): string {
     const n = Number(m.replace(/,/g, ""));
     if (!Number.isFinite(n)) return m;
     const out = (n + delta).toFixed(dp);
-    return m.includes(",") ? Number(out).toLocaleString("en-GB", { minimumFractionDigits: dp, maximumFractionDigits: dp }) : out;
+    return m.includes(",")
+      ? Number(out).toLocaleString("en-GB", {
+          minimumFractionDigits: dp,
+          maximumFractionDigits: dp,
+        })
+      : out;
   });
 }
 

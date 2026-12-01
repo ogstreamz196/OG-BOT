@@ -89,7 +89,10 @@ export function getStripeErrorMessage(error: unknown): string {
  * repeats: the managed one for that environment first, then
  * STRIPE_WEBHOOK_SECRET. Never throws; empty when none is set.
  */
-export function webhookSecrets(env: StripeEnv, e: Record<string, string | undefined> = process.env): string[] {
+export function webhookSecrets(
+  env: StripeEnv,
+  e: Record<string, string | undefined> = process.env,
+): string[] {
   const names =
     env === "sandbox"
       ? ["PAYMENTS_SANDBOX_WEBHOOK_SECRET", "STRIPE_WEBHOOK_SECRET_TEST", "STRIPE_WEBHOOK_SECRET"]

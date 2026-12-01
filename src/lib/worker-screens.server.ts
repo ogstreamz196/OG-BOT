@@ -4,7 +4,12 @@
 // The message that carries the bottom keyboard is never remembered, so the keyboard stays. Never throws.
 
 type Admin = any;
-type Send = (id: string, method: string, body: Record<string, unknown>, key: string) => Promise<{
+type Send = (
+  id: string,
+  method: string,
+  body: Record<string, unknown>,
+  key: string,
+) => Promise<{
   ok: boolean;
   result?: unknown;
 }>;
@@ -16,7 +21,9 @@ const MAX_REMEMBERED = 30;
 export function parseScreens(raw: string | null | undefined): number[] {
   try {
     const v = JSON.parse(raw ?? "[]");
-    return Array.isArray(v) ? v.filter((n) => Number.isInteger(n) && n > 0).slice(-MAX_REMEMBERED) : [];
+    return Array.isArray(v)
+      ? v.filter((n) => Number.isInteger(n) && n > 0).slice(-MAX_REMEMBERED)
+      : [];
   } catch {
     return [];
   }
@@ -43,7 +50,11 @@ async function write(admin: Admin, key: string, ids: number[]) {
     await admin
       .from("site_content")
       .upsert(
-        { key, value: JSON.stringify(ids.slice(-MAX_REMEMBERED)), updated_at: new Date().toISOString() },
+        {
+          key,
+          value: JSON.stringify(ids.slice(-MAX_REMEMBERED)),
+          updated_at: new Date().toISOString(),
+        },
         { onConflict: "key" },
       );
   } catch {

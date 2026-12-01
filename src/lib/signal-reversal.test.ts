@@ -116,9 +116,17 @@ describe("reversals in high-frequency mode", () => {
     ).toBe(false);
     expect(reversalRoom([{ reversal: false }, { reversal: true }])).toBe(true);
     // Bitcoin piles on positions with no cap (the Boss, 2026-11-29); gold keeps the cap.
-    expect(reversalRoom(Array.from({ length: 10 }, () => ({ reversal: true })), "BTCUSD")).toBe(true);
     expect(
-      reversalRoom(Array.from({ length: REVERSALS_PER_MARKET }, () => ({ reversal: true })), "XAUUSD"),
+      reversalRoom(
+        Array.from({ length: 10 }, () => ({ reversal: true })),
+        "BTCUSD",
+      ),
+    ).toBe(true);
+    expect(
+      reversalRoom(
+        Array.from({ length: REVERSALS_PER_MARKET }, () => ({ reversal: true })),
+        "XAUUSD",
+      ),
     ).toBe(false);
     const { db, tables } = fakeDb();
     for (let i = 0; i < REVERSALS_PER_MARKET; i++)

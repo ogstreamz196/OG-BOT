@@ -86,7 +86,14 @@ export function resetPanel(
     reply_markup: {
       inline_keyboard: [
         ...(real != null && real >= MIN_BALANCE
-          ? [[{ text: `${real === balance ? "✅ " : ""}💰 Account balance ${money(real)}`, callback_data: `rs:bal:${real}` }]]
+          ? [
+              [
+                {
+                  text: `${real === balance ? "✅ " : ""}💰 Account balance ${money(real)}`,
+                  callback_data: `rs:bal:${real}`,
+                },
+              ],
+            ]
           : []),
         RESET_BALANCES.slice(0, 2).map((n) => ({ text: tick(n), callback_data: `rs:bal:${n}` })),
         RESET_BALANCES.slice(2).map((n) => ({ text: tick(n), callback_data: `rs:bal:${n}` })),

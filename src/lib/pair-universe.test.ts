@@ -27,7 +27,18 @@ describe("rankByRebate", () => {
   });
   it("lists every instrument from the Vantage screenshots", () => {
     const markets = PAIRS.map((p) => p.market);
-    for (const m of ["COPPER-Cr", "Wheat-Cr", "XPDUSD.r", "XPTUSD.r", "CL-OIL", "UKOUSD", "UKOUSDft", "USOUSD", "XAGAUD", "XAGUSD"])
+    for (const m of [
+      "COPPER-Cr",
+      "Wheat-Cr",
+      "XPDUSD.r",
+      "XPTUSD.r",
+      "CL-OIL",
+      "UKOUSD",
+      "UKOUSDft",
+      "USOUSD",
+      "XAGAUD",
+      "XAGUSD",
+    ])
       expect(markets).toContain(m);
   });
 });

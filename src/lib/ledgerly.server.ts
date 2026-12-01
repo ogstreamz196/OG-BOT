@@ -19,7 +19,12 @@ export async function pingLedgerly(apiKey: string) {
     headers: { Authorization: `Bearer ${apiKey}` },
     signal: AbortSignal.timeout(6000),
   });
-  const body = (await res.json().catch(() => ({}))) as { ok?: boolean; key_name?: string; error?: string; message?: string };
+  const body = (await res.json().catch(() => ({}))) as {
+    ok?: boolean;
+    key_name?: string;
+    error?: string;
+    message?: string;
+  };
   return { status: res.status, body };
 }
 
@@ -45,7 +50,11 @@ export async function postLedgerly(apiKey: string, sales: LedgerlySale[], timeou
 export async function sendSaleToLedgerly(sale: LedgerlySale): Promise<void> {
   try {
     const db = await admin();
-    const { data } = await db.from("ledgerly_settings").select("enabled, api_key").eq("id", 1).maybeSingle();
+    const { data } = await db
+      .from("ledgerly_settings")
+      .select("enabled, api_key")
+      .eq("id", 1)
+      .maybeSingle();
     if (!data?.enabled || !data.api_key) return;
     let r: Awaited<ReturnType<typeof postLedgerly>>;
     try {
@@ -57,17 +66,30 @@ export async function sendSaleToLedgerly(sale: LedgerlySale): Promise<void> {
       return;
     }
     if (r.ok) {
-      console.log(JSON.stringify({ scope: "ledgerly", msg: "synced", externalId: sale.externalId }));
-      await db.from("ledgerly_settings").update({ last_sync_at: new Date().toISOString(), last_error: null }).eq("id", 1);
+      console.log(
+        JSON.stringify({ scope: "ledgerly", msg: "synced", externalId: sale.externalId }),
+      );
+      await db
+        .from("ledgerly_settings")
+        .update({ last_sync_at: new Date().toISOString(), last_error: null })
+        .eq("id", 1);
     } else {
-      const msg = r.status === 429
-        ? `Monthly Ledgerly limit reached (order ${sale.externalId} not sent)`
-        : `HTTP ${r.status} for ${sale.externalId}: ${r.body}`;
+      const msg =
+        r.status === 429
+          ? `Monthly Ledgerly limit reached (order ${sale.externalId} not sent)`
+          : `HTTP ${r.status} for ${sale.externalId}: ${r.body}`;
       console.error(JSON.stringify({ scope: "ledgerly", msg, externalId: sale.externalId }));
       await db.from("ledgerly_settings").update({ last_error: msg }).eq("id", 1);
     }
   } catch (e) {
-    console.error(JSON.stringify({ scope: "ledgerly", msg: "sync error", error: String(e), externalId: sale.externalId }));
+    console.error(
+      JSON.stringify({
+        scope: "ledgerly",
+        msg: "sync error",
+        error: String(e),
+        externalId: sale.externalId,
+      }),
+    );
   }
 }
 

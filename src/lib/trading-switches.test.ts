@@ -55,8 +55,12 @@ describe("the signals group switchboard on the card", () => {
     // Signals (posting) and the Boss's copy, then the per-market switches.
     expect(text).toMatch(/✅ SIGNALS: ON/);
     expect(text).toMatch(/✅ COPY: ON/);
-    const board2 = panelKeyboard({}, strat, board).inline_keyboard.flat().map((b) => b.callback_data);
-    expect(board2).toEqual(expect.arrayContaining(["eg:gold:on", "eg:bitcoin:off", "eg:pairs:off"]));
+    const board2 = panelKeyboard({}, strat, board)
+      .inline_keyboard.flat()
+      .map((b) => b.callback_data);
+    expect(board2).toEqual(
+      expect.arrayContaining(["eg:gold:on", "eg:bitcoin:off", "eg:pairs:off"]),
+    );
     expect(text).toMatch(/• Last signal: 5 min ago/);
     const kb = panelKeyboard({}, strat, board)
       .inline_keyboard.flat()
