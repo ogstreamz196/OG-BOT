@@ -4,7 +4,10 @@ import { DISS_TRACK_COST } from "@/lib/diss-ambush";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-type Rpc = (fn: string, args: Record<string, unknown>) => Promise<{ data: unknown; error: { message: string } | null }>;
+type Rpc = (
+  fn: string,
+  args: Record<string, unknown>,
+) => Promise<{ data: unknown; error: { message: string } | null }>;
 
 /** Charge the diss-track price once per attempt id (atomic, idempotent). */
 export const chargeDissTrack = createServerFn({ method: "POST" })
@@ -27,7 +30,12 @@ export const chargeDissTrack = createServerFn({ method: "POST" })
       p_amount: DISS_TRACK_COST,
       p_reference: data.attemptId,
     });
-    if (error) throw new Error(/insufficient/i.test(error.message) ? "Not enough coins." : "Couldn't take the coins, try again.");
+    if (error)
+      throw new Error(
+        /insufficient/i.test(error.message)
+          ? "Not enough coins."
+          : "Couldn't take the coins, try again.",
+      );
     return { ok: true };
   });
 
@@ -46,7 +54,9 @@ export const refundDissTrack = createServerFn({ method: "POST" })
       .select("reference, amount")
       .eq("user_id", context.userId)
       .in("reference", [data.attemptId, refundRef]);
-    const charged = (rows ?? []).find((r) => r.reference === data.attemptId && Number(r.amount) < 0);
+    const charged = (rows ?? []).find(
+      (r) => r.reference === data.attemptId && Number(r.amount) < 0,
+    );
     const refunded = (rows ?? []).some((r) => r.reference === refundRef);
     if (!charged || refunded) return { refunded: false };
     const { error } = await (supabaseAdmin.rpc as unknown as Rpc)("credit_coin_transaction", {

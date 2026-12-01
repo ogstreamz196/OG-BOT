@@ -276,7 +276,9 @@ describe("followAutoTrades", () => {
 
 describe("copy bot posts", () => {
   it("open and close messages", () => {
-    expect(announceText(trade({}), "opened")).toBe("🟢 I have placed a buy on XAUUSD @ 0.01 lot\n⚖️ Now: $0.00");
+    expect(announceText(trade({}), "opened")).toBe(
+      "🟢 I have placed a buy on XAUUSD @ 0.01 lot\n⚖️ Now: $0.00",
+    );
     expect(announceText(trade({}), "opened", 1.2)).toContain("📈 Now: +$1.20 in profit");
     expect(announceText(trade({}), "opened", -0.8)).toContain("📉 Now: −$0.80 in loss");
     const closed = announceText(trade({ status: "closed", profit: 3.05 }), "closed");

@@ -12,7 +12,13 @@ export const FLOOD_TP_USD = 2;
 /** The confidence a flood signal needs (the same floor as every trade on the account). */
 export const FLOOD_MIN_CONFIDENCE = 70;
 
-type Plan = { direction: "BUY" | "SELL"; entry: number; stop: number; targets: number[]; confidencePct: number };
+type Plan = {
+  direction: "BUY" | "SELL";
+  entry: number;
+  stop: number;
+  targets: number[];
+  confidencePct: number;
+};
 
 /** How many flood slots are free: the room left under the cap after the trades already open or waiting. */
 export function floodSlots(open: number, max: number): number {
@@ -41,9 +47,13 @@ export function floodCard(reply: string, plan: Plan, dp: number): string {
 }
 
 /** The strongest signals first, real trades only, at or over the floor. */
-export function floodPicks<S extends { plan?: Plan & { feeds?: Record<string, unknown> } }>(built: (S | null)[]): S[] {
+export function floodPicks<S extends { plan?: Plan & { feeds?: Record<string, unknown> } }>(
+  built: (S | null)[],
+): S[] {
   return built
-    .filter((s): s is S => Boolean(s?.plan && !s.plan.feeds?.bias && s.plan.confidencePct >= FLOOD_MIN_CONFIDENCE))
+    .filter((s): s is S =>
+      Boolean(s?.plan && !s.plan.feeds?.bias && s.plan.confidencePct >= FLOOD_MIN_CONFIDENCE),
+    )
     .sort((a, b) => b.plan!.confidencePct - a.plan!.confidencePct);
 }
 
@@ -75,5 +85,8 @@ export function limitBookChoice(
   const weakest = [...book].sort((a, b) => a.confidence - b.confidence)[0];
   return confidence > weakest.confidence
     ? { place: true, replace: weakest.id }
-    : { place: false, why: `${LIMIT_ORDERS_MAX} limit orders already waiting, all as strong or stronger` };
+    : {
+        place: false,
+        why: `${LIMIT_ORDERS_MAX} limit orders already waiting, all as strong or stronger`,
+      };
 }

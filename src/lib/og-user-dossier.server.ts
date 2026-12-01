@@ -104,8 +104,7 @@ export async function loadUserDossier(admin: AnyClient, userId: string): Promise
     );
   } else if (hasVipRole) {
     const vipRow = (roles.data ?? []).find((r: { role: string }) => r.role === "vip") as
-      | { expires_at?: string | null }
-      | undefined;
+      { expires_at?: string | null } | undefined;
     lines.push(
       vipRow?.expires_at
         ? `- PRO: active, granted by the Boss. PRO ends on ${fmtDate(vipRow.expires_at)} (no auto-renew).`
@@ -158,11 +157,28 @@ export async function loadUserDossier(admin: AnyClient, userId: string): Promise
 
   // Extras: store passes, referral circle, Battle Zone record. Soft-fail each.
   const [sports, vault, refs, refEarn, battle] = await Promise.all([
-    admin.from("sports_guide_access").select("status, joined_at").eq("user_id", userId).order("created_at", { ascending: false }).limit(1),
+    admin
+      .from("sports_guide_access")
+      .select("status, joined_at")
+      .eq("user_id", userId)
+      .order("created_at", { ascending: false })
+      .limit(1),
     admin.from("vip_pass_purchases").select("id").eq("user_id", userId).limit(1),
-    admin.from("referrals").select("referee_id", { count: "exact", head: true }).eq("referrer_id", userId),
-    admin.from("coin_transactions").select("amount").eq("user_id", userId).eq("type", "referral").limit(1000),
-    admin.from("battle_tallies").select("rounds, streak_days, total_awarded_coins, last_battle_date").eq("user_id", userId).maybeSingle(),
+    admin
+      .from("referrals")
+      .select("referee_id", { count: "exact", head: true })
+      .eq("referrer_id", userId),
+    admin
+      .from("coin_transactions")
+      .select("amount")
+      .eq("user_id", userId)
+      .eq("type", "referral")
+      .limit(1000),
+    admin
+      .from("battle_tallies")
+      .select("rounds, streak_days, total_awarded_coins, last_battle_date")
+      .eq("user_id", userId)
+      .maybeSingle(),
   ]).catch(() => [{}, {}, {}, {}, {}] as any[]);
 
   const sg = sports?.data?.[0];

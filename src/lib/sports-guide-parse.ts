@@ -15,13 +15,19 @@ export const SPORT_CATEGORIES = [
 ] as const;
 
 const RULES: [string, RegExp][] = [
-  ["fight", /\b(ufc|boxing|mma|fight night|bout|undercard|wbc|wba|ibf|wbo|pfl|bellator|kickboxing|wrestling|wwe)\b/i],
+  [
+    "fight",
+    /\b(ufc|boxing|mma|fight night|bout|undercard|wbc|wba|ibf|wbo|pfl|bellator|kickboxing|wrestling|wwe)\b/i,
+  ],
   ["f1", /\b(f1|formula ?1|grand prix|motogp|nascar|indycar|qualifying)\b/i],
   ["darts", /\b(darts|pdc|premier league darts)\b/i],
   ["basketball", /\b(nba|basketball|euroleague)\b/i],
   ["tennis", /\b(tennis|atp|wta|wimbledon|us open|roland garros)\b/i],
   ["cricket", /\b(cricket|ipl|t20|odi|test match|the hundred)\b/i],
-  ["football", /\b(football|soccer|premier league|epl|la ?liga|serie a|bundesliga|ligue 1|champions league|ucl|europa|fa cup|efl|vs\.?|v\.?)\b/i],
+  [
+    "football",
+    /\b(football|soccer|premier league|epl|la ?liga|serie a|bundesliga|ligue 1|champions league|ucl|europa|fa cup|efl|vs\.?|v\.?)\b/i,
+  ],
 ];
 
 export function detectSport(text: string): string {

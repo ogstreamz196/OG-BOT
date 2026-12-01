@@ -70,7 +70,7 @@ export const getMt5Status = createServerFn({ method: "GET" })
       .gte("created_at", new Date(Date.now() - 7 * 86_400_000).toISOString())
       .limit(5000);
     const frequency = frequencyByFlood(
-      ((recent.data ?? []) as { flood?: boolean | null; created_at: string }[]),
+      (recent.data ?? []) as { flood?: boolean | null; created_at: string }[],
       Date.now(),
       7,
     );

@@ -8,13 +8,7 @@ import type { Database } from "@/integrations/supabase/types";
 type Admin = SupabaseClient<Database>;
 
 export type TrackToTelegram =
-  | "sent"
-  | "not_linked"
-  | "not_found"
-  | "locked"
-  | "not_ready"
-  | "too_soon"
-  | "failed";
+  "sent" | "not_linked" | "not_found" | "locked" | "not_ready" | "too_soon" | "failed";
 
 // One send per member per track every 30 seconds, so a double tap doesn't
 // post the song twice. Per instance only; it's a nicety, not a limit.

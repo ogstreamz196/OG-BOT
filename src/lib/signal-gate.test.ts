@@ -21,7 +21,14 @@ describe("the signals bot only posts what's most likely to win", () => {
 
   it("holds back a band that wins too rarely, even if its average R scrapes by", () => {
     // 72% sure, average R just positive, but only 30% of decided calls win.
-    const low = { confidencePct: 72, edge: 0.05, edgeTrades: 20, winRate: 0.3, winRateTrades: 20, ...busy };
+    const low = {
+      confidencePct: 72,
+      edge: 0.05,
+      edgeTrades: 20,
+      winRate: 0.3,
+      winRateTrades: 20,
+      ...busy,
+    };
     const d = postDecision(low);
     expect(d.post).toBe(false);
     if (!d.post) expect(d.why).toContain("win only 30%");

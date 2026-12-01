@@ -1,7 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { marketCard, nearEntry, shiftLevels, shiftLine } from "./signal-entry";
 
-const pullback = { direction: "BUY" as const, entry: 3639.41, entryType: "limit" as const, stop: 3630.99, targets: [3647.83] };
+const pullback = {
+  direction: "BUY" as const,
+  entry: 3639.41,
+  entryType: "limit" as const,
+  stop: 3630.99,
+  targets: [3647.83],
+};
 
 describe("waiting entries go in at market once price is close (the Boss, 2026-12-01)", () => {
   it("waits while price is away, goes in when it's within a quarter of the stop", () => {
@@ -30,6 +36,8 @@ describe("waiting entries go in at market once price is close (the Boss, 2026-12
       "🎯 Open take profit · trailing my stop once it's 3648.83 (max 3665.67)",
       "⏱ 15M · 💪 87%",
     ]);
-    expect(shiftLine("🎯 I'll take profit at 91,250.0", 100, 1)).toBe("🎯 I'll take profit at 91,350.0");
+    expect(shiftLine("🎯 I'll take profit at 91,250.0", 100, 1)).toBe(
+      "🎯 I'll take profit at 91,350.0",
+    );
   });
 });

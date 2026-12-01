@@ -63,7 +63,13 @@ describe("the copy bot's settings card", () => {
   });
   it("every copier button on the card is handled (strategy switches go to the engine)", () => {
     for (const d of datas({}))
-      if (d !== "cs:noop" && d !== "cs:refresh" && !d.startsWith("es:") && !d.startsWith("ef:") && d !== "cs:test:btc")
+      if (
+        d !== "cs:noop" &&
+        d !== "cs:refresh" &&
+        !d.startsWith("es:") &&
+        !d.startsWith("ef:") &&
+        d !== "cs:test:btc"
+      )
         expect(applyPanelAction({}, d).toast).not.toBe("");
   });
 });
@@ -96,9 +102,7 @@ describe("typed commands still work", () => {
 describe("lot bands, strategies and high-frequency", () => {
   it("offers the three lot bands and picks one (clearing any fixed lot)", () => {
     // Nothing is ticked until a range is picked: the lot is then the bot's own.
-    expect(texts({})).toEqual(
-      expect.arrayContaining(["0.01–0.05", "0.02–0.1", "0.1–0.5"]),
-    );
+    expect(texts({})).toEqual(expect.arrayContaining(["0.01–0.05", "0.02–0.1", "0.1–0.5"]));
     expect(panelText({})).toContain("the bot's own lot. Tap a range");
     expect(panelText({ multiplier: 2 })).toContain("the bot's own lot × 2.");
     expect(texts({ lotBand: "small" })).toContain("✅ 0.01–0.05");
@@ -133,17 +137,35 @@ describe("lot bands, strategies and high-frequency", () => {
 describe("open trades on the card", () => {
   it("lists each open trade with its side, lot, levels and live profit", async () => {
     const { openTradeLine, accountLines } = await import("./copy-settings-bot.server");
-    const t = { symbol: "BTCUSD", direction: "BUY", volume: 0.02, entry: 90100, stop: 89900, tp: 90400, status: "open", profit: 1.2 };
-    expect(openTradeLine(t)).toBe("• BTCUSD 🟢 BUY 0.02 lot @ 90,100 · SL 89,900 · TP 90,400 · +$1.20");
+    const t = {
+      symbol: "BTCUSD",
+      direction: "BUY",
+      volume: 0.02,
+      entry: 90100,
+      stop: 89900,
+      tp: 90400,
+      status: "open",
+      profit: 1.2,
+    };
+    expect(openTradeLine(t)).toBe(
+      "• BTCUSD 🟢 BUY 0.02 lot @ 90,100 · SL 89,900 · TP 90,400 · +$1.20",
+    );
     expect(openTradeLine({ ...t, status: "pending" })).toContain("waiting to fill");
-    const lines = accountLines({ balance: 150, open: 1, wins: 3, losses: 1, form: ["✅", "🛑"], trades: [t] });
+    const lines = accountLines({
+      balance: 150,
+      open: 1,
+      wins: 3,
+      losses: 1,
+      form: ["✅", "🛑"],
+      trades: [t],
+    });
     expect(lines.slice(0, 3)).toEqual([
       "💰 Balance: $150.00",
       "📂 Open trades: 1",
       "• BTCUSD 🟢 BUY 0.02 lot @ 90,100 · SL 89,900 · TP 90,400 · +$1.20",
     ]);
-    expect(accountLines({ balance: 150, open: 0, wins: 0, losses: 0, form: [], trades: [] })[1]).toBe(
-      "📂 Open trades: 0 (none right now)",
-    );
+    expect(
+      accountLines({ balance: 150, open: 0, wins: 0, losses: 0, form: [], trades: [] })[1],
+    ).toBe("📂 Open trades: 0 (none right now)");
   });
 });

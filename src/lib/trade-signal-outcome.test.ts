@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   advanceSignal,
   closedCardsDue,
+  followingTp,
   trackRecordText,
   type TrackedSignal,
 } from "./trade-signal-outcome";
@@ -167,5 +168,22 @@ describe("closedCardsDue (tidy the signals chat)", () => {
       now,
     );
     expect(due).toEqual([]);
+  });
+});
+
+describe("followingTp (the take profit follows the trailing stop)", () => {
+  it("stays one TP distance ahead of the stop", () => {
+    // Sell at 3609.57, TP 3604.11 (5.46 away): stop at 3607.00 puts the TP at 3601.54.
+    expect(
+      followingTp({ direction: "SELL", entry: 3609.57, tp0: 3604.11, stop: 3607 }),
+    ).toBeCloseTo(3601.54, 6);
+    expect(followingTp({ direction: "BUY", entry: 100, tp0: 110, stop: 104 })).toBe(114);
+  });
+  it("never moves back, never past the far cap", () => {
+    expect(followingTp({ direction: "BUY", entry: 100, tp0: 110, stop: 103, current: 114 })).toBe(
+      114,
+    );
+    expect(followingTp({ direction: "BUY", entry: 100, tp0: 110, stop: 125 })).toBe(130);
+    expect(followingTp({ direction: "BUY", entry: 100, tp0: 90, stop: 104 })).toBeNull();
   });
 });

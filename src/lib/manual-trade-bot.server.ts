@@ -203,7 +203,10 @@ export function manualKeyboard(d: Draft): { inline_keyboard: Button[][] } {
       [
         { text: "➖", callback_data: d.lot ? "mt:slusd:-1" : `mt:sl:-${step}` },
         {
-          text: moveUsd(d, d.sl) != null ? `🛑 Lose ${cash(moveUsd(d, d.sl)!)}` : `🛑 Move ${money(d.sl)}`,
+          text:
+            moveUsd(d, d.sl) != null
+              ? `🛑 Lose ${cash(moveUsd(d, d.sl)!)}`
+              : `🛑 Move ${money(d.sl)}`,
           callback_data: "mt:noop",
         },
         { text: "➕", callback_data: d.lot ? "mt:slusd:1" : `mt:sl:${step}` },
@@ -211,7 +214,10 @@ export function manualKeyboard(d: Draft): { inline_keyboard: Button[][] } {
       [
         { text: "➖", callback_data: d.lot ? "mt:tpusd:-1" : `mt:tp:-${step}` },
         {
-          text: moveUsd(d, d.tp) != null ? `🎯 Make ${cash(moveUsd(d, d.tp)!)}` : `🎯 Move ${money(d.tp)}`,
+          text:
+            moveUsd(d, d.tp) != null
+              ? `🎯 Make ${cash(moveUsd(d, d.tp)!)}`
+              : `🎯 Move ${money(d.tp)}`,
           callback_data: "mt:noop",
         },
         { text: "➕", callback_data: d.lot ? "mt:tpusd:1" : `mt:tp:${step}` },

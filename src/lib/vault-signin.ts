@@ -21,6 +21,9 @@ export function vaultFresh(ts: number, now = Date.now()): boolean {
 
 /** Same rule the website uses for username logins. */
 export function vaultLoginEmail(username: string): string {
-  const h = username.trim().toLowerCase().replace(/[^a-z0-9._-]/g, "");
+  const h = username
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9._-]/g, "");
   return `${h}@${VAULT_USERNAME_DOMAIN}`;
 }

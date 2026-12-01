@@ -10,6 +10,7 @@ import { backtestKey, parseSavedBacktest, type SavedBacktest } from "./trade-sig
 import { shiftCandles, spotOffset } from "./trade-signal-extras";
 import { usdPerLotMove } from "./trade-bias";
 import {
+  followingTp,
   ACTIVE_STATUSES,
   advanceTimed,
   brokerLevels,
@@ -272,7 +273,7 @@ export function simpleChatCard(
   row: Pick<
     Row,
     "direction" | "label" | "timeframe" | "entry" | "stop" | "tp1" | "decimals" | "feeds"
-  >,
+  > & { tp3?: number },
   status: SignalStatus,
   price: number | null,
   now: number,
@@ -288,7 +289,8 @@ export function simpleChatCard(
   return [
     `${buy ? "🟢 BUY" : "🔴 SELL"} ${row.label}${row.timeframe ? ` · ${row.timeframe.toUpperCase()}` : ""}`,
     `📍 Entry ${fmt(Number(row.entry))}`,
-    `🎯 TP ${fmt(Number(row.tp1))}`,
+    // Once the take profit follows the trailing stop, the one it's heading for now.
+    `🎯 TP ${fmt(Number(row.feeds?.trail?.follow && row.tp3 != null ? row.tp3 : row.tp1))}`,
     `🛑 SL ${fmt(sl)}`,
     ...(price != null && Number.isFinite(price)
       ? [
@@ -844,6 +846,8 @@ export async function watchSignals(now = Date.now()): Promise<{ active: number; 
         // trade's stop follows it. Members hear about it once per extra risk
         // locked in (the first time at the entry), not every minute.
         const trailedTo = [...result.events].reverse().find((e) => e.kind === "trailed")?.price;
+        // The take profit that followed the stop this pass (saved with the update below).
+        let followedTp: number | null = null;
         const trailSaid = Number(row.feeds?.trail?.said ?? -1);
         let trailStep = trailSaid;
         if (trailedTo != null && row.feeds?.trail) {
@@ -857,9 +861,39 @@ export async function watchSignals(now = Date.now()): Promise<{ active: number; 
             ...row.feeds,
             trail: { ...row.feeds.trail, stop: trailedTo, said: trailStep },
           };
+          // Armed at half way to the take profit: the take profit follows the stop up (followingTp).
+          const tp0 = Number(row.feeds.tp0 ?? row.tp1);
+          const follow = row.feeds.trail?.follow
+            ? followingTp({
+                direction: row.direction,
+                entry: Number(row.entry),
+                tp0,
+                stop: trailedTo,
+                current: Number(row.tp3),
+              })
+            : null;
+          if (follow != null) {
+            const dp = Math.max(0, Math.min(8, Number(row.decimals) || 2));
+            const tpNow = Number(follow.toFixed(dp));
+            if (tpNow !== Number(row.tp3)) {
+              row.tp2 = row.tp3 = tpNow;
+              followedTp = tpNow;
+            }
+          }
           if (row.sender_worker === "trade") {
-            const { moveStopToEntry } = await import("./mt5-autotrade.server");
-            await moveStopToEntry(admin, row, trailedTo).catch(() => undefined);
+            const mt5 = await import("./mt5-autotrade.server");
+            if (follow != null)
+              // Both levels at Vantage, moved once the stop has gone a tenth of the TP distance further.
+              await mt5
+                .trailAtBroker(
+                  admin,
+                  row,
+                  trailedTo,
+                  Number(row.tp3),
+                  Math.abs(tp0 - Number(row.entry)) * 0.1,
+                )
+                .catch(() => undefined);
+            else await mt5.moveStopToEntry(admin, row, trailedTo).catch(() => undefined);
           }
         }
         // A trailing trade's stop is the trail's (moved above), never pulled back to the lock.
@@ -906,6 +940,7 @@ export async function watchSignals(now = Date.now()): Promise<{ active: number; 
         // Before TP1, a flip in the higher-timeframe trend calls the setup off.
         // Not for a market-bias call: it can lean against that trend on purpose.
         const update: Record<string, unknown> = { last_checked_at: new Date(now).toISOString() };
+        if (followedTp != null) update.tp2 = update.tp3 = followedTp;
         // The Boss's "close all in profit": still in profit at the live price,
         // it closes there as a locked-in exit (status breakeven with the trail
         // stop at the exit), so it counts as a win, the test account books it
@@ -1051,8 +1086,14 @@ export async function watchSignals(now = Date.now()): Promise<{ active: number; 
           if (arm) {
             armed = true;
             const dp = Math.max(0, Math.min(8, Number(row.decimals) || 2));
-            const cap = Number(arm.cap.toFixed(dp));
             const stop = Number(arm.stop.toFixed(dp));
+            // The take profit follows the trailing stop from here, one TP distance ahead (followingTp).
+            const cap = Number(
+              (
+                followingTp({ direction: row.direction, entry: Number(row.entry), tp0, stop }) ??
+                arm.cap
+              ).toFixed(dp),
+            );
             update.tp2 = update.tp3 = cap;
             row.tp2 = row.tp3 = cap;
             row.feeds = {
@@ -1063,15 +1104,16 @@ export async function watchSignals(now = Date.now()): Promise<{ active: number; 
                 stop,
                 ...(arm.gainKeep != null ? { gainKeep: arm.gainKeep } : {}),
                 quiet: true,
+                follow: true,
                 armedAt: new Date(now).toISOString(),
               },
             };
             update.feeds = { ...row.feeds };
             lines.push(inChat ? chatTrailArmLine(row, stop) : trailArmLine(row, stop));
             if (row.sender_worker === "trade") {
+              // The stop and the take profit both move at Vantage too, in one change.
               const mt5 = await import("./mt5-autotrade.server");
-              await mt5.moveStopToEntry(admin, row, stop).catch(() => undefined);
-              await mt5.moveTakeProfit(admin, row, cap).catch(() => undefined);
+              await mt5.trailAtBroker(admin, row, stop, cap, 0).catch(() => undefined);
             }
           }
         }

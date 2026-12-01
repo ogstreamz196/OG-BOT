@@ -17,8 +17,7 @@ export type BoardFrame = "1H" | "15M";
 export type BoardMarket = (typeof BOARD_MARKETS)[number]["code"];
 
 export type BoardRow =
-  | { code: BoardMarket; ok: true; signal: SignalSummary }
-  | { code: BoardMarket; ok: false };
+  { code: BoardMarket; ok: true; signal: SignalSummary } | { code: BoardMarket; ok: false };
 
 export type SignalsBoard =
   | { open: false }
@@ -125,8 +124,7 @@ async function readPrices(): Promise<BoardPrices> {
 }
 
 export type SignalsOverview =
-  | { open: false }
-  | { open: true; staffOnly: boolean; record: SignalRecord | null };
+  { open: false } | { open: true; staffOnly: boolean; record: SignalRecord | null };
 
 /**
  * Whether the page is open for this member, and the signal record (the same
