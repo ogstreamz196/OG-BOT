@@ -39,4 +39,13 @@ The other Supabase project in the account, "AI FORGE OFFLINE" (hukxeaewihywbkstk
 
 ## In progress
 
-(none yet)
+- 2026-12-01 (Boss's Claude, OG B0T): LTX promo videos. The hub function `ogstreamz-ltx` (source in
+  OG B0T's repo, supabase/hub/functions/ogstreamz-ltx) renders every app's LTX videos from the job list
+  `public.hub_ltx_jobs` (RLS on, no policies: only an admin adds rows, so calling the function never starts
+  new spending). Each call sends queued jobs to LTX (async v2 text-to-video), checks running ones, and when
+  one is done puts the MP4 in OG VAULT's download storage (files/og-hub/<app>-media-promo-<portrait|landscape>/)
+  and lists it in its OG VAULT folder (staff only), logging the link and cost on the row. First batch: one
+  TikTok (1080x1920) and one YouTube (1920x1080) clip, 20 s with sound, for OG B0T, Why and CoDUB (6 clips,
+  about $15.60). New OG VAULT folders: OG B0T > MEDIA and Why > MEDIA > Promo videos (portrait / landscape).
+  To make more: insert rows into public.hub_ltx_jobs (prompt, model, resolution, duration, r2_key,
+  category_id, usd_per_second), then POST the function with the hub's anon key until every row is stored.
