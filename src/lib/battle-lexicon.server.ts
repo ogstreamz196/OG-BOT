@@ -24,7 +24,7 @@ const STOP = new Set(
 
 // Hard blocklist — slurs aimed at protected groups are never learned.
 const BLOCK =
-  /(nigg|fag|retard|tranny|paki|chink|spic|kike|gook|wetback|coon|dyke|raghead|towelhead|spastic|spaz)/i;
+  /(nigg|fag|retard|tranny|paki|chink|spic|kike|gook|wetback|coon|dyke|raghead|towelhead|spastic|spaz|homo|\bgay\b)/i;
 
 export function extractLearnableWords(text: string): string[] {
   const words = text
