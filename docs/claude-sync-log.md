@@ -328,7 +328,7 @@ merged work, not open work.
 
 ## Log
 
-### 2026-12-01: HFT carries the flood rules; up to 5 limit orders waiting in MetaTrader (#PR)
+### 2026-12-01: HFT carries the flood rules; up to 5 limit orders waiting in MetaTrader (#399)
 The Boss: "only display hft mode which has build in flood rule. So remove flood button. As soon as u have a clear signal in mind feel free to add to limit order book inside metatrader, upto additional 5 limit orders. Remember to diversify pairs with highest confidence". The 🌊 Flood button is gone from the Telegram card and the website; floodOn() is now HFT's switch (the old flood setting no longer counts). The 10 counts open trades only. With HFT on, a clear signal still away from its entry (postOnce: not near enough for a market entry) goes in MetaTrader as a limit order, silently, after the same switch, strategy and gate checks a post gets; placeAutoTrade keeps at most LIMIT_ORDERS_MAX (5) waiting, one per market, and a stronger signal cancels and replaces the same market's weaker order or the weakest in the book (limitBookChoice in flood-rules.ts). Orders still expire on the signal's fill window, and the copy bot announces one when it fills.
 
 ### 2026-12-01: Copy bot keyboard and tidy chat, market entries announced silently, flood fills 10 slots (#398)
