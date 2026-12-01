@@ -345,7 +345,7 @@ merged work, not open work.
 
 ## Log
 
-### 2026-12-01: Minute watcher stays inside 50 seconds (#PRNUM)
+### 2026-12-01: Minute watcher stays inside 50 seconds (#417)
 The trade watcher (/api/public/trade-signal-watch) timed out in pg_net about 40 times an hour: after the 12-second tracking passes, 16 independent jobs ran one after another. They now start together against one deadline (46s, `byDeadline` in run-by-deadline.ts), and the last tracking pass starts by 30s. A job not done in time reports "late" and runs next minute. Handover item 3 (check HFT live) is next.
 
 ### 2026-12-01: MetaApi is paid; the tally follows the real trades and the balance post goes last (#416)
