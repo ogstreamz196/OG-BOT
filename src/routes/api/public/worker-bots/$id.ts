@@ -204,8 +204,68 @@ export const Route = createFileRoute("/api/public/worker-bots/$id")({
           await import("@/lib/telegram-signals");
         const tap = isGenerateSignal(msg.text);
         const ask = tap ? signalRequest("BTC", "5m") : msg.text.slice(0, 2000);
+        if (tap && bot.role === "copy") {
+          // The Copy Trade bot's tap: the card goes to the signals group (the
+          // group's switches decide), and the private chat only gets a short note.
+          const { buildTradeSignal } = await import("@/lib/trade-signal-context.server");
+          const s = await buildTradeSignal(ask).catch(() => null);
+          const text =
+            s?.reply || "📉 The charts aren't answering right now. Try again in a minute.";
+          const { groupAllows } = await import("@/lib/engine-config");
+          const { engineConfig } = await import("@/lib/engine-config.server");
+          const cfg = await engineConfig().catch(() => null);
+          const { postToSignalsChannel, normaliseChannelId } = await import(
+            "@/lib/signal-broadcast.server"
+          );
+          if (!cfg || !groupAllows(cfg.group, "BTCUSD")) {
+            await f.fleetApi(
+              bot.id,
+              "sendMessage",
+              {
+                chat_id: msg.chat.id,
+                text: "📡 The signals group isn't posting right now, so nothing was sent to it.",
+                reply_markup: GENERATE_SIGNAL_KEYBOARD,
+              },
+              key,
+            );
+            return Response.json({ ok: true });
+          }
+          const messageId = await postToSignalsChannel(text);
+          await f.fleetApi(
+            bot.id,
+            "sendMessage",
+            {
+              chat_id: msg.chat.id,
+              text: messageId
+                ? "✅ Posted to the signals group."
+                : "⚠️ Couldn't post to the signals group just now. Try again in a minute.",
+              reply_markup: GENERATE_SIGNAL_KEYBOARD,
+            },
+            key,
+          );
+          // Follow the group's post for results only when the group has a numeric chat id.
+          const channel = normaliseChannelId(process.env.SIGNALS_CHANNEL_ID);
+          if (s?.plan && messageId && channel && /^-?\d+$/.test(channel)) {
+            const { recordSignal } = await import("@/lib/trade-signal-tracker.server");
+            await recordSignal({
+              userId: bot.created_by,
+              chatId: Number(channel),
+              messageId,
+              card: text,
+              plan: {
+                ...s.plan,
+                feeds: {
+                  ...s.plan.feeds,
+                  requester: { id: msg.chat.id, name: msg.from?.first_name || "you" },
+                },
+              },
+              senderWorker: bot.id,
+            });
+          }
+          return Response.json({ ok: true });
+        }
         if (tap && bot.role !== "trade") {
-          // The copy bot and assistants: the chart engine's card (no AI).
+          // The assistants: the chart engine's card (no AI), in their own chat.
           const { buildTradeSignal } = await import("@/lib/trade-signal-context.server");
           const s = await buildTradeSignal(ask).catch(() => null);
           const text =
