@@ -328,6 +328,9 @@ merged work, not open work.
 
 ## Log
 
+### 2026-12-01: Copy card wiring audit: Telegram routing fixed, max trades on the Boss's MT5 account (#390)
+Audit of every card button (manual trades excluded). Fixed: the Telegram card handled time frames (ef:) and the BTC test button through the panel handler, so those taps did nothing; they now go through applyCopierAction, the same as the website. The Boss's MT5 account now obeys the card's max trades (maxTradesNow in placeAutoTrade), as the copier does. Checked as wired: signals (group master), copy pause, AI desk check (signal-broadcast), lot range (copy-feed), gold/bitcoin/all pairs (groupAllows), late joining (og_copier.py reads maxLateMinutes), max trades in the copier (og_copier.py MAX_OPEN), HFT/rebate (quick-profit mode), flood, hold time on the Boss's MT5 account (followAutoTrades), time frames (scan route), BTC test (watch route). Gap: the Windows copier does not apply hold time. Not done: 30-minute charts.
+
 ### 2026-12-01: Hold time, max trades in steps of 5, Boss BTC test trade, card wiring test (#389)
 The Boss: the − and + row is the trade hold time (off, or 5 to 60 minutes in steps of 5); a trade still open after its hold time is closed at market (followAutoTrades, holdExpired). Max trades moves in steps of 5, 5 to 20 (nextMaxOpen). A Boss-only "🧪 Test BTC trade" button on the card requests the existing one-off test trade (0.01 BTC, now with the broker stop). Wiring: the website accepted neither the late-joining buttons nor the card's own actions; copy-card-wiring.test.ts now checks every card button is accepted. Not done: charts up to 30m (the candle timeframe type needs 30m). The live test has not been run: the Boss presses the test button after the Lovable publish. Checks: typecheck, the full suite (1215 passed), the build.
 
