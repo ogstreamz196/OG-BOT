@@ -345,7 +345,7 @@ merged work, not open work.
 
 ## Log
 
-### 2026-12-01: 3D wallpaper with the app's art in the margins (#PRNUM)
+### 2026-12-01: 3D wallpaper with the app's art in the margins (#408)
 The Boss: make the wallpaper 3D without getting in the way of text or logos, with app images scattered in blank areas. WelcomeBackdrop adds a blue glow, edge embers and (1280px+ only) the app's art as tilted 3D cards in the side margins, parallax with the pointer and scroll, all under the smoky tint. Phones get no cards; the phone apps skip Signals and Vault. Checked with screenshots at 1440, 1920 and 390 wide. Next: a Meshy 3D model of the mascot through a hub function (RENDERING-TODO.md), shown to the Boss first.
 
 ### 2026-12-01: Stop four spreads from entry; rebate on the Boss's card only (#407)
