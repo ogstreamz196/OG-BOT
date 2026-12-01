@@ -34,7 +34,7 @@ function Steps() {
       />
       <ol className="space-y-3 text-sm text-foreground">
         <li>
-          <b>1. Get a free MetaApi account.</b> Sign up at{" "}
+          <b>1. Get a MetaApi account.</b> Sign up at{" "}
           <a
             className="text-emerald-400 underline"
             href={METAAPI_SIGNUP_URL}
@@ -140,7 +140,7 @@ export function CopyTradingPage() {
         ) : !v.linked ? (
           <>
             <p className="text-sm text-muted-foreground">
-              Copy every OG B0T signal on your own MT5 account, automatically. Three easy steps:
+              Copy every OG B0T signal on your own MT5 account, automatically. Three easy steps, then turn copying on here or in the Copy Trader B0T on Telegram (send /copy):
             </p>
             <Steps />
             <ConnectForm onDone={() => refresh(true)} />

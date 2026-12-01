@@ -365,7 +365,7 @@ export async function memberCopyPanel(admin: Admin, chatId: number, fresh = fals
   const userId = await memberOfChat(admin, chatId).catch(() => null);
   if (!userId)
     return {
-      text: "📈 Copy OG B0T's trades on your own MT5 account.\n\nFirst link this Telegram to your ogbot.co.uk account (Settings → Telegram), then send /copy again.",
+      text: "📈 Copy OG B0T's trades on your own MT5 account.\n\nFirst link this Telegram to your OG B0T account: on ogbot.co.uk open Settings → OG B0T on Telegram → Connect Telegram, then send /copy again.",
       reply_markup: {
         inline_keyboard: [[{ text: "🔗 Open ogbot.co.uk", url: SITE + "/settings" }]],
       },

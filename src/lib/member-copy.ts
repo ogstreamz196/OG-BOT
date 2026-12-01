@@ -143,11 +143,12 @@ export function memberCardText(v: ReturnType<typeof publicView>, site: string): 
     return [
       "📈 Copy OG B0T's trades on your own MT5 account",
       "",
-      "1️⃣ Get a free MetaApi key: " + METAAPI_SIGNUP_URL,
-      "2️⃣ Copy your token: " + METAAPI_TOKEN_URL,
-      "3️⃣ Paste it here, with your MT5 account number, password and server: " + site + CONNECT_PATH,
+      "1️⃣ Sign up at MetaApi: " + METAAPI_SIGNUP_URL,
+      "2️⃣ In the MetaApi app (" + METAAPI_TOKEN_URL + ") open API access and copy your token (one long line of letters and dots).",
+      "3️⃣ Open " + site + CONNECT_PATH + " (signed in to your OG B0T account), paste the token, then type your MT5 account number, password and server (e.g. VantageInternational-Live 3).",
+      "4️⃣ Come back here and send /copy: turn copying ON and pick your risk (25% or 50%).",
       "",
-      "🔐 Save your token somewhere safe: you'll need it again if you ever reconnect.",
+      "🔐 Save your MetaApi token somewhere safe: you'll need it again if you ever reconnect. Your MT5 password goes straight to MetaApi and is never stored.",
     ].join("\n");
   const money = (n: number | null) =>
     n == null
