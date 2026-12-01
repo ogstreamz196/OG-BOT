@@ -328,6 +328,9 @@ merged work, not open work.
 
 ## Log
 
+### 2026-12-01: Copy card, stage 1: order, account lines, HFT with rebate, no trade-type switches (#PR)
+The Boss asked for the card in this order: balance and open trades, win-rate tally with ticks and crosses, signals on or off, copy on or off, lot size range, pairs with All pairs as one option, max trades with − and +, late joining, then one HFT switch that is rebate mode. Trade-type switches (sniper, hedges, range hedge, patterns) are off the card: they stay on and only the master copy switch gates trades. HFT and rebate mode are one switch (cs:hft sets both hft and useBrokerStop). Not yet: time frames 1m to 60m, max trades up to 20 (stage 2), balance hidden when copy is off, and the manual trade simplification (stage 3). The website strategy list still shows the trade-type switches.
+
 ### 2026-11-30: Telegram menu for other users; PRO package expiry shown as stream profile expiry; Vault pass status (#385)
 The Boss: simplify the menu for other users (no signal controls), show the PRO package expiry labelled "Stream profile expiry", and show Vault pass active or inactive. Done: the "/" command list and the help text drop /signals and the old /vip name; the /pro reply and the menu button say "Stream profile expiry"; the /pro reply shows "Vault pass: active or inactive" (from vip_pass_purchases; logins are never shown there). Not done: the bottom bar still shows the generate-signal button to everyone (it is covered by six flow tests and set at several call sites; the Boss needs a separate bar); manual trade simplification; a full check that every Telegram control matches the signal group. Declined: collecting streaming logins in Telegram and sharing a login list with Vault buyers.
 

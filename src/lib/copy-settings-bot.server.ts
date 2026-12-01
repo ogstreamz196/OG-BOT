@@ -29,7 +29,26 @@ import {
  * group switches and the scan log's status lines. Optional, so the card still
  * draws without them.
  */
-export type Board = { group: GroupSwitches; status: string[] };
+export type Board = {
+  group: GroupSwitches;
+  status: string[];
+  /** The Boss's account: balance (null when MetaApi is silent), trades open or pending, and the tally. */
+  account?: { balance: number | null; open: number; wins: number; losses: number; form: string[] };
+};
+
+/** The account lines at the top of the card (the Boss's order: balance, open trades, tally). Pure. */
+export function accountLines(a?: Board["account"]): string[] {
+  if (!a) return [];
+  const bal = a.balance == null ? "not available right now" : `$${a.balance.toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  const decided = a.wins + a.losses;
+  const rate = decided ? `${Math.round((a.wins / decided) * 100)}% win rate` : "no trades settled yet";
+  return [
+    `💰 Balance: ${bal}`,
+    `📂 Open trades: ${a.open}`,
+    `🏆 ${rate} · ✅ ${a.wins} · 🛑 ${a.losses}`,
+    ...(a.form.length ? [a.form.join("")] : []),
+  ];
+}
 
 type Admin = any;
 
@@ -106,6 +125,8 @@ export function panelText(
     ...(note ? [note, ""] : []),
     ...(board
       ? [
+          ...accountLines(board.account),
+          "",
           "📡 SIGNALS GROUP (this card is the switchboard)",
           board.group.posting
             ? "✅ SIGNALS: ON — the bot posts signals to the group"
@@ -113,7 +134,7 @@ export function panelText(
           s.paused
             ? "⬜️ COPY: OFF — your account takes no new trades; the group's results show the demo account"
             : "✅ COPY: ON — your account trades every signal; the group's results show your account",
-          `${board.group.deskCheck ? "✅ ON" : "⬜️ OFF"} — ${GROUP_LABEL.deskCheck} (a setting, it never stops the signals)${s.hft ? ", skipped while high-frequency is on" : ""}`,
+          `${board.group.deskCheck ? "✅ ON" : "⬜️ OFF"} — ${GROUP_LABEL.deskCheck} (a setting, it never stops the signals)`,
           ...board.status.map((l) => `• ${l}`),
           "",
         ]
@@ -128,15 +149,9 @@ export function panelText(
     `📈 Markets: ${markets.length ? markets.map((m) => MARKET_LABEL[m] ?? m).join(" and ") : "none (nothing new is copied)"}`,
     `🔢 Max trades open at once: ${s.hft ? "no cap while high-frequency is on" : maxOpenOf(s)}`,
     `⏱ Joins a trade up to ${lateOf(s)} min after it opens`,
-    s.useBrokerStop === false
-      ? "💸 Rebate mode: ON (trades in profit after the spread trail their stop at once, so more of them win; new trades open on the 1-minute reversal)"
-      : "💸 Rebate mode: OFF (normal exits)",
-    "",
-    "🎛 STRATEGIES (several run at once)",
     s.hft
-      ? "⚡ High-frequency: ON (more trades, no cap on open trades, entries 30s apart, more hedges; bitcoin at the top of your lot range, gold too from $400 and at the bottom of it under that)"
-      : "⚡ High-frequency: OFF",
-    ...STRATEGY_KEYS.map((k) => `${strategies[k] ? "✅ ON" : "⬜️ OFF"} — ${STRATEGY_LABEL[k]}`),
+      ? "⚡ HFT (with rebate mode): ON — more trades, smaller tighter ones, every trade type on"
+      : "⚡ HFT (with rebate mode): OFF — normal exits",
     "",
     "Tap a button to change it.",
   ].join("\n");
@@ -159,7 +174,7 @@ export function panelKeyboard(
   });
   return {
     inline_keyboard: [
-      // The signals group's switchboard first: what the signals bot posts.
+      // 1. Signals on or off (the group's switchboard).
       ...(g
         ? [
             [
@@ -169,52 +184,38 @@ export function panelKeyboard(
             ],
           ]
         : []),
-      // Your copy switch: your own account (MT5 and your copier), nobody else's.
+      // 2. Copy on or off: the Boss's own account (MT5 and his copier).
       [
         s.paused
           ? { text: "🤖 COPY: OFF · tap to start", callback_data: "cs:resume" }
           : { text: "🤖 COPY: ON · tap to stop", callback_data: "cs:pause" },
       ],
-      ...(g
-        ? [
-            [flip("gold", "🥇 Gold"), flip("bitcoin", "₿ Bitcoin")],
-            [flip("pairs", "🌐 All other pairs")],
-          ]
-        : []),
       ...(g ? [[flip("deskCheck", "🧠 AI desk check")]] : []),
-      // Lot size: three clear bands (replaces "same as the bot" + the multiplier).
+      // 3. Lot size range.
       LOT_BAND_ORDER.map((b) => ({
         text: tick(typeof s.lot !== "number" && s.lotBand === b, `📏 ${lotBandLabel(b)}`),
         callback_data: `cs:band:${b}`,
       })),
-      [
-        { text: tick(markets.includes("XAUUSD"), "🥇 Gold"), callback_data: "cs:mk:XAUUSD" },
-        { text: tick(markets.includes("BTCUSD"), "₿ Bitcoin"), callback_data: "cs:mk:BTCUSD" },
-      ],
+      // 4. Pairs: gold, bitcoin, or every other pair.
+      ...(g ? [[flip("gold", "🥇 Gold"), flip("bitcoin", "₿ Bitcoin"), flip("pairs", "🌐 All pairs")]] : []),
+      // 5. Most trades open at once.
       [
         { text: "➖", callback_data: "cs:open:-1" },
         { text: `🔢 ${maxOpenOf(s)} trades max`, callback_data: "cs:noop" },
         { text: "➕", callback_data: "cs:open:1" },
       ],
+      // 6. How late a member may join a trade.
       [
         { text: "➖", callback_data: "cs:late:-5" },
         { text: `⏱ Join up to ${lateOf(s)} min late`, callback_data: "cs:noop" },
         { text: "➕", callback_data: "cs:late:5" },
       ],
-      [
-        {
-          text: s.useBrokerStop
-            ? "💸 Rebate mode: OFF · tap to turn on"
-            : "💸 Rebate mode: ON · tap to turn off",
-          callback_data: s.useBrokerStop ? "cs:stop:off" : "cs:stop:on",
-        },
-      ],
-      // Strategies: high-frequency plus the signal strategy switches.
+      // 7. HFT, merged with rebate mode: one switch sets both.
       [
         {
           text: s.hft
-            ? "⚡ High-frequency: ON · tap to turn off"
-            : "⚡ High-frequency: OFF · tap to turn on",
+            ? "⚡ HFT (rebate): ON · tap to turn off"
+            : "⚡ HFT (rebate): OFF · tap to turn on",
           callback_data: s.hft ? "cs:hft:off" : "cs:hft:on",
         },
       ],
@@ -227,12 +228,6 @@ export function panelKeyboard(
           callback_data: s.flood ? "cs:flood:off" : "cs:flood:on",
         },
       ],
-      ...STRATEGY_KEYS.map((k) => [
-        {
-          text: `${STRATEGY_LABEL[k]}: ${strategies[k] ? "ON · tap off" : "OFF · tap on"}`,
-          callback_data: `es:${k}:${strategies[k] ? "off" : "on"}`,
-        },
-      ]),
       [{ text: "🔄 Refresh", callback_data: "cs:refresh" }],
     ],
   };
@@ -302,9 +297,10 @@ export function applyPanelAction(
       return save({ multiplier: m }, `🎯 Risk multiplier: ${multLabel(m)}`);
     }
     case "hft":
+      // HFT and rebate mode are one switch now (the Boss, 2026-12-01): on = HFT with the broker stop off.
       return save(
-        { hft: val === "on" },
-        val === "on" ? "⚡ High-frequency: ON" : "⚡ High-frequency: OFF",
+        { hft: val === "on", useBrokerStop: val !== "on" },
+        val === "on" ? "⚡ HFT (rebate): ON" : "⚡ HFT (rebate): OFF",
       );
     case "flood":
       return save(
@@ -503,7 +499,26 @@ export async function loadBoard(admin: Admin, now = Date.now()): Promise<Board |
     const { loadScanLog } = await import("./signal-scan-log.server");
     const { scanStatus } = await import("./signal-scan-log");
     const [cfg, log] = await Promise.all([engineConfig(), loadScanLog(admin)]);
-    return { group: cfg.group, status: scanStatus(log, now) };
+    const { realBalance } = await import("./mt5-autotrade.server");
+    const { signalRecord } = await import("./signal-record.server");
+    const [balance, record, openRows] = await Promise.all([
+      realBalance(admin).catch(() => null),
+      signalRecord(admin).catch(() => null),
+      admin
+        .from("mt5_trades")
+        .select("id")
+        .in("status", ["open", "pending"])
+        .then((r: { data?: unknown[] }) => r.data?.length ?? 0)
+        .catch(() => 0),
+    ]);
+    const account = {
+      balance,
+      open: openRows,
+      wins: record?.wins ?? 0,
+      losses: record?.losses ?? 0,
+      form: ((record?.form ?? []) as string[]).slice(-10).map((f) => (f === "won" ? "✅" : "🛑")),
+    };
+    return { group: cfg.group, status: scanStatus(log, now), account };
   } catch {
     return undefined;
   }
@@ -574,18 +589,7 @@ export async function applyCopierAction(
   }
   const current = await loadSettings(admin);
   const strategies = await loadStrategies(admin);
-  const applied = applyPanelAction(current, data);
-  let { next, toast } = applied;
-  if (next && data === "cs:stop:off") {
-    // Rebate mode (the Boss, 2026-11-30): the other modes go off and high-frequency is on, for the most entries.
-    const { engineConfig, saveEngineConfig } = await import("./engine-config.server");
-    const { rebateFocus } = await import("./engine-config");
-    const cfg: EngineConfig = await engineConfig();
-    const focusedOk = await saveEngineConfig(admin, rebateFocus(cfg), userId).catch(() => null);
-    if (!focusedOk) return { ok: false, toast: "Couldn't save that. Try again.", settings: current, strategies };
-    next = { ...next, hft: true };
-    toast = `${toast} Other modes off, high-frequency on.`;
-  }
+  const { next, toast } = applyPanelAction(current, data);
   if (!next) return { ok: false, toast: toast || "No change", settings: current, strategies };
   if (!(await saveSettings(admin, userId, next, data)))
     return { ok: false, toast: "Couldn't save that. Try again.", settings: current, strategies };
