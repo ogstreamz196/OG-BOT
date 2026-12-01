@@ -213,7 +213,7 @@ export function panelText(
       : "⏳ Hold: off (a trade closes only at its stop, take profit or trail)",
     `📊 Charts: the scanner reads every chart up to ${board?.frameMax && board.frameMax < 60 ? `${board.frameMax}m` : "1h"} — shorter charts give more, quicker trades`,
     s.hft
-      ? "⚡ HFT (with rebate mode): ON — keeps 10 trades open (1-minute charts, tight stops, $2 targets, 2 per market) plus up to 5 limit orders waiting"
+      ? "⚡ HFT (with rebate mode): ON — keeps 10 trades open (1-minute charts, tight stops, $2 targets, 2 per market) plus limit orders waiting (5 per pair; 5 in all, 10 from $500, 20 from $1,000)"
       : "⚡ HFT (with rebate mode): OFF — normal exits",
     "🧪 Test BTC — places one 0.01 BTC trade with a stop and a target, to check your account trades",
     "🔄 Refresh — reloads this card with the latest numbers",
