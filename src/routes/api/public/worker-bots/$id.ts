@@ -198,12 +198,15 @@ export const Route = createFileRoute("/api/public/worker-bots/$id")({
           .insert({ worker_id: bot.id, update_id: update?.update_id as number });
         if (claim) return Response.json({ ok: true });
         let reply = "";
-        // Every bot's private chat carries the always-on "⚡ Generate BTC
-        // Signal Now" button; a tap is a Bitcoin scalp, whichever bot it is.
-        const { GENERATE_SIGNAL_KEYBOARD, isGenerateSignal, signalRequest } =
+        // Every bot's private chat carries the always-on "⚡ Generate Signal Now"
+        // button; a tap scouts every market and sends the strongest, whichever bot it is.
+        const { GENERATE_SIGNAL_KEYBOARD, isGenerateSignal } =
           await import("@/lib/telegram-signals");
         const tap = isGenerateSignal(msg.text);
-        const ask = tap ? signalRequest("BTC", "5m") : msg.text.slice(0, 2000);
+        // The ⚡ button scouts every market and sends the strongest (the Boss, 2026-12-01).
+        const ask = tap
+          ? await (await import("@/lib/trade-signal-context.server")).bestMarketAsk("5m")
+          : msg.text.slice(0, 2000);
         if (tap && bot.role !== "trade") {
           // The copy bot and assistants: the chart engine's card (no AI).
           const { buildTradeSignal } = await import("@/lib/trade-signal-context.server");

@@ -191,6 +191,8 @@ vi.mock("@/lib/trade-signal-context.server", () => {
   };
   return {
     buildTradeSignal: build,
+    // The ⚡ button scouts every market; the test stands in silver for whichever wins.
+    bestMarketAsk: async (frame: string) => `XAGUSD signal ${frame}`,
     deskSignal: build,
     cardToSend: (s: { reply: string; plan?: unknown; bias?: unknown; biasReply?: string }) =>
       s.plan
@@ -349,15 +351,15 @@ describe("telegram bot flow", () => {
     const intro = barHolder();
     expect(intro.text).toContain("OG B0T here");
     // One full-width signal button, then Menu and Clear chat: no signals sub-menu.
-    expect(barButtons()).toEqual(["⚡ Generate BTC Signal Now", "📂 Menu", "🧹 Clear chat"]);
+    expect(barButtons()).toEqual(["⚡ Generate Signal Now", "📂 Menu", "🧹 Clear chat"]);
 
     // Signals back to back from the same bar: it's never swapped or deleted.
-    await type("⚡ Generate BTC Signal Now");
-    await type("⚡ Generate BTC Signal Now");
-    await type("⚡ Generate BTC Signal Now");
-    expect(signalAsks.at(-1)).toBe("BTCUSD signal 5m");
+    await type("⚡ Generate Signal Now");
+    await type("⚡ Generate Signal Now");
+    await type("⚡ Generate Signal Now");
+    expect(signalAsks.at(-1)).toBe("XAGUSD signal 5m");
     const mainBar = barHolder();
-    expect(barButtons()[0]).toBe("⚡ Generate BTC Signal Now");
+    expect(barButtons()[0]).toBe("⚡ Generate Signal Now");
     // Each new signal wipes out the last; "hold on" lines go on the next tap.
     expect(showing("GOLD SCALP card").length).toBe(1);
     expect(showing("Hold on").length).toBe(1);
@@ -475,7 +477,7 @@ describe("telegram bot flow", () => {
     await type("₿ BTC · 1 min");
     expect(signalAsks.at(-1)).toBe("BTCUSD signal 1m");
     // An old button swaps in the new bar; still only one bar.
-    expect(barButtons()[0]).toBe("⚡ Generate BTC Signal Now");
+    expect(barButtons()[0]).toBe("⚡ Generate Signal Now");
     expect(liveBars()).toHaveLength(1);
   });
 
@@ -496,16 +498,16 @@ describe("telegram bot flow", () => {
 
   test("clear chat brings back the intro and the bar", async () => {
     await type("/start");
-    await type("⚡ Generate BTC Signal Now");
+    await type("⚡ Generate Signal Now");
     await type("🧹 Clear chat");
     expect(barHolder().text).toContain("OG B0T here");
-    expect(barButtons()).toEqual(["⚡ Generate BTC Signal Now", "📂 Menu", "🧹 Clear chat"]);
+    expect(barButtons()).toEqual(["⚡ Generate Signal Now", "📂 Menu", "🧹 Clear chat"]);
     expect(liveBars()).toHaveLength(1);
   });
 
   test("a new signal wipes the last card and the updates under it, but not menus or chat", async () => {
     await type("/start");
-    await type("⚡ Generate BTC Signal Now");
+    await type("⚡ Generate Signal Now");
     const first = sent.filter((m) => m.text.includes("GOLD SCALP card")).at(-1)!;
     // The watcher posts an update under the card (it marks it as part of the signal).
     const update = { id: nextId++, text: "📊 BTC BUY · TP1 hit" };
@@ -515,13 +517,13 @@ describe("telegram bot flow", () => {
     const question = nextId;
     await type("what's the gold price doing?");
 
-    await type("⚡ Generate BTC Signal Now");
+    await type("⚡ Generate Signal Now");
     expect(deleted.has(first.id)).toBe(true);
     expect(deleted.has(update.id)).toBe(true);
     expect(deleted.has(question)).toBe(false);
     expect(showing("GOLD SCALP card")).toHaveLength(1);
     // The signal button is still there.
-    expect(barButtons()).toContain("⚡ Generate BTC Signal Now");
+    expect(barButtons()).toContain("⚡ Generate Signal Now");
     expect(liveBars()).toHaveLength(1);
   });
 
@@ -530,7 +532,7 @@ describe("telegram bot flow", () => {
     // 📈 Signals (the old bar): a BTC scalp now, and the new bar.
     await type("📈 Signals");
     expect(signalAsks.at(-1)).toBe("BTCUSD signal 5m");
-    expect(barButtons()).toEqual(["⚡ Generate BTC Signal Now", "📂 Menu", "🧹 Clear chat"]);
+    expect(barButtons()).toEqual(["⚡ Generate Signal Now", "📂 Menu", "🧹 Clear chat"]);
     expect(liveBars()).toHaveLength(1);
     // The old sub-bar's buttons do what they said.
     await type("🕐 Holding");
@@ -542,7 +544,7 @@ describe("telegram bot flow", () => {
     const asks = signalAsks.length;
     await type("⬅️ Back");
     expect(signalAsks).toHaveLength(asks);
-    expect(barButtons()[0]).toBe("⚡ Generate BTC Signal Now");
+    expect(barButtons()[0]).toBe("⚡ Generate Signal Now");
     // An old four-button bar still on someone's screen keeps working.
     await type("₿ BTC · Scalp");
     expect(signalAsks.at(-1)).toBe("BTCUSD signal 5m");
@@ -568,13 +570,13 @@ describe("telegram bot flow", () => {
       .reverse()
       .find((m) => m.chat === STRANGER && m.markup && "keyboard" in m.markup)!;
     expect((bar.markup!.keyboard as { text: string }[][]).flat().map((b) => b.text)).toEqual([
-      "⚡ Generate BTC Signal Now",
+      "⚡ Generate Signal Now",
       "🧹 Clear chat",
       "🌐 OGBOT.CO.UK",
     ]);
     const tapId = nextId;
-    await say("⚡ Generate BTC Signal Now");
-    expect(signalAsks.at(-1)).toBe("BTCUSD signal 5m");
+    await say("⚡ Generate Signal Now");
+    expect(signalAsks.at(-1)).toBe("XAGUSD signal 5m");
     expect(deleted.has(tapId)).toBe(true);
     expect(sent.filter((m) => m.chat === STRANGER).at(-1)!.text).toContain("card");
     expect(ai.requests).toHaveLength(0);
@@ -855,10 +857,10 @@ describe("telegram bot flow", () => {
       await inGroup("btc scalp?");
       expect(signalAsks).toHaveLength(3);
       expect(ai.battles).toHaveLength(0);
-
+      // A bare "signal" scouts every market and sends the strongest (the Boss, 2026-12-01).
       // Bitcoin's the only market: a bare "signal" is a BTC scalp, no picker.
       await inGroup("signal");
-      expect(signalAsks.at(-1)).toBe("BTCUSD signal 5m");
+      expect(signalAsks.at(-1)).toBe("XAGUSD signal 5m");
       await inGroup("help");
       expect(groupSent().some((m) => m.text.includes("OG B0T in the group"))).toBe(true);
       await inGroup("cuss @dave");
@@ -902,7 +904,7 @@ describe("telegram bot flow", () => {
       expect(buttonIn(HEARS)).toHaveLength(1);
       expect(
         (buttonIn(HEARS)[0].markup!.keyboard as { text: string }[][]).flat().map((b) => b.text),
-      ).toEqual(["⚡ Generate BTC Signal Now"]);
+      ).toEqual(["⚡ Generate Signal Now"]);
       // Privacy on and not an admin: it wouldn't hear a tap, so no button.
       botReadsAll.value = false;
       forgetCached("telegram-bot-info");
@@ -1052,12 +1054,12 @@ describe("telegram bot flow", () => {
       });
       expect(ai.battles).toHaveLength(1);
     });
-
+      // No picker: every market scouted, the strongest sent.
     test("signals: a bare /signal is a BTC scalp, old picker taps still work; followed", async () => {
       // No picker any more (Bitcoin only): straight to the scalp.
       const asked = nextId;
       await inGroup("/signal");
-      expect(signalAsks.at(-1)).toBe("BTCUSD signal 5m");
+      expect(signalAsks.at(-1)).toBe("XAGUSD signal 5m");
       expect(groupSent().some((m) => m.text.includes("card") && repliesTo(m) === asked)).toBe(true);
       // An old picker message (from before) still works when tapped.
       const picker = { id: 77 };
@@ -1147,12 +1149,12 @@ describe("telegram bot flow", () => {
       await post({
         message: {
           message_id: tapId,
-          text: "⚡ Generate BTC Signal Now",
+          text: "⚡ Generate Signal Now",
           chat: { id: GROUP, type: "group" },
           from: { id: FRIEND, first_name: "Fai" },
         },
       });
-      expect(signalAsks.at(-1)).toBe("BTCUSD signal 5m");
+      expect(signalAsks.at(-1)).toBe("XAGUSD signal 5m");
       expect(deleted.has(tapId)).toBe(true);
       const tapCard = groupSent().at(-1)!;
       expect(tapCard.text).toContain("card");
