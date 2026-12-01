@@ -586,6 +586,8 @@ function timeLimitFeeds(entryLabel: string, t: { holdFor: number; fillWithin: nu
 }
 
 export type SignalFeeds = {
+  /** The signals chat shows this trade's simple card (entry, TP, SL) (the Boss, 2026-12-01). */
+  simple?: boolean;
   /** Who closed it by hand: "boss" for the Copy Trader B0T's "close all in profit". */
   closedBy?: string;
   /** Rebate mode armed this trade's trailing stop once it was in profit. */
