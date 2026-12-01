@@ -328,6 +328,9 @@ merged work, not open work.
 
 ## Log
 
+### 2026-12-01: Hold time, max trades in steps of 5, Boss BTC test trade, card wiring test (#PR)
+The Boss: the − and + row is the trade hold time (off, or 5 to 60 minutes in steps of 5); a trade still open after its hold time is closed at market (followAutoTrades, holdExpired). Max trades moves in steps of 5, 5 to 20 (nextMaxOpen). A Boss-only "🧪 Test BTC trade" button on the card requests the existing one-off test trade (0.01 BTC, now with the broker stop). Wiring: the website accepted neither the late-joining buttons nor the card's own actions; copy-card-wiring.test.ts now checks every card button is accepted. Not done: charts up to 30m (the candle timeframe type needs 30m). The live test has not been run: the Boss presses the test button after the Lovable publish. Checks: typecheck, the full suite (1215 passed), the build.
+
 ### 2026-12-01: Copy card stage 3: balance hidden when copy is off; manual trade lot − and + (#388)
 The Boss: when copy is off the signal group's results don't show the account balance (signal-chat.server.ts). The manual trade lot is now − and + (nextManualLot: 0.02 steps up to 1.0, then 0.1 steps; default 0.02), replacing the fixed lot buttons. Checks: typecheck, the full suite (1212 passed), the build. Not done: the website strategy list still shows trade-type switches; 30-minute charts.
 

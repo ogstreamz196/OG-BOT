@@ -21,7 +21,7 @@ describe("website trading switches", () => {
       "cs:lot:0.1",
       "cs:band:huge",
       "es:other:on",
-      "cs:open:5",
+      "cs:open:2",
       3,
       null,
       "",
@@ -36,7 +36,7 @@ describe("website trading switches", () => {
     expect(applyPanelAction({}, "cs:stop:on").next).toMatchObject({ useBrokerStop: true });
     expect(applyPanelAction({}, "cs:mk:XAUUSD").next).toMatchObject({ markets: ["BTCUSD"] });
     expect(applyPanelAction({}, "cs:band:large").next).toMatchObject({ lotBand: "large" });
-    expect(applyPanelAction({}, "cs:open:1").next).toMatchObject({ maxOpen: 7 });
+    expect(applyPanelAction({}, "cs:open:5").next).toMatchObject({ maxOpen: 10 });
     for (const k of ["sniper", "hedges", "rangeHedge", "patternsAlongside"] as const)
       expect(applyStrategyTap(DEFAULT_ENGINE_CONFIG, `es:${k}:on`).next?.strategies[k]).toBe(true);
   });

@@ -401,7 +401,7 @@ describe("the Boss's one-off test trade", () => {
     });
   });
 
-  it("places once from a fresh request, never from a stale one, with no stop at the broker", async () => {
+  it("places once from a fresh request, never from a stale one, with the broker stop", async () => {
     const { maybeTestTrade } = await import("./mt5-autotrade.server");
     metaApi({
       "/symbols/BTCUSD/current-price": { bid: 90_000, ask: 90_020 },
@@ -417,7 +417,7 @@ describe("the Boss's one-off test trade", () => {
     expect(await maybeTestTrade(fresh.db, now)).toBe("none");
     const order = calls.find((c) => c.url.endsWith("/trade"))!.body!;
     expect(order).toMatchObject({ actionType: "ORDER_TYPE_BUY", volume: 0.01 });
-    expect(order).not.toHaveProperty("stopLoss");
+    expect(typeof order.stopLoss).toBe("number");
     // (The price may come from an earlier test's cached quote: check the distances.)
     const row = fresh.tables.mt5_trades[0] as Record<string, number | string>;
     expect(row).toMatchObject({ status: "open", ticket: "777", label: "TEST" });
