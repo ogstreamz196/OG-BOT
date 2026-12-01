@@ -168,8 +168,16 @@ export async function refreshScore(admin: Admin, chatId: number): Promise<string
     const tally = state ? await pa.demoResults(admin, state).catch(() => null) : null;
     // Once the Boss's real MT5 account is linked and trading, its balance replaces the demo's
     // (the Boss, 2026-11-28); the demo's per-market lines are then left out.
+    // The Boss's copy switch off: the group's results don't show the account balance (the Boss, 2026-12-01).
+    const { data: copyRow } = await admin
+      .from("site_content")
+      .select("value")
+      .eq("key", "copy.settings")
+      .maybeSingle();
+    const { copySettings } = await import("./copy-feed");
+    const copyOff = !!copySettings((copyRow as { value?: string } | null)?.value).paused;
     const { realAccountLine } = await import("./mt5-autotrade.server");
-    const real = await realAccountLine(admin).catch(() => null);
+    const real = copyOff ? null : await realAccountLine(admin).catch(() => null);
     // The Copy Trader B0T keeps the tally when it's set up (the Boss's split):
     // it posts the post, with the trades it's copying right now on top.
     const copier = await copyBot(admin, chatId);

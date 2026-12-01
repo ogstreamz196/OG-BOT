@@ -328,6 +328,9 @@ merged work, not open work.
 
 ## Log
 
+### 2026-12-01: Copy card stage 3: balance hidden when copy is off; manual trade lot − and + (#388)
+The Boss: when copy is off the signal group's results don't show the account balance (signal-chat.server.ts). The manual trade lot is now − and + (nextManualLot: 0.02 steps up to 1.0, then 0.1 steps; default 0.02), replacing the fixed lot buttons. Checks: typecheck, the full suite (1212 passed), the build. Not done: the website strategy list still shows trade-type switches; 30-minute charts.
+
 ### 2026-12-01: Copy card, stage 2: chart time frames 1m to 60m, max trades up to 20 (#387)
 The Boss: time frames from 1m to 60m with − and +, and the max-trades button up to 20 with HFT on. The scanner reads every chart up to the largest one chosen (engine config frameMax, steps 1, 5, 15, 60 minutes; framesUpTo and applyFrameTap in engine-config.ts; the scan route uses them). The copier cap is the max-trades button, up to 20, with or without HFT (copierMaxOpen). 30-minute charts need the candle type extended; they are not in the steps yet. Checks: typecheck, the full suite (1210 passed), the build.
 
