@@ -345,7 +345,7 @@ merged work, not open work.
 
 ## Log
 
-### 2026-12-01: Less Lovable usage (#PR)
+### 2026-12-01: Less Lovable usage (#423)
 The Boss: Lovable says OG B0T is using more credits than usual; option 1 (cut usage, no move). Found: two every-minute jobs keeping the server busy ~40s a minute, browsers re-fetching site_content on every bot write (realtime, the biggest database job), and a 125 MB cron log. Browsers now refetch site_content every 5 minutes instead of live; the watch and the scan pass every 20 seconds (were 12 and 10) and the watch stops early when nothing is live; the cron log was cleared (database 178 → 125 MB) and a nightly clean-up job keeps two days (migration `20261201170000_cron_log_cleanup.sql`, applied directly and idempotent). The full move off Lovable stays with the Boss's Claude (In progress).
 
 ### 2026-12-01: LTX promo videos for OG B0T, Why and CoDUB in OG VAULT (#422)
