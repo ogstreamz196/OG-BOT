@@ -29,17 +29,36 @@ const CURRENT_MS = 3 * 60_000;
 export type Quote = { bid: number; ask: number; mid: number; spread: number };
 
 const quoteCache = new Map<string, { exp: number; value: Quote | null }>();
+const THROTTLE_MS = 2 * 60_000;
+let throttledUntil = 0;
+
+/**
+ * The markets the spread scanner reads each minute: the signal markets only, the ones the Boss's account
+ * can trade. Reading every pair in the universe (about 25 a minute, some not at Vantage) set off
+ * MetaApi's rate limit, which then blocked the quotes the trades need (the Boss, 2026-12-01). Pure.
+ */
+export function scannedMarkets(): string[] {
+  return [...SIGNAL_MARKETS];
+}
 
 /** Vantage's live bid and ask for a market, or null (no MetaApi, closed, or slow). */
 export async function brokerQuote(market: string): Promise<Quote | null> {
   const hit = quoteCache.get(market);
   if (hit && hit.exp > Date.now()) return hit.value;
+  // MetaApi's rate limit (429): every quote waits it out instead of making it worse.
+  if (throttledUntil > Date.now()) return null;
   const { metaApi, metaApiConfigured, brokerSymbol } = await import("./mt5-autotrade.server");
   if (!metaApiConfigured()) return null;
   const res = await metaApi<{ bid?: number; ask?: number }>(
     `/symbols/${encodeURIComponent(brokerSymbol(market))}/current-price`,
     { timeoutMs: 2_500 },
   );
+  if (res.status === 429) throttledUntil = Date.now() + THROTTLE_MS;
+  // A symbol Vantage doesn't have: asked again only after a day (MetaApi rate-limits not-found calls).
+  if (res.status === 404) {
+    quoteCache.set(market, { exp: Date.now() + 86_400_000, value: null });
+    return null;
+  }
   const bid = Number(res.data?.bid);
   const ask = Number(res.data?.ask);
   const value =
@@ -133,10 +152,9 @@ async function setting(admin: Admin, key: string): Promise<string | null> {
 /** Records each signal market's spread at Vantage (once a minute, from the watcher). Never throws. */
 export async function recordSpreads(admin: Admin, now = Date.now()): Promise<string> {
   try {
-    // Every instrument in the universe (the spread scanner, the Boss's 2026-11-30 ask): read only, no orders.
-    const { PAIRS } = await import("./pair-universe");
-    const markets = [...new Set<string>([...SIGNAL_MARKETS, ...PAIRS.map((p) => p.market)])];
-    const quotes = await Promise.all(markets.map(async (m) => [m, await brokerQuote(m)] as const));
+    // The markets the account trades (scannedMarkets), one after another so MetaApi isn't hit all at once.
+    const quotes: (readonly [string, Quote | null])[] = [];
+    for (const m of scannedMarkets()) quotes.push([m, await brokerQuote(m)] as const);
     const live = quotes.filter(([, q]) => q);
     if (!live.length) return "no quotes";
     const model = parseSpreads(await setting(admin, SPREADS_KEY));

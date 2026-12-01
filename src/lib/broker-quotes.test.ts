@@ -63,3 +63,10 @@ describe("brokerLevels", () => {
     expect(advanceSignal(brokerLevels(open, 0.25), touch, 60_000).status).toBe("open");
   });
 });
+
+describe("the spread scanner stays inside MetaApi's limits", () => {
+  it("reads only the signal markets, never the whole pair universe", async () => {
+    const { scannedMarkets } = await import("./broker-quotes.server");
+    expect(scannedMarkets()).toEqual(["XAUUSD", "BTCUSD", "XAGUSD", "EURUSD", "GBPUSD", "USOUSD"]);
+  });
+});

@@ -328,6 +328,9 @@ merged work, not open work.
 
 ## Log
 
+### 2026-12-01: MT5 trades unblocked: spread scanner inside MetaApi's limits, no far-off orders (#PR)
+The Boss: "my meta account hasnt done any trades" (screenshots: history with only deposits, one gold buy limit at 3,638.99 sitting unfilled). The hub logs showed MetaApi answering 429 ("too many unexisting or undeployed trading accounts") on current-price, even for XAUUSD and GBPUSD: the spread scanner read about 25 symbols a minute, some that Vantage doesn't have (OJ-Cr, Coffee-Cr), and MetaApi rate-limits not-found calls. With no quote there's no spread, and placeAutoTrade skips every trade ("the broker's spread isn't known yet"). Now recordSpreads reads only the six signal markets (scannedMarkets), one at a time; brokerQuote remembers a 404 symbol for a day and waits two minutes after a 429. placeAutoTrade also skips a waiting (limit or stop) order whose entry is further from Vantage's price than four stops or 0.6% (entryNearPrice in risk-sizing.ts), so stray orders like that buy limit aren't placed again. The existing buy limit expires by itself, or the Boss deletes it in MT5.
+
 ### 2026-12-01: Manual trade: stop and target set in dollars of profit (#395)
 The Boss: "show it in 3usd profit instead of price movement". With a lot picked, the card shows only dollars ("🛑 Stop: lose $6.00 if it goes against you", "🎯 Target: make $12.00 profit"), the − and + buttons move them $1 at a time at that lot (mt:slusd / mt:tpusd), and changing the lot keeps the same dollars. The spread-safe minimum price move still applies (on bitcoin 0.02 lot that is about $1). With a risk % instead of a lot, it still shows the price move.
 

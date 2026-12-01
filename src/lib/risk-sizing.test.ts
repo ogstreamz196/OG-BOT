@@ -112,3 +112,14 @@ describe("contractMatches and flood's per-market cap", () => {
     expect(floodMarketRoom(2)).toBe(false);
   });
 });
+
+describe("a waiting order must be near Vantage's price", () => {
+  it("allows an entry within four stops or 0.6%, refuses one hundreds of dollars away", async () => {
+    const { entryNearPrice } = await import("./risk-sizing");
+    expect(entryNearPrice(4195, 4200, 3)).toBe(true); // $5 away, room $25.2
+    expect(entryNearPrice(3638.99, 4200, 3)).toBe(false);
+    expect(entryNearPrice(90_100, 91_000, 300)).toBe(true); // BTC: room 1200
+    expect(entryNearPrice(89_000, 91_000, 300)).toBe(false);
+    expect(entryNearPrice(4000, 0, 3)).toBe(true); // no price: no opinion
+  });
+});
