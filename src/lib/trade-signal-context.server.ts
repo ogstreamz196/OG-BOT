@@ -3,6 +3,7 @@
 // gold, Yahoo Finance for forex, indices, oil and stocks); indicators and the
 // trade plan are computed in code (trade-signal.ts) so the bot quotes real
 // numbers instead of guessing.
+import { geminiCandlesUrl, geminiSymbol, parseGeminiCandles } from "./gemini-candles";
 import {
   type CalendarEvent,
   type CryptoFlow,
@@ -132,6 +133,13 @@ async function fromBinanceFutures(
   );
 }
 
+/** Gemini's public candles (no key). Newest first in the reply; parsed oldest first. */
+async function fromGemini(symbol: string, interval: Interval, limit: number): Promise<Candle[]> {
+  const url = geminiCandlesUrl(symbol, interval);
+  if (!url) throw new Error(`Gemini has no ${interval} candles`);
+  return parseGeminiCandles(await getJson(url), limit);
+}
+
 async function fromKraken(pair: string, interval: Interval): Promise<Candle[]> {
   const mins = { "1m": 1, "5m": 5, "15m": 15, "1h": 60, "1d": 1440 }[interval];
   const json = (await getJson(
@@ -258,6 +266,9 @@ export async function candles(
       () => fromBinance(binance, interval, limit, BINANCE_HOSTS["Binance data"]),
     ]);
   }
+  // Gemini's public data runs beside Binance: no key, its own source name, and its own reliability record.
+  const gemini = geminiSymbol(binance);
+  if (gemini) tries.push(["Gemini", () => fromGemini(gemini, interval, limit)]);
   if (kraken) tries.push(["Kraken", () => fromKraken(kraken, interval)]);
   if (yahoo) tries.push(["Yahoo Finance", () => fromYahoo(yahoo, interval)]);
   const live = tries.filter(([src]) => (sourceDownUntil.get(src) ?? 0) < Date.now());
