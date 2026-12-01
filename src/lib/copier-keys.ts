@@ -422,7 +422,7 @@ export function setPaused(k: CopierKey, paused: boolean): CopierKey {
 /** The members' reply keyboard in the Copy Trader B0T. */
 export const MY_BUTTON = "📟 My copier";
 export const MEMBER_KEYBOARD = {
-  keyboard: [[{ text: MY_BUTTON }, { text: "✋ Manual trade" }]],
+  keyboard: [[{ text: MY_BUTTON }, { text: "✋ Manual trade" }], [{ text: "📈 Copy trading" }]],
   is_persistent: true,
   resize_keyboard: true,
   input_field_placeholder: "Tap 📟 for your copier",

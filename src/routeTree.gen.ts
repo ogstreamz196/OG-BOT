@@ -40,6 +40,7 @@ import { Route as AuthenticatedIndexRouteImport } from './routes/_authenticated/
 import { Route as AuthenticatedChangePasswordRouteImport } from './routes/_authenticated/change-password'
 import { Route as AuthenticatedCommunityRouteImport } from './routes/_authenticated/community'
 import { Route as AuthenticatedCopierRouteImport } from './routes/_authenticated/copier'
+import { Route as AuthenticatedCopyRouteImport } from './routes/_authenticated/copy'
 import { Route as AuthenticatedDeveloperRouteImport } from './routes/_authenticated/developer'
 import { Route as AuthenticatedMessengerRouteImport } from './routes/_authenticated/messenger'
 import { Route as AuthenticatedPortalsRouteImport } from './routes/_authenticated/portals'
@@ -254,6 +255,11 @@ const AuthenticatedCommunityRoute = AuthenticatedCommunityRouteImport.update({
 const AuthenticatedCopierRoute = AuthenticatedCopierRouteImport.update({
   id: '/copier',
   path: '/copier',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedCopyRoute = AuthenticatedCopyRouteImport.update({
+  id: '/copy',
+  path: '/copy',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedDeveloperRoute = AuthenticatedDeveloperRouteImport.update({
@@ -641,6 +647,7 @@ export interface FileRoutesByFullPath {
   '/change-password': typeof AuthenticatedChangePasswordRoute
   '/community': typeof AuthenticatedCommunityRoute
   '/copier': typeof AuthenticatedCopierRoute
+  '/copy': typeof AuthenticatedCopyRoute
   '/developer': typeof AuthenticatedDeveloperRoute
   '/messenger': typeof AuthenticatedMessengerRoute
   '/portals': typeof AuthenticatedPortalsRoute
@@ -735,6 +742,7 @@ export interface FileRoutesByTo {
   '/change-password': typeof AuthenticatedChangePasswordRoute
   '/community': typeof AuthenticatedCommunityRoute
   '/copier': typeof AuthenticatedCopierRoute
+  '/copy': typeof AuthenticatedCopyRoute
   '/developer': typeof AuthenticatedDeveloperRoute
   '/messenger': typeof AuthenticatedMessengerRoute
   '/portals': typeof AuthenticatedPortalsRoute
@@ -832,6 +840,7 @@ export interface FileRoutesById {
   '/_authenticated/change-password': typeof AuthenticatedChangePasswordRoute
   '/_authenticated/community': typeof AuthenticatedCommunityRoute
   '/_authenticated/copier': typeof AuthenticatedCopierRoute
+  '/_authenticated/copy': typeof AuthenticatedCopyRoute
   '/_authenticated/developer': typeof AuthenticatedDeveloperRoute
   '/_authenticated/messenger': typeof AuthenticatedMessengerRoute
   '/_authenticated/portals': typeof AuthenticatedPortalsRoute
@@ -930,6 +939,7 @@ export interface FileRouteTypes {
     | '/change-password'
     | '/community'
     | '/copier'
+    | '/copy'
     | '/developer'
     | '/messenger'
     | '/portals'
@@ -1024,6 +1034,7 @@ export interface FileRouteTypes {
     | '/change-password'
     | '/community'
     | '/copier'
+    | '/copy'
     | '/developer'
     | '/messenger'
     | '/portals'
@@ -1120,6 +1131,7 @@ export interface FileRouteTypes {
     | '/_authenticated/change-password'
     | '/_authenticated/community'
     | '/_authenticated/copier'
+    | '/_authenticated/copy'
     | '/_authenticated/developer'
     | '/_authenticated/messenger'
     | '/_authenticated/portals'
@@ -1449,6 +1461,13 @@ declare module '@tanstack/react-router' {
       path: '/copier'
       fullPath: '/copier'
       preLoaderRoute: typeof AuthenticatedCopierRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/copy': {
+      id: '/_authenticated/copy'
+      path: '/copy'
+      fullPath: '/copy'
+      preLoaderRoute: typeof AuthenticatedCopyRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/developer': {
@@ -1927,6 +1946,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedChangePasswordRoute: typeof AuthenticatedChangePasswordRoute
   AuthenticatedCommunityRoute: typeof AuthenticatedCommunityRoute
   AuthenticatedCopierRoute: typeof AuthenticatedCopierRoute
+  AuthenticatedCopyRoute: typeof AuthenticatedCopyRoute
   AuthenticatedDeveloperRoute: typeof AuthenticatedDeveloperRoute
   AuthenticatedMessengerRoute: typeof AuthenticatedMessengerRoute
   AuthenticatedPortalsRoute: typeof AuthenticatedPortalsRoute
@@ -1968,6 +1988,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedChangePasswordRoute: AuthenticatedChangePasswordRoute,
   AuthenticatedCommunityRoute: AuthenticatedCommunityRoute,
   AuthenticatedCopierRoute: AuthenticatedCopierRoute,
+  AuthenticatedCopyRoute: AuthenticatedCopyRoute,
   AuthenticatedDeveloperRoute: AuthenticatedDeveloperRoute,
   AuthenticatedMessengerRoute: AuthenticatedMessengerRoute,
   AuthenticatedPortalsRoute: AuthenticatedPortalsRoute,

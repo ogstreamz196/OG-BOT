@@ -56,7 +56,8 @@ export const Route = createFileRoute("/api/public/worker-bots/$id")({
               press.data?.startsWith("mt:") ||
               press.data?.startsWith("ck:") ||
               press.data?.startsWith("ct:") ||
-              press.data?.startsWith("rs:")) &&
+              press.data?.startsWith("rs:") ||
+              press.data?.startsWith("mc:")) &&
             press.message
           ) {
             const { error: dup } = await admin
@@ -105,40 +106,54 @@ export const Route = createFileRoute("/api/public/worker-bots/$id")({
             // "mt:" is the manual trade card; "ck:" the copier users cards;
             // "cs:"/"es:"/"eg:" the settings card (eg: the signals group switchboard).
             // "ck:me:" is a user's own copier card (anyone with access, not only the Boss).
-            const res: typeof fallback = press.data.startsWith("ck:me:")
-              ? await (await import("@/lib/copier-keys.server"))
-                  .myCopierTap(admin, press.from.id, press.data)
+            const res: typeof fallback = press.data.startsWith("mc:")
+              ? await (
+                  await import("@/lib/member-copy.server")
+                )
+                  .memberCopyTap(admin, press.from.id, press.data)
                   .catch(() => fallback)
-              : press.data.startsWith("ck:")
-                ? await (await import("@/lib/copier-keys.server"))
-                    .copierKeysTap(admin, press.from.id, press.data)
+              : press.data.startsWith("ck:me:")
+                ? await (
+                    await import("@/lib/copier-keys.server")
+                  )
+                    .myCopierTap(admin, press.from.id, press.data)
                     .catch(() => fallback)
-                : press.data.startsWith("ct:")
-                  ? await (await import("@/lib/close-trades.server"))
-                      .closeTradesTap(admin, press.from.id, press.data)
+                : press.data.startsWith("ck:")
+                  ? await (
+                      await import("@/lib/copier-keys.server")
+                    )
+                      .copierKeysTap(admin, press.from.id, press.data)
                       .catch(() => fallback)
-                  : press.data.startsWith("mt:")
+                  : press.data.startsWith("ct:")
                     ? await (
-                        await import("@/lib/manual-trade.server")
+                        await import("@/lib/close-trades.server")
                       )
-                        .manualTradeTap(admin, press.from.id, press.data, {
-                          botId: bot.id,
-                          chatId: press.message.chat.id,
-                          // A member's trade card goes in their own chat.
-                          post: async (text: string) => {
-                            const sent = await f.fleetApi<{ message_id: number }>(
-                              bot.id,
-                              "sendMessage",
-                              { chat_id: press.message!.chat.id, text },
-                              key,
-                            );
-                            return sent.ok && sent.result ? sent.result.message_id : null;
-                          },
-                        })
+                        .closeTradesTap(admin, press.from.id, press.data)
                         .catch(() => fallback)
-                    : await (await import("@/lib/copy-settings-bot.server"))
-                        .copySettingsTap(admin, press.from.id, press.data)
-                        .catch(() => fallback);
+                    : press.data.startsWith("mt:")
+                      ? await (
+                          await import("@/lib/manual-trade.server")
+                        )
+                          .manualTradeTap(admin, press.from.id, press.data, {
+                            botId: bot.id,
+                            chatId: press.message.chat.id,
+                            // A member's trade card goes in their own chat.
+                            post: async (text: string) => {
+                              const sent = await f.fleetApi<{ message_id: number }>(
+                                bot.id,
+                                "sendMessage",
+                                { chat_id: press.message!.chat.id, text },
+                                key,
+                              );
+                              return sent.ok && sent.result ? sent.result.message_id : null;
+                            },
+                          })
+                          .catch(() => fallback)
+                      : await (
+                          await import("@/lib/copy-settings-bot.server")
+                        )
+                          .copySettingsTap(admin, press.from.id, press.data)
+                          .catch(() => fallback);
             await f.fleetApi(
               bot.id,
               "answerCallbackQuery",
@@ -202,7 +217,15 @@ export const Route = createFileRoute("/api/public/worker-bots/$id")({
         if (bot.role === "copy") {
           const ws = await import("@/lib/worker-screens.server");
           await ws.clearScreens(admin, fleet.fleetApi, bot.id, msg.chat.id, msg.message_id, key);
-          f = { ...fleet, fleetApi: ws.tidySend(admin, fleet.fleetApi, bot.id, msg.chat.id) as typeof fleet.fleetApi };
+          f = {
+            ...fleet,
+            fleetApi: ws.tidySend(
+              admin,
+              fleet.fleetApi,
+              bot.id,
+              msg.chat.id,
+            ) as typeof fleet.fleetApi,
+          };
         }
         let reply = "";
         // Every bot's private chat carries the always-on "⚡ Generate Signal Now"
@@ -284,6 +307,20 @@ export const Route = createFileRoute("/api/public/worker-bots/$id")({
         } else if (bot.role === "copy") {
           // The Boss's copier settings (/settings, /pause, /lot …), Boss only.
           if (!group) {
+            // Copy trading on the member's own MT5 account (/copy or 📈 Copy trading; the Boss, 2026-12-01).
+            const mc = await import("@/lib/member-copy.server");
+            if (mc.isCopyCommand(msg.text)) {
+              const panel = await mc.memberCopyPanel(admin, msg.chat.id).catch(() => null);
+              if (panel) {
+                await f.fleetApi(
+                  bot.id,
+                  "sendMessage",
+                  { chat_id: msg.chat.id, text: panel.text, reply_markup: panel.reply_markup },
+                  key,
+                );
+                return Response.json({ ok: true });
+              }
+            }
             // A user's own copier card (/mycopier): access, running, pause.
             const { myCopierReply } = await import("@/lib/copier-keys.server");
             const mine = await myCopierReply(admin, msg.chat.id, msg.text).catch(() => null);
