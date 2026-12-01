@@ -108,10 +108,11 @@ export async function getOrCreateVipPromo(
       .select("display_name")
       .eq("id", userId)
       .maybeSingle();
-    const name = String(prof?.display_name ?? "OG")
-      .toUpperCase()
-      .replace(/[^A-Z0-9]/g, "")
-      .slice(0, 10) || "OG";
+    const name =
+      String(prof?.display_name ?? "OG")
+        .toUpperCase()
+        .replace(/[^A-Z0-9]/g, "")
+        .slice(0, 10) || "OG";
     let lastErr: unknown;
     for (let i = 0; i < 3; i++) {
       const code = `OG-PRO-${name}-${randomSuffix()}`;

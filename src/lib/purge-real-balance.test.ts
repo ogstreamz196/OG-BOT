@@ -12,6 +12,8 @@ describe("purge card with a connected real account", () => {
   });
   it("keeps the fixed choices when no real account is connected", () => {
     const p = resetPanel(1000, null);
-    expect(p.reply_markup.inline_keyboard.flat().some((b) => b.text.includes("Account balance"))).toBe(false);
+    expect(
+      p.reply_markup.inline_keyboard.flat().some((b) => b.text.includes("Account balance")),
+    ).toBe(false);
   });
 });

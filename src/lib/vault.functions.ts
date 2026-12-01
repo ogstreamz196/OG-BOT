@@ -13,7 +13,12 @@ async function assertBoss(ctx: { supabase: any; userId: string }) {
 
 function randomSecret() {
   const bytes = crypto.getRandomValues(new Uint8Array(32));
-  return "ogv_" + Array.from(bytes).map((b) => b.toString(16).padStart(2, "0")).join("");
+  return (
+    "ogv_" +
+    Array.from(bytes)
+      .map((b) => b.toString(16).padStart(2, "0"))
+      .join("")
+  );
 }
 
 export const listVaultCredentials = createServerFn({ method: "POST" })
@@ -44,7 +49,10 @@ export const addVaultCredential = createServerFn({ method: "POST" })
       .insert({ ...data, active: true, created_by: context.userId })
       .select("id,username,password,note,active")
       .single();
-    if (error) throw new Error(error.message.includes("duplicate") ? "That username already exists" : error.message);
+    if (error)
+      throw new Error(
+        error.message.includes("duplicate") ? "That username already exists" : error.message,
+      );
     const { sendVaultWebhook } = await import("./vault-webhook.server");
     const hook = await sendVaultWebhook("vault_credential.created", row);
     return { ok: true, hook };
@@ -72,18 +80,26 @@ export const deleteVaultCredential = createServerFn({ method: "POST" })
   .validator((d: { id: string }) => ({ id: String(d.id) }))
   .handler(async ({ data, context }) => {
     const db = await assertBoss(context);
-    const { data: row } = await db.from("vip_pass_credentials").select("username").eq("id", data.id).maybeSingle();
+    const { data: row } = await db
+      .from("vip_pass_credentials")
+      .select("username")
+      .eq("id", data.id)
+      .maybeSingle();
     // Owned passes reference a credential, so retire it instead of hard-deleting when in use.
     const { count } = await db
       .from("vip_pass_purchases")
       .select("id", { count: "exact", head: true })
       .eq("credential_id", data.id);
-    const { error } = (count ?? 0) > 0
-      ? await db.from("vip_pass_credentials").update({ active: false }).eq("id", data.id)
-      : await db.from("vip_pass_credentials").delete().eq("id", data.id);
+    const { error } =
+      (count ?? 0) > 0
+        ? await db.from("vip_pass_credentials").update({ active: false }).eq("id", data.id)
+        : await db.from("vip_pass_credentials").delete().eq("id", data.id);
     if (error) throw new Error(error.message);
     const { sendVaultWebhook } = await import("./vault-webhook.server");
-    const hook = await sendVaultWebhook("vault_credential.deleted", { id: data.id, username: row?.username ?? null });
+    const hook = await sendVaultWebhook("vault_credential.deleted", {
+      id: data.id,
+      username: row?.username ?? null,
+    });
     return { ok: true, hook };
   });
 
@@ -116,12 +132,17 @@ export const saveVaultWebhookSettings = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .validator((d: { enabled: boolean; targetUrl: string; regenerateSecret?: boolean }) => {
     const url = String(d.targetUrl ?? "").trim();
-    if (url && (!/^https:\/\/\S+$/i.test(url) || url.length > 500)) throw new Error("Use a full https:// URL");
+    if (url && (!/^https:\/\/\S+$/i.test(url) || url.length > 500))
+      throw new Error("Use a full https:// URL");
     return { enabled: !!d.enabled, targetUrl: url, regenerateSecret: !!d.regenerateSecret };
   })
   .handler(async ({ data, context }) => {
     const db = await assertBoss(context);
-    const { data: cur } = await db.from("vault_webhook_settings").select("secret").eq("id", 1).maybeSingle();
+    const { data: cur } = await db
+      .from("vault_webhook_settings")
+      .select("secret")
+      .eq("id", 1)
+      .maybeSingle();
     const secret = data.regenerateSecret || !cur?.secret ? randomSecret() : cur.secret;
     const { error } = await db.from("vault_webhook_settings").upsert({
       id: 1,
@@ -147,7 +168,9 @@ export const resyncVaultWebhook = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     const db = await assertBoss(context);
-    const { data } = await db.from("vip_pass_credentials").select("id,username,password,note,active");
+    const { data } = await db
+      .from("vip_pass_credentials")
+      .select("id,username,password,note,active");
     const { sendVaultWebhook } = await import("./vault-webhook.server");
     let sent = 0;
     for (const row of data ?? []) {

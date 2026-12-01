@@ -31,3 +31,14 @@ describe("simpleChatCard (signals chat, entry / TP / SL)", () => {
     expect(card).toContain("✅ In the trade · now 1.31000");
   });
 });
+
+describe("simpleChatCard with a following take profit", () => {
+  it("shows the take profit it's heading for now", () => {
+    const r = {
+      ...row,
+      tp3: 1.29,
+      feeds: { trail: { risk: 1, stop: 1.3, follow: true } } as never,
+    };
+    expect(simpleChatCard(r, "open", 1.296, now)).toContain("🎯 TP 1.29000");
+  });
+});

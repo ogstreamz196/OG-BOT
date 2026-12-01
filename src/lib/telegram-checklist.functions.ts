@@ -6,12 +6,7 @@ const GATEWAY_URL = "https://connector-gateway.lovable.dev/telegram";
 
 export type ChecklistStep = {
   id:
-    | "secrets"
-    | "bot_identity"
-    | "webhook"
-    | "personal_token"
-    | "start_received"
-    | "chat_verified";
+    "secrets" | "bot_identity" | "webhook" | "personal_token" | "start_received" | "chat_verified";
   label: string;
   status: "ok" | "pending" | "failed";
   detail: string;

@@ -32,7 +32,8 @@ export async function sendVaultWebhook(
     .select("*")
     .eq("id", 1)
     .maybeSingle();
-  if (!s?.target_url || !s.secret) return { ok: false, message: "Add a target URL and secret first" };
+  if (!s?.target_url || !s.secret)
+    return { ok: false, message: "Add a target URL and secret first" };
   if (!s.enabled && !opts.force) return { ok: false, message: "Webhook is switched off" };
   const body = JSON.stringify({ event, timestamp: Date.now(), data });
   let ok = false;
@@ -52,9 +53,14 @@ export async function sendVaultWebhook(
     });
     status = res.status;
     ok = res.ok;
-    message = ok ? `Your other app replied ${res.status} OK` : `Your other app replied ${res.status}`;
+    message = ok
+      ? `Your other app replied ${res.status} OK`
+      : `Your other app replied ${res.status}`;
   } catch (e) {
-    message = e instanceof Error && e.name === "TimeoutError" ? "No reply within 6 seconds" : "Couldn't reach that URL";
+    message =
+      e instanceof Error && e.name === "TimeoutError"
+        ? "No reply within 6 seconds"
+        : "Couldn't reach that URL";
   }
   const now = new Date().toISOString();
   await supabaseAdmin

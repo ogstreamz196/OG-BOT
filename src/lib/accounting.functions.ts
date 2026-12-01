@@ -66,7 +66,10 @@ export const listCardTransactions = createServerFn({ method: "POST" })
         rows.push({
           id: c.id,
           created: new Date(c.created * 1000).toISOString(),
-          paymentIntent: typeof c.payment_intent === "string" ? c.payment_intent : (c.payment_intent?.id ?? null),
+          paymentIntent:
+            typeof c.payment_intent === "string"
+              ? c.payment_intent
+              : (c.payment_intent?.id ?? null),
           category: categorise(c),
           description: c.description || c.payment_intent?.description || categorise(c),
           customerName: c.billing_details?.name ?? null,
@@ -83,7 +86,9 @@ export const listCardTransactions = createServerFn({ method: "POST" })
               : c.amount_refunded > 0
                 ? "Partially refunded"
                 : "Succeeded",
-          method: wallet ? `${wallet.replace("_", " ")} (${card?.brand ?? "card"})` : (card?.brand ?? c.payment_method_details?.type ?? "card"),
+          method: wallet
+            ? `${wallet.replace("_", " ")} (${card?.brand ?? "card"})`
+            : (card?.brand ?? c.payment_method_details?.type ?? "card"),
           last4: card?.last4 ?? null,
           receiptUrl: c.receipt_url ?? null,
         });
@@ -121,14 +126,21 @@ export const saveAccountantCsvToDrive = createServerFn({ method: "POST" })
       const q = encodeURIComponent(
         `name='${folderName}' and '${PURCHASE_REVIEW_FOLDER}' in parents and mimeType='application/vnd.google-apps.folder' and trashed=false`,
       );
-      const found = await connectorFetch(`${DRIVE}/drive/v3/files?q=${q}&fields=files(id)&pageSize=1`, { headers: h });
+      const found = await connectorFetch(
+        `${DRIVE}/drive/v3/files?q=${q}&fields=files(id)&pageSize=1`,
+        { headers: h },
+      );
       if (!found.ok) throw new Error(`find ${found.status}: ${await found.text()}`);
       let folderId = ((await found.json()) as { files?: { id: string }[] }).files?.[0]?.id;
       if (!folderId) {
         const c = await connectorFetch(`${DRIVE}/drive/v3/files?fields=id`, {
           method: "POST",
           headers: { ...h, "Content-Type": "application/json" },
-          body: JSON.stringify({ name: folderName, parents: [PURCHASE_REVIEW_FOLDER], mimeType: "application/vnd.google-apps.folder" }),
+          body: JSON.stringify({
+            name: folderName,
+            parents: [PURCHASE_REVIEW_FOLDER],
+            mimeType: "application/vnd.google-apps.folder",
+          }),
         });
         if (!c.ok) throw new Error(`folder ${c.status}: ${await c.text()}`);
         folderId = ((await c.json()) as { id: string }).id;
@@ -136,13 +148,20 @@ export const saveAccountantCsvToDrive = createServerFn({ method: "POST" })
       const boundary = `ogbot${Date.now()}`;
       const body =
         `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n` +
-        JSON.stringify({ name: data.fileName, parents: [folderId], mimeType: "application/vnd.google-apps.spreadsheet" }) +
+        JSON.stringify({
+          name: data.fileName,
+          parents: [folderId],
+          mimeType: "application/vnd.google-apps.spreadsheet",
+        }) +
         `\r\n--${boundary}\r\nContent-Type: text/csv; charset=UTF-8\r\n\r\n${data.csv}\r\n--${boundary}--`;
-      const up = await connectorFetch(`${DRIVE}/upload/drive/v3/files?uploadType=multipart&fields=id,webViewLink`, {
-        method: "POST",
-        headers: { ...h, "Content-Type": `multipart/related; boundary=${boundary}` },
-        body,
-      });
+      const up = await connectorFetch(
+        `${DRIVE}/upload/drive/v3/files?uploadType=multipart&fields=id,webViewLink`,
+        {
+          method: "POST",
+          headers: { ...h, "Content-Type": `multipart/related; boundary=${boundary}` },
+          body,
+        },
+      );
       if (!up.ok) throw new Error(`upload ${up.status}: ${await up.text()}`);
       const f = (await up.json()) as { webViewLink?: string };
       return { link: f.webViewLink ?? null };

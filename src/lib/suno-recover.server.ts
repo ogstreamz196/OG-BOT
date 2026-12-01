@@ -90,8 +90,7 @@ async function fetchBytes(url: string, init: RequestInit, timeoutMs: number) {
 }
 
 export type TaskInfo =
-  | { ok: true; status: string | null; clips: SunoClip[] }
-  | { ok: false; detail: string };
+  { ok: true; status: string | null; clips: SunoClip[] } | { ok: false; detail: string };
 
 export async function fetchTask(taskId: string): Promise<TaskInfo> {
   const key = process.env["SUNO_API_KEY"];

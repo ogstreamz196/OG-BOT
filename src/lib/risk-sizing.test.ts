@@ -34,18 +34,50 @@ describe("sizeNormalLot", () => {
   it("sizes gold from the live spread and stop, rounded down to 0.01", () => {
     // $1000 at 10% = $100 budget. Gold: ($5 stop + $0.35 spread) x 100 oz = $535 per lot, so $5.35 per 0.01 lot.
     // The budget would fit 0.18 lot, but normal trades are capped at 0.02, which risks $10.70.
-    expect(sizeNormalLot({ balance: 1000, riskPct: 10, openRiskUsd: 0, market: "XAUUSD", stopDistance: 5, spread: 0.35 })).toEqual({
+    expect(
+      sizeNormalLot({
+        balance: 1000,
+        riskPct: 10,
+        openRiskUsd: 0,
+        market: "XAUUSD",
+        stopDistance: 5,
+        spread: 0.35,
+      }),
+    ).toEqual({
       lot: 0.02,
       riskUsd: 10.7,
     });
   });
   it("returns null when even the smallest lot doesn't fit the unused budget", () => {
-    expect(sizeNormalLot({ balance: 150, riskPct: 10, openRiskUsd: 15, market: "BTCUSD", stopDistance: 200, spread: 17 })).toBeNull();
+    expect(
+      sizeNormalLot({
+        balance: 150,
+        riskPct: 10,
+        openRiskUsd: 15,
+        market: "BTCUSD",
+        stopDistance: 200,
+        spread: 17,
+      }),
+    ).toBeNull();
   });
   it("uses only the unused part of the account budget", () => {
-    const fresh = sizeNormalLot({ balance: 1000, riskPct: 50, openRiskUsd: 0, market: "BTCUSD", stopDistance: 100, spread: 17 });
+    const fresh = sizeNormalLot({
+      balance: 1000,
+      riskPct: 50,
+      openRiskUsd: 0,
+      market: "BTCUSD",
+      stopDistance: 100,
+      spread: 17,
+    });
     // $500 budget. $499.50 already at risk leaves $0.50, less than one bitcoin lot's $1.17 risk.
-    const used = sizeNormalLot({ balance: 1000, riskPct: 50, openRiskUsd: 499.5, market: "BTCUSD", stopDistance: 100, spread: 17 });
+    const used = sizeNormalLot({
+      balance: 1000,
+      riskPct: 50,
+      openRiskUsd: 499.5,
+      market: "BTCUSD",
+      stopDistance: 100,
+      spread: 17,
+    });
     expect(fresh?.lot).toBe(0.02);
     expect(used).toBeNull();
   });
@@ -58,8 +90,26 @@ describe("sizeNormalLot", () => {
 describe("priceForUsdProfit", () => {
   it("puts TP1 at the price that earns the dollars after the spread", () => {
     // Gold 0.02 lot: $10 profit needs a $5 move (2 oz) plus the $0.35 spread paid out.
-    expect(priceForUsdProfit({ entry: 4000, direction: "BUY", usd: 10, lot: 0.02, market: "XAUUSD", spread: 0.35 })).toBeCloseTo(4005.35, 6);
-    expect(priceForUsdProfit({ entry: 4000, direction: "SELL", usd: 10, lot: 0.02, market: "XAUUSD", spread: 0.35 })).toBeCloseTo(3994.65, 6);
+    expect(
+      priceForUsdProfit({
+        entry: 4000,
+        direction: "BUY",
+        usd: 10,
+        lot: 0.02,
+        market: "XAUUSD",
+        spread: 0.35,
+      }),
+    ).toBeCloseTo(4005.35, 6);
+    expect(
+      priceForUsdProfit({
+        entry: 4000,
+        direction: "SELL",
+        usd: 10,
+        lot: 0.02,
+        market: "XAUUSD",
+        spread: 0.35,
+      }),
+    ).toBeCloseTo(3994.65, 6);
   });
 });
 

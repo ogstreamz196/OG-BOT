@@ -614,6 +614,8 @@ export type SignalFeeds = {
     gainKeep?: number;
     /** A take profit that turned into a trailing stop (tpTrailArm): its moves aren't announced. */
     quiet?: boolean;
+    /** The take profit follows the stop, one TP distance ahead (followingTp; the Boss, 2026-12-01). */
+    follow?: boolean;
     armedAt?: string;
   };
   /** Each take profit move, oldest first. */

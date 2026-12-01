@@ -298,9 +298,17 @@ export async function lotInputs(
   market: string,
   confidencePct: number,
   now = Date.now(),
-): Promise<Pick<LotInputs, "edge" | "edgeTrades" | "winRate" | "winRateTrades" | "lossStreak" | "drawdownPct">> {
+): Promise<
+  Pick<
+    LotInputs,
+    "edge" | "edgeTrades" | "winRate" | "winRateTrades" | "lossStreak" | "drawdownPct"
+  >
+> {
   const [lo, hi] = confidenceBand(confidencePct);
-  const out: Pick<LotInputs, "edge" | "edgeTrades" | "winRate" | "winRateTrades" | "lossStreak" | "drawdownPct"> = {};
+  const out: Pick<
+    LotInputs,
+    "edge" | "edgeTrades" | "winRate" | "winRateTrades" | "lossStreak" | "drawdownPct"
+  > = {};
   try {
     const { data } = await admin
       .from("trade_signals")

@@ -17,7 +17,10 @@ describe("parseCandles", () => {
       bar("2026-11-30T10:00:00Z", 1.0, 1.1, 0.9, 1.05),
       bar("2026-11-30T10:00:00Z", 1.0, 1.1, 0.9, 1.05),
     ]);
-    expect(out.map((c) => c.time)).toEqual([Date.parse("2026-11-30T10:00:00Z"), Date.parse("2026-11-30T10:01:00Z")]);
+    expect(out.map((c) => c.time)).toEqual([
+      Date.parse("2026-11-30T10:00:00Z"),
+      Date.parse("2026-11-30T10:01:00Z"),
+    ]);
   });
   it("drops bars with missing, zero or impossible numbers", () => {
     const out = parseCandles([

@@ -522,3 +522,29 @@ export function closedCardsDue<
       Date.parse(r.closed_at) + graceMs <= now,
   );
 }
+
+/**
+ * The take profit that follows the trailing stop (the Boss, 2026-12-01: "I want tp to keep moving up as sl
+ * follows"): one original take-profit distance (entry to the first TP) ahead of the stop, never pulled back
+ * and never past the far cap. Pure.
+ */
+export function followingTp(o: {
+  direction: "BUY" | "SELL";
+  entry: number;
+  /** The take profit the trade was sent with. */
+  tp0: number;
+  /** Where the trailing stop is now. */
+  stop: number;
+  /** Where the take profit is now (it never moves back). */
+  current?: number;
+}): number | null {
+  const side = o.direction === "BUY" ? 1 : -1;
+  const d = (o.tp0 - o.entry) * side;
+  if (!(d > 0) || !Number.isFinite(o.stop)) return null;
+  const cap = o.entry + side * d * TP_TRAIL.CAP;
+  let tp = o.stop + side * d;
+  if ((tp - cap) * side > 0) tp = cap;
+  if (o.current != null && Number.isFinite(o.current) && (o.current - tp) * side > 0)
+    tp = o.current;
+  return tp;
+}

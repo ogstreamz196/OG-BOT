@@ -66,16 +66,22 @@ const usd = (n: number) => `${n < 0 ? "−" : "+"}$${Math.abs(n).toFixed(2)}`;
 /** One open trade, as the card lists it. Pure. */
 export function openTradeLine(t: OpenTrade): string {
   const side = t.direction === "SELL" ? "🔴 SELL" : "🟢 BUY";
-  const result = t.status === "pending" ? "⏳ waiting to fill" : t.profit == null ? "profit —" : usd(t.profit);
+  const result =
+    t.status === "pending" ? "⏳ waiting to fill" : t.profit == null ? "profit —" : usd(t.profit);
   return `• ${t.symbol} ${side} ${t.volume} lot @ ${num(t.entry)} · SL ${num(t.stop)} · TP ${num(t.tp)} · ${result}`;
 }
 
 /** The account lines at the top of the card (the Boss's order: balance, open trades, tally). Pure. */
 export function accountLines(a?: Board["account"]): string[] {
   if (!a) return [];
-  const bal = a.balance == null ? "not available right now" : `$${a.balance.toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  const bal =
+    a.balance == null
+      ? "not available right now"
+      : `$${a.balance.toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
   const decided = a.wins + a.losses;
-  const rate = decided ? `${Math.round((a.wins / decided) * 100)}% win rate` : "no trades settled yet";
+  const rate = decided
+    ? `${Math.round((a.wins / decided) * 100)}% win rate`
+    : "no trades settled yet";
   return [
     `💰 Balance: ${bal}`,
     // The rebate is for the Boss only: this card, never the signals group.
@@ -247,7 +253,10 @@ export function panelKeyboard(
       ],
       // Lot size range.
       LOT_BAND_ORDER.map((b) => ({
-        text: tick(typeof s.lot !== "number" && s.lotBand === b, lotBandLabel(b).replace(/ – /g, "–")),
+        text: tick(
+          typeof s.lot !== "number" && s.lotBand === b,
+          lotBandLabel(b).replace(/ – /g, "–"),
+        ),
         callback_data: `cs:band:${b}`,
       })),
       // Pairs: gold, bitcoin, or every other pair.
@@ -262,7 +271,12 @@ export function panelKeyboard(
         { text: "➕", callback_data: "ef:1" },
       ],
       // HFT (with rebate mode), flood rules built in (the Boss, 2026-12-01: no separate flood button).
-      [{ text: s.hft ? "⚡ HFT ✅" : "⚡ HFT ⬜", callback_data: s.hft ? "cs:hft:off" : "cs:hft:on" }],
+      [
+        {
+          text: s.hft ? "⚡ HFT ✅" : "⚡ HFT ⬜",
+          callback_data: s.hft ? "cs:hft:off" : "cs:hft:on",
+        },
+      ],
       // The AI desk check and the Boss's BTC test trade.
       [
         ...(g ? [on("deskCheck", "🧠 AI desk")] : []),
@@ -565,34 +579,44 @@ export async function loadBoard(admin: Admin, now = Date.now()): Promise<Board |
         .limit(50)
         .then((r: { data?: unknown[] }) => (r.data ?? []) as Record<string, unknown>[])
         .catch(() => [] as Record<string, unknown>[]),
-      metaApi<{ id?: string; profit?: number }[]>("/positions", { timeoutMs: 5_000 }).catch(() => null),
+      metaApi<{ id?: string; profit?: number }[]>("/positions", { timeoutMs: 5_000 }).catch(
+        () => null,
+      ),
       admin
         .from("mt5_trades")
         .select("market, volume, label")
         .eq("status", "closed")
         .gte("closed_at", month.toISOString())
         .limit(5000)
-        .then((r: { data?: unknown[] }) => (r.data ?? []) as { market: string; volume: number; label: string }[])
+        .then(
+          (r: { data?: unknown[] }) =>
+            (r.data ?? []) as { market: string; volume: number; label: string }[],
+        )
         .catch(() => [] as { market: string; volume: number; label: string }[]),
     ]);
     const { rebateEarned } = await import("./trade-strategy");
     const rebate = rebateEarned(
-      (closedThisMonth as { market: string; volume: number; label: string }[]).filter((t) => t.label !== "TEST"),
+      (closedThisMonth as { market: string; volume: number; label: string }[]).filter(
+        (t) => t.label !== "TEST",
+      ),
     );
     const live = new Map<string, number>();
     if (positions?.ok && Array.isArray(positions.data))
-      for (const p of positions.data) if (p.id && Number.isFinite(Number(p.profit))) live.set(String(p.id), Number(p.profit));
+      for (const p of positions.data)
+        if (p.id && Number.isFinite(Number(p.profit))) live.set(String(p.id), Number(p.profit));
     const openRows = rows.length;
-    const trades: OpenTrade[] = (rows as Record<string, unknown>[]).map((r: Record<string, unknown>) => ({
-      symbol: String(r.symbol ?? ""),
-      direction: String(r.direction ?? ""),
-      volume: Number(r.volume),
-      entry: Number(r.entry),
-      stop: Number(r.stop_loss),
-      tp: Number(r.take_profit),
-      status: String(r.status ?? ""),
-      profit: r.ticket != null && live.has(String(r.ticket)) ? live.get(String(r.ticket))! : null,
-    }));
+    const trades: OpenTrade[] = (rows as Record<string, unknown>[]).map(
+      (r: Record<string, unknown>) => ({
+        symbol: String(r.symbol ?? ""),
+        direction: String(r.direction ?? ""),
+        volume: Number(r.volume),
+        entry: Number(r.entry),
+        stop: Number(r.stop_loss),
+        tp: Number(r.take_profit),
+        status: String(r.status ?? ""),
+        profit: r.ticket != null && live.has(String(r.ticket)) ? live.get(String(r.ticket))! : null,
+      }),
+    );
     const account = {
       balance,
       open: openRows,
@@ -643,13 +667,22 @@ export async function applyCopierAction(
   if (data === "cs:test:btc") {
     // Boss only: asks the watcher for one small BTC test trade (the normal test path, within a minute).
     const { TEST_TRADE_KEY } = await import("./mt5-autotrade.server");
-    const req = JSON.stringify({ market: "BTCUSD", direction: "BUY", at: new Date().toISOString() });
+    const req = JSON.stringify({
+      market: "BTCUSD",
+      direction: "BUY",
+      at: new Date().toISOString(),
+    });
     const { error } = await (admin as any)
       .from("site_content")
-      .upsert({ key: TEST_TRADE_KEY, value: req, updated_at: new Date().toISOString() }, { onConflict: "key" });
+      .upsert(
+        { key: TEST_TRADE_KEY, value: req, updated_at: new Date().toISOString() },
+        { onConflict: "key" },
+      );
     return {
       ok: !error,
-      toast: error ? "Couldn't request the test. Try again." : "🧪 BTC test trade requested: placed within a minute",
+      toast: error
+        ? "Couldn't request the test. Try again."
+        : "🧪 BTC test trade requested: placed within a minute",
       settings: await loadSettings(admin),
       strategies: await loadStrategies(admin),
       board: await loadBoard(admin),
@@ -717,7 +750,11 @@ export async function applyCopierAction(
  * or isn't the Boss, so the usual reply goes instead.
  */
 /** "🧪 BTC test trade" from the Boss: asks for the test trade and shows the card with the answer. */
-export async function testTradeReply(admin: Admin, chatId: number, sent: string): Promise<Panel | null> {
+export async function testTradeReply(
+  admin: Admin,
+  chatId: number,
+  sent: string,
+): Promise<Panel | null> {
   if (sent.trim() !== TEST_BUTTON) return null;
   const boss = await isBossChat(admin, chatId).catch(
     () => ({ ok: false }) as { ok: boolean; userId?: string },

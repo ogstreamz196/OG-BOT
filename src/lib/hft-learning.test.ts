@@ -6,7 +6,11 @@ const trades = (n: number, profit: number, market = "BTCUSD", label = "Quick Sca
 
 describe("HFT learning", () => {
   it("builds each setup's record and ignores trades with no profit", () => {
-    const stats = setupScorecard([...trades(3, 2), ...trades(1, -5), { market: "BTCUSD", label: "Quick Scalp", profit: null }]);
+    const stats = setupScorecard([
+      ...trades(3, 2),
+      ...trades(1, -5),
+      { market: "BTCUSD", label: "Quick Scalp", profit: null },
+    ]);
     expect(stats).toHaveLength(1);
     expect(stats[0]).toMatchObject({ n: 4, wins: 3, net: 1, avg: 0.25 });
   });

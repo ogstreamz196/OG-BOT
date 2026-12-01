@@ -98,10 +98,12 @@ export async function connectAccount(
   if (!token && hubMetaApiSet()) {
     return {
       ok: false,
-      error: "New accounts can't be added from this page yet. The bot's MetaApi account is already set up in the hub.",
+      error:
+        "New accounts can't be added from this page yet. The bot's MetaApi account is already set up in the hub.",
     };
   }
-  if (!token) return { ok: false, error: "MetaApi isn't set up yet (the MetaApi token is missing)." };
+  if (!token)
+    return { ok: false, error: "MetaApi isn't set up yet (the MetaApi token is missing)." };
   const login = input.login.trim();
   const server = input.server.trim();
   const name = `OG B0T ${input.mode === "live" ? "live" : "demo"} ${login}`;
@@ -148,7 +150,11 @@ export async function connectAccount(
         { key: LINK_KEY, value: JSON.stringify(account), updated_at: account.linkedAt },
         { onConflict: "key" },
       );
-    if (error) return { ok: false, error: "Connected to MetaApi, but the site couldn't save the link. Try again." };
+    if (error)
+      return {
+        ok: false,
+        error: "Connected to MetaApi, but the site couldn't save the link. Try again.",
+      };
     cache = { at: Date.now(), acc: account };
     return { ok: true, account };
   } catch {
@@ -178,8 +184,13 @@ export async function linkState(
   const token = process.env["METAAPI_TOKEN"];
   if (!token) {
     // No token here: MetaApi is reached through the hub, which holds the one account the bot uses.
-    if (!hubMetaApiSet()) return account ? { account, state: "no token", connection: "unknown" } : null;
-    const r = await hubFunction<HubAccountInfo>("ogstreamz-metaapi", { method: "GET", path: "/account-information" }, 10_000);
+    if (!hubMetaApiSet())
+      return account ? { account, state: "no token", connection: "unknown" } : null;
+    const r = await hubFunction<HubAccountInfo>(
+      "ogstreamz-metaapi",
+      { method: "GET", path: "/account-information" },
+      10_000,
+    );
     const info = r && r.status >= 200 && r.status < 300 && r.data ? r.data : null;
     if (!info) return account ? { account, state: "unknown", connection: "unknown" } : null;
     // MetaApi answers from its last known data even when the broker link is down, so an answer is
@@ -192,11 +203,17 @@ export async function linkState(
   }
   if (!account) return null;
   try {
-    const res = await fetch(`${PROVISIONING}/users/current/accounts/${encodeURIComponent(account.id)}`, {
-      headers: { "auth-token": token },
-      signal: AbortSignal.timeout(10_000),
-    });
-    const j = (await res.json().catch(() => null)) as { state?: string; connectionStatus?: string } | null;
+    const res = await fetch(
+      `${PROVISIONING}/users/current/accounts/${encodeURIComponent(account.id)}`,
+      {
+        headers: { "auth-token": token },
+        signal: AbortSignal.timeout(10_000),
+      },
+    );
+    const j = (await res.json().catch(() => null)) as {
+      state?: string;
+      connectionStatus?: string;
+    } | null;
     return { account, state: j?.state ?? "unknown", connection: j?.connectionStatus ?? "unknown" };
   } catch {
     return { account, state: "unknown", connection: "unknown" };

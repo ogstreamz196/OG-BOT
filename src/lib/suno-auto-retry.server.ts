@@ -1,5 +1,10 @@
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
-import { backfillFullAudio, extractClips, fetchTask, materialiseClips } from "./suno-recover.server";
+import {
+  backfillFullAudio,
+  extractClips,
+  fetchTask,
+  materialiseClips,
+} from "./suno-recover.server";
 
 const BACKOFF_MINUTES = [1, 3, 10, 30, 60];
 const GENERATE_URL = "https://apibox.erweima.ai/api/v1/generate";
@@ -140,9 +145,13 @@ export async function retryDueSongs(retryToken = "") {
   const orch = await import("./song-orchestrator.server");
   await orch.queueStuckSongs().catch((e) => console.error("stuck sweep failed", e));
   const resumed = retryToken
-    ? await orch.resumeOrphanedSongs(retryToken).catch((e) => (console.error("resume failed", e), 0))
+    ? await orch
+        .resumeOrphanedSongs(retryToken)
+        .catch((e) => (console.error("resume failed", e), 0))
     : 0;
-  const alerts = await orch.alertKeyFailures().catch((e) => (console.error("key alert failed", e), 0));
+  const alerts = await orch
+    .alertKeyFailures()
+    .catch((e) => (console.error("key alert failed", e), 0));
   const { data, error } = await (supabaseAdmin as any).rpc("claim_due_song_retries", {
     p_limit: 3,
   });

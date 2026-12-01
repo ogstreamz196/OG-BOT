@@ -84,7 +84,13 @@ describe("group switches", () => {
       deskCheck: true,
     });
     const c = cleanEngineConfig({ group: { gold: false, posting: "nope" } });
-    expect(c.group).toEqual({ posting: true, gold: false, bitcoin: true, pairs: false, deskCheck: true });
+    expect(c.group).toEqual({
+      posting: true,
+      gold: false,
+      bitcoin: true,
+      pairs: false,
+      deskCheck: true,
+    });
     // Each market has its own switch under the posting switch (the Boss, 2026-11-30).
     expect(groupAllows(c.group, "XAUUSD")).toBe(false); // gold is off in this fixture
     expect(groupAllows(c.group, "BTCUSD")).toBe(true);

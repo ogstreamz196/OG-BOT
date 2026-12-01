@@ -35,13 +35,25 @@ describe("sports group", () => {
   });
 
   it("spots a 'which game is on' ask", () => {
-    for (const q of ["which game is on?", "what's on tonight", "any footy today?", "who's playing", "fixtures?", "what games are on"])
+    for (const q of [
+      "which game is on?",
+      "what's on tonight",
+      "any footy today?",
+      "who's playing",
+      "fixtures?",
+      "what games are on",
+    ])
       expect(isWhichGameAsk(q)).toBe(true);
     expect(isWhichGameAsk("hello mate how are you")).toBe(false);
   });
 
   it("splits fixtures into live, upcoming and finished", () => {
-    const s = splitFixtures([fix("Live FC", -30), fix("Soon FC", 90), fix("Done FC", -200), fix("TBC FC", null)]);
+    const s = splitFixtures([
+      fix("Live FC", -30),
+      fix("Soon FC", 90),
+      fix("Done FC", -200),
+      fix("TBC FC", null),
+    ]);
     expect(s.live.map((f) => f.event)).toEqual(["Live FC"]);
     expect(s.upcoming.map((f) => f.event)).toContain("Soon FC");
     expect(s.upcoming.map((f) => f.event)).toContain("TBC FC");

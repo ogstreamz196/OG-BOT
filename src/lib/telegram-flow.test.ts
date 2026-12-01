@@ -1054,7 +1054,7 @@ describe("telegram bot flow", () => {
       });
       expect(ai.battles).toHaveLength(1);
     });
-      // No picker: every market scouted, the strongest sent.
+    // No picker: every market scouted, the strongest sent.
     test("signals: a bare /signal is a BTC scalp, old picker taps still work; followed", async () => {
       // No picker any more (Bitcoin only): straight to the scalp.
       const asked = nextId;

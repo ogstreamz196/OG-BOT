@@ -10,13 +10,7 @@
  */
 
 export type SwitchArea =
-  | "Everyone"
-  | "Trading"
-  | "Telegram"
-  | "Members"
-  | "Money"
-  | "Services"
-  | "You";
+  "Everyone" | "Trading" | "Telegram" | "Members" | "Money" | "Services" | "You";
 
 export type BossSwitch = {
   name: string;
@@ -29,12 +23,7 @@ export type BossSwitch = {
   where: string;
   /** A Boss page (and tab) that has it. */
   to?:
-    | "/admin"
-    | "/admin/users"
-    | "/admin/coins"
-    | "/admin/signals"
-    | "/admin/system"
-    | "/settings";
+    "/admin" | "/admin/users" | "/admin/coins" | "/admin/signals" | "/admin/system" | "/settings";
   tab?: string;
   /** A Settings section (#id) when it lives on Settings. */
   hash?: string;

@@ -30,7 +30,15 @@ export function setupScorecard(trades: ClosedTrade[]): SetupStat[] {
     const p = Number(t.profit);
     if (!Number.isFinite(p)) continue;
     const key = setupKey(t.market, t.label || "setup");
-    const s = by.get(key) ?? { key, market: t.market, label: t.label || "setup", n: 0, wins: 0, net: 0, avg: 0 };
+    const s = by.get(key) ?? {
+      key,
+      market: t.market,
+      label: t.label || "setup",
+      n: 0,
+      wins: 0,
+      net: 0,
+      avg: 0,
+    };
     s.n += 1;
     if (p > 0) s.wins += 1;
     s.net = Math.round((s.net + p) * 100) / 100;

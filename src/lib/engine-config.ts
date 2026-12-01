@@ -75,7 +75,12 @@ export type EngineConfig = {
 
 /** The chart steps the card offers, in minutes. 60 is the hourly chart (1h). */
 export const FRAME_STEPS = [1, 5, 15, 60] as const;
-const FRAME_NAME: Record<number, "1m" | "5m" | "15m" | "1h"> = { 1: "1m", 5: "5m", 15: "15m", 60: "1h" };
+const FRAME_NAME: Record<number, "1m" | "5m" | "15m" | "1h"> = {
+  1: "1m",
+  5: "5m",
+  15: "15m",
+  60: "1h",
+};
 
 /** The scanner's chart list for a largest chart: every step up to it. Pure. */
 export function framesUpTo(maxMin: number): ("1m" | "5m" | "15m" | "1h")[] {
@@ -92,7 +97,11 @@ export function applyFrameTap(
   const i = (FRAME_STEPS as readonly number[]).indexOf(current.frameMax);
   const at = i < 0 ? FRAME_STEPS.length - 1 : i;
   const j = Math.min(FRAME_STEPS.length - 1, Math.max(0, at + step));
-  if (j === at) return { next: null, toast: step > 0 ? "Already at the top (60m)" : "Already at the bottom (1m)" };
+  if (j === at)
+    return {
+      next: null,
+      toast: step > 0 ? "Already at the top (60m)" : "Already at the bottom (1m)",
+    };
   const next = cleanEngineConfig({ ...current, frameMax: FRAME_STEPS[j] });
   return { next, toast: `⏱ Charts up to ${FRAME_STEPS[j]}m` };
 }

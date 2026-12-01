@@ -3,7 +3,13 @@ import { isIdentitySnoop, pickSnoopCusses, mentionHtml } from "./telegram-identi
 
 describe("identity guard", () => {
   it("flags identity asks", () => {
-    for (const t of ["who is @dave", "what's his real name", "who's behind this account", "dox him", "where does @sam live"])
+    for (const t of [
+      "who is @dave",
+      "what's his real name",
+      "who's behind this account",
+      "dox him",
+      "where does @sam live",
+    ])
       expect(isIdentitySnoop(t)).toBe(true);
   });
   it("ignores normal chat", () => {
