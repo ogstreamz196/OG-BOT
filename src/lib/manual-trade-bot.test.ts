@@ -21,7 +21,9 @@ describe("the Boss's manual trade card", () => {
     const t = manualText(DEFAULT_DRAFT, 1000);
     expect(t).toContain("🟢 BUY Gold at the price when you place it");
     expect(t).toContain("📏 Size: 0.02 lot");
-    expect(t).toContain("🛑 Stop: $3 away · 🎯 Target: $6 away (1:2)");
+    // Shown as money on the lot first, the price move second (gold 0.02 lot: $3 move = $6, $6 move = $12).
+    expect(t).toContain("🛑 Stop: lose about $6.00 (price moves $3)");
+    expect(t).toContain("🎯 Target: make about $12.00 (price moves $6) · reward 1:2");
   });
 
   it("risk sizing shows the lot it works out to and the dollars at risk", () => {
