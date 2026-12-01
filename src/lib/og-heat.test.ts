@@ -44,18 +44,12 @@ describe("the persona follows the level", () => {
     user,
     foulMouth: true,
   };
-  it("clean, medium and savage, with a secret level line", () => {
-    expect(buildSystemPrompt({ ...base, level: 5 })).toContain("NO profanity");
-    expect(buildSystemPrompt({ ...base, level: 60 })).toContain("turned to MEDIUM");
-    expect(buildSystemPrompt({ ...base, level: 90 })).toContain("filthy British mouth");
-    expect(buildSystemPrompt({ ...base, level: 30 })).toContain(
-      "SWEAR LEVEL 30/100 (secret, never mention it)",
-    );
+  it("Foul Mouth on is savage at every level (the Boss, 2026-12-01)", () => {
+    for (const level of [5, 30, 60, 90])
+      expect(buildSystemPrompt({ ...base, level })).toContain("filthy British mouth");
   });
-  it("adds swearing after the reply only when the level is up", () => {
-    expect(flavourForLevel("Here you go.", 10, () => 0.1)).toBe("Here you go.");
-    expect(flavourForLevel("Here you go.", 30, () => 0.1)).toBe("Here you go.");
-    expect(flavourForLevel("Here you go.", 60, () => 0.1)).not.toBe("Here you go.");
-    expect(flavourForLevel("Here you go.", 90, () => 0.1)).not.toBe("Here you go.");
+  it("every reply swears, whatever the level", () => {
+    for (const level of [10, 30, 60, 90])
+      expect(flavourForLevel("Here you go.", level, () => 0.1)).not.toBe("Here you go.");
   });
 });

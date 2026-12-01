@@ -420,10 +420,9 @@ export function flavourForLevel(
   rand: () => number = Math.random,
   friend = false,
 ): string {
-  const band = heatBand(level);
-  if (band === "savage") return ensureFoulFlavour(text, rand, friend);
-  if (band === "medium") return ensureMildFlavour(text, rand);
-  return text;
+  // Savage again (the Boss, 2026-12-01): with Foul Mouth on every reply swears, whatever the level.
+  void level;
+  return ensureFoulFlavour(text, rand, friend);
 }
 
 export function ensureMildFlavour(text: string, rand: () => number = Math.random): string {
@@ -613,6 +612,11 @@ export function detectSongIntent(text: string | null | undefined): boolean {
 }
 
 export function buildSystemPrompt(opts: BuildPromptOpts): string {
+  // Savage again (the Boss, 2026-12-01: "OG B0T speaks like a snowflake now. Make it savage again"):
+  // with Foul Mouth on, every chat is full savage from the first reply, as it was before 2026-11-03
+  // (medium for everyday chat, a polite first reply and a swear level starting at 0 made it soft).
+  // Foul Mouth off stays cheeky and clean; TV and app help is still answered clean (tv-help.ts).
+  if (opts.foulMouth) opts = { ...opts, heat: "battle", level: undefined, firstReply: false };
   let base: string;
   if (opts.mode === "safe") base = SAFE_PERSONA;
   else if (opts.foulMouth && opts.heat === "battle") base = OG_FOUL_PERSONA;
