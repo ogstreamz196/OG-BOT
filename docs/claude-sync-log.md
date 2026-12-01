@@ -328,7 +328,7 @@ merged work, not open work.
 
 ## Log
 
-### 2026-12-01: Manual trade: stop and target worded as money first (#PR)
+### 2026-12-01: Manual trade: stop and target worded as money first (#394)
 The Boss: the stop and target limits are right but the wording confused him. The manual trade card now says "🛑 Stop: lose about $6.00 (price moves $3)" and "🎯 Target: make about $12.00 (price moves $6)", and the buttons read "🛑 Lose $6.00" and "🎯 Make $12.00" (moveUsd: price move × contract size × lot). With a risk % instead of a lot it still shows the price move. The limits and steps are unchanged.
 
 ### 2026-12-01: Copy card explains every button and lists each open trade (#393)
