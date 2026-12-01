@@ -345,6 +345,8 @@ merged work, not open work.
 
 ## Log
 
+### 2026-12-01: The Boss's pair list: 27 more markets (#411)
+The Boss sent a list of pairs "if my broker accepts it". Checked every symbol against Vantage's specification through `ogstreamz-metaapi`: all there except USDHKD (trading disabled); US30 is `DJ30.r`, NAS100 `NAS100.r`, GER40 `GER40.r`, natural gas `NG-Cr`. Added to `SIGNAL_MARKETS` and `BROKER_SYMBOLS` (Vantage candles), scanned a few per minute (`rotating`, `EXTRA_PER_PASS` 6) behind the 🌐 All other pairs switch. MT5 auto-trading stays on USD-priced pairs with confirmed contract sizes (now UKOUSD too); the rest are signals only for now. Fixed `usdPerLotMove` for oil (1,000 not 100,000). Checked with tsc, vitest and build.
 ### 2026-12-01: Signals chat: closed trades go at once, simple Entry / TP / SL cards (#410)
 The Boss: "Remove closed trades as soon as they are done or expired. Only keep pending orders open, make the pending order display entry price, tp and sl. Nice n simple clutter free". `CLOSED_CARD_GRACE_MS` is now 0 and `tidyClosedCards` runs every 12-second pass, so a finished card (done, stopped or expired) leaves the chat within seconds. Live cards in the signals chat are edited to `simpleChatCard` (side, pair, timeframe, Entry, TP, SL, then Pending / In the trade with the price now), flagged once with `feeds.simple`. No trade data deleted. Tests in `simple-chat-card.test.ts` and `trade-signal-outcome.test.ts`.
 

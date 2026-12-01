@@ -13,7 +13,7 @@
 // - commission: Raw/Pro ECN accounts pay a commission per lot as well
 //   (site_content "mt5.commissionPerLot", USD per 1.0 lot round turn; 0 on a
 //   Standard account), turned into price by the contract size.
-import { SIGNAL_MARKETS } from "./signal-markets";
+import { rotating, SIGNAL_MARKETS } from "./signal-markets";
 
 type Admin = any;
 
@@ -37,8 +37,10 @@ let throttledUntil = 0;
  * can trade. Reading every pair in the universe (about 25 a minute, some not at Vantage) set off
  * MetaApi's rate limit, which then blocked the quotes the trades need (the Boss, 2026-12-01). Pure.
  */
-export function scannedMarkets(): string[] {
-  return [...SIGNAL_MARKETS];
+export function scannedMarkets(now = Date.now()): string[] {
+  // Gold and bitcoin every minute; the other pairs a few at a time (MetaApi's rate limit).
+  const extras = SIGNAL_MARKETS.filter((m) => m !== "XAUUSD" && m !== "BTCUSD");
+  return ["XAUUSD", "BTCUSD", ...rotating(extras, Math.floor(now / 60_000))];
 }
 
 /** Vantage's live bid and ask for a market, or null (no MetaApi, closed, or slow). */
@@ -165,7 +167,9 @@ export async function recordSpreads(admin: Admin, now = Date.now()): Promise<str
         { key: SPREADS_KEY, value: JSON.stringify(model), updated_at: new Date(now).toISOString() },
         { onConflict: "key" },
       );
-    return live.map(([m, q]) => `${m} ${q!.spread.toFixed(m === "BTCUSD" || m === "ETHUSD" ? 1 : 4)}`).join(", ");
+    return live
+      .map(([m, q]) => `${m} ${q!.spread.toFixed(m === "BTCUSD" || m === "ETHUSD" ? 1 : 4)}`)
+      .join(", ");
   } catch {
     return "failed";
   }

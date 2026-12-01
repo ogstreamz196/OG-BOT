@@ -44,9 +44,12 @@ export async function brokerContractSize(symbol: string): Promise<unknown> {
   const hit = specCache.get(symbol);
   if (hit && hit.exp > Date.now()) return hit.size;
   try {
-    const r = await metaApi<{ contractSize?: unknown }>(`/symbols/${encodeURIComponent(symbol)}/specification`, {
-      timeoutMs: 5_000,
-    });
+    const r = await metaApi<{ contractSize?: unknown }>(
+      `/symbols/${encodeURIComponent(symbol)}/specification`,
+      {
+        timeoutMs: 5_000,
+      },
+    );
     const size = r.ok ? r.data?.contractSize : undefined;
     specCache.set(symbol, { exp: Date.now() + 3_600_000, size });
     return size;
@@ -188,7 +191,8 @@ export async function copyLink(admin: Admin): Promise<string | null> {
 }
 
 export function brokerSymbol(market: string): string {
-  return (process.env[`MT5_SYMBOL_${market}`] || market).trim();
+  // Vantage's own name when it differs (US30 is DJ30.r, natural gas NG-Cr); an MT5_SYMBOL_ override wins.
+  return (process.env[`MT5_SYMBOL_${market}`] || BROKER_SYMBOLS[market] || market).trim();
 }
 
 /* ── Placing a trade ──────────────────────────────────────────────────── */
@@ -412,7 +416,11 @@ export const RISK_KEY = "mt5.riskPct";
 /** The Boss's account risk setting. 10% when nothing is set. Never throws. */
 export async function riskSetting(admin: Admin): Promise<risk.RiskPct> {
   try {
-    const { data } = await admin.from("site_content").select("value").eq("key", RISK_KEY).maybeSingle();
+    const { data } = await admin
+      .from("site_content")
+      .select("value")
+      .eq("key", RISK_KEY)
+      .maybeSingle();
     return risk.riskPctOf((data as { value?: unknown } | null)?.value);
   } catch {
     return risk.DEFAULT_RISK_PCT;
@@ -424,7 +432,11 @@ export async function currentSpreads(admin: Admin): Promise<Record<string, numbe
   const out: Record<string, number> = {};
   try {
     const bq = await import("./broker-quotes.server");
-    const { data } = await admin.from("site_content").select("value").eq("key", bq.SPREADS_KEY).maybeSingle();
+    const { data } = await admin
+      .from("site_content")
+      .select("value")
+      .eq("key", bq.SPREADS_KEY)
+      .maybeSingle();
     const model = bq.parseSpreads((data as { value?: string } | null)?.value);
     const now = Date.now();
     for (const m of Object.keys(risk.CONTRACT_SIZE)) {
@@ -440,7 +452,11 @@ export async function currentSpreads(admin: Admin): Promise<Record<string, numbe
 /** The max-trades setting from the Boss's card (copy.settings maxOpen, up to 20). Never throws (6 on error). */
 export async function maxTradesNow(admin: Admin): Promise<number> {
   try {
-    const { data } = await admin.from("site_content").select("value").eq("key", "copy.settings").maybeSingle();
+    const { data } = await admin
+      .from("site_content")
+      .select("value")
+      .eq("key", "copy.settings")
+      .maybeSingle();
     const { copySettings, copierMaxOpen } = await import("./copy-feed");
     return copierMaxOpen(copySettings((data as { value?: string } | null)?.value));
   } catch {
@@ -452,9 +468,17 @@ export async function maxTradesNow(admin: Admin): Promise<number> {
  * HFT learning (hft-learning.ts): true when HFT is on and this market's setup has lost money over enough closed
  * trades. Reads the last 300 closed trades. Never throws (false on any error: nothing is paused by mistake).
  */
-export async function hftLearnedBlock(admin: Admin, market: string, label: string): Promise<boolean> {
+export async function hftLearnedBlock(
+  admin: Admin,
+  market: string,
+  label: string,
+): Promise<boolean> {
   try {
-    const { data } = await admin.from("site_content").select("value").eq("key", "copy.settings").maybeSingle();
+    const { data } = await admin
+      .from("site_content")
+      .select("value")
+      .eq("key", "copy.settings")
+      .maybeSingle();
     const { copySettings } = await import("./copy-feed");
     if (copySettings((data as { value?: string } | null)?.value).hft !== true) return false;
     const { data: closed } = await admin
@@ -464,7 +488,9 @@ export async function hftLearnedBlock(admin: Admin, market: string, label: strin
       .order("closed_at", { ascending: false })
       .limit(300);
     const { setupScorecard, weakSetups, setupKey } = await import("./hft-learning");
-    const weak = weakSetups(setupScorecard((closed ?? []) as { market: string; label: string; profit: number | null }[]));
+    const weak = weakSetups(
+      setupScorecard((closed ?? []) as { market: string; label: string; profit: number | null }[]),
+    );
     return weak.has(setupKey(market, label));
   } catch {
     return false;
@@ -477,7 +503,11 @@ export async function hftLearnedBlock(admin: Admin, market: string, label: strin
  */
 export async function floodOn(admin: Admin): Promise<boolean> {
   try {
-    const { data } = await admin.from("site_content").select("value").eq("key", "copy.settings").maybeSingle();
+    const { data } = await admin
+      .from("site_content")
+      .select("value")
+      .eq("key", "copy.settings")
+      .maybeSingle();
     const { copySettings } = await import("./copy-feed");
     const s = copySettings((data as { value?: string } | null)?.value);
     return s.hft === true;
@@ -487,7 +517,10 @@ export async function floodOn(admin: Admin): Promise<boolean> {
 }
 
 /** Trades open or pending on the Boss's account right now. Never throws (counts as at the cap on error). */
-export async function openCount(admin: Admin, statuses: string[] = ["open", "pending"]): Promise<number> {
+export async function openCount(
+  admin: Admin,
+  statuses: string[] = ["open", "pending"],
+): Promise<number> {
   try {
     const { data, error } = await admin.from(MT5_TABLE).select("id").in("status", statuses);
     if (error) return Number.POSITIVE_INFINITY;
@@ -523,9 +556,14 @@ export async function openRiskUsd(admin: Admin, spreads: Record<string, number>)
       .from(MT5_TABLE)
       .select("market, volume, entry, stop_loss")
       .in("status", ["open", "pending"]);
-    const rows = ((data ?? []) as { market: string; volume: number; entry: number; stop_loss: number }[]).map(
-      (r) => ({ market: r.market, volume: Number(r.volume), entry: Number(r.entry), stop: Number(r.stop_loss) }),
-    );
+    const rows = (
+      (data ?? []) as { market: string; volume: number; entry: number; stop_loss: number }[]
+    ).map((r) => ({
+      market: r.market,
+      volume: Number(r.volume),
+      entry: Number(r.entry),
+      stop: Number(r.stop_loss),
+    }));
     return risk.openRiskOf(rows, spreads);
   } catch {
     return 0;
@@ -582,10 +620,19 @@ export async function placeAutoTrade(admin: Admin, plan: SignalPlan): Promise<st
         .from(MT5_TABLE)
         .select("id,ticket,market,confidence_pct")
         .eq("status", "pending");
-      const book = ((pend ?? []) as { id: string; ticket: string | null; market: string; confidence_pct: number | null }[]);
+      const book = (pend ?? []) as {
+        id: string;
+        ticket: string | null;
+        market: string;
+        confidence_pct: number | null;
+      }[];
       const { limitBookChoice } = await import("./flood-rules");
       const choice = limitBookChoice(
-        book.map((o) => ({ id: o.id, market: o.market, confidence: Number(o.confidence_pct ?? 0) })),
+        book.map((o) => ({
+          id: o.id,
+          market: o.market,
+          confidence: Number(o.confidence_pct ?? 0),
+        })),
         plan.market,
         plan.confidencePct,
       );
@@ -603,7 +650,9 @@ export async function placeAutoTrade(admin: Admin, plan: SignalPlan): Promise<st
       return `skipped: HFT has learned this setup loses money on ${plan.market}`;
     // The card's max trades: the Boss's account never holds more than this many open or pending.
     // Flood mode fills the account up to FLOOD_MAX_OPEN, past a lower max-trades setting (the Boss, 2026-12-01).
-    const cap = flood ? Math.max(await maxTradesNow(admin), FLOOD_MAX_OPEN) : await maxTradesNow(admin);
+    const cap = flood
+      ? Math.max(await maxTradesNow(admin), FLOOD_MAX_OPEN)
+      : await maxTradesNow(admin);
     if (!waitingOrder && (await openCount(admin, ["open"])) >= cap)
       return `skipped: max trades (${cap}) already open`;
     // The contract size must match Vantage's own (a pair that doesn't match is never traded).
@@ -638,7 +687,9 @@ export async function placeAutoTrade(admin: Admin, plan: SignalPlan): Promise<st
       entry: plan.entry,
       direction: plan.direction,
       // A flood trade takes the quick scalp's few dollars (flood-rules.ts); the rest, the risk setting's TP1.
-      usd: (plan.feeds as { flood?: boolean } | undefined)?.flood ? (await import("./flood-rules")).FLOOD_TP_USD : risk.tp1Usd(riskPct),
+      usd: (plan.feeds as { flood?: boolean } | undefined)?.flood
+        ? (await import("./flood-rules")).FLOOD_TP_USD
+        : risk.tp1Usd(riskPct),
       lot: volume,
       market: plan.market,
       spread,
@@ -655,12 +706,18 @@ export async function placeAutoTrade(admin: Admin, plan: SignalPlan): Promise<st
           method: "POST",
           body: { actionType: "ORDER_CANCEL", orderId: replaceOrder.ticket },
         });
-        if (!c.ok || !DONE.has(c.data?.stringCode ?? "")) return "skipped: couldn't cancel the weaker limit order";
+        if (!c.ok || !DONE.has(c.data?.stringCode ?? ""))
+          return "skipped: couldn't cancel the weaker limit order";
       }
       const iso = new Date().toISOString();
       await admin
         .from(MT5_TABLE)
-        .update({ status: "cancelled", closed_at: iso, updated_at: iso, error: "replaced by a stronger limit order" })
+        .update({
+          status: "cancelled",
+          closed_at: iso,
+          updated_at: iso,
+          error: "replaced by a stronger limit order",
+        })
         .eq("id", replaceOrder.id);
     }
     // Claim the setup first, so a retry or a second scan can't trade it twice.
@@ -1024,7 +1081,11 @@ export function dealResult(deals: Deal[]): number {
 /** The Boss's trade hold time in minutes (copy settings holdMin; 0 means no limit). Never throws. */
 async function holdMinutes(admin: Admin): Promise<number> {
   try {
-    const { data } = await admin.from("site_content").select("value").eq("key", "copy.settings").maybeSingle();
+    const { data } = await admin
+      .from("site_content")
+      .select("value")
+      .eq("key", "copy.settings")
+      .maybeSingle();
     const { copySettings } = await import("./copy-feed");
     return copySettings((data as { value?: string } | null)?.value).holdMin ?? 0;
   } catch {
@@ -1057,7 +1118,9 @@ export async function followAutoTrades(admin: Admin, now = Date.now()): Promise<
       return 0;
     const open = new Set(positions.data.map((p) => String(p.id)));
     // Each open trade's value on its "I have placed…" message, every minute (the Boss, 2026-12-01).
-    const value = new Map(positions.data.map((p) => [String(p.id), Number(p.profit ?? 0) + Number(p.swap ?? 0)]));
+    const value = new Map(
+      positions.data.map((p) => [String(p.id), Number(p.profit ?? 0) + Number(p.swap ?? 0)]),
+    );
     for (const t of trades)
       if (t.status === "open" && t.ticket && value.has(t.ticket))
         await liveAnnounce(admin, t, value.get(t.ticket) ?? null);
@@ -1140,7 +1203,11 @@ export function liveValueLine(profit: number | null): string {
   return "⚖️ Now: $0.00";
 }
 
-export function announceText(t: Mt5Trade, event: "opened" | "closed", live: number | null = 0): string {
+export function announceText(
+  t: Mt5Trade,
+  event: "opened" | "closed",
+  live: number | null = 0,
+): string {
   // Just what was placed, then its value (the Boss, 2026-12-01: "I have placed a buy or sell on x pair
   // @ x lot. Then show the current value of the trade position"); kept up to date by followAutoTrades.
   if (event === "opened")
@@ -1227,7 +1294,11 @@ const announceKey = (tradeId: string) => `mt5.announce.${tradeId}`;
 async function liveAnnounce(admin: Admin, t: Mt5Trade, profit: number | null, closed = false) {
   try {
     if (t.label === TEST_LABEL || profit == null) return;
-    const { data } = await admin.from("site_content").select("value").eq("key", announceKey(t.id)).maybeSingle();
+    const { data } = await admin
+      .from("site_content")
+      .select("value")
+      .eq("key", announceKey(t.id))
+      .maybeSingle();
     const a = JSON.parse((data as { value?: string } | null)?.value ?? "null") as {
       chat?: number;
       mid?: number;
@@ -1254,7 +1325,9 @@ async function liveAnnounce(admin: Admin, t: Mt5Trade, profit: number | null, cl
         message_id: a.mid,
         text: `${head}\n${tail}`,
         disable_web_page_preview: true,
-        ...(link ? { reply_markup: { inline_keyboard: [[{ text: "📋 Copy my trades", url: link }]] } } : {}),
+        ...(link
+          ? { reply_markup: { inline_keyboard: [[{ text: "📋 Copy my trades", url: link }]] } }
+          : {}),
       },
       key,
     );
