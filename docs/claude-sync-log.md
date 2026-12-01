@@ -345,7 +345,7 @@ merged work, not open work.
 
 ## Log
 
-### 2026-12-01: The take profit follows the trailing stop, at Vantage too (#PR)
+### 2026-12-01: The take profit follows the trailing stop, at Vantage too (#412)
 The Boss (with an MT5 screenshot): "I want sl to start trailing when price hits 50% between entry n tp1" and "I want tp to keep moving up as sl follows". Arming at 50% was already the rule (`TP_TRAIL.ARM`), but only the bot's hidden stop moved, so Vantage's SL never did. Now an armed trail (`feeds.trail.follow`) moves the take profit too (`followingTp`: one TP distance ahead of the stop, never back, capped at 3x), and `trailAtBroker` sends both to Vantage in one change (throttled to moves of a tenth of the TP distance). The simple chat card shows the moving TP. Tests in `trade-signal-outcome.test.ts` and `simple-chat-card.test.ts`.
 
 ### 2026-12-01: The Boss's pair list: 27 more markets (#411)
