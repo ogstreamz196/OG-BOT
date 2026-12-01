@@ -502,3 +502,23 @@ export function trackRecordText(rows: ClosedSignal[], days: number): string | nu
   const tail = other > 0 ? `, ${other} ended early or ran out of time` : "";
   return `last ${days} days, ${filled.length} signals filled: TP1 hit on ${tp1} (${pct}%), stopped out before TP1 on ${stopped}${tail}. Past results don't promise future ones.`;
 }
+
+/**
+ * The Boss (2026-12-01): "delete the trades that have closed, keep chat tidy".
+ * A finished trade's card leaves the signals chat this long after it closes,
+ * so members still see how it ended first.
+ */
+export const CLOSED_CARD_GRACE_MS = 5 * 60_000;
+
+/** Which finished cards are due to leave the chat now (closed long enough ago). */
+export function closedCardsDue<
+  T extends { status: string; message_id: number | null; closed_at: string | null },
+>(rows: T[], now: number, graceMs = CLOSED_CARD_GRACE_MS): T[] {
+  return rows.filter(
+    (r) =>
+      !!r.message_id &&
+      !ACTIVE_STATUSES.includes(r.status as SignalStatus) &&
+      !!r.closed_at &&
+      Date.parse(r.closed_at) + graceMs <= now,
+  );
+}
