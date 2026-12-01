@@ -158,6 +158,11 @@ export function usdPerLotMove(market: string, price: number): number | null {
   const m = market.toUpperCase();
   if (m === "XAUUSD") return 100; // 100 oz
   if (m === "XAGUSD") return 5000; // 5,000 oz
+  // Vantage's specifications (2026-12-01): oil 1,000 barrels, natural gas 10,000, the US indices $1 a point.
+  if (m === "USOUSD" || m === "UKOUSD") return 1000;
+  if (m === "NATGAS") return 10_000;
+  if (m === "US30" || m === "NAS100") return 1;
+  if (/^XAU[A-Z]{3}$/.test(m) || m === "GER40") return null; // priced in another currency
   if (/^(BTC|ETH|SOL|XRP|LTC|BNB|ADA|DOGE|AVAX|DOT|LINK)USD$/.test(m)) return 1; // 1 coin
   if (/^[A-Z]{3}USD$/.test(m)) return 100_000; // 100k units, quote in dollars
   if (/^USD[A-Z]{3}$/.test(m) && price > 0) return 100_000 / price; // quote converted back

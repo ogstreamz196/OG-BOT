@@ -804,8 +804,13 @@ export async function buildTradeSignalContext(userText: string): Promise<string>
  * cached, so building the winner again costs nothing.
  */
 export async function bestMarketAsk(userText: string): Promise<string> {
-  const { SIGNAL_MARKETS } = await import("./signal-markets");
-  const asks = SIGNAL_MARKETS.map((code) => `${code} signal ${userText}`);
+  const { SIGNAL_MARKETS, rotating } = await import("./signal-markets");
+  // Gold and bitcoin, plus a few of the other pairs in turn (there are many: MetaApi's rate limit).
+  const extras = SIGNAL_MARKETS.filter((m) => m !== "XAUUSD" && m !== "BTCUSD");
+  const codes = ["XAUUSD", "BTCUSD", ...rotating(extras, Math.floor(Date.now() / 60_000))].filter(
+    (m) => (SIGNAL_MARKETS as readonly string[]).includes(m),
+  );
+  const asks = codes.map((code) => `${code} signal ${userText}`);
   if (asks.length === 1) return asks[0];
   const built = await Promise.all(asks.map((ask) => buildTradeSignal(ask).catch(() => null)));
   // A real trade beats a bias read (no entry), then the higher confidence wins.

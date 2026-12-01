@@ -19,6 +19,7 @@
  * new signal goes the other way. Needs the SIGNALS_BOT_TOKEN and
  * SIGNALS_CHANNEL_ID secrets; without them the scan does nothing.
  */
+import { rotating } from "./signal-markets";
 import { signalRequest, type SignalPair, type SignalTimeframe } from "@/lib/telegram-signals";
 import type { CalendarEvent } from "./trade-signal-extras";
 import { DEFAULT_ENGINE_CONFIG, type ConcurrencyConfig } from "./engine-config";
@@ -37,9 +38,16 @@ export const BROADCAST_MARKETS: SignalPair[] = ["XAU", "BTC"];
  * GBPUSD, US oil: SIGNAL_MARKETS past gold and bitcoin). They were never scanned before, so the switch
  * posted nothing (the Boss, 2026-12-01: "havnt seen any other pairs"). Pure.
  */
-export function extraScanAsks(markets: readonly string[], frame: SignalTimeframe, pairsOn: boolean): string[] {
+export function extraScanAsks(
+  markets: readonly string[],
+  frame: SignalTimeframe,
+  pairsOn: boolean,
+  slot?: number,
+): string[] {
   if (!pairsOn) return [];
-  return markets.filter((m) => m !== "XAUUSD" && m !== "BTCUSD").map((m) => `${m} signal ${frame}`);
+  const extras = markets.filter((m) => m !== "XAUUSD" && m !== "BTCUSD");
+  // Many pairs (the Boss's list, 2026-12-01): a few each pass, in turn (rotating, signal-markets.ts).
+  return (slot == null ? extras : rotating(extras, slot)).map((m) => `${m} signal ${frame}`);
 }
 const POSTS = "signal_broadcasts";
 
@@ -185,12 +193,18 @@ export async function scanAndBroadcast(
   }
   const { SIGNAL_MARKETS } = await import("./signal-markets");
   const scans = (deps.frames ?? ["5m"]).flatMap((frame) => [
-    ...scanMarkets.map((pair) => ({ pair: pair as string, frame, ask: signalRequest(pair, frame) })),
-    ...extraScanAsks(SIGNAL_MARKETS, frame, pairsOn).map((ask) => ({
-      pair: ask.split(" ")[0],
+    ...scanMarkets.map((pair) => ({
+      pair: pair as string,
       frame,
-      ask,
+      ask: signalRequest(pair, frame),
     })),
+    ...extraScanAsks(SIGNAL_MARKETS, frame, pairsOn, Math.floor(Date.now() / 60_000)).map(
+      (ask) => ({
+        pair: ask.split(" ")[0],
+        frame,
+        ask,
+      }),
+    ),
   ]);
   for (const { pair, frame, ask } of scans) {
     let signal: Built;
@@ -399,7 +413,10 @@ async function enterAtMarket(signal: Built): Promise<Built | null> {
   return {
     ...signal,
     reply: marketCard(signal.reply, plan.entry, px, dp),
-    plan: { ...moved, feeds: { ...plan.feeds, enteredAtMarket: { from: plan.entry, type: plan.entryType } } },
+    plan: {
+      ...moved,
+      feeds: { ...plan.feeds, enteredAtMarket: { from: plan.entry, type: plan.entryType } },
+    },
     ...(signal.summary ? { summary: shiftLevels(signal.summary, px) } : {}),
   };
 }
@@ -419,7 +436,9 @@ async function postOnce(
   if (!entered) {
     // HFT (flood rules): a clear signal still away from its entry goes in MetaTrader's limit order book,
     // silently (up to 5, one per market, strongest first: placeAutoTrade). It's announced when it fills.
-    const hftBook = await import("./mt5-autotrade.server").then((m) => m.floodOn(admin)).catch(() => false);
+    const hftBook = await import("./mt5-autotrade.server")
+      .then((m) => m.floodOn(admin))
+      .catch(() => false);
     if (hftBook && deps.trade) {
       // Only what could be posted: the market switched on, not a blocked setup, not held back by the gate.
       const cfg = await import("./engine-config.server")
@@ -429,7 +448,11 @@ async function postOnce(
       const p = signal.plan;
       const ok =
         groupAllows(cfg.group, p.market) &&
-        !deps.strategyBlocks?.(p.market, frameOf(signal.summary?.timeframe), (p.feeds as { setup?: unknown } | undefined)?.setup) &&
+        !deps.strategyBlocks?.(
+          p.market,
+          frameOf(signal.summary?.timeframe),
+          (p.feeds as { setup?: unknown } | undefined)?.setup,
+        ) &&
         !(deps.gate ? await deps.gate(signal).catch(() => null) : null);
       if (ok) await deps.trade(signal).catch(() => undefined);
     }

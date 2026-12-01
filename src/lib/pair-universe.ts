@@ -22,7 +22,11 @@ export type PairSpec = {
 const PIPS = (pipValueUsd: number | null) => ({ kind: "pips" as const, amount: 1.2, pipValueUsd });
 const PER_MILLION = { kind: "perMillion" as const, amount: 15 };
 
-const spec = (symbol: string, contractSize: number | null, rebate: PairSpec["rebate"]): PairSpec => ({
+const spec = (
+  symbol: string,
+  contractSize: number | null,
+  rebate: PairSpec["rebate"],
+): PairSpec => ({
   symbol,
   market: symbol,
   contractSize,
@@ -43,7 +47,8 @@ export const PAIRS: PairSpec[] = [
 
   // Oil (Vantage: "Oil" group). USOUSD's contract size is an assumption until confirmed.
   spec("CL-OIL", null, PIPS(null)),
-  spec("UKOUSD", null, PIPS(null)),
+  // Brent cash: 1,000 barrels a lot (Vantage specification, 2026-12-01).
+  spec("UKOUSD", 1000, PIPS(10)),
   spec("UKOUSDft", null, PIPS(null)),
   spec("USOUSD", 1000, PIPS(10)),
 
@@ -74,7 +79,9 @@ export function rebatePerLotUsd(s: PairSpec, price: number): number {
 }
 
 /** Pairs ordered by rebate per lot at the given prices (highest first). Unknown prices count as 0. */
-export function rankByRebate(prices: Record<string, number>): { spec: PairSpec; rebateUsd: number }[] {
+export function rankByRebate(
+  prices: Record<string, number>,
+): { spec: PairSpec; rebateUsd: number }[] {
   return PAIRS.map((s) => ({ spec: s, rebateUsd: rebatePerLotUsd(s, prices[s.market] ?? 0) })).sort(
     (a, b) => b.rebateUsd - a.rebateUsd,
   );
