@@ -163,9 +163,9 @@ describe("refreshScore", () => {
     const sent = calls.find((c) => c.method === "sendMessage")!;
     expect(sent.bot).toBe("og");
     expect(sent.body.text).toMatch(/^📣 OG TRADE BOT RESULTS/);
-    // The always-on "⚡ Generate BTC Signal Now" button rides on it.
+    // The always-on "⚡ Generate Signal Now" button rides on it.
     expect(sent.body.reply_markup).toMatchObject({
-      keyboard: [[{ text: "⚡ Generate BTC Signal Now" }]],
+      keyboard: [[{ text: "⚡ Generate Signal Now" }]],
       is_persistent: true,
     });
     expect(sent.body.text).not.toMatch(/TODAY|70%/);

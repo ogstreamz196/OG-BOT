@@ -21,7 +21,7 @@ describe("website trading switches", () => {
       "cs:lot:0.1",
       "cs:band:huge",
       "es:other:on",
-      "cs:open:5",
+      "cs:open:2",
       3,
       null,
       "",
@@ -36,7 +36,7 @@ describe("website trading switches", () => {
     expect(applyPanelAction({}, "cs:stop:on").next).toMatchObject({ useBrokerStop: true });
     expect(applyPanelAction({}, "cs:mk:XAUUSD").next).toMatchObject({ markets: ["BTCUSD"] });
     expect(applyPanelAction({}, "cs:band:large").next).toMatchObject({ lotBand: "large" });
-    expect(applyPanelAction({}, "cs:open:1").next).toMatchObject({ maxOpen: 7 });
+    expect(applyPanelAction({}, "cs:open:5").next).toMatchObject({ maxOpen: 10 });
     for (const k of ["sniper", "hedges", "rangeHedge", "patternsAlongside"] as const)
       expect(applyStrategyTap(DEFAULT_ENGINE_CONFIG, `es:${k}:on`).next?.strategies[k]).toBe(true);
   });
@@ -44,7 +44,7 @@ describe("website trading switches", () => {
 
 describe("the signals group switchboard on the card", () => {
   const board = {
-    group: { posting: true, gold: false, bitcoin: true, deskCheck: true },
+    group: { posting: true, gold: false, bitcoin: true, pairs: true, deskCheck: true },
     status: ["Last signal: 5 min ago"],
   };
   const strat = { sniper: false, hedges: false, rangeHedge: false, patternsAlongside: false };
@@ -52,16 +52,17 @@ describe("the signals group switchboard on the card", () => {
     const { panelText } = await import("./copy-settings-bot.server");
     const text = panelText({}, strat, undefined, board);
     expect(text).toMatch(/📡 SIGNALS GROUP/);
-    // Two switches: signals (posting) and the Boss's copy; no per-market posting.
+    // Signals (posting) and the Boss's copy, then the per-market switches.
     expect(text).toMatch(/✅ SIGNALS: ON/);
     expect(text).toMatch(/✅ COPY: ON/);
-    expect(text).not.toMatch(/Gold signals/);
+    const board2 = panelKeyboard({}, strat, board).inline_keyboard.flat().map((b) => b.callback_data);
+    expect(board2).toEqual(expect.arrayContaining(["eg:gold:on", "eg:bitcoin:off", "eg:pairs:off"]));
     expect(text).toMatch(/• Last signal: 5 min ago/);
     const kb = panelKeyboard({}, strat, board)
       .inline_keyboard.flat()
       .map((b) => b.callback_data);
     expect(kb).toEqual(expect.arrayContaining(["eg:posting:off", "eg:deskCheck:off", "cs:pause"]));
-    expect(kb).not.toContain("eg:gold:on");
+    expect(kb).toContain("eg:gold:on");
     for (const a of kb.filter((d) => d.startsWith("eg:"))) expect(allowedAction(a), a).toBe(true);
     expect(allowedAction("eg:evil:on")).toBe(false);
   });

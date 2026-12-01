@@ -60,3 +60,33 @@ export function dailyBrakeHit(todayPnl: number, balanceNow: number | null): bool
   const dayStart = balanceNow - todayPnl;
   return dayStart > 0 && todayPnl <= -DAILY_BRAKE * dayStart;
 }
+
+/**
+ * Vantage's rebate per standard lot, in pounds, from the Boss's IB report
+ * (2026-11-29: commodities ~£8.80 a lot, e.g. 91.91 GBP on 10.53 lots; crypto
+ * ~£0.79, e.g. 370.59 GBP on 468.62 lots). Commodities are gold, silver and
+ * oil; forex isn't in that report yet, so it counts as 0. Shown to the Boss
+ * only (his Copy Trader B0T card), never in the signals group.
+ */
+export const REBATE_GBP_PER_LOT: Record<string, number> = {
+  XAUUSD: 8.8,
+  XAGUSD: 8.8,
+  USOUSD: 8.8,
+  BTCUSD: 0.79,
+  ETHUSD: 0.79,
+};
+
+/** The rebate earned on closed trades (market and lots), in pounds, and the lots. Pure. */
+export function rebateEarned(trades: { market: string; volume: number | string | null }[]): {
+  gbp: number;
+  lots: number;
+} {
+  let gbp = 0;
+  let lots = 0;
+  for (const t of trades) {
+    const v = Number(t.volume) || 0;
+    lots += v;
+    gbp += v * (REBATE_GBP_PER_LOT[t.market] ?? 0);
+  }
+  return { gbp: Math.round(gbp * 100) / 100, lots: Math.round(lots * 100) / 100 };
+}

@@ -102,6 +102,12 @@ function fakeDb(settings: Record<string, string>, trades: Mt5Trade[] = []) {
   return { db: { from } as never, tables };
 }
 
+// The broker's recorded bitcoin spread, as the watcher saves it (the spread is read live at each order).
+const LIVE_SPREADS = JSON.stringify({
+  v: 1,
+  markets: { BTCUSD: { buckets: {}, last: { spread: 17, at: Date.now() } } },
+});
+
 type Call = { url: string; method: string; body: Record<string, unknown> | null };
 let calls: Call[] = [];
 function metaApi(routes: Record<string, unknown>, status = 200) {
@@ -164,30 +170,50 @@ describe("placeAutoTrade", () => {
     metaApi({});
     const { db } = fakeDb({ "mt5.autotrade": "on" });
     expect(await placeAutoTrade(db, btc({ feeds: { bias: true } }))).toBe("skipped: bias call");
-    expect(await placeAutoTrade(db, btc({ market: "EURUSD" }))).toBe("skipped: market");
+    expect(await placeAutoTrade(db, btc({ market: "NAS100" }))).toBe("skipped: market");
     expect(await placeAutoTrade(db, btc({ confidencePct: 69 }))).toBe("skipped: under 70%");
     expect(calls).toHaveLength(0);
+    // A listed pair with no confirmed contract size from Vantage is never traded (metaApi answers 404 for its specification).
+    metaApi({ "/account-information": { balance: 1000 } });
+    const eurSpreads = JSON.stringify({
+      v: 1,
+      markets: { EURUSD: { buckets: {}, last: { spread: 0.0001, at: Date.now() } } },
+    });
+    const { db: dbEur } = fakeDb({ "mt5.autotrade": "on", "signals.spreads": eurSpreads });
+    expect(await placeAutoTrade(dbEur, btc({ market: "EURUSD", entry: 1.1, stop: 1.099 }))).toBe(
+      "skipped: Vantage's contract size isn't confirmed for this pair",
+    );
   });
   it("places the trade once per setup and records it", async () => {
-    metaApi({ "/trade": { stringCode: "TRADE_RETCODE_DONE", orderId: "555", positionId: "555" } });
-    const { db, tables } = fakeDb({ "mt5.autotrade": "on" });
+    metaApi({
+      "/account-information": { balance: 1000 },
+      "/trade": { stringCode: "TRADE_RETCODE_DONE", orderId: "555", positionId: "555" },
+    });
+    const { db, tables } = fakeDb({ "mt5.autotrade": "on", "signals.spreads": LIVE_SPREADS });
     expect(await placeAutoTrade(db, btc())).toBe("opened");
     const order = calls.find((c) => c.url.endsWith("/trade"))!;
     expect(order.url).toBe(
       "https://mt-client-api-v1.new-york.agiliumtrade.ai/users/current/accounts/acc/trade",
     );
-    expect(order.body).toMatchObject({ actionType: "ORDER_TYPE_BUY", volume: 0.01 });
+    // Sized from the live balance and risk setting (10% of $1,000, capped at 0.02 for a normal trade).
+    expect(order.body).toMatchObject({ actionType: "ORDER_TYPE_BUY" });
+    expect([0.01, 0.02]).toContain(order.body!.volume);
     expect(tables.mt5_trades[0]).toMatchObject({ status: "open", ticket: "555" });
-    // The stop is the bot's own: recorded here, never sent.
-    expect(order.body).not.toHaveProperty("stopLoss");
-    expect(tables.mt5_trades[0]).toMatchObject({ stop_loss: 2395.46 });
+    // The stop and the first take profit go to the broker, so the trade keeps both if the bot disconnects.
+    expect(typeof order.body!.stopLoss).toBe("number");
+    expect(typeof order.body!.takeProfit).toBe("number");
+    expect(order.body!.takeProfit as number).toBeGreaterThan(order.body!.stopLoss as number);
+    expect(tables.mt5_trades[0]).toMatchObject({ stop_loss: order.body!.stopLoss });
     // The same setup again (another scan pass): no second trade.
     expect(await placeAutoTrade(db, btc())).toBe("skipped: already traded");
     expect(calls.filter((c) => c.url.endsWith("/trade"))).toHaveLength(1);
   });
   it("records a broker rejection as failed", async () => {
-    metaApi({ "/trade": { stringCode: "TRADE_RETCODE_INVALID_STOPS", message: "Invalid stops" } });
-    const { db, tables } = fakeDb({ "mt5.autotrade": "on" });
+    metaApi({
+      "/account-information": { balance: 1000 },
+      "/trade": { stringCode: "TRADE_RETCODE_INVALID_STOPS", message: "Invalid stops" },
+    });
+    const { db, tables } = fakeDb({ "mt5.autotrade": "on", "signals.spreads": LIVE_SPREADS });
     expect(await placeAutoTrade(db, btc())).toBe("failed: Invalid stops");
     expect(tables.mt5_trades[0]).toMatchObject({ status: "failed", error: "Invalid stops" });
   });
@@ -250,7 +276,9 @@ describe("followAutoTrades", () => {
 
 describe("copy bot posts", () => {
   it("open and close messages", () => {
-    expect(announceText(trade({}), "opened")).toContain("🟢 BOUGHT XAUUSD 0.01 lot");
+    expect(announceText(trade({}), "opened")).toBe("🟢 I have placed a buy on XAUUSD @ 0.01 lot\n⚖️ Now: $0.00");
+    expect(announceText(trade({}), "opened", 1.2)).toContain("📈 Now: +$1.20 in profit");
+    expect(announceText(trade({}), "opened", -0.8)).toContain("📉 Now: −$0.80 in loss");
     const closed = announceText(trade({ status: "closed", profit: 3.05 }), "closed");
     expect(closed).toContain("✅ CLOSED IN PROFIT");
     expect(closed).toContain("+$3.05");
@@ -375,7 +403,7 @@ describe("the Boss's one-off test trade", () => {
     });
   });
 
-  it("places once from a fresh request, never from a stale one, with no stop at the broker", async () => {
+  it("places once from a fresh request, never from a stale one, with the broker stop", async () => {
     const { maybeTestTrade } = await import("./mt5-autotrade.server");
     metaApi({
       "/symbols/BTCUSD/current-price": { bid: 90_000, ask: 90_020 },
@@ -391,7 +419,7 @@ describe("the Boss's one-off test trade", () => {
     expect(await maybeTestTrade(fresh.db, now)).toBe("none");
     const order = calls.find((c) => c.url.endsWith("/trade"))!.body!;
     expect(order).toMatchObject({ actionType: "ORDER_TYPE_BUY", volume: 0.01 });
-    expect(order).not.toHaveProperty("stopLoss");
+    expect(typeof order.stopLoss).toBe("number");
     // (The price may come from an earlier test's cached quote: check the distances.)
     const row = fresh.tables.mt5_trades[0] as Record<string, number | string>;
     expect(row).toMatchObject({ status: "open", ticket: "777", label: "TEST" });

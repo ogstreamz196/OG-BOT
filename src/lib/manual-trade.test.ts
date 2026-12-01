@@ -79,3 +79,15 @@ describe("manual trade sizing", () => {
     ).toBeNull();
   });
 });
+
+describe("manual lot − and +", () => {
+  it("steps 0.02 up to 1.0, then 0.1, and never goes below 0.02", async () => {
+    const { nextManualLot } = await import("./manual-trade-bot.server");
+    expect(nextManualLot(0.02, 1)).toBe(0.04);
+    expect(nextManualLot(0.98, 1)).toBe(1);
+    expect(nextManualLot(1, 1)).toBe(1.1);
+    expect(nextManualLot(1.1, -1)).toBe(1);
+    expect(nextManualLot(1.02, -1)).toBe(1);
+    expect(nextManualLot(0.02, -1)).toBe(0.02);
+  });
+});

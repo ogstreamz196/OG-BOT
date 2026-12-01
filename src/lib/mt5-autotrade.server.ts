@@ -19,6 +19,8 @@
 // Never throws into the signal flow, and never logs the token.
 import type { SignalPlan } from "./trade-signal-context.server";
 import { SIGNAL_MARKETS } from "./signal-markets";
+import * as risk from "./risk-sizing";
+import { BROKER_SYMBOLS } from "./trade-signal";
 import { linkedAccountId, loadLinkedAccount } from "./mt5-link.server";
 import { hubFunction, hubMetaApiSet } from "./ai-keys.server";
 
@@ -29,7 +31,29 @@ export const AUTOTRADE_KEY = "mt5.autotrade";
 export const COPY_LINK_KEY = "mt5.copyLink";
 export const AUTOTRADE_LOT = 0.01;
 export const AUTOTRADE_MIN_CONFIDENCE = 70;
-const MARKETS: string[] = [...SIGNAL_MARKETS];
+// Markets the Boss's account trades. Gold and bitcoin only: the other markets are signal-only until the
+// Boss confirms their Vantage contract sizes (pair-universe.ts). SIGNAL_MARKETS is for posting.
+// Gold and bitcoin, plus the diversified pairs (the Boss, 2026-11-30: "try different pairs, prioritise confidence").
+// A pair must pass the contract-size check against Vantage's own specification before it trades.
+const MARKETS: string[] = ["XAUUSD", "BTCUSD", ...Object.keys(BROKER_SYMBOLS)];
+const CORE_MARKETS = ["XAUUSD", "BTCUSD"];
+
+const specCache = new Map<string, { exp: number; size: unknown }>();
+/** Vantage's contract size for a symbol (from its specification, cached an hour), or undefined when unknown. Never throws. */
+export async function brokerContractSize(symbol: string): Promise<unknown> {
+  const hit = specCache.get(symbol);
+  if (hit && hit.exp > Date.now()) return hit.size;
+  try {
+    const r = await metaApi<{ contractSize?: unknown }>(`/symbols/${encodeURIComponent(symbol)}/specification`, {
+      timeoutMs: 5_000,
+    });
+    const size = r.ok ? r.data?.contractSize : undefined;
+    specCache.set(symbol, { exp: Date.now() + 3_600_000, size });
+    return size;
+  } catch {
+    return undefined;
+  }
+}
 
 export type Mt5Trade = {
   id: string;
@@ -382,6 +406,132 @@ const DONE = new Set(["TRADE_RETCODE_DONE", "TRADE_RETCODE_PLACED", "TRADE_RETCO
  * Called when the scanner has just posted an alert: places the Boss's trade
  * for it, once per setup. Never throws.
  */
+/** site_content key for the Boss's account risk setting (10, 25 or 50, percent of the balance). */
+export const RISK_KEY = "mt5.riskPct";
+
+/** The Boss's account risk setting. 10% when nothing is set. Never throws. */
+export async function riskSetting(admin: Admin): Promise<risk.RiskPct> {
+  try {
+    const { data } = await admin.from("site_content").select("value").eq("key", RISK_KEY).maybeSingle();
+    return risk.riskPctOf((data as { value?: unknown } | null)?.value);
+  } catch {
+    return risk.DEFAULT_RISK_PCT;
+  }
+}
+
+/** Each market's current spread in price, from the broker's recorded spreads. Missing means unknown. Never throws. */
+export async function currentSpreads(admin: Admin): Promise<Record<string, number>> {
+  const out: Record<string, number> = {};
+  try {
+    const bq = await import("./broker-quotes.server");
+    const { data } = await admin.from("site_content").select("value").eq("key", bq.SPREADS_KEY).maybeSingle();
+    const model = bq.parseSpreads((data as { value?: string } | null)?.value);
+    const now = Date.now();
+    for (const m of Object.keys(risk.CONTRACT_SIZE)) {
+      const v = bq.latestSpread(model, m, now) ?? bq.typicalSpread(model, m, now);
+      if (v != null && v > 0) out[m] = v;
+    }
+  } catch {
+    // no spreads recorded: the caller skips the trade
+  }
+  return out;
+}
+
+/** The max-trades setting from the Boss's card (copy.settings maxOpen, up to 20). Never throws (6 on error). */
+export async function maxTradesNow(admin: Admin): Promise<number> {
+  try {
+    const { data } = await admin.from("site_content").select("value").eq("key", "copy.settings").maybeSingle();
+    const { copySettings, copierMaxOpen } = await import("./copy-feed");
+    return copierMaxOpen(copySettings((data as { value?: string } | null)?.value));
+  } catch {
+    return 6;
+  }
+}
+
+/**
+ * HFT learning (hft-learning.ts): true when HFT is on and this market's setup has lost money over enough closed
+ * trades. Reads the last 300 closed trades. Never throws (false on any error: nothing is paused by mistake).
+ */
+export async function hftLearnedBlock(admin: Admin, market: string, label: string): Promise<boolean> {
+  try {
+    const { data } = await admin.from("site_content").select("value").eq("key", "copy.settings").maybeSingle();
+    const { copySettings } = await import("./copy-feed");
+    if (copySettings((data as { value?: string } | null)?.value).hft !== true) return false;
+    const { data: closed } = await admin
+      .from(MT5_TABLE)
+      .select("market,label,profit")
+      .eq("status", "closed")
+      .order("closed_at", { ascending: false })
+      .limit(300);
+    const { setupScorecard, weakSetups, setupKey } = await import("./hft-learning");
+    const weak = weakSetups(setupScorecard((closed ?? []) as { market: string; label: string; profit: number | null }[]));
+    return weak.has(setupKey(market, label));
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Whether the flood rules are on: HFT has them built in (the Boss, 2026-12-01: "only display hft mode
+ * which has build in flood rule"). The old flood switch no longer counts (it has no button now). Never throws.
+ */
+export async function floodOn(admin: Admin): Promise<boolean> {
+  try {
+    const { data } = await admin.from("site_content").select("value").eq("key", "copy.settings").maybeSingle();
+    const { copySettings } = await import("./copy-feed");
+    const s = copySettings((data as { value?: string } | null)?.value);
+    return s.hft === true;
+  } catch {
+    return false;
+  }
+}
+
+/** Trades open or pending on the Boss's account right now. Never throws (counts as at the cap on error). */
+export async function openCount(admin: Admin, statuses: string[] = ["open", "pending"]): Promise<number> {
+  try {
+    const { data, error } = await admin.from(MT5_TABLE).select("id").in("status", statuses);
+    if (error) return Number.POSITIVE_INFINITY;
+    return (data ?? []).length;
+  } catch {
+    return Number.POSITIVE_INFINITY;
+  }
+}
+
+/** Trades open or pending in one market. Never throws (counts as at the cap on error). */
+export async function openCountIn(
+  admin: Admin,
+  market: string,
+  statuses: string[] = ["open", "pending"],
+): Promise<number> {
+  try {
+    const { data, error } = await admin
+      .from(MT5_TABLE)
+      .select("id")
+      .in("status", statuses)
+      .eq("market", market);
+    if (error) return Number.POSITIVE_INFINITY;
+    return (data ?? []).length;
+  } catch {
+    return Number.POSITIVE_INFINITY;
+  }
+}
+
+/** Dollars at risk on the trades already open or pending. Never throws. */
+export async function openRiskUsd(admin: Admin, spreads: Record<string, number>): Promise<number> {
+  try {
+    const { data } = await admin
+      .from(MT5_TABLE)
+      .select("market, volume, entry, stop_loss")
+      .in("status", ["open", "pending"]);
+    const rows = ((data ?? []) as { market: string; volume: number; entry: number; stop_loss: number }[]).map(
+      (r) => ({ market: r.market, volume: Number(r.volume), entry: Number(r.entry), stop: Number(r.stop_loss) }),
+    );
+    return risk.openRiskOf(rows, spreads);
+  } catch {
+    return 0;
+  }
+}
+
 export async function placeAutoTrade(admin: Admin, plan: SignalPlan): Promise<string> {
   try {
     await loadLinkedAccount(admin);
@@ -390,16 +540,82 @@ export async function placeAutoTrade(admin: Admin, plan: SignalPlan): Promise<st
     if (!MARKETS.includes(plan.market)) return "skipped: market";
     if (plan.confidencePct < AUTOTRADE_MIN_CONFIDENCE) return "skipped: under 70%";
     if (!(await autotradeOn(admin))) return "skipped: switched off";
-    // The strategy (trade-strategy.ts): the account's balance decides gold
-    // (more margin: only over $300), the lot (growth ladder) and the daily brake.
+    // The strategy (trade-strategy.ts): the daily brake. No balance rule on gold (the Boss, 2026-11-30).
     const strat = await import("./trade-strategy");
-    const mirror = await import("./copy-mirror.server");
-    const balance = await mirror.rebateBalance(admin);
-    if (!mirror.rebateAllowed(plan.market, balance))
-      return `skipped: gold needs a balance over $${mirror.REBATE_GOLD_MIN_BALANCE}`;
+    // Live: the balance is read from the broker at the moment of the order (the Boss, 2026-11-30).
+    const balance = await realBalance(admin);
+    if (balance == null) return "skipped: balance unknown (MetaApi didn't answer)";
     if (strat.dailyBrakeHit(await todaysResult(admin), balance))
       return "skipped: daily brake (3% down today)";
-    const volume = strat.growthLot(balance, await growthStart(admin, balance));
+    // Account risk (docs/RISK-SIZING-SPEC.md): the Boss's risk setting of the whole balance, shared by
+    // every open trade, at the broker's live spread for this market.
+    const spreads = await currentSpreads(admin);
+    const spread = spreads[plan.market];
+    if (!(spread > 0)) return "skipped: the broker's spread isn't known yet";
+    const riskPct = await riskSetting(admin);
+    const stopDistance = Math.abs(plan.entry - plan.stop);
+    // A waiting order priced far from Vantage's own price never fills: it sits as a stray order instead
+    // of trading (the Boss's 2026-12-01 screenshot: a gold buy limit hundreds of dollars under the market).
+    if (plan.entryType !== "market") {
+      const { brokerQuote } = await import("./broker-quotes.server");
+      const q = await brokerQuote(plan.market);
+      if (q && !risk.entryNearPrice(plan.entry, q.mid, stopDistance))
+        return "skipped: the entry is too far from Vantage's price to fill";
+    }
+    const sized = risk.sizeNormalLot({
+      balance,
+      riskPct,
+      openRiskUsd: await openRiskUsd(admin, spreads),
+      market: plan.market,
+      stopDistance,
+      spread,
+    });
+    if (!sized) return "skipped: the account's risk budget is used up";
+    // Flood rules (HFT, the Boss, 2026-12-01): at most FLOOD_MAX_OPEN trades open, plus up to
+    // LIMIT_ORDERS_MAX limit orders waiting at the broker (one per market, strongest first).
+    const { FLOOD_MAX_OPEN } = await import("./copy-feed");
+    const flood = await floodOn(admin);
+    const waitingOrder = plan.entryType !== "market";
+    let replaceOrder: { id: string; ticket: string | null } | null = null;
+    if (waitingOrder) {
+      const { data: pend } = await admin
+        .from(MT5_TABLE)
+        .select("id,ticket,market,confidence_pct")
+        .eq("status", "pending");
+      const book = ((pend ?? []) as { id: string; ticket: string | null; market: string; confidence_pct: number | null }[]);
+      const { limitBookChoice } = await import("./flood-rules");
+      const choice = limitBookChoice(
+        book.map((o) => ({ id: o.id, market: o.market, confidence: Number(o.confidence_pct ?? 0) })),
+        plan.market,
+        plan.confidencePct,
+      );
+      if (!choice.place) return `skipped: ${choice.why}`;
+      if (choice.replace) replaceOrder = book.find((o) => o.id === choice.replace) ?? null;
+    } else if (flood) {
+      const open = await openCount(admin, ["open"]);
+      if (open >= FLOOD_MAX_OPEN) return `skipped: flood mode is at ${FLOOD_MAX_OPEN} open`;
+      // Diversify: at most FLOOD_PER_MARKET trades in one market at a time.
+      if (!risk.floodMarketRoom(await openCountIn(admin, plan.market, ["open"])))
+        return `skipped: flood mode keeps ${risk.FLOOD_PER_MARKET} per market`;
+    }
+    // HFT learning: a setup that has lost money over enough trades is paused while HFT is on.
+    if (await hftLearnedBlock(admin, plan.market, plan.label))
+      return `skipped: HFT has learned this setup loses money on ${plan.market}`;
+    // The card's max trades: the Boss's account never holds more than this many open or pending.
+    // Flood mode fills the account up to FLOOD_MAX_OPEN, past a lower max-trades setting (the Boss, 2026-12-01).
+    const cap = flood ? Math.max(await maxTradesNow(admin), FLOOD_MAX_OPEN) : await maxTradesNow(admin);
+    if (!waitingOrder && (await openCount(admin, ["open"])) >= cap)
+      return `skipped: max trades (${cap}) already open`;
+    // The contract size must match Vantage's own (a pair that doesn't match is never traded).
+    const brokerSize = await brokerContractSize(brokerSymbol(plan.market));
+    const isCore = CORE_MARKETS.includes(plan.market);
+    if (!isCore && !risk.contractMatches(plan.market, brokerSize))
+      return "skipped: Vantage's contract size isn't confirmed for this pair";
+    if (isCore && brokerSize != null && !risk.contractMatches(plan.market, brokerSize))
+      return "skipped: Vantage's contract size differs from the one the sizing uses";
+    const volume = sized.lot;
+    const eff = risk.effectiveStopDistance(stopDistance, spread);
+    const stopLevel = plan.direction === "BUY" ? plan.entry - eff : plan.entry + eff;
     const { setupKey } = await import("./signal-results.server");
     const key = setupKey({
       id: "",
@@ -415,7 +631,38 @@ export async function placeAutoTrade(admin: Admin, plan: SignalPlan): Promise<st
       decimals: plan.decimals,
     });
     const symbol = brokerSymbol(plan.market);
-    const request = tradeRequest(plan, symbol, `ogb${Date.now().toString(36)}`, Date.now(), volume);
+    const base = tradeRequest(plan, symbol, `ogb${Date.now().toString(36)}`, Date.now(), volume);
+    // Sent to Vantage with the stop and the first take profit (the Boss's rule, 2026-11-30): the trade
+    // keeps both if the bot disconnects. TP1 is a dollar profit after the spread on this lot.
+    const tp1 = risk.priceForUsdProfit({
+      entry: plan.entry,
+      direction: plan.direction,
+      // A flood trade takes the quick scalp's few dollars (flood-rules.ts); the rest, the risk setting's TP1.
+      usd: (plan.feeds as { flood?: boolean } | undefined)?.flood ? (await import("./flood-rules")).FLOOD_TP_USD : risk.tp1Usd(riskPct),
+      lot: volume,
+      market: plan.market,
+      spread,
+    });
+    const request = {
+      ...base,
+      takeProfit: round(tp1, plan.decimals),
+      stopLoss: round(stopLevel, plan.decimals),
+    };
+    // A stronger limit order takes the weaker one's place in the book: the weaker one is cancelled first.
+    if (replaceOrder) {
+      if (replaceOrder.ticket) {
+        const c = await metaApi<TradeReply>("/trade", {
+          method: "POST",
+          body: { actionType: "ORDER_CANCEL", orderId: replaceOrder.ticket },
+        });
+        if (!c.ok || !DONE.has(c.data?.stringCode ?? "")) return "skipped: couldn't cancel the weaker limit order";
+      }
+      const iso = new Date().toISOString();
+      await admin
+        .from(MT5_TABLE)
+        .update({ status: "cancelled", closed_at: iso, updated_at: iso, error: "replaced by a stronger limit order" })
+        .eq("id", replaceOrder.id);
+    }
     // Claim the setup first, so a retry or a second scan can't trade it twice.
     const { data: row, error: claimErr } = await admin
       .from(MT5_TABLE)
@@ -428,8 +675,8 @@ export async function placeAutoTrade(admin: Admin, plan: SignalPlan): Promise<st
         order_type: request.actionType,
         volume: request.volume,
         entry: round(plan.entry, plan.decimals),
-        // The bot's own stop, never sent to the broker.
-        stop_loss: round(plan.stop, plan.decimals),
+        // The stop is also at the broker (sent with the order).
+        stop_loss: round(stopLevel, plan.decimals),
         take_profit: request.takeProfit,
         confidence_pct: plan.confidencePct,
         status: "pending",
@@ -438,6 +685,13 @@ export async function placeAutoTrade(admin: Admin, plan: SignalPlan): Promise<st
       .select("*")
       .maybeSingle();
     if (claimErr || !row) return "skipped: already traded";
+    // The entries database (migration 20261130010000): flood mode and the spread paid at entry. Best effort:
+    // a trade is never blocked by these columns.
+    try {
+      await admin.from(MT5_TABLE).update({ flood, spread_at_entry: spread }).eq("id", row.id);
+    } catch {
+      // columns not there yet: the trade still goes ahead
+    }
     const res = await metaApi<TradeReply>("/trade", { method: "POST", body: request });
     const code = res.data?.stringCode ?? "";
     const ticket = res.data?.positionId || res.data?.orderId || null;
@@ -564,6 +818,8 @@ export async function maybeTestTrade(admin: Admin, now = Date.now()): Promise<st
         symbol,
         volume: AUTOTRADE_LOT,
         takeProfit: lv.takeProfit,
+        // The broker stop goes with the order too (the Boss's rule, 2026-11-30).
+        stopLoss: lv.stop,
         comment: "OG B0T test",
         clientId: clientIdFor(tag),
       },
@@ -739,7 +995,7 @@ export async function guardHiddenStops(admin: Admin, now = Date.now()): Promise<
 
 /* ── Following trades ─────────────────────────────────────────────────── */
 
-type Position = { id: string; profit?: number };
+type Position = { id: string; profit?: number; swap?: number };
 type Order = { id: string };
 type Deal = {
   positionId?: string;
@@ -765,6 +1021,17 @@ export function dealResult(deals: Deal[]): number {
  * One pass over the Boss's live trades (the minute watcher calls this):
  * pending orders that filled or expired, and positions that closed. Never throws.
  */
+/** The Boss's trade hold time in minutes (copy settings holdMin; 0 means no limit). Never throws. */
+async function holdMinutes(admin: Admin): Promise<number> {
+  try {
+    const { data } = await admin.from("site_content").select("value").eq("key", "copy.settings").maybeSingle();
+    const { copySettings } = await import("./copy-feed");
+    return copySettings((data as { value?: string } | null)?.value).holdMin ?? 0;
+  } catch {
+    return 0;
+  }
+}
+
 export async function followAutoTrades(admin: Admin, now = Date.now()): Promise<number> {
   try {
     await loadLinkedAccount(admin);
@@ -789,10 +1056,26 @@ export async function followAutoTrades(admin: Admin, now = Date.now()): Promise<
     )
       return 0;
     const open = new Set(positions.data.map((p) => String(p.id)));
+    // Each open trade's value on its "I have placed…" message, every minute (the Boss, 2026-12-01).
+    const value = new Map(positions.data.map((p) => [String(p.id), Number(p.profit ?? 0) + Number(p.swap ?? 0)]));
+    for (const t of trades)
+      if (t.status === "open" && t.ticket && value.has(t.ticket))
+        await liveAnnounce(admin, t, value.get(t.ticket) ?? null);
     const waiting = new Set(orders.data.map((o) => String(o.id)));
     let changed = 0;
+    // Hold time (the Boss, 2026-12-01): an open trade past its hold time is closed at market.
+    const holdMin = await holdMinutes(admin);
+    const { holdExpired } = await import("./risk-sizing");
     for (const t of trades) {
       if (!t.ticket) continue;
+      if (t.status === "open" && open.has(t.ticket) && holdExpired(t.opened_at, now, holdMin)) {
+        await metaApi("/trade", {
+          method: "POST",
+          body: { actionType: "POSITION_CLOSE_ID", positionId: t.ticket },
+        });
+        changed++;
+        continue;
+      }
       const iso = new Date(now).toISOString();
       if (t.status === "pending") {
         if (waiting.has(t.ticket)) continue;
@@ -829,6 +1112,7 @@ export async function followAutoTrades(admin: Admin, now = Date.now()): Promise<
         .eq("id", t.id);
       // A pending order that filled and closed between two checks: open, then close.
       if (t.status === "pending") await announce(admin, { ...t, status: "open" }, "opened");
+      await liveAnnounce(admin, closed, profit, true);
       await announce(admin, closed, "closed");
       changed++;
     }
@@ -848,14 +1132,21 @@ const usd = (n: number) =>
   })}`;
 
 /** What the copy bot posts (pure, so it can be tested). */
-export function announceText(t: Mt5Trade, event: "opened" | "closed"): string {
-  const dp = String(t.entry).split(".")[1]?.length ?? 2;
-  const f = (n: number) => Number(n).toFixed(Math.min(dp, 5));
+/** The trade's value right now, in profit or loss (the Boss, 2026-12-01). Pure. */
+export function liveValueLine(profit: number | null): string {
+  if (profit == null || !Number.isFinite(profit)) return "⏳ Now: reading the position…";
+  if (profit > 0) return `📈 Now: ${usd(profit)} in profit`;
+  if (profit < 0) return `📉 Now: ${usd(profit)} in loss`;
+  return "⚖️ Now: $0.00";
+}
+
+export function announceText(t: Mt5Trade, event: "opened" | "closed", live: number | null = 0): string {
+  // Just what was placed, then its value (the Boss, 2026-12-01: "I have placed a buy or sell on x pair
+  // @ x lot. Then show the current value of the trade position"); kept up to date by followAutoTrades.
   if (event === "opened")
     return [
-      `🤖 COPY BOT · ${t.direction === "BUY" ? "🟢 BOUGHT" : "🔴 SOLD"} ${t.symbol} ${t.volume} lot`,
-      `▶️ ${f(t.entry)} · 🛑 SL ${f(t.stop_loss)} (held by the bot) · 🎯 TP ${f(t.take_profit)}`,
-      `The Boss's account just took this one. Copy it and ride along, or don't and cry later.`,
+      `${t.direction === "BUY" ? "🟢" : "🔴"} I have placed a ${t.direction === "BUY" ? "buy" : "sell"} on ${t.symbol} @ ${t.volume} lot`,
+      liveValueLine(live),
     ].join("\n");
   const won = Number(t.profit) > 0;
   return [
@@ -898,7 +1189,7 @@ async function announce(admin: Admin, t: Mt5Trade, event: "opened" | "closed") {
       if (group && group.chat_type !== "channel" && !(await f.fleetAllowed(bot.id, chatId))) return;
     }
     const link = await copyLink(admin);
-    await f.fleetApi(
+    const sent = await f.fleetApi<{ message_id?: number }>(
       bot.id,
       "sendMessage",
       {
@@ -911,8 +1202,72 @@ async function announce(admin: Admin, t: Mt5Trade, event: "opened" | "closed") {
       },
       key,
     );
+    // The opened message is kept up to date with the trade's value (liveAnnounce).
+    const mid = sent.ok ? sent.result?.message_id : undefined;
+    if (event === "opened" && mid)
+      await admin.from("site_content").upsert(
+        {
+          key: announceKey(t.id),
+          value: JSON.stringify({ chat: chatId, mid, bot: bot.id, last: 0 }),
+          updated_at: new Date().toISOString(),
+        },
+        { onConflict: "key" },
+      );
   } catch {
     /* announcing is best effort */
+  }
+}
+
+const announceKey = (tradeId: string) => `mt5.announce.${tradeId}`;
+
+/**
+ * Edits the copy bot's "I have placed…" message with the trade's value now (open) or its result
+ * (closed). Only when the value changed by a cent. Best effort, never throws.
+ */
+async function liveAnnounce(admin: Admin, t: Mt5Trade, profit: number | null, closed = false) {
+  try {
+    if (t.label === TEST_LABEL || profit == null) return;
+    const { data } = await admin.from("site_content").select("value").eq("key", announceKey(t.id)).maybeSingle();
+    const a = JSON.parse((data as { value?: string } | null)?.value ?? "null") as {
+      chat?: number;
+      mid?: number;
+      bot?: string;
+      last?: number;
+      done?: boolean;
+    } | null;
+    if (!a?.chat || !a.mid || !a.bot || a.done) return;
+    const value = Math.round(profit * 100) / 100;
+    if (!closed && value === a.last) return;
+    const key = process.env["TELEGRAM_CREDENTIAL_KEY"];
+    if (!key) return;
+    const f = await import("./telegram-fleet.server");
+    const link = await copyLink(admin);
+    const head = announceText(t, "opened").split("\n")[0];
+    const tail = closed
+      ? `${value > 0 ? "✅ Closed" : value < 0 ? "🛑 Closed" : "⚖️ Closed"}: ${usd(value)}`
+      : liveValueLine(value);
+    await f.fleetApi(
+      a.bot,
+      "editMessageText",
+      {
+        chat_id: a.chat,
+        message_id: a.mid,
+        text: `${head}\n${tail}`,
+        disable_web_page_preview: true,
+        ...(link ? { reply_markup: { inline_keyboard: [[{ text: "📋 Copy my trades", url: link }]] } } : {}),
+      },
+      key,
+    );
+    await admin.from("site_content").upsert(
+      {
+        key: announceKey(t.id),
+        value: JSON.stringify({ ...a, last: value, ...(closed ? { done: true } : {}) }),
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: "key" },
+    );
+  } catch {
+    /* best effort */
   }
 }
 

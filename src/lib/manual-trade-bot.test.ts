@@ -16,12 +16,14 @@ const datas = (d: Draft) =>
     .map((b) => b.callback_data);
 
 describe("the Boss's manual trade card", () => {
-  it("starts on gold, buy, 0.05 lot, $3 stop and $6 target", () => {
+  it("starts on gold, buy, 0.02 lot, $3 stop and $6 target", () => {
     expect(parseDraft(null)).toEqual(DEFAULT_DRAFT);
     const t = manualText(DEFAULT_DRAFT, 1000);
     expect(t).toContain("🟢 BUY Gold at the price when you place it");
-    expect(t).toContain("📏 Size: 0.05 lot");
-    expect(t).toContain("🛑 Stop: $3 away · 🎯 Target: $6 away (1:2)");
+    expect(t).toContain("📏 Size: 0.02 lot");
+    // Shown as money on the lot first, the price move second (gold 0.02 lot: $3 move = $6, $6 move = $12).
+    expect(t).toContain("🛑 Stop: lose $6.00 if it goes against you");
+    expect(t).toContain("🎯 Target: make $12.00 profit · reward 1:2");
   });
 
   it("risk sizing shows the lot it works out to and the dollars at risk", () => {
@@ -42,15 +44,15 @@ describe("the Boss's manual trade card", () => {
 
   it("side, lot, risk and the ➖/➕ steps, clamped", () => {
     expect(applyManualTap(DEFAULT_DRAFT, "mt:dir:SELL").draft!.direction).toBe("SELL");
-    expect(applyManualTap(DEFAULT_DRAFT, "mt:lot:0.5").draft).toMatchObject({
-      lot: 0.5,
+    expect(applyManualTap(DEFAULT_DRAFT, "mt:lot:1").draft).toMatchObject({
+      lot: 0.04,
       riskPct: null,
     });
     expect(applyManualTap(DEFAULT_DRAFT, "mt:risk:2").draft).toMatchObject({
       lot: null,
       riskPct: 2,
     });
-    expect(applyManualTap(DEFAULT_DRAFT, "mt:lot:7").draft!.lot).toBe(0.05);
+    expect(applyManualTap(DEFAULT_DRAFT, "mt:lot:-1").draft!.lot).toBe(0.02);
     expect(applyManualTap(DEFAULT_DRAFT, "mt:sl:0.5").draft!.sl).toBe(3.5);
     expect(applyManualTap({ ...DEFAULT_DRAFT, sl: 0.5 }, "mt:sl:-0.5").draft!.sl).toBe(0.5);
     expect(applyManualTap(DEFAULT_DRAFT, "mt:tp:-0.5").draft!.tp).toBe(5.5);
@@ -76,7 +78,7 @@ describe("the Boss's manual trade card", () => {
     expect(parseDraft(JSON.stringify({ market: "BTCUSD", sl: 999999, lot: 3 }))).toMatchObject({
       market: "BTCUSD",
       sl: 3000,
-      lot: 0.05,
+      lot: 3,
     });
   });
 
@@ -99,5 +101,20 @@ describe("the Boss's manual trade card", () => {
         "✋ Manual trade by the Boss · 0.1 lot",
       ].join("\n"),
     );
+  });
+});
+
+describe("stop and target in dollars", () => {
+  it("each tap moves them $1 at the lot, and a lot change keeps the dollars", async () => {
+    const { applyManualTap, DEFAULT_DRAFT, moveUsd } = await import("./manual-trade-bot.server");
+    // Gold 0.02 lot: $1 is a $0.50 price move. Default stop $3 move = $6, target $6 move = $12.
+    const up = applyManualTap(DEFAULT_DRAFT, "mt:tpusd:1").draft!;
+    expect(moveUsd(up, up.tp)).toBe(13);
+    const down = applyManualTap(DEFAULT_DRAFT, "mt:slusd:-1").draft!;
+    expect(moveUsd(down, down.sl)).toBe(5);
+    const bigger = applyManualTap(DEFAULT_DRAFT, "mt:lot:1").draft!; // 0.04 lot
+    expect(bigger.lot).toBe(0.04);
+    expect(moveUsd(bigger, bigger.tp)).toBe(12);
+    expect(moveUsd(bigger, bigger.sl)).toBe(6);
   });
 });

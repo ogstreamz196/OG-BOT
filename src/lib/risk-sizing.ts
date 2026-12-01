@@ -1,0 +1,162 @@
+// Account risk sizing for the MT5 bot (docs/RISK-SIZING-SPEC.md). Pure and browser-safe.
+import { PAIRS } from "./pair-universe";
+
+// Money is in dollars of account profit or loss after the spread. Vantage's contract sizes: gold 100 oz
+// per lot, bitcoin 1 coin per lot. Spreads are the broker's live numbers, passed in by the caller.
+
+/** The account risk the Boss can set, as a share of the balance. */
+export const RISK_STEPS = [10, 25, 50] as const;
+export type RiskPct = (typeof RISK_STEPS)[number];
+export const DEFAULT_RISK_PCT: RiskPct = 10;
+
+/** TP1 in account dollars at the lowest risk step. Each step up in risk grows it by 50% (the Boss, 2026-11-30). */
+export const TP1_BASE_USD = 10;
+export const TP1_GROWTH = 1.5;
+
+/** Vantage's contract size per lot, by market: gold and bitcoin, then the pairs in pair-universe.ts. */
+export const CONTRACT_SIZE: Record<string, number> = {
+  XAUUSD: 100,
+  BTCUSD: 1,
+  // Only instruments whose contract size is confirmed: null means listed, not traded.
+  ...Object.fromEntries(
+    PAIRS.filter((p) => p.contractSize != null).map((p) => [p.market, p.contractSize as number]),
+  ),
+};
+
+export const LOT_STEP = 0.01;
+export const MIN_LOT = 0.01;
+/** Normal trades are capped here; scalps use SCALP_LOT and sit outside the risk budget. */
+export const NORMAL_MAX_LOT = 0.02;
+export const SCALP_LOT = 0.02;
+/**
+ * A stop is never closer than this many spreads, so the spread alone can't stop a trade out. Four (was
+ * two): a market order fills on the far side of the spread, and two spreads left too little room (the
+ * Boss, 2026-12-01: "set the SL further away from entry because the spread is too close for market
+ * execution"). The lot is sized on this stop, so the risk in dollars stays the same.
+ */
+export const MIN_STOP_SPREADS = 4;
+
+export function isRiskPct(v: unknown): v is RiskPct {
+  return (RISK_STEPS as readonly number[]).includes(Number(v));
+}
+
+/** The setting from whatever was stored; anything unknown falls back to the default. */
+export function riskPctOf(v: unknown): RiskPct {
+  return isRiskPct(Number(v)) ? (Number(v) as RiskPct) : DEFAULT_RISK_PCT;
+}
+
+/** TP1 in account dollars for a risk step: $10 at 10%, $15 at 25%, $22.50 at 50%. */
+export function tp1Usd(riskPct: RiskPct): number {
+  const steps = RISK_STEPS.indexOf(riskPct);
+  return Math.round(TP1_BASE_USD * Math.pow(TP1_GROWTH, steps) * 100) / 100;
+}
+
+/** Dollars at risk per 1.0 lot for a stop distance and spread in price terms (the spread is paid on the way in and out). */
+export function riskPerLotUsd(market: string, stopDistance: number, spread: number): number {
+  const contract = CONTRACT_SIZE[market];
+  if (!contract || !(stopDistance > 0) || !(spread >= 0)) return NaN;
+  return (stopDistance + spread) * contract;
+}
+
+/** Stop distance the bot will use: never closer than MIN_STOP_SPREADS spreads. */
+export function effectiveStopDistance(stopDistance: number, spread: number): number {
+  return Math.max(stopDistance, MIN_STOP_SPREADS * spread);
+}
+
+/**
+ * The lot for a normal trade: the unused part of the account's risk budget divided by the risk per lot,
+ * rounded down to LOT_STEP and capped at NORMAL_MAX_LOT. Null when even MIN_LOT doesn't fit the budget.
+ */
+export function sizeNormalLot(args: {
+  balance: number;
+  riskPct: RiskPct;
+  openRiskUsd: number;
+  market: string;
+  stopDistance: number;
+  spread: number;
+}): { lot: number; riskUsd: number } | null {
+  const { balance, riskPct, openRiskUsd, market, spread } = args;
+  if (!(balance > 0)) return null;
+  const stop = effectiveStopDistance(args.stopDistance, spread);
+  const perLot = riskPerLotUsd(market, stop, spread);
+  if (!Number.isFinite(perLot) || perLot <= 0) return null;
+  const budget = (balance * riskPct) / 100 - Math.max(0, openRiskUsd);
+  if (budget <= 0) return null;
+  const steps = Math.floor(budget / perLot / LOT_STEP + 1e-9);
+  const lot = Math.min(NORMAL_MAX_LOT, Math.round(steps * LOT_STEP * 100) / 100);
+  if (lot < MIN_LOT) return null;
+  return { lot, riskUsd: Math.round(lot * perLot * 100) / 100 };
+}
+
+/**
+ * The broker price for a dollar profit after the spread, from entry in the trade's direction: the move that
+ * earns usd on this lot, plus the spread paid to get out.
+ */
+export function priceForUsdProfit(args: {
+  entry: number;
+  direction: "BUY" | "SELL";
+  usd: number;
+  lot: number;
+  market: string;
+  spread: number;
+}): number {
+  const contract = CONTRACT_SIZE[args.market];
+  if (!contract || !(args.lot > 0)) return NaN;
+  const move = args.usd / (args.lot * contract) + args.spread;
+  return args.direction === "BUY" ? args.entry + move : args.entry - move;
+}
+
+/** Dollars at risk on open trades: each one's stop distance (with the spread) times its lot. */
+export function openRiskOf(
+  trades: { market: string; volume: number; entry: number; stop: number }[],
+  spreads: Record<string, number>,
+): number {
+  let total = 0;
+  for (const t of trades) {
+    const spread = spreads[t.market] ?? 0;
+    const per = riskPerLotUsd(t.market, Math.abs(t.entry - t.stop), spread);
+    if (Number.isFinite(per)) total += per * t.volume;
+  }
+  return Math.round(total * 100) / 100;
+}
+
+/**
+ * Whether Vantage's own contract size for a market matches the one the sizing uses. Within 0.5%. Pure.
+ * An unknown broker value never matches, so an unconfirmed market is not traded.
+ */
+export function contractMatches(market: string, brokerContractSize: unknown): boolean {
+  const ours = CONTRACT_SIZE[market];
+  const theirs = Number(brokerContractSize);
+  if (!ours || !Number.isFinite(theirs) || theirs <= 0) return false;
+  return Math.abs(theirs - ours) / ours <= 0.005;
+}
+
+/** Hold time (the Boss, 2026-12-01): a trade open this many minutes is closed at market. 0 means no limit. Pure. */
+export function holdExpired(openedAt: string | null | undefined, now: number, holdMin: number): boolean {
+  if (!(holdMin > 0) || !openedAt) return false;
+  const t = Date.parse(openedAt);
+  return Number.isFinite(t) && now - t >= holdMin * 60_000;
+}
+
+/** Max trades (the Boss, 2026-12-01): steps of 5, from 5 up to 20. Pure. */
+export function nextMaxOpen(current: number, step: number): number {
+  const cur = Number.isFinite(current) ? current : 5;
+  const next = Math.round((cur + step) / 5) * 5;
+  return Math.min(20, Math.max(5, next));
+}
+
+/** Flood mode's per-market cap: trades open or pending in one market. Pure. */
+export const FLOOD_PER_MARKET = 2;
+export function floodMarketRoom(openInMarket: number): boolean {
+  return openInMarket < FLOOD_PER_MARKET;
+}
+
+/**
+ * Whether a waiting order's entry is close enough to the broker's price to fill: within four stop
+ * distances, or 0.6% of the price, whichever is wider (the Boss, 2026-12-01). Pure.
+ */
+export function entryNearPrice(entry: number, price: number, stopDistance: number): boolean {
+  if (!(entry > 0) || !(price > 0)) return true;
+  const room = Math.max(4 * Math.abs(stopDistance), price * 0.006);
+  return Math.abs(entry - price) <= room;
+}

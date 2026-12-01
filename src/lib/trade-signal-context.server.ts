@@ -249,6 +249,17 @@ export async function candles(
   const limit = interval === "1d" ? 365 : interval === "1h" ? 1000 : 500;
   const tries: [string, () => Promise<Candle[]>][] = [];
   const { binance, kraken, yahoo, futures } = inst;
+  // Vantage's own candles first when the instrument names its MT5 symbol (silver): the broker's price.
+  if (inst.broker) {
+    const broker = inst.broker;
+    tries.push([
+      "Vantage",
+      async () => {
+        const { brokerCandles } = await import("./broker-candles.server");
+        return clean(await brokerCandles(broker, interval, limit));
+      },
+    ]);
+  }
   // The real market's perpetual first (gold), then the proxy token.
   if (futures) tries.push([FUTURES_SOURCE, () => fromBinanceFutures(futures, interval, limit)]);
   if (binance) {
@@ -795,7 +806,9 @@ export async function bestMarketAsk(userText: string): Promise<string> {
   const asks = SIGNAL_MARKETS.map((code) => `${code} signal ${userText}`);
   if (asks.length === 1) return asks[0];
   const built = await Promise.all(asks.map((ask) => buildTradeSignal(ask).catch(() => null)));
-  const strength = (s: TradeSignalResult | null) => s?.plan?.confidencePct ?? -1;
+  // A real trade beats a bias read (no entry), then the higher confidence wins.
+  const strength = (s: TradeSignalResult | null) =>
+    s?.plan ? s.plan.confidencePct - (s.plan.feeds?.bias ? 100 : 0) : -1000;
   let best = 0;
   built.forEach((s, i) => {
     if (strength(s) > strength(built[best])) best = i;

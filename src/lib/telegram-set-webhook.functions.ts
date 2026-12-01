@@ -95,13 +95,12 @@ export const setTelegramWebhook = createServerFn({ method: "POST" })
       { command: "help", description: "Show menu" },
       { command: "balance", description: "Your OG coin balance" },
       { command: "library", description: "Open your song library" },
-      { command: "pro", description: "Your PRO status and expiry" },
-      { command: "vip", description: "Your PRO status (the old name)" },
-      { command: "vault", description: "Your OG Vault access ID" },
+      // Simplified for everyone but the Boss: no signal controls in the menu (the Boss's ask, 2026-11-30).
+      { command: "pro", description: "Your PRO package and stream profile expiry" },
+      { command: "vault", description: "Your OG Vault pass" },
       { command: "sports", description: "Open the Sports Guide" },
       { command: "buy", description: "Top up OG coins" },
       { command: "me", description: "Your profile" },
-      { command: "signals", description: "Live bitcoin signals" },
       { command: "clear", description: "Wipe this chat and start fresh" },
     ];
     const adminCommands = [
