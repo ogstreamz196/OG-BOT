@@ -244,7 +244,7 @@ export const Route = createFileRoute("/api/public/signal-scan")({
                   }),
                 "late",
               ),
-              // Long holds with the bigger trend (high-frequency mode only).
+              // Long holds with the bigger trend (every mode since 2026-12-01; 1h chart first).
               step(
                 () =>
                   maybeHoldSignal(supabaseAdmin, {
