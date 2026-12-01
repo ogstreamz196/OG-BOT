@@ -417,6 +417,22 @@ async function postOnce(
   // close, else it waits silently for the next minute's scan (the Boss, 2026-12-01).
   const entered = await enterAtMarket(signal);
   if (!entered) {
+    // HFT (flood rules): a clear signal still away from its entry goes in MetaTrader's limit order book,
+    // silently (up to 5, one per market, strongest first: placeAutoTrade). It's announced when it fills.
+    const hftBook = await import("./mt5-autotrade.server").then((m) => m.floodOn(admin)).catch(() => false);
+    if (hftBook && deps.trade) {
+      // Only what could be posted: the market switched on, not a blocked setup, not held back by the gate.
+      const cfg = await import("./engine-config.server")
+        .then((m) => m.engineConfig())
+        .catch(() => DEFAULT_ENGINE_CONFIG);
+      const { groupAllows } = await import("./engine-config");
+      const p = signal.plan;
+      const ok =
+        groupAllows(cfg.group, p.market) &&
+        !deps.strategyBlocks?.(p.market, frameOf(signal.summary?.timeframe), (p.feeds as { setup?: unknown } | undefined)?.setup) &&
+        !(deps.gate ? await deps.gate(signal).catch(() => null) : null);
+      if (ok) await deps.trade(signal).catch(() => undefined);
+    }
     deps.note?.({
       market: signal.plan.market,
       frame: frameOf(signal.summary?.timeframe),
@@ -561,7 +577,7 @@ export async function maybeFloodFill(admin: Admin, deps: ScanDeps): Promise<stri
     if (!(await mt5.floodOn(admin))) return "off";
     const { FLOOD_MAX_OPEN } = await import("./copy-feed");
     const rules = await import("./flood-rules");
-    const slots = rules.floodSlots(await mt5.openCount(admin), FLOOD_MAX_OPEN);
+    const slots = rules.floodSlots(await mt5.openCount(admin, ["open"]), FLOOD_MAX_OPEN);
     if (!slots) return "full";
     const cfg = await import("./engine-config.server")
       .then((m) => m.engineConfig())

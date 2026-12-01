@@ -97,15 +97,9 @@ const COPYING: Row[] = [
 const STRATEGIES: Row[] = [
   {
     label: "High-frequency (HFT)",
-    hint: "Faster checks, at least 10 trades running with no cap, lots at the top of your range (gold only above $400).",
+    hint: "Faster checks, and flood rules built in: keeps 10 trades open from the 1-minute charts (tight stops, $2 targets, 2 per market, strongest first), plus up to 5 limit orders waiting at the broker.",
     on: (s) => !!s.settings.hft,
     action: (v) => `cs:hft:${v ? "on" : "off"}`,
-  },
-  {
-    label: "Flood mode",
-    hint: "Boss only. Up to 10 trades open or pending at once on your account. Off by default.",
-    on: (s) => !!s.settings.flood,
-    action: (v) => `cs:flood:${v ? "on" : "off"}`,
   },
   {
     label: "Sniper entries",

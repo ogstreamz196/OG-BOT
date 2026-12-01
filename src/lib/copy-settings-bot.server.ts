@@ -191,11 +191,8 @@ export function panelText(
       : "⏳ Hold: off (a trade closes only at its stop, take profit or trail)",
     `📊 Charts: the scanner reads every chart up to ${board?.frameMax && board.frameMax < 60 ? `${board.frameMax}m` : "1h"} — shorter charts give more, quicker trades`,
     s.hft
-      ? "⚡ HFT (with rebate mode): ON — more trades, smaller tighter ones, every trade type on"
+      ? "⚡ HFT (with rebate mode): ON — keeps 10 trades open (1-minute charts, tight stops, $2 targets, 2 per market) plus up to 5 limit orders waiting"
       : "⚡ HFT (with rebate mode): OFF — normal exits",
-    s.flood
-      ? "🌊 Flood: ON — at most 10 trades open or pending, 2 per market"
-      : "🌊 Flood: OFF — the max-trades setting is the only limit",
     "🧪 Test BTC — places one 0.01 BTC trade with a stop and a target, to check your account trades",
     "🔄 Refresh — reloads this card with the latest numbers",
     "",
@@ -258,11 +255,8 @@ export function panelKeyboard(
         { text: `📊 Up to ${frameName(board?.frameMax ?? 60)}`, callback_data: "cs:noop" },
         { text: "➕", callback_data: "ef:1" },
       ],
-      // HFT (with rebate mode) and flood mode.
-      [
-        { text: s.hft ? "⚡ HFT ✅" : "⚡ HFT ⬜", callback_data: s.hft ? "cs:hft:off" : "cs:hft:on" },
-        { text: s.flood ? "🌊 Flood ✅" : "🌊 Flood ⬜", callback_data: s.flood ? "cs:flood:off" : "cs:flood:on" },
-      ],
+      // HFT (with rebate mode), flood rules built in (the Boss, 2026-12-01: no separate flood button).
+      [{ text: s.hft ? "⚡ HFT ✅" : "⚡ HFT ⬜", callback_data: s.hft ? "cs:hft:off" : "cs:hft:on" }],
       // The AI desk check and the Boss's BTC test trade.
       [
         ...(g ? [on("deskCheck", "🧠 AI desk")] : []),
