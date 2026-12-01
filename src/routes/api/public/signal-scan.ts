@@ -110,14 +110,18 @@ export const Route = createFileRoute("/api/public/signal-scan")({
           // soon as it appears rather than at the next minute. Alongside it,
           // every 10 minutes, the AI desk scouts both markets (posts only when
           // every AI agrees), and a random strategy fires every 10–25 minutes.
+          // The chart time frames the Boss set on the card (1m up to 60m).
+          const { engineConfig: loadEngineCfg } = await import("@/lib/engine-config.server");
+          const { framesUpTo } = await import("@/lib/engine-config");
+          const scanFrames = framesUpTo((await loadEngineCfg()).frameMax);
           const [passes, desk, random, hedges, rangeHedges, alongside, reversals, holds] =
             await Promise.all([
               repeatWithin(
                 () =>
                   scanAndBroadcast(supabaseAdmin, {
                     ...deps,
-                    // Bitcoin and gold on the 1-minute, 5-minute, 15-minute and hourly charts.
-                    frames: ["1m", "5m", "15m", "1h"],
+                    // Bitcoin and gold on the charts the Boss chose (1-minute up to hourly).
+                    frames: scanFrames,
                   }),
                 { everyMs: 10_000, lastStartMs: 40_000 },
               ),
