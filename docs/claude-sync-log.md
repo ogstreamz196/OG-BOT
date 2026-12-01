@@ -345,7 +345,8 @@ merged work, not open work.
 
 ## Log
 
-### 2026-12-01: MetaApi is paid: said in the copy steps
+### 2026-12-01: MetaApi is paid; the tally follows the real trades and the balance post goes last (#PR)
+The Boss: MetaApi isn't free (members pay it privately), so step 1 on /copy and the /copy card say so. Then, with a screenshot: the tally's last dot was red while the last trade closed +$0.76, and the close message came after the balance. The dots and win rate now come from the real closed MT5 trades whenever the real balance is shown (`realTradeForm`), the results post is re-posted under every copy bot trade message, and it notifies (was silent).
 The Boss: MetaApi isn't free; he paid and members pay privately. Step 1 on the /copy page and the copy bot's /copy card now say MetaApi is a paid service members pay directly.
 
 ### 2026-12-01: Copy trading steps checked and made exact (#415)
