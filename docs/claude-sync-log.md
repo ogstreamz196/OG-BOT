@@ -345,6 +345,9 @@ merged work, not open work.
 
 ## Log
 
+### 2026-12-01: Minute watcher stays inside 50 seconds (#417)
+The trade watcher (/api/public/trade-signal-watch) timed out in pg_net about 40 times an hour: after the 12-second tracking passes, 16 independent jobs ran one after another. They now start together against one deadline (46s, `byDeadline` in run-by-deadline.ts), and the last tracking pass starts by 30s. A job not done in time reports "late" and runs next minute. Handover item 3 (check HFT live) is next.
+
 ### 2026-12-01: MetaApi is paid; the tally follows the real trades and the balance post goes last (#416)
 The Boss: MetaApi isn't free (members pay it privately), so step 1 on /copy and the /copy card say so. Then, with a screenshot: the tally's last dot was red while the last trade closed +$0.76, and the close message came after the balance. The dots and win rate now come from the real closed MT5 trades whenever the real balance is shown (`realTradeForm`), the results post is re-posted under every copy bot trade message, and it notifies (was silent).
 The Boss: MetaApi isn't free; he paid and members pay privately. Step 1 on the /copy page and the copy bot's /copy card now say MetaApi is a paid service members pay directly.
