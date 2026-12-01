@@ -1237,3 +1237,92 @@ export async function watchSignals(now = Date.now()): Promise<{ active: number; 
   }
   return { active: rows.length, events: eventCount };
 }
+
+/**
+ * Keeps the signals chat tidy (the Boss, 2026-12-01): a trade that has
+ * closed has its card (and any "not reached" notice) deleted from the chat
+ * CLOSED_CARD_GRACE_MS after it closed, and once a pair has nothing in play
+ * its leftover update messages go too. Nothing stored is deleted: the trade
+ * only stops pointing at the chat (chat_id cleared), the same as when a new
+ * signal tidies older ones, so it stays in the track record and learning.
+ * Never throws; says how many cards went.
+ */
+export async function tidyClosedCards(now = Date.now()): Promise<number> {
+  try {
+    const sc = await import("./signal-chat.server");
+    const chatId = await sc.signalsChatId();
+    if (chatId == null) return 0;
+    const admin = await db();
+    const { data, error } = await admin
+      .from(TABLE)
+      .select("*")
+      .eq("chat_id" as never, chatId)
+      .not("status" as never, "in", `(${ACTIVE_STATUSES.join(",")})`)
+      .not("message_id" as never, "is", null)
+      .order("closed_at" as never, { ascending: true })
+      .limit(30);
+    if (error) return 0;
+    const { closedCardsDue } = await import("./trade-signal-outcome");
+    const due = closedCardsDue(
+      (data ?? []) as unknown as (Row & { closed_at: string | null })[],
+      now,
+    );
+    for (const row of due) {
+      const ids = [row.message_id, Number(row.feeds?.notice) || null].filter(
+        (id): id is number => !!id,
+      );
+      const gone = { chat_id: chatId, message_ids: ids };
+      // Posted by whichever bot sent it; the others try too (any admin bot may delete).
+      await senderCall(row, "deleteMessages", gone);
+      const { telegramApi } = await import("./telegram-api.server");
+      const { workerApi } = await import("./telegram-worker.server");
+      await Promise.all([
+        telegramApi("deleteMessages", gone).catch(() => null),
+        workerApi("deleteMessages", gone).catch(() => null),
+      ]);
+      await admin
+        .from(TABLE)
+        .update({ chat_id: null } as never)
+        .eq("id" as never, row.id);
+      await admin
+        .from("signal_chat_messages" as never)
+        .delete()
+        .eq("chat_id" as never, chatId)
+        .in("message_id" as never, ids as never);
+    }
+    // A pair with nothing left in play: its old update messages go as well.
+    for (const market of new Set(due.map((r) => r.market))) {
+      const { count } = await admin
+        .from(TABLE)
+        .select("id", { count: "exact", head: true })
+        .eq("chat_id" as never, chatId)
+        .eq("market" as never, market)
+        .in("status" as never, ACTIVE_STATUSES);
+      if (count) continue;
+      const { data: ups } = await admin
+        .from("signal_chat_messages" as never)
+        .select("message_id")
+        .eq("chat_id" as never, chatId)
+        .eq("market" as never, market)
+        .eq("kind" as never, "update")
+        .limit(100);
+      const ids = ((ups ?? []) as { message_id: number }[]).map((u) => Number(u.message_id));
+      if (!ids.length) continue;
+      const { telegramApi } = await import("./telegram-api.server");
+      const { workerApi } = await import("./telegram-worker.server");
+      await Promise.all([
+        telegramApi("deleteMessages", { chat_id: chatId, message_ids: ids }).catch(() => null),
+        workerApi("deleteMessages", { chat_id: chatId, message_ids: ids }).catch(() => null),
+      ]);
+      await admin
+        .from("signal_chat_messages" as never)
+        .delete()
+        .eq("chat_id" as never, chatId)
+        .in("message_id" as never, ids as never);
+    }
+    return due.length;
+  } catch (e) {
+    console.warn("[signals] tidying closed cards failed", (e as Error).message);
+    return 0;
+  }
+}

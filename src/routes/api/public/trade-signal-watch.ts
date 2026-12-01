@@ -37,6 +37,9 @@ export const Route = createFileRoute("/api/public/trade-signal-watch")({
             },
           );
           const events = passes.reduce((n, p) => n + p.events, 0);
+          // Closed trades leave the signals chat a few minutes after they close (the Boss, 2026-12-01).
+          const { tidyClosedCards } = await import("@/lib/trade-signal-tracker.server");
+          const tidied = await tidyClosedCards();
           // The Copy Trader B0T takes over the tally as soon as it's set up.
           const { ensureCopyTally } = await import("@/lib/signal-chat.server");
           const copyTally = await ensureCopyTally(supabaseAdmin);
@@ -90,6 +93,7 @@ export const Route = createFileRoute("/api/public/trade-signal-watch")({
             ok: true,
             passes: passes.length,
             events,
+            tidied,
             active: passes.at(-1)?.active ?? 0,
             copyTally,
             notes,

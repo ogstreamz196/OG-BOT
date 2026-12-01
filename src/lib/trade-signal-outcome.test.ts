@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { advanceSignal, trackRecordText, type TrackedSignal } from "./trade-signal-outcome";
+import {
+  advanceSignal,
+  closedCardsDue,
+  trackRecordText,
+  type TrackedSignal,
+} from "./trade-signal-outcome";
 
 const bar = (t: number, l: number, h: number) => ({ t, o: l, h, l, c: h });
 const buy: TrackedSignal = {
@@ -132,5 +137,31 @@ describe("oldSignalMessages", () => {
     expect(oldSignalMessages({ tracked: [1, 2, 3], active: [], finished: [], keep: [3] })).toEqual([
       1, 2,
     ]);
+  });
+});
+
+describe("closedCardsDue (tidy the signals chat)", () => {
+  const now = Date.parse("2026-12-01T15:00:00Z");
+  const row = (status: string, closedMinsAgo: number | null, message_id: number | null = 1) => ({
+    status,
+    message_id,
+    closed_at: closedMinsAgo == null ? null : new Date(now - closedMinsAgo * 60_000).toISOString(),
+  });
+  it("takes closed cards once the grace has passed", () => {
+    const due = closedCardsDue([row("stopped", 6), row("tp3", 10), row("breakeven", 2)], now);
+    expect(due.map((r) => r.status)).toEqual(["stopped", "tp3"]);
+  });
+  it("never takes a trade still in play, or one with no card or close time", () => {
+    const due = closedCardsDue(
+      [
+        row("open", 60),
+        row("tp1", 60),
+        row("pending", 60),
+        row("expired", 60, null),
+        row("unfilled", null),
+      ],
+      now,
+    );
+    expect(due).toEqual([]);
   });
 });

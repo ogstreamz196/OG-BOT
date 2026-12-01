@@ -345,6 +345,9 @@ merged work, not open work.
 
 ## Log
 
+### 2026-12-01: Signals chat: closed trades leave the chat (#409)
+The Boss: "For ogbot signal group, delete the trades that have closed. Keep chat tidy". Every trade-signal-watch run now calls `tidyClosedCards` (`src/lib/trade-signal-tracker.server.ts`): a finished card in the signals chat (and its not-reached notice) is deleted 5 minutes after `closed_at` (`CLOSED_CARD_GRACE_MS`, `closedCardsDue` in `trade-signal-outcome.ts`, tested), then its `chat_id` is cleared; a pair with nothing in play also loses its leftover tracked update messages. No trade data is deleted. Checked with tsc, vitest and vite build.
+
 ### 2026-12-01: 3D wallpaper with the app's art in the margins (#408)
 The Boss: make the wallpaper 3D without getting in the way of text or logos, with app images scattered in blank areas. WelcomeBackdrop adds a blue glow, edge embers and (1280px+ only) the app's art as tilted 3D cards in the side margins, parallax with the pointer and scroll, all under the smoky tint. Phones get no cards; the phone apps skip Signals and Vault. Checked with screenshots at 1440, 1920 and 390 wide. Next: a Meshy 3D model of the mascot through a hub function (RENDERING-TODO.md), shown to the Boss first.
 
