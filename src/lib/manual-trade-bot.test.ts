@@ -22,8 +22,8 @@ describe("the Boss's manual trade card", () => {
     expect(t).toContain("🟢 BUY Gold at the price when you place it");
     expect(t).toContain("📏 Size: 0.02 lot");
     // Shown as money on the lot first, the price move second (gold 0.02 lot: $3 move = $6, $6 move = $12).
-    expect(t).toContain("🛑 Stop: lose about $6.00 (price moves $3)");
-    expect(t).toContain("🎯 Target: make about $12.00 (price moves $6) · reward 1:2");
+    expect(t).toContain("🛑 Stop: lose $6.00 if it goes against you");
+    expect(t).toContain("🎯 Target: make $12.00 profit · reward 1:2");
   });
 
   it("risk sizing shows the lot it works out to and the dollars at risk", () => {
@@ -101,5 +101,20 @@ describe("the Boss's manual trade card", () => {
         "✋ Manual trade by the Boss · 0.1 lot",
       ].join("\n"),
     );
+  });
+});
+
+describe("stop and target in dollars", () => {
+  it("each tap moves them $1 at the lot, and a lot change keeps the dollars", async () => {
+    const { applyManualTap, DEFAULT_DRAFT, moveUsd } = await import("./manual-trade-bot.server");
+    // Gold 0.02 lot: $1 is a $0.50 price move. Default stop $3 move = $6, target $6 move = $12.
+    const up = applyManualTap(DEFAULT_DRAFT, "mt:tpusd:1").draft!;
+    expect(moveUsd(up, up.tp)).toBe(13);
+    const down = applyManualTap(DEFAULT_DRAFT, "mt:slusd:-1").draft!;
+    expect(moveUsd(down, down.sl)).toBe(5);
+    const bigger = applyManualTap(DEFAULT_DRAFT, "mt:lot:1").draft!; // 0.04 lot
+    expect(bigger.lot).toBe(0.04);
+    expect(moveUsd(bigger, bigger.tp)).toBe(12);
+    expect(moveUsd(bigger, bigger.sl)).toBe(6);
   });
 });

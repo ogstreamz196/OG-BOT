@@ -149,11 +149,12 @@ export function manualText(
     "",
     `${d.direction === "BUY" ? "🟢 BUY" : "🔴 SELL"} ${name} at the price when you place it`,
     sizeLine(d, balance, scope === "own" ? "your balance" : "the test account"),
+    // In dollars of profit or loss on this lot (the Boss, 2026-12-01), not the asset's price move.
     moveUsd(d, d.sl) != null
-      ? `🛑 Stop: lose about ${cash(moveUsd(d, d.sl)!)} (price moves ${money(d.sl)})`
-      : `🛑 Stop: price moves ${money(d.sl)} against you`,
+      ? `🛑 Stop: lose ${cash(moveUsd(d, d.sl)!)} if it goes against you`
+      : `🛑 Stop: price moves ${money(d.sl)} against you (pick a lot to see dollars)`,
     moveUsd(d, d.tp) != null
-      ? `🎯 Target: make about ${cash(moveUsd(d, d.tp)!)} (price moves ${money(d.tp)}) · reward 1:${rr}`
+      ? `🎯 Target: make ${cash(moveUsd(d, d.tp)!)} profit · reward 1:${rr}`
       : `🎯 Target: price moves ${money(d.tp)} your way · reward 1:${rr}`,
     "The spread comes off both, so the real figures are a little lower.",
     trailLine(d),
@@ -200,20 +201,20 @@ export function manualKeyboard(d: Draft): { inline_keyboard: Button[][] } {
         callback_data: `mt:risk:${n}`,
       })),
       [
-        { text: "➖", callback_data: `mt:sl:-${step}` },
+        { text: "➖", callback_data: d.lot ? "mt:slusd:-1" : `mt:sl:-${step}` },
         {
           text: moveUsd(d, d.sl) != null ? `🛑 Lose ${cash(moveUsd(d, d.sl)!)}` : `🛑 Move ${money(d.sl)}`,
           callback_data: "mt:noop",
         },
-        { text: "➕", callback_data: `mt:sl:${step}` },
+        { text: "➕", callback_data: d.lot ? "mt:slusd:1" : `mt:sl:${step}` },
       ],
       [
-        { text: "➖", callback_data: `mt:tp:-${step}` },
+        { text: "➖", callback_data: d.lot ? "mt:tpusd:-1" : `mt:tp:-${step}` },
         {
           text: moveUsd(d, d.tp) != null ? `🎯 Make ${cash(moveUsd(d, d.tp)!)}` : `🎯 Move ${money(d.tp)}`,
           callback_data: "mt:noop",
         },
-        { text: "➕", callback_data: `mt:tp:${step}` },
+        { text: "➕", callback_data: d.lot ? "mt:tpusd:1" : `mt:tp:${step}` },
       ],
       [
         {
@@ -254,8 +255,32 @@ export function applyManualTap(
       );
     case "lot": {
       const dir = Number(val) < 0 ? -1 : 1;
-      const n = nextManualLot(d.lot ?? 0.02, dir);
-      return keep({ ...d, lot: n, riskPct: null }, `${n} lot`);
+      const old = d.lot ?? 0.02;
+      const n = nextManualLot(old, dir);
+      // The stop and target keep the same dollars when the lot changes (the Boss, 2026-12-01).
+      const k = old / n;
+      const r2 = (x: number) => Math.round(x * 100) / 100;
+      return keep(
+        {
+          ...d,
+          lot: n,
+          riskPct: null,
+          sl: clampSl(d.market, r2(d.sl * k)),
+          tp: clampTp(d.market, r2(d.tp * k)),
+        },
+        `${n} lot`,
+      );
+    }
+    case "slusd":
+    case "tpusd": {
+      // $1 of profit or loss per tap, at the current lot (the Boss, 2026-12-01: "show it in 3usd profit").
+      if (!d.lot) return keep(d);
+      const per = 1 / (CONTRACT_VALUE[d.market] * d.lot);
+      const move = (Number(val) < 0 ? -1 : 1) * per;
+      const r2 = (x: number) => Math.round(x * 100) / 100;
+      return kind === "slusd"
+        ? keep({ ...d, sl: clampSl(d.market, r2(d.sl + move)) })
+        : keep({ ...d, tp: clampTp(d.market, r2(d.tp + move)) });
     }
     case "risk": {
       const n = Number(val);
