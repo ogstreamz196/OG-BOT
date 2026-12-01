@@ -806,7 +806,9 @@ export async function bestMarketAsk(userText: string): Promise<string> {
   const asks = SIGNAL_MARKETS.map((code) => `${code} signal ${userText}`);
   if (asks.length === 1) return asks[0];
   const built = await Promise.all(asks.map((ask) => buildTradeSignal(ask).catch(() => null)));
-  const strength = (s: TradeSignalResult | null) => s?.plan?.confidencePct ?? -1;
+  // A real trade beats a bias read (no entry), then the higher confidence wins.
+  const strength = (s: TradeSignalResult | null) =>
+    s?.plan ? s.plan.confidencePct - (s.plan.feeds?.bias ? 100 : 0) : -1000;
   let best = 0;
   built.forEach((s, i) => {
     if (strength(s) > strength(built[best])) best = i;

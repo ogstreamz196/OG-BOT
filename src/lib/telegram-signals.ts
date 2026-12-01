@@ -47,8 +47,6 @@ export const SIGNAL_BUTTONS: Record<
   // Still on some members' screens from the old four-button bar.
   "🥇 Gold · Scalp": { pair: "XAU", timeframe: "5m" },
   "₿ BTC · Scalp": { pair: "BTC", timeframe: "5m" },
-  // The one button every bot shows now (GENERATE_SIGNAL_TEXT below).
-  "⚡ Generate BTC Signal Now": { pair: "BTC", timeframe: "5m" },
 };
 
 /**
@@ -62,7 +60,7 @@ export function oldSignalBarButton(text: string): boolean {
     text === HOLDING_BUTTON ||
     text === SCALP_BUTTON ||
     text === BACK_BUTTON ||
-    (Object.hasOwn(SIGNAL_BUTTONS, text) && text !== "⚡ Generate BTC Signal Now")
+    Object.hasOwn(SIGNAL_BUTTONS, text)
   );
 }
 
@@ -101,16 +99,19 @@ export function signalRequest(pair: SignalPair, timeframe: SignalTimeframe) {
  * B0T (an admin there, so it sees it) answers like "signal btc": a free
  * Bitcoin scalp for whoever tapped.
  */
-export const GENERATE_SIGNAL_TEXT = "⚡ Generate BTC Signal Now";
+export const GENERATE_SIGNAL_TEXT = "⚡ Generate Signal Now";
+/** The frame the ⚡ button scouts every market on (bestMarketAsk). */
+export const GENERATE_SIGNAL_FRAME: SignalTimeframe = "5m";
 
 export const GENERATE_SIGNAL_KEYBOARD = {
   keyboard: [[{ text: GENERATE_SIGNAL_TEXT }]],
   is_persistent: true,
   resize_keyboard: true,
-  input_field_placeholder: "Tap ⚡ for a free BTC signal",
+  input_field_placeholder: "Tap ⚡ for a free signal",
 } as const;
 
 /** Whether a group message is the button's tap (its text, give or take emoji and case). Pure. */
 export function isGenerateSignal(text: string): boolean {
-  return /^\W*generate\s+btc\s+signal(\s+now)?\W*$/iu.test(text.trim());
+  // "⚡ Generate Signal Now", and the old "⚡ Generate BTC Signal Now" still on members' screens.
+  return /^\W*generate\s+(btc\s+)?signal(\s+now)?\W*$/iu.test(text.trim());
 }

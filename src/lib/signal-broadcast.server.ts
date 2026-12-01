@@ -31,6 +31,16 @@ export const BROADCAST_MIN_CONFIDENCE = 65;
 const TOP_CONFIDENCE = 90;
 /** Gold and Bitcoin (the Boss brought gold back, 2026-11-07). */
 export const BROADCAST_MARKETS: SignalPair[] = ["XAU", "BTC"];
+
+/**
+ * The other signal markets the scan reads when the "All other pairs" switch is on (silver, EURUSD,
+ * GBPUSD, US oil: SIGNAL_MARKETS past gold and bitcoin). They were never scanned before, so the switch
+ * posted nothing (the Boss, 2026-12-01: "havnt seen any other pairs"). Pure.
+ */
+export function extraScanAsks(markets: readonly string[], frame: SignalTimeframe, pairsOn: boolean): string[] {
+  if (!pairsOn) return [];
+  return markets.filter((m) => m !== "XAUUSD" && m !== "BTCUSD").map((m) => `${m} signal ${frame}`);
+}
 const POSTS = "signal_broadcasts";
 
 type Built = {
@@ -163,13 +173,29 @@ export async function scanAndBroadcast(
   const posted: string[] = [];
   let checked = 0;
   const scanMarkets = deps.markets ?? BROADCAST_MARKETS;
-  const scans = (deps.frames ?? ["5m"]).flatMap((frame) =>
-    scanMarkets.map((pair) => ({ pair, frame })),
-  );
-  for (const { pair, frame } of scans) {
+  // The other pairs join the full scan only (not a one-market send), and only while their switch is on.
+  let pairsOn = false;
+  if (!deps.markets) {
+    try {
+      const { engineConfig } = await import("./engine-config.server");
+      pairsOn = Boolean((await engineConfig()).group.pairs);
+    } catch {
+      pairsOn = false;
+    }
+  }
+  const { SIGNAL_MARKETS } = await import("./signal-markets");
+  const scans = (deps.frames ?? ["5m"]).flatMap((frame) => [
+    ...scanMarkets.map((pair) => ({ pair: pair as string, frame, ask: signalRequest(pair, frame) })),
+    ...extraScanAsks(SIGNAL_MARKETS, frame, pairsOn).map((ask) => ({
+      pair: ask.split(" ")[0],
+      frame,
+      ask,
+    })),
+  ]);
+  for (const { pair, frame, ask } of scans) {
     let signal: Built;
     try {
-      signal = await deps.build(signalRequest(pair, frame));
+      signal = await deps.build(ask);
     } catch (e) {
       console.warn(`[signals] scan of ${pair} ${frame} failed`, e);
       deps.note?.({ market: pair, frame, outcome: "build_failed" });
