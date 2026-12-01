@@ -16,11 +16,13 @@ add to it before merging. See `CLAUDE.md` for the routine.
   it. Will touch `vite.config.ts`, a new `wrangler.jsonc`, a deploy
   workflow, sign-in, `src/routes/lovable/email`, the database client.
 
-## Planned (not started)
+## To-do list (handover)
 
-<!-- The Boss's shared to-do list: ideas agreed but not built yet. -->
+<!-- The Boss's shared to-do list, also called "the handover" (the Boss, 2026-12-01: "I'll call it todo
+list or handover"). When the Boss says "to-do list" or "handover", this is the section. Ideas agreed but
+not built yet; the newest hand-over goes first. Formerly "Planned". -->
 
-- **MT5 / signals hand-over from the Boss's Claude (2026-12-01; the Boss: "add everything to my todo list, I will hand over to partner claudes").** Read the 2026-12-01 Log entries (#396 to #399) first. In order:
+- **HANDOVER: MT5 and signals, from the Boss's Claude (2026-12-01; the Boss: "add everything to my todo list, I will hand over to partner claudes").** Read the 2026-12-01 Log entries (#396 to #399) first. In order:
   1. **Check the live site after the Boss's publish.** #396 to #399 are merged; confirm with the Lovable connector (`get_project`, then `deploy_project` if needed) that ogbot.co.uk runs them. Then check the hub logs (`ogstreamz-metaapi`): no more 429 "too many unexisting or undeployed trading accounts". The bot's live data is in Lovable's own database, not the hub's `og_bot` copy (that copy stopped updating at the end of October), so use the Lovable connector's `query_database` for site_content `mt5.autotrade`, `copy.settings` (hft) and `mt5_trades`.
   2. **The Boss's switches.** "Auto-trade the alerts" ON (website MT5 section), ⚡ HFT ON and 🌐 All other pairs ON on the copy card. The Boss sends /start in the copy bot chat for the new keyboard (🧪 BTC test trade; ⚡ Generate Signal Now + 💰 Close trades on one row).
   3. **Watch HFT live:** up to 10 open trades filled from 1-minute charts (maybeFloodFill, scan result field `flood`), up to 5 limit orders in MetaTrader (one per market, a stronger one replaces a weaker one), "I have placed a buy on X @ lot" with the live value edited each minute. Check the scan log for many "waiting_entry" notes (a sign NEAR_ENTRY_R, 0.25 of the stop, is too tight) and for trades skipped by the 70% floor.
@@ -112,7 +114,7 @@ add to it before merging. See `CLAUDE.md` for the routine.
 
 <!-- Whoever finishes a session updates this so the other Claude can pick up. -->
 
-- **Boss's Claude (2026-12-01, MT5 and signals, handing over to the partner's Claude):** the MetaApi account trades again (#396: the spread scanner was setting off MetaApi's rate limit). The ⚡ button scouts every market (#397); the copy bot chat is tidy with its new keyboard, entries go in at market when price is close, and the trade message shows its live value (#398); HFT carries the flood rules with up to 5 limit orders (#399). Waiting on the Boss's publish and switches. Next steps are the first item under **Planned**.
+- **Boss's Claude (2026-12-01, MT5 and signals, handing over to the partner's Claude):** the MetaApi account trades again (#396: the spread scanner was setting off MetaApi's rate limit). The ⚡ button scouts every market (#397); the copy bot chat is tidy with its new keyboard, entries go in at market when price is close, and the trade message shows its live value (#398); HFT carries the flood rules with up to 5 limit orders (#399). Waiting on the Boss's publish and switches. Next steps are the first item under **To-do list (handover)**.
 
 - **Boss's Claude (2026-11-16, HFT extras):** the Boss asked for four
   high-frequency-only additions, one merge each: all four done: reversals (#309),
