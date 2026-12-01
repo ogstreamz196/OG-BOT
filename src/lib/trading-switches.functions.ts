@@ -35,7 +35,12 @@ export function allowedAction(a: unknown): a is string {
     (/^cs:(pause|resume|refresh)$/.test(a) ||
       /^cs:band:(small|medium|large)$/.test(a) ||
       /^cs:mk:(XAUUSD|BTCUSD)$/.test(a) ||
-      /^cs:open:(-1|1)$/.test(a) ||
+      /^cs:open:(-5|5)$/.test(a) ||
+      /^cs:hold:(-5|5)$/.test(a) ||
+      /^cs:late:(-5|5)$/.test(a) ||
+      /^cs:band:(small|medium|large)$/.test(a) ||
+      /^cs:(pause|resume|refresh)$/.test(a) ||
+      a === "cs:test:btc" ||
       /^cs:(stop|hft|flood):(on|off)$/.test(a) ||
       /^ef:(-1|1)$/.test(a) ||
       /^es:(sniper|hedges|rangeHedge|patternsAlongside):(on|off)$/.test(a) ||

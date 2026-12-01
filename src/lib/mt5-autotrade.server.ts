@@ -727,6 +727,8 @@ export async function maybeTestTrade(admin: Admin, now = Date.now()): Promise<st
         symbol,
         volume: AUTOTRADE_LOT,
         takeProfit: lv.takeProfit,
+        // The broker stop goes with the order too (the Boss's rule, 2026-11-30).
+        stopLoss: lv.stop,
         comment: "OG B0T test",
         clientId: clientIdFor(tag),
       },
@@ -928,6 +930,17 @@ export function dealResult(deals: Deal[]): number {
  * One pass over the Boss's live trades (the minute watcher calls this):
  * pending orders that filled or expired, and positions that closed. Never throws.
  */
+/** The Boss's trade hold time in minutes (copy settings holdMin; 0 means no limit). Never throws. */
+async function holdMinutes(admin: Admin): Promise<number> {
+  try {
+    const { data } = await admin.from("site_content").select("value").eq("key", "copy.settings").maybeSingle();
+    const { copySettings } = await import("./copy-feed");
+    return copySettings((data as { value?: string } | null)?.value).holdMin ?? 0;
+  } catch {
+    return 0;
+  }
+}
+
 export async function followAutoTrades(admin: Admin, now = Date.now()): Promise<number> {
   try {
     await loadLinkedAccount(admin);
@@ -954,8 +967,19 @@ export async function followAutoTrades(admin: Admin, now = Date.now()): Promise<
     const open = new Set(positions.data.map((p) => String(p.id)));
     const waiting = new Set(orders.data.map((o) => String(o.id)));
     let changed = 0;
+    // Hold time (the Boss, 2026-12-01): an open trade past its hold time is closed at market.
+    const holdMin = await holdMinutes(admin);
+    const { holdExpired } = await import("./risk-sizing");
     for (const t of trades) {
       if (!t.ticket) continue;
+      if (t.status === "open" && open.has(t.ticket) && holdExpired(t.opened_at, now, holdMin)) {
+        await metaApi("/trade", {
+          method: "POST",
+          body: { actionType: "POSITION_CLOSE_ID", positionId: t.ticket },
+        });
+        changed++;
+        continue;
+      }
       const iso = new Date(now).toISOString();
       if (t.status === "pending") {
         if (waiting.has(t.ticket)) continue;
