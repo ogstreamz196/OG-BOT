@@ -345,7 +345,7 @@ merged work, not open work.
 
 ## Log
 
-### 2026-12-01: LTX promo videos for OG B0T, Why and CoDUB in OG VAULT (#PRNUM)
+### 2026-12-01: LTX promo videos for OG B0T, Why and CoDUB in OG VAULT (#422)
 The Boss: promo videos for TikTok and YouTube with LTX, in OG VAULT's folders. New hub function ogstreamz-ltx (source in supabase/hub/functions/ogstreamz-ltx) works only through public.hub_ltx_jobs, uploads each finished MP4 to OG VAULT's download storage and lists it (staff only). First batch: 6 clips (9:16 and 16:9, 20 s, sound) for OG B0T, Why and CoDUB, about $15.60. New OG VAULT folders under OG B0T > MEDIA and Why > MEDIA. Details in docs/RENDERING-TODO.md.
 
 ### 2026-12-01: Longer hold trades in the mix (#421)
