@@ -407,9 +407,9 @@ function bandOrBotLot(
   return r(base * mult);
 }
 
-/** The most trades the copier keeps open (no cap in high-frequency mode), as og_copier does. Pure. */
+/** The most trades the copier keeps open: the max-trades button, up to 20, with or without HFT (the Boss, 2026-12-01). Pure. */
 export function copierMaxOpen(s: CopySettings): number {
-  return s.hft ? Number.POSITIVE_INFINITY : (s.maxOpen ?? 6);
+  return Math.min(20, s.maxOpen ?? 6);
 }
 
 /**

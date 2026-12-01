@@ -63,7 +63,7 @@ describe("the copy bot's settings card", () => {
   });
   it("every copier button on the card is handled (strategy switches go to the engine)", () => {
     for (const d of datas({}))
-      if (d !== "cs:noop" && d !== "cs:refresh" && !d.startsWith("es:"))
+      if (d !== "cs:noop" && d !== "cs:refresh" && !d.startsWith("es:") && !d.startsWith("ef:"))
         expect(applyPanelAction({}, d).toast).not.toBe("");
   });
 });

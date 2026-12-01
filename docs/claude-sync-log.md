@@ -328,6 +328,9 @@ merged work, not open work.
 
 ## Log
 
+### 2026-12-01: Copy card, stage 2: chart time frames 1m to 60m, max trades up to 20 (#387)
+The Boss: time frames from 1m to 60m with − and +, and the max-trades button up to 20 with HFT on. The scanner reads every chart up to the largest one chosen (engine config frameMax, steps 1, 5, 15, 60 minutes; framesUpTo and applyFrameTap in engine-config.ts; the scan route uses them). The copier cap is the max-trades button, up to 20, with or without HFT (copierMaxOpen). 30-minute charts need the candle type extended; they are not in the steps yet. Checks: typecheck, the full suite (1210 passed), the build.
+
 ### 2026-12-01: Copy card, stage 1: order, account lines, HFT with rebate, no trade-type switches (#386)
 The Boss asked for the card in this order: balance and open trades, win-rate tally with ticks and crosses, signals on or off, copy on or off, lot size range, pairs with All pairs as one option, max trades with − and +, late joining, then one HFT switch that is rebate mode. Trade-type switches (sniper, hedges, range hedge, patterns) are off the card: they stay on and only the master copy switch gates trades. HFT and rebate mode are one switch (cs:hft sets both hft and useBrokerStop). Not yet: time frames 1m to 60m, max trades up to 20 (stage 2), balance hidden when copy is off, and the manual trade simplification (stage 3). The website strategy list still shows the trade-type switches.
 
