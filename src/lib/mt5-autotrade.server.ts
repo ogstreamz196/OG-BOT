@@ -448,6 +448,29 @@ export async function maxTradesNow(admin: Admin): Promise<number> {
   }
 }
 
+/**
+ * HFT learning (hft-learning.ts): true when HFT is on and this market's setup has lost money over enough closed
+ * trades. Reads the last 300 closed trades. Never throws (false on any error: nothing is paused by mistake).
+ */
+export async function hftLearnedBlock(admin: Admin, market: string, label: string): Promise<boolean> {
+  try {
+    const { data } = await admin.from("site_content").select("value").eq("key", "copy.settings").maybeSingle();
+    const { copySettings } = await import("./copy-feed");
+    if (copySettings((data as { value?: string } | null)?.value).hft !== true) return false;
+    const { data: closed } = await admin
+      .from(MT5_TABLE)
+      .select("market,label,profit")
+      .eq("status", "closed")
+      .order("closed_at", { ascending: false })
+      .limit(300);
+    const { setupScorecard, weakSetups, setupKey } = await import("./hft-learning");
+    const weak = weakSetups(setupScorecard((closed ?? []) as { market: string; label: string; profit: number | null }[]));
+    return weak.has(setupKey(market, label));
+  } catch {
+    return false;
+  }
+}
+
 /** Whether flood mode is on in the Boss's copier settings. Never throws (off on any error). */
 export async function floodOn(admin: Admin): Promise<boolean> {
   try {
@@ -542,6 +565,9 @@ export async function placeAutoTrade(admin: Admin, plan: SignalPlan): Promise<st
       if (!risk.floodMarketRoom(await openCountIn(admin, plan.market)))
         return `skipped: flood mode keeps ${risk.FLOOD_PER_MARKET} per market`;
     }
+    // HFT learning: a setup that has lost money over enough trades is paused while HFT is on.
+    if (await hftLearnedBlock(admin, plan.market, plan.label))
+      return `skipped: HFT has learned this setup loses money on ${plan.market}`;
     // The card's max trades: the Boss's account never holds more than this many open or pending.
     const cap = await maxTradesNow(admin);
     if ((await openCount(admin)) >= cap) return `skipped: max trades (${cap}) already open`;
