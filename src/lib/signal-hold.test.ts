@@ -91,11 +91,10 @@ beforeEach(() => {
 });
 
 describe("long holds in high-frequency mode", () => {
-  test("off unless high-frequency mode is on: no chart read", async () => {
+  test("runs with high-frequency mode off too (the Boss, 2026-12-01)", async () => {
     const { db } = fakeDb();
     const d = deps(() => holdCard("BUY"));
-    expect(await maybeHoldSignal(db, d)).toBe("off");
-    expect(d.asks).toEqual([]);
+    expect(await maybeHoldSignal(db, d)).toContain("posted");
   });
 
   test("on: asks each market's 15-minute chart for a hold and posts it, tagged", async () => {
@@ -105,26 +104,31 @@ describe("long holds in high-frequency mode", () => {
     const out = await maybeHoldSignal(db, d);
     expect(out).toContain("BTCUSD BUY: posted");
     expect(out).toContain("XAUUSD: no hold");
-    expect(d.asks).toEqual(["XAUUSD signal 15m hold:long", "BTCUSD signal 15m hold:long"]);
+    expect(d.asks).toEqual([
+      "XAUUSD signal 1h hold:long",
+      "XAUUSD signal 15m hold:long",
+      "BTCUSD signal 1h hold:long",
+    ]);
     expect(d.sent[0]).toMatch(/🕰 Long hold: with the bigger trend/);
   });
 
-  test("one long hold per market at a time", async () => {
+  test("up to HOLDS_PER_MARKET long holds per market at a time", async () => {
     hft = true;
     expect(holdRoom([])).toBe(true);
     expect(holdRoom(Array.from({ length: HOLDS_PER_MARKET }, () => ({ hold: true })))).toBe(false);
     const { db, tables } = fakeDb();
-    tables.trade_signals.push({
-      market: "BTCUSD",
-      direction: "BUY",
-      sender_worker: "trade",
-      status: "open",
-      created_at: new Date(T0 - 3600_000).toISOString(),
-      feeds: { hold: true },
-    });
+    for (let i = 0; i < HOLDS_PER_MARKET; i++)
+      tables.trade_signals.push({
+        market: "BTCUSD",
+        direction: "BUY",
+        sender_worker: "trade",
+        status: "open",
+        created_at: new Date(T0 - 3600_000).toISOString(),
+        feeds: { hold: true },
+      });
     const d = deps(() => holdCard("BUY"));
     await maybeHoldSignal(db, d);
-    expect(d.asks).toEqual(["XAUUSD signal 15m hold:long"]);
+    expect(d.asks).toEqual(["XAUUSD signal 1h hold:long"]);
   });
 
   test("a plan not marked hold isn't posted; each market is asked at most every 5 minutes", async () => {
@@ -142,7 +146,7 @@ describe("long holds in high-frequency mode", () => {
     ).toBe("not due");
     const later = deps(() => plain, T0 + HOLD_EVERY_MS + 1000);
     await maybeHoldSignal(db, later);
-    expect(later.asks).toHaveLength(2);
+    expect(later.asks).toHaveLength(4);
     expect(tagHold("card")).toMatch(/up to 12 hours/);
     expect(HOLD_HOURS).toBe(12);
     expect(HOLD_FILL_MINUTES).toBe(60);

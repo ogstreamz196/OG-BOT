@@ -1397,8 +1397,10 @@ export async function maybeReversalSignal(
 /* ── Long holds (high-frequency mode only) ────────────────────────────────── */
 
 const holdTryKey = (market: string) => `signals.hold.lastTry.${market}`;
-/** Long-hold trades a market may run at once in high-frequency mode. */
-export const HOLDS_PER_MARKET = 1;
+/** Long-hold trades a market may run at once (2 since 2026-12-01: "add some longer hold trades to the mix"). */
+export const HOLDS_PER_MARKET = 2;
+/** The charts a hold is looked for on, the longest first (a longer hold), then the 15-minute. */
+export const HOLD_FRAMES = ["1h", "15m"] as const;
 /** How often each market's 15-minute chart is asked for a long hold. */
 export const HOLD_EVERY_MS = 5 * 60_000;
 
@@ -1426,8 +1428,7 @@ export async function maybeHoldSignal(
   deps: PostDeps & { build: (ask: string) => Promise<Built> },
 ): Promise<string> {
   try {
-    const hft = await import("./copy-mirror.server").then((m) => m.hftOn()).catch(() => false);
-    if (!hft) return "off";
+    // Every mode now, not only HFT (the Boss, 2026-12-01: "add some longer hold trades to the mix").
     const now = deps.now();
     const { chatPurgedAt } = await import("./signal-chat.server");
     const purgedAt = await chatPurgedAt().catch(() => null);
@@ -1459,9 +1460,17 @@ export async function maybeHoldSignal(
       await admin
         .from("site_content")
         .upsert({ key: holdTryKey(market), value: at, updated_at: at }, { onConflict: "key" });
-      const signal = await deps.build(`${signalRequest(pair, "15m")} hold:long`);
-      const plan = signal.plan;
-      if (!plan?.feeds?.hold) {
+      // The hourly chart first (the longer hold), else the 15-minute one.
+      let signal: Built | null = null;
+      for (const frame of HOLD_FRAMES) {
+        const s = await deps.build(`${signalRequest(pair, frame)} hold:long`);
+        if (s.plan?.feeds?.hold) {
+          signal = s;
+          break;
+        }
+      }
+      const plan = signal?.plan;
+      if (!signal || !plan?.feeds?.hold) {
         out.push(`${market}: no hold`);
         continue;
       }
