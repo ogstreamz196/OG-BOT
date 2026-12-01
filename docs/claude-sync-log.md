@@ -328,7 +328,7 @@ merged work, not open work.
 
 ## Log
 
-### 2026-12-01: ⚡ Generate Signal Now scouts every market; the other pairs join the automatic scan (#PR)
+### 2026-12-01: ⚡ Generate Signal Now scouts every market; the other pairs join the automatic scan (#397)
 The Boss: "change the bottom button into generate signal which then scouts everywhere … and sends any pair signal from my broker. Also I have only seen btc n gold". The button is now "⚡ Generate Signal Now" (GENERATE_SIGNAL_TEXT; the old "⚡ Generate BTC Signal Now" still on screens works, isGenerateSignal). A tap, or a bare "signal" / "/signal", builds every SIGNAL_MARKETS market (gold, bitcoin, silver, EURUSD, GBPUSD, US oil) on 5-minute and sends the strongest (bestMarketAsk: a real trade beats a bias read, then the higher confidence); "signal btc" / "signal gold" still pick one market. Applies in OG B0T's DM, groups, the signals chat and the worker bots' DMs. Why no other pairs had posted: scanAndBroadcast only ever scanned BROADCAST_MARKETS (gold, bitcoin), so the "🌐 All other pairs" switch had nothing to let through. The full scan now adds the other signal markets while that switch is on (extraScanAsks); the extra steps (hedges, reversals, desk scouts) stay gold and bitcoin.
 
 ### 2026-12-01: MT5 trades unblocked: spread scanner inside MetaApi's limits, no far-off orders (#396)
