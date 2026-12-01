@@ -328,6 +328,9 @@ merged work, not open work.
 
 ## Log
 
+### 2026-12-01: Stop four spreads from entry; rebate on the Boss's card only (#PRNUM)
+The Boss: "set the SL further away from entry because the spread is too close for market execution" and "rebate is only for the Boss's eyes". MIN_STOP_SPREADS 2 → 4 (risk-sizing.ts; the lot is sized on the wider stop, so the dollar risk is the same), and the in-profit stop (rebateTrailStart) waits until it can sit four spreads behind the close price. The rebate this month (from the Boss's IB report: commodities ~£8.80 a lot, crypto ~£0.79) shows only on his Copy Trader B0T card under the balance; an unmerged change that put it on the group's results post was dropped. Built on top of the partner's #367–#399 (broker stops, HFT with rebate, flood rules).
+
 ### 2026-12-01: HFT carries the flood rules; up to 5 limit orders waiting in MetaTrader (#399)
 The Boss: "only display hft mode which has build in flood rule. So remove flood button. As soon as u have a clear signal in mind feel free to add to limit order book inside metatrader, upto additional 5 limit orders. Remember to diversify pairs with highest confidence". The 🌊 Flood button is gone from the Telegram card and the website; floodOn() is now HFT's switch (the old flood setting no longer counts). The 10 counts open trades only. With HFT on, a clear signal still away from its entry (postOnce: not near enough for a market entry) goes in MetaTrader as a limit order, silently, after the same switch, strategy and gate checks a post gets; placeAutoTrade keeps at most LIMIT_ORDERS_MAX (5) waiting, one per market, and a stronger signal cancels and replaces the same market's weaker order or the weakest in the book (limitBookChoice in flood-rules.ts). Orders still expire on the signal's fill window, and the copy bot announces one when it fills.
 

@@ -78,6 +78,8 @@ export function rebateAllowed(_market: string, _balance: number | null): boolean
  * tracker's gain trail follows the price from there, never back. The stop,
  * or null while it isn't that far yet. Pure.
  */
+import { MIN_STOP_SPREADS } from "./risk-sizing";
+
 export function rebateTrailStart(
   direction: "BUY" | "SELL",
   entry: number,
@@ -89,7 +91,9 @@ export function rebateTrailStart(
   // No spread known: a hair (0.01%) so it still clears the costs.
   const spread = Math.max(2 * Math.max(0, half), entry * 0.0001);
   const closeGain = (mid - side * Math.max(0, half) - entry) * side;
-  if (closeGain < 2 * spread) return null;
+  // The stop sits a spread past the entry (a win after the spread) and at least MIN_STOP_SPREADS
+  // spreads behind the price it would close at, so a market close isn't triggered by the spread alone.
+  if (closeGain < (1 + MIN_STOP_SPREADS) * spread) return null;
   return entry + side * spread;
 }
 
