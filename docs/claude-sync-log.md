@@ -345,6 +345,9 @@ merged work, not open work.
 
 ## Log
 
+### 2026-12-01: Copy trading steps checked and made exact (#415)
+The Boss: "verify that telegram has the exact correct steps". The copy bot's /copy card now has four numbered steps (MetaApi sign-up, copy the token from API access, paste it on ogbot.co.uk/copy signed in with the token, MT5 account number, password and server, then back to /copy to turn copying on and pick the risk), names the real Settings path to link Telegram (Settings → OG B0T on Telegram → Connect Telegram), and no longer calls MetaApi free (not verified). The /copy page says the same.
+
 ### 2026-12-01: Crosses auto-trade: profit currencies turned into dollars (#414)
 The Boss: "Convert other currencies in the lot sizing so the crosses can auto-trade". `quoteToUsd` in `risk-sizing.ts` (tested) converts yen, euro, rand… into dollars at Vantage's live rate; sizing, TP1 and open risk use it, and a missing rate skips the trade. 18 crosses and gold crosses added with Vantage's contract sizes. Indices and gas stay signal-only (0.1 minimum lot).
 
