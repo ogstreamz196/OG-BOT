@@ -274,6 +274,15 @@ export async function candles(
   const live = tries.filter(([src]) => (sourceDownUntil.get(src) ?? 0) < Date.now());
   const order = live.length ? live : tries;
 
+  // While the signals group's posting switch is on, every live source starts at
+  // once (Binance and Gemini both take action); the preference order still picks
+  // the answer. Off, the sources hedge one after another as before.
+  const posting = await import("@/lib/engine-config.server")
+    .then((m) => m.engineConfig())
+    .then((c) => c.group.posting)
+    .catch(() => false);
+  const hedgeMs = posting ? 0 : HEDGE_MS;
+
   const job = (async () => {
     const results: Promise<Candle[] | null>[] = [];
     const start = (i: number) => {
@@ -296,7 +305,7 @@ export async function candles(
         new Promise<{ done: false }>((r) =>
           setTimeout(
             () => r({ done: false }),
-            i === order.length - 1 ? TIMEOUT_MS + 500 : HEDGE_MS,
+            i === order.length - 1 ? TIMEOUT_MS + 500 : hedgeMs,
           ),
         ),
       ]);
