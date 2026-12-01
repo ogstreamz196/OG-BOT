@@ -145,3 +145,13 @@ export const FLOOD_PER_MARKET = 2;
 export function floodMarketRoom(openInMarket: number): boolean {
   return openInMarket < FLOOD_PER_MARKET;
 }
+
+/**
+ * Whether a waiting order's entry is close enough to the broker's price to fill: within four stop
+ * distances, or 0.6% of the price, whichever is wider (the Boss, 2026-12-01). Pure.
+ */
+export function entryNearPrice(entry: number, price: number, stopDistance: number): boolean {
+  if (!(entry > 0) || !(price > 0)) return true;
+  const room = Math.max(4 * Math.abs(stopDistance), price * 0.006);
+  return Math.abs(entry - price) <= room;
+}
