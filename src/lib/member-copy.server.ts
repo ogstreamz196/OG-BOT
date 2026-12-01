@@ -365,13 +365,20 @@ export async function memberCopyPanel(admin: Admin, chatId: number, fresh = fals
   const userId = await memberOfChat(admin, chatId).catch(() => null);
   if (!userId)
     return {
-      text: "📈 Copy OG B0T's trades on your own MT5 account.\n\nFirst link this Telegram to your OG B0T account: on ogbot.co.uk open Settings → OG B0T on Telegram → Connect Telegram, then send /copy again.",
+      text: "📈 Copy OG B0T's trades on your own MT5 account: ☁️ in the cloud with MetaApi (paid, your computer can be off) or 🖥 free on your own Windows PC (it must stay on).\n\nFirst link this Telegram to your OG B0T account: on ogbot.co.uk open Settings → OG B0T on Telegram → Connect Telegram, then send /copy again.",
       reply_markup: {
         inline_keyboard: [[{ text: "🔗 Open ogbot.co.uk", url: SITE + "/settings" }]],
       },
     };
   const v = await memberCopyView(admin, userId, fresh);
-  return { text: memberCardText(v, SITE), reply_markup: memberCardButtons(v, SITE) };
+  // The free PC copier's steps follow whether the Windows app's download link is up.
+  const zip = v.linked
+    ? false
+    : await import("./copier-keys.server")
+        .then((m) => m.downloadUrl(admin))
+        .then((u) => !!u)
+        .catch(() => false);
+  return { text: memberCardText(v, SITE, zip), reply_markup: memberCardButtons(v, SITE) };
 }
 
 /** A tap on the card ("mc:on", "mc:off", "mc:r25", "mc:r50", "mc:refresh"). */
