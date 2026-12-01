@@ -328,7 +328,7 @@ merged work, not open work.
 
 ## Log
 
-### 2026-12-01: Copy card layout: short labels, nothing cut off; hold explained (#PR)
+### 2026-12-01: Copy card layout: short labels, nothing cut off; hold explained (#392)
 The Boss asked what "Hold" means and for a better layout. Telegram splits a row evenly, so the long middle labels were cut off. The card now uses short labels (✅/⬜ for switches; "🔢 Max 10", "⏳ Hold off", "⏱ Late 5m", "📊 Up to 1h"), puts Signals and Copy on one row, HFT and Flood on one row, and the AI desk and the BTC test together. The card text explains each setting in one line, including hold (a trade still open after that many minutes is closed at market; off means no time limit). Button actions are unchanged (the wiring test still passes).
 
 ### 2026-12-01: HFT learns: weak setups are paused on the Boss's MT5 account (#391)
