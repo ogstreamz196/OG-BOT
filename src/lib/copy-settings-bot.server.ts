@@ -151,7 +151,11 @@ export function panelText(
     `📏 Lot size: ${lot}`,
     `📈 Markets: ${markets.length ? markets.map((m) => MARKET_LABEL[m] ?? m).join(" and ") : "none (nothing new is copied)"}`,
     `🔢 Max trades open at once: ${maxOpenOf(s)}`,
-    `⏱ Joins a trade up to ${lateOf(s)} min after it opens`,
+    `⏱ Late: joins a trade up to ${lateOf(s)} min after it opens`,
+    s.holdMin
+      ? `⏳ Hold: a trade still open after ${s.holdMin} min is closed at market`
+      : "⏳ Hold: off (a trade closes only at its stop, take profit or trail)",
+    `📊 Charts: the scanner reads every chart up to ${board?.frameMax && board.frameMax < 60 ? `${board.frameMax}m` : "1h"}`,
     s.hft
       ? "⚡ HFT (with rebate mode): ON — more trades, smaller tighter ones, every trade type on"
       : "⚡ HFT (with rebate mode): OFF — normal exits",
@@ -171,83 +175,60 @@ export function panelKeyboard(
   const tick = (on: boolean, label: string) => `${on ? "✅ " : ""}${label}`;
   const markets = marketsOf(s);
   const g = board?.group;
-  const flip = (k: keyof GroupSwitches, label: string) => ({
-    text: `${label}: ${g![k] ? "ON" : "OFF"}`,
+  const on = (k: keyof GroupSwitches, label: string) => ({
+    text: `${label} ${g![k] ? "✅" : "⬜"}`,
     callback_data: `eg:${k}:${g![k] ? "off" : "on"}`,
   });
+  const stepRow = (action: string, step: number, label: string) => [
+    { text: "➖", callback_data: `${action}:-${step}` },
+    { text: label, callback_data: "cs:noop" },
+    { text: "➕", callback_data: `${action}:${step}` },
+  ];
+  const frameName = (m: number) => (m >= 60 ? "1h" : `${m}m`);
   return {
+    // Short labels: Telegram splits a row evenly, so long middle labels get cut off (the Boss, 2026-12-01).
     inline_keyboard: [
-      // 1. Signals on or off (the group's switchboard).
-      ...(g
-        ? [
-            [
-              g.posting
-                ? { text: "📡 SIGNALS: ON · tap to stop", callback_data: "eg:posting:off" }
-                : { text: "📡 SIGNALS: OFF · tap to start", callback_data: "eg:posting:on" },
-            ],
-          ]
-        : []),
-      // 2. Copy on or off: the Boss's own account (MT5 and his copier).
+      // Signals and copy, side by side.
       [
-        s.paused
-          ? { text: "🤖 COPY: OFF · tap to start", callback_data: "cs:resume" }
-          : { text: "🤖 COPY: ON · tap to stop", callback_data: "cs:pause" },
+        ...(g
+          ? [
+              {
+                text: g.posting ? "📡 Signals ✅" : "📡 Signals ⬜",
+                callback_data: g.posting ? "eg:posting:off" : "eg:posting:on",
+              },
+            ]
+          : []),
+        {
+          text: s.paused ? "🤖 Copy ⬜" : "🤖 Copy ✅",
+          callback_data: s.paused ? "cs:resume" : "cs:pause",
+        },
       ],
-      ...(g ? [[flip("deskCheck", "🧠 AI desk check")]] : []),
-      // 3. Lot size range.
+      // Lot size range.
       LOT_BAND_ORDER.map((b) => ({
-        text: tick(typeof s.lot !== "number" && s.lotBand === b, `📏 ${lotBandLabel(b)}`),
+        text: tick(typeof s.lot !== "number" && s.lotBand === b, lotBandLabel(b).replace(/ – /g, "–")),
         callback_data: `cs:band:${b}`,
       })),
-      // 4. Pairs: gold, bitcoin, or every other pair.
-      ...(g ? [[flip("gold", "🥇 Gold"), flip("bitcoin", "₿ Bitcoin"), flip("pairs", "🌐 All pairs")]] : []),
-      // 5. Most trades open at once.
-      [
-        { text: "➖", callback_data: "cs:open:-5" },
-        { text: `🔢 ${maxOpenOf(s)} trades max`, callback_data: "cs:noop" },
-        { text: "➕", callback_data: "cs:open:5" },
-      ],
-      // Trade hold time: off or up to 60 minutes.
-      [
-        { text: "➖", callback_data: "cs:hold:-5" },
-        {
-          text: `⏳ Hold: ${s.holdMin ? `${s.holdMin} min` : "off"}`,
-          callback_data: "cs:noop",
-        },
-        { text: "➕", callback_data: "cs:hold:5" },
-      ],
-      // 6. How late a member may join a trade.
-      [
-        { text: "➖", callback_data: "cs:late:-5" },
-        { text: `⏱ Join up to ${lateOf(s)} min late`, callback_data: "cs:noop" },
-        { text: "➕", callback_data: "cs:late:5" },
-      ],
-      // Chart time frames: from 1m up to 60m, with − and +.
+      // Pairs: gold, bitcoin, or every other pair.
+      ...(g ? [[on("gold", "🥇 Gold"), on("bitcoin", "₿ BTC"), on("pairs", "🌐 All")]] : []),
+      // Max trades, hold time, late joining and charts: − value +.
+      stepRow("cs:open", 5, `🔢 Max ${maxOpenOf(s)}`),
+      stepRow("cs:hold", 5, `⏳ Hold ${s.holdMin ? `${s.holdMin}m` : "off"}`),
+      stepRow("cs:late", 5, `⏱ Late ${lateOf(s)}m`),
       [
         { text: "➖", callback_data: "ef:-1" },
-        { text: `⏱ Charts up to ${board?.frameMax ?? 60}m`, callback_data: "cs:noop" },
+        { text: `📊 Up to ${frameName(board?.frameMax ?? 60)}`, callback_data: "cs:noop" },
         { text: "➕", callback_data: "ef:1" },
       ],
-      // 7. HFT, merged with rebate mode: one switch sets both.
+      // HFT (with rebate mode) and flood mode.
       [
-        {
-          text: s.hft
-            ? "⚡ HFT (rebate): ON · tap to turn off"
-            : "⚡ HFT (rebate): OFF · tap to turn on",
-          callback_data: s.hft ? "cs:hft:off" : "cs:hft:on",
-        },
+        { text: s.hft ? "⚡ HFT ✅" : "⚡ HFT ⬜", callback_data: s.hft ? "cs:hft:off" : "cs:hft:on" },
+        { text: s.flood ? "🌊 Flood ✅" : "🌊 Flood ⬜", callback_data: s.flood ? "cs:flood:off" : "cs:flood:on" },
       ],
-      // Flood mode (Boss only): at most 10 trades open or pending at once.
+      // The AI desk check and the Boss's BTC test trade.
       [
-        {
-          text: s.flood
-            ? "🌊 Flood mode: ON (10 open max) · tap to turn off"
-            : "🌊 Flood mode: OFF · tap to turn on",
-          callback_data: s.flood ? "cs:flood:off" : "cs:flood:on",
-        },
+        ...(g ? [on("deskCheck", "🧠 AI desk")] : []),
+        { text: "🧪 Test BTC", callback_data: "cs:test:btc" },
       ],
-      // Boss only: one small BTC test trade through the normal test path (the Boss, 2026-12-01).
-      [{ text: "🧪 Test BTC trade", callback_data: "cs:test:btc" }],
       [{ text: "🔄 Refresh", callback_data: "cs:refresh" }],
     ],
   };

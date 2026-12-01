@@ -27,16 +27,16 @@ describe("the copy bot's settings card", () => {
     expect(t).toContain("Lot size: the bot's own lot");
     expect(t).toContain("Markets: Gold and Bitcoin");
     expect(t).toContain("Max trades open at once: 6");
-    expect(t).toContain("Joins a trade up to 10 min after it opens");
+    expect(t).toContain("Late: joins a trade up to 10 min after it opens");
     expect(t).toContain("HFT (with rebate mode): OFF");
     expect(panelText({ paused: true, lot: 0.05, markets: ["XAUUSD"] })).toMatch(
       /PAUSED[\s\S]*0\.05 on every trade[\s\S]*Markets: Gold\n/,
     );
   });
   it("ticks what's chosen, and every button fits Telegram's 64-byte limit", () => {
-    expect(texts({ lotBand: "small" })).toContain("✅ 📏 0.01 – 0.05");
-    expect(texts({ paused: true })).toContain("🤖 COPY: OFF · tap to start");
-    expect(texts({})).toContain("🤖 COPY: ON · tap to stop");
+    expect(texts({ lotBand: "small" })).toContain("✅ 0.01–0.05");
+    expect(texts({ paused: true })).toContain("🤖 Copy ⬜");
+    expect(texts({})).toContain("🤖 Copy ✅");
     for (const d of datas({})) expect(new TextEncoder().encode(d).length).toBeLessThanOrEqual(64);
   });
   it("every button does what it says", () => {
@@ -103,11 +103,11 @@ describe("lot bands, strategies and high-frequency", () => {
   it("offers the three lot bands and picks one (clearing any fixed lot)", () => {
     // Nothing is ticked until a range is picked: the lot is then the bot's own.
     expect(texts({})).toEqual(
-      expect.arrayContaining(["📏 0.01 – 0.05", "📏 0.02 – 0.1", "📏 0.1 – 0.5"]),
+      expect.arrayContaining(["0.01–0.05", "0.02–0.1", "0.1–0.5"]),
     );
     expect(panelText({})).toContain("the bot's own lot. Tap a range");
     expect(panelText({ multiplier: 2 })).toContain("the bot's own lot × 2.");
-    expect(texts({ lotBand: "small" })).toContain("✅ 📏 0.01 – 0.05");
+    expect(texts({ lotBand: "small" })).toContain("✅ 0.01–0.05");
     expect(panelText({ lotBand: "small" })).toContain("0.01 – 0.05 (bigger");
     expect(applyPanelAction({}, "cs:band:medium").next).toMatchObject({ lotBand: "medium" });
     expect(applyPanelAction({ lot: 0.1 }, "cs:band:large").next).toMatchObject({

@@ -328,6 +328,9 @@ merged work, not open work.
 
 ## Log
 
+### 2026-12-01: Copy card layout: short labels, nothing cut off; hold explained (#392)
+The Boss asked what "Hold" means and for a better layout. Telegram splits a row evenly, so the long middle labels were cut off. The card now uses short labels (✅/⬜ for switches; "🔢 Max 10", "⏳ Hold off", "⏱ Late 5m", "📊 Up to 1h"), puts Signals and Copy on one row, HFT and Flood on one row, and the AI desk and the BTC test together. The card text explains each setting in one line, including hold (a trade still open after that many minutes is closed at market; off means no time limit). Button actions are unchanged (the wiring test still passes).
+
 ### 2026-12-01: HFT learns: weak setups are paused on the Boss's MT5 account (#391)
 While HFT is on, placeAutoTrade skips a setup on a market once it has at least LEARN_MIN_TRADES (8) closed trades with a negative average profit (hft-learning.ts, hftLearnedBlock over the last 300 closed trades). It only removes trades; it never changes a stop, a target or a lot. Pauses lift as the record recovers. Not built yet: learning from the shadow trades, tuning stops or targets from the record, and a scorecard view on the card.
 
