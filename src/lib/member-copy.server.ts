@@ -34,16 +34,14 @@ export async function loadCopy(admin: Admin, userId: string): Promise<MemberCopy
 }
 
 async function saveCopy(admin: Admin, userId: string, c: MemberCopy): Promise<boolean> {
-  const { error } = await admin
-    .from("site_content")
-    .upsert(
-      {
-        key: MEMBER_COPY_PREFIX + userId,
-        value: JSON.stringify(c),
-        updated_at: new Date().toISOString(),
-      },
-      { onConflict: "key" },
-    );
+  const { error } = await admin.from("site_content").upsert(
+    {
+      key: MEMBER_COPY_PREFIX + userId,
+      value: JSON.stringify(c),
+      updated_at: new Date().toISOString(),
+    },
+    { onConflict: "key" },
+  );
   return !error;
 }
 

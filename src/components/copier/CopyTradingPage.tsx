@@ -150,8 +150,8 @@ export function CopyTradingPage() {
                 MetaApi&apos;s servers, so your computer can be off. Costs a monthly MetaApi fee.
               </p>
               <p>
-                <b className="text-foreground">🖥 Free on your Windows PC:</b> no MetaApi fee, but it
-                only copies while your PC is on with MT5 open.{" "}
+                <b className="text-foreground">🖥 Free on your Windows PC:</b> no MetaApi fee, but
+                it only copies while your PC is on with MT5 open.{" "}
                 <a href="/copier" className="font-semibold text-emerald-400 underline">
                   Set up the free copier
                 </a>

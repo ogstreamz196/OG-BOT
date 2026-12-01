@@ -420,17 +420,28 @@ export function setPaused(k: CopierKey, paused: boolean): CopierKey {
 }
 
 /** The members' reply keyboard in the Copy Trader B0T. */
-export const MY_BUTTON = "📟 My copier";
+export const MY_BUTTON = "🖥 My PC copier";
+/** The old label, still on some members' keyboards. */
+const OLD_MY_BUTTON = "📟 My copier";
 export const MEMBER_KEYBOARD = {
-  keyboard: [[{ text: MY_BUTTON }, { text: "✋ Manual trade" }], [{ text: "📈 Copy trading" }]],
+  keyboard: [[{ text: "📈 Copy trading" }], [{ text: MY_BUTTON }, { text: "✋ Manual trade" }]],
   is_persistent: true,
   resize_keyboard: true,
-  input_field_placeholder: "Tap 📟 for your copier",
+  input_field_placeholder: "Tap 📈 Copy trading to start",
+};
+/** Members without a PC copier token: just the one button. */
+export const COPY_ONLY_KEYBOARD = {
+  keyboard: [[{ text: "📈 Copy trading" }]],
+  is_persistent: true,
+  resize_keyboard: true,
+  input_field_placeholder: "Tap 📈 Copy trading to start",
 };
 
 /** "/mycopier", "/copier" or the 📟 button in the Copy Trader B0T. Pure. */
 export const isMyCommand = (text: string) =>
-  text.trim() === MY_BUTTON || /^\/(?:my)?copier(?:@\w+)?$/i.test(text.trim());
+  text.trim() === MY_BUTTON ||
+  text.trim() === OLD_MY_BUTTON ||
+  /^\/(?:my)?copier(?:@\w+)?$/i.test(text.trim());
 
 const BAND_LABEL: Record<MemberBand, string> = {
   small: "Small 0.01–0.05",
@@ -460,7 +471,7 @@ export function myPanel(k: CopierKey | null, now: number, note?: string): KeysPa
     return {
       text: [
         ...(note ? [note, ""] : []),
-        "📟 MY COPIER",
+        "🖥 MY PC COPIER",
         "There's no copier access on your account yet.",
       ].join("\n"),
       reply_markup: { inline_keyboard: [] },

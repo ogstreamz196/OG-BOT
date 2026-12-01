@@ -179,46 +179,38 @@ export function panelText(
           `the bot's own lot${
             Number(s.multiplier) > 0 && Number(s.multiplier) !== 1 ? ` × ${s.multiplier}` : ""
           }. Tap a range below to set yours.`;
+  // Short lines, no explanations (the Boss, 2026-12-01: "tidy up clutter for dev telegram bots too").
   return [
     ...(note ? [note, ""] : []),
     ...(board
       ? [
           ...accountLines(board.account),
           "",
-          "📡 SIGNALS GROUP (this card is the switchboard)",
           board.group.posting
-            ? "✅ SIGNALS: ON — the bot posts signals to the group"
-            : "⛔️ SIGNALS: OFF — nothing is posted to the group",
+            ? "✅ SIGNALS: ON · posting to the group"
+            : "⛔️ SIGNALS: OFF · nothing posted",
           s.paused
-            ? "⬜️ COPY: OFF — your account takes no new trades; the group's results show the demo account"
-            : "✅ COPY: ON — your account trades every signal; the group's results show your account",
-          `📈 Pairs posted: 🥇 Gold ${board.group.gold ? "✅" : "⬜"} · ₿ BTC ${board.group.bitcoin ? "✅" : "⬜"} · 🌐 All other pairs ${board.group.pairs ? "✅" : "⬜"} — tap a pair to post it or stop it`,
-          `${board.group.deskCheck ? "✅ ON" : "⬜️ OFF"} — ${GROUP_LABEL.deskCheck}: an alert waits for the AI desk to agree first (it never stops the signals)`,
-          ...board.status.map((l) => `• ${l}`),
+            ? "⬜️ COPY: OFF · the group shows the demo account"
+            : "✅ COPY: ON · your account trades every signal",
+          `📈 Posting: 🥇 Gold ${board.group.gold ? "✅" : "⬜"} · ₿ BTC ${board.group.bitcoin ? "✅" : "⬜"} · 🌐 Other pairs ${board.group.pairs ? "✅" : "⬜"}`,
+          `🧠 ${GROUP_LABEL.deskCheck}: ${board.group.deskCheck ? "ON" : "OFF"}`,
+          ...board.status.slice(0, 2).map((l) => `• ${l}`),
           "",
         ]
       : []),
-    "⚙️ COPIER SETTINGS",
-    "Every copier using your token follows these within seconds.",
-    "",
+    "⚙️ SETTINGS",
     s.paused
       ? "⏸ PAUSED: no new trades. Open trades are still managed and closed."
       : "▶️ COPYING: new trades are copied.",
-    `📏 Lot size: ${lot} — the size of each trade`,
-    `📈 Markets: ${markets.length ? markets.map((m) => MARKET_LABEL[m] ?? m).join(" and ") : "none (nothing new is copied)"} — what the copier on your PC trades`,
-    `🔢 Max trades open at once: ${maxOpenOf(s)} — new trades wait once this many are open (steps of 5, up to 20)`,
+    `📏 Lot size: ${lot}`,
+    `📈 Markets: ${markets.length ? markets.map((m) => MARKET_LABEL[m] ?? m).join(" and ") : "none"}`,
+    `🔢 Max trades open at once: ${maxOpenOf(s)}`,
     `⏱ Late: joins a trade up to ${lateOf(s)} min after it opens`,
-    s.holdMin
-      ? `⏳ Hold: a trade still open after ${s.holdMin} min is closed at market`
-      : "⏳ Hold: off (a trade closes only at its stop, take profit or trail)",
-    `📊 Charts: the scanner reads every chart up to ${board?.frameMax && board.frameMax < 60 ? `${board.frameMax}m` : "1h"} — shorter charts give more, quicker trades`,
+    s.holdMin ? `⏳ Hold: closes after ${s.holdMin} min` : "⏳ Hold: off",
+    `📊 Charts: up to ${board?.frameMax && board.frameMax < 60 ? `${board.frameMax}m` : "1h"}`,
     s.hft
-      ? "⚡ HFT (with rebate mode): ON — keeps 10 trades open (1-minute charts, tight stops, $2 targets, 2 per market) plus limit orders waiting (5 per pair; 5 in all, 10 from $500, 20 from $1,000)"
-      : "⚡ HFT (with rebate mode): OFF — normal exits",
-    "🧪 Test BTC — places one 0.01 BTC trade with a stop and a target, to check your account trades",
-    "🔄 Refresh — reloads this card with the latest numbers",
-    "",
-    "Tap a button to change it.",
+      ? "⚡ HFT (with rebate mode): ON · 10 trades open, limit orders 5 per pair (5/10/20 in all by balance)"
+      : "⚡ HFT (with rebate mode): OFF",
   ].join("\n");
 }
 

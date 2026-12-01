@@ -158,14 +158,18 @@ export function copyWaysText(site: string, zip = false): string {
         "1️⃣ On " + site + FREE_COPIER_PATH + " (signed in), claim your OG SIGNAL BOT token.",
         "2️⃣ Install MetaTrader 5, log in to your trading account and turn on Algo Trading (the button at the top goes green).",
         "3️⃣ Install Python 3.12 from python.org. On the first screen tick Add python.exe to PATH.",
-        "4️⃣ Back on " + FREE_COPIER_PATH + ", tap Get my token and config.ini, then download og_copier.py, requirements.txt and start_og_signal_bot.bat into the same folder as config.ini.",
+        "4️⃣ Back on " +
+          FREE_COPIER_PATH +
+          ", tap Get my token and config.ini, then download og_copier.py, requirements.txt and start_og_signal_bot.bat into the same folder as config.ini.",
         "5️⃣ Double-click start_og_signal_bot.bat and leave its window open.",
       ];
   return [
     "📈 Copy OG B0T's trades on your own MT5 account. Two ways:",
     "",
     "☁️ CLOUD (MetaApi, paid)",
-    "1️⃣ Sign up at MetaApi: " + METAAPI_SIGNUP_URL + " (you pay MetaApi directly for your account).",
+    "1️⃣ Sign up at MetaApi: " +
+      METAAPI_SIGNUP_URL +
+      " (you pay MetaApi directly for your account).",
     "2️⃣ In the MetaApi app (" +
       METAAPI_TOKEN_URL +
       ") open API access and copy your token (one long line of letters and dots).",
