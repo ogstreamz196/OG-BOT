@@ -140,6 +140,10 @@ export async function runOgChat(
   const personaMap = new Map<string, string>(
     (siteRes.data ?? []).map((r: { key: string; value: string }) => [r.key, r.value]),
   );
+  // The Boss's own phrases for the savage lexicon (og_lexicon).
+  await import("@/lib/og-persona.server")
+    .then((m) => m.loadBossPhrases(supabaseAdmin as never))
+    .catch(() => undefined);
   // Foul-mouth is normally VIP-only. While the dev-controlled
   // free_access_all flag is ON (and not past its optional expiry), every
   // signed-in user gets it too (same rule as Telegram, see foul-access.server).

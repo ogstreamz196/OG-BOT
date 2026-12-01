@@ -372,7 +372,7 @@ export const FOUL_FREE_TIMEOUT_MS = 10_000;
 // freeHedgeMs: how long the swearing model has a cuss battle to itself before the polite free
 // models race in. 3s handed nearly every battle to them (Groq answered all of them from
 // 2026-11-24), so the swearing model gets 9s again, as it had before then.
-export const aiTiming = { foulHedgeMs: 5_000, freeHedgeMs: 9_000 };
+export const aiTiming = { foulHedgeMs: 8_000, freeHedgeMs: 9_000 };
 
 export type AiChatOpts = {
   foulMouth?: boolean;

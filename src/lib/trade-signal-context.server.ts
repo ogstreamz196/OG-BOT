@@ -1137,14 +1137,24 @@ export async function buildTradeSignal(userText: string): Promise<TradeSignalRes
           .sort((x, y) => y.confidencePct - x.confidencePct)[0]
       : undefined;
     const built = hit ? hedgePlan(plan, hit, live) : null;
-    plan = built
-      ? {
-          ...built,
-          hedge: false,
-          reversal: true,
-          entryNote: `Reversal (${SETUP_NAMES[hit!.id]})`,
-        }
-      : { ...plan, verdict: "wait", waitReason: "No reversal showing" };
+    // The wick sniper (the Boss, 2026-12-01): on the 1-minute chart, the candle still forming. A
+    // spike past the last 15 minutes' high or low that snapped back goes in on that same candle,
+    // when it's surer than the closed-candle reversal (wick-sniper.ts).
+    const { formingWickReversal, wickSniperPlan } = await import("./wick-sniper");
+    const forming = entryCandles.find((c) => c.t + FRAME_MS[entryIv] > Date.now());
+    const wick = open && entryIv === "1m" ? formingWickReversal(closed, forming, live) : null;
+    const dp = Math.max(0, Math.min(8, Number((plan as { decimals?: number }).decimals ?? 5)));
+    plan =
+      wick && (!built || wick.confidencePct > built.confidencePct)
+        ? wickSniperPlan(plan, wick, dp)
+        : built
+          ? {
+              ...built,
+              hedge: false,
+              reversal: true,
+              entryNote: `Reversal (${SETUP_NAMES[hit!.id]})`,
+            }
+          : { ...plan, verdict: "wait", waitReason: "No reversal showing" };
   } else if (holdAsk) {
     // A long hold (high-frequency mode): the engine's trade as it is, but only
     // going with the bigger timeframe's trend; it trails (open take profit)

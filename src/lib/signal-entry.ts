@@ -7,9 +7,18 @@
 
 /** How close price must be to a waiting entry, as a share of the stop distance. */
 export const NEAR_ENTRY_R = 0.25;
+/**
+ * A strong setup's window is wider (the Boss, 2026-12-01: "try increase confidence trades … enter
+ * again if price is slightly higher than the original entry and you still have the same confidence").
+ * 90% setups sat as "waiting for entry" run after run at 0.25. The stop and targets move with the
+ * entry (marketCard), so the trade's risk and reward stay the same.
+ */
+export const STRONG_NEAR_ENTRY_R = 0.5;
+export const STRONG_CONFIDENCE = 85;
 
 type Levels = {
   direction: "BUY" | "SELL";
+  confidencePct?: number;
   entry: number;
   entryType?: "market" | "limit" | "stop";
   stop: number;
@@ -30,7 +39,9 @@ export function nearEntry(plan: Levels, price: number): boolean {
   const tp1 = plan.targets?.[0];
   if (buy ? price <= plan.stop : price >= plan.stop) return false;
   if (tp1 != null && (buy ? price >= tp1 : price <= tp1)) return false;
-  return Math.abs(price - plan.entry) <= NEAR_ENTRY_R * risk;
+  const window =
+    (plan.confidencePct ?? 0) >= STRONG_CONFIDENCE ? STRONG_NEAR_ENTRY_R : NEAR_ENTRY_R;
+  return Math.abs(price - plan.entry) <= window * risk;
 }
 
 const PRICE = /(?<![$\d])\d[\d,]*\.\d+|(?<![$\d.])\d{2,}(?![\d.,]*%)/g;

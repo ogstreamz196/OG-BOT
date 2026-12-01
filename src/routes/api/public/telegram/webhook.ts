@@ -1510,6 +1510,10 @@ async function runChatAI(
   const firstReply =
     !group && !((historyRes.data ?? []) as { role: string }[]).some((m) => m.role === "assistant");
 
+  // The Boss's own phrases for the savage lexicon (og_lexicon).
+  await import("@/lib/og-persona.server")
+    .then((m) => m.loadBossPhrases(admin as never))
+    .catch(() => undefined);
   const system =
     sportsNote +
     promoNote +
