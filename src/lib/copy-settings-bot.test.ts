@@ -83,18 +83,12 @@ describe("typed commands still work", () => {
     expect(applyCommand({}, "/markets gold").next).toEqual({ markets: ["XAUUSD"] });
     expect(applyCommand({}, "/lot 9")).toMatchObject({ next: null });
   });
-  it("the Boss's keyboard: ⚙️ settings and ✋ manual trade above the ⚡ signal button", () => {
-    expect(
-      bossKeyboard("⚡ Generate Signal Now")
-        .keyboard.flat()
-        .map((b) => b.text),
-    ).toEqual([
-      OPEN_BUTTON,
-      "✋ Manual trade",
-      "👥 Copier users",
-      "🧹 Purge & reset",
-      "💰 Close trades",
-      "⚡ Generate Signal Now",
+  it("the Boss's keyboard: ⚙️ settings and 🧪 BTC test trade, ⚡ and 💰 side by side at the bottom", () => {
+    const kb = bossKeyboard("⚡ Generate Signal Now").keyboard;
+    expect(kb.map((row) => row.map((b) => b.text))).toEqual([
+      [OPEN_BUTTON, "🧪 BTC test trade"],
+      ["👥 Copier users", "🧹 Purge & reset"],
+      ["⚡ Generate Signal Now", "💰 Close trades"],
     ]);
   });
 });

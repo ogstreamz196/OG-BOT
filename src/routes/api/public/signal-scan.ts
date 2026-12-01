@@ -251,6 +251,9 @@ export const Route = createFileRoute("/api/public/signal-scan")({
                 );
               })().catch(() => undefined),
             ]);
+          // Flood mode: the slots left of 10 after everything above, from the 1-minute charts.
+          const { maybeFloodFill } = await import("@/lib/signal-broadcast.server");
+          const flood = await maybeFloodFill(supabaseAdmin, deps);
           await saveScanRun(supabaseAdmin, notes);
           const result = {
             checked: passes.reduce((n, p) => n + p.checked, 0),
@@ -263,6 +266,7 @@ export const Route = createFileRoute("/api/public/signal-scan")({
             alongside,
             reversals,
             holds,
+            flood,
             aiRunsToday: await deskRunsToday(supabaseAdmin),
             alertBars: {
               BTCUSD: await deps.alertBar("BTCUSD"),

@@ -5,7 +5,8 @@ export const Route = createFileRoute("/api/public/worker-bots/$id")({
       POST: async ({ request, params }) => {
         const key = process.env["TELEGRAM_CREDENTIAL_KEY"];
         if (!key) return new Response("Not configured", { status: 503 });
-        const f = await import("@/lib/telegram-fleet.server");
+        const fleet = await import("@/lib/telegram-fleet.server");
+        let f: typeof fleet = fleet;
         if (
           !f.equalSecret(
             request.headers.get("X-Telegram-Bot-Api-Secret-Token") ?? "",
@@ -197,6 +198,12 @@ export const Route = createFileRoute("/api/public/worker-bots/$id")({
           .from("telegram_worker_updates")
           .insert({ worker_id: bot.id, update_id: update?.update_id as number });
         if (claim) return Response.json({ ok: true });
+        // The copy bot's chat: a new option clears the tap and the cards before it (the Boss, 2026-12-01).
+        if (bot.role === "copy") {
+          const ws = await import("@/lib/worker-screens.server");
+          await ws.clearScreens(admin, fleet.fleetApi, bot.id, msg.chat.id, msg.message_id, key);
+          f = { ...fleet, fleetApi: ws.tidySend(admin, fleet.fleetApi, bot.id, msg.chat.id) as typeof fleet.fleetApi };
+        }
         let reply = "";
         // Every bot's private chat carries the always-on "⚡ Generate Signal Now"
         // button; a tap scouts every market and sends the strongest, whichever bot it is.
@@ -216,7 +223,12 @@ export const Route = createFileRoute("/api/public/worker-bots/$id")({
           const sent = await f.fleetApi<{ message_id: number }>(
             bot.id,
             "sendMessage",
-            { chat_id: msg.chat.id, text, reply_markup: GENERATE_SIGNAL_KEYBOARD },
+            // The copy bot keeps the Boss's own bottom keyboard (and the card is cleared on the next tap).
+            {
+              chat_id: msg.chat.id,
+              text,
+              ...(bot.role === "copy" ? {} : { reply_markup: GENERATE_SIGNAL_KEYBOARD }),
+            },
             key,
           );
           if (s?.plan && sent.ok && sent.result) {
@@ -337,7 +349,19 @@ export const Route = createFileRoute("/api/public/worker-bots/$id")({
               );
               return Response.json({ ok: true });
             }
-            // The Boss's manual trade card (/trade or ✋ Manual trade).
+            // The Boss's BTC test trade (🧪 BTC test trade on the bottom keyboard).
+            const { testTradeReply } = await import("@/lib/copy-settings-bot.server");
+            const test = await testTradeReply(admin, msg.chat.id, msg.text).catch(() => null);
+            if (test) {
+              await f.fleetApi(
+                bot.id,
+                "sendMessage",
+                { chat_id: msg.chat.id, text: test.text, reply_markup: test.reply_markup },
+                key,
+              );
+              return Response.json({ ok: true });
+            }
+            // The Boss's manual trade card (/trade, or ✋ Manual trade on an older keyboard).
             const { manualTradeReply } = await import("@/lib/manual-trade.server");
             const manual = await manualTradeReply(admin, msg.chat.id, msg.text).catch(() => null);
             if (manual) {
