@@ -49,13 +49,13 @@ describe("the copy bot's settings card", () => {
     expect(applyPanelAction({ markets: ["BTCUSD"] }, "cs:mk:XAUUSD").next).toEqual({
       markets: ["XAUUSD", "BTCUSD"],
     });
-    expect(applyPanelAction({}, "cs:open:1").next).toEqual({ maxOpen: 7 });
+    expect(applyPanelAction({}, "cs:open:5").next).toEqual({ maxOpen: 10 });
     expect(applyPanelAction({}, "cs:late:-5").next).toEqual({ maxLateMinutes: 5 });
     expect(applyPanelAction({}, "cs:stop:on").next).toEqual({ useBrokerStop: true });
   });
   it("won't leave no markets or go out of range; refresh and labels change nothing", () => {
     expect(applyPanelAction({ markets: ["XAUUSD"] }, "cs:mk:XAUUSD")).toMatchObject({ next: null });
-    expect(applyPanelAction({ maxOpen: 1 }, "cs:open:-1")).toMatchObject({ next: null });
+    expect(applyPanelAction({ maxOpen: 5 }, "cs:open:-5")).toMatchObject({ next: { maxOpen: 5 } });
     expect(applyPanelAction({ maxLateMinutes: 60 }, "cs:late:5")).toMatchObject({ next: null });
     expect(applyPanelAction({}, "cs:refresh").next).toBeNull();
     expect(applyPanelAction({}, "cs:noop").next).toBeNull();
@@ -63,7 +63,7 @@ describe("the copy bot's settings card", () => {
   });
   it("every copier button on the card is handled (strategy switches go to the engine)", () => {
     for (const d of datas({}))
-      if (d !== "cs:noop" && d !== "cs:refresh" && !d.startsWith("es:") && !d.startsWith("ef:"))
+      if (d !== "cs:noop" && d !== "cs:refresh" && !d.startsWith("es:") && !d.startsWith("ef:") && d !== "cs:test:btc")
         expect(applyPanelAction({}, d).toast).not.toBe("");
   });
 });

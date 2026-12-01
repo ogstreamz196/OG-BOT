@@ -16,6 +16,7 @@ import {
   type CopySettings,
   type LotBand,
 } from "./copy-feed";
+import { nextMaxOpen } from "./risk-sizing";
 import {
   GROUP_LABEL,
   STRATEGY_KEYS,
@@ -202,9 +203,18 @@ export function panelKeyboard(
       ...(g ? [[flip("gold", "🥇 Gold"), flip("bitcoin", "₿ Bitcoin"), flip("pairs", "🌐 All pairs")]] : []),
       // 5. Most trades open at once.
       [
-        { text: "➖", callback_data: "cs:open:-1" },
+        { text: "➖", callback_data: "cs:open:-5" },
         { text: `🔢 ${maxOpenOf(s)} trades max`, callback_data: "cs:noop" },
-        { text: "➕", callback_data: "cs:open:1" },
+        { text: "➕", callback_data: "cs:open:5" },
+      ],
+      // Trade hold time: off or up to 60 minutes.
+      [
+        { text: "➖", callback_data: "cs:hold:-5" },
+        {
+          text: `⏳ Hold: ${s.holdMin ? `${s.holdMin} min` : "off"}`,
+          callback_data: "cs:noop",
+        },
+        { text: "➕", callback_data: "cs:hold:5" },
       ],
       // 6. How late a member may join a trade.
       [
@@ -236,6 +246,8 @@ export function panelKeyboard(
           callback_data: s.flood ? "cs:flood:off" : "cs:flood:on",
         },
       ],
+      // Boss only: one small BTC test trade through the normal test path (the Boss, 2026-12-01).
+      [{ text: "🧪 Test BTC trade", callback_data: "cs:test:btc" }],
       [{ text: "🔄 Refresh", callback_data: "cs:refresh" }],
     ],
   };
@@ -285,9 +297,18 @@ export function applyPanelAction(
       return save({ markets }, `${MARKET_LABEL[val]} ${on ? "off" : "on"}`);
     }
     case "open": {
-      const n = maxOpenOf(current) + Number(val);
-      if (!(n >= 1 && n <= 20)) return { next: null, toast: "Between 1 and 20 trades" };
+      // Max trades in steps of 5, 5 to 20 (the Boss, 2026-12-01).
+      const n = nextMaxOpen(maxOpenOf(current), Number(val));
       return save({ maxOpen: n }, `🔢 Up to ${n} trades open`);
+    }
+    case "hold": {
+      // Trade hold time: off (0) or 5 to 60 minutes, in steps of 5 (the Boss, 2026-12-01).
+      const cur = Number(current.holdMin ?? 0);
+      const next = Math.min(60, Math.max(0, Math.round((cur + Number(val)) / 5) * 5));
+      return save(
+        { holdMin: next },
+        next ? `⏳ Trades close after ${next} min` : "⏳ Hold time off (no limit)",
+      );
     }
     case "late": {
       const n = lateOf(current) + Number(val);
@@ -564,6 +585,21 @@ export async function applyCopierAction(
   strategies: StrategyToggles;
   board?: Board;
 }> {
+  if (data === "cs:test:btc") {
+    // Boss only: asks the watcher for one small BTC test trade (the normal test path, within a minute).
+    const { TEST_TRADE_KEY } = await import("./mt5-autotrade.server");
+    const req = JSON.stringify({ market: "BTCUSD", direction: "BUY", at: new Date().toISOString() });
+    const { error } = await (admin as any)
+      .from("site_content")
+      .upsert({ key: TEST_TRADE_KEY, value: req, updated_at: new Date().toISOString() }, { onConflict: "key" });
+    return {
+      ok: !error,
+      toast: error ? "Couldn't request the test. Try again." : "🧪 BTC test trade requested: placed within a minute",
+      settings: await loadSettings(admin),
+      strategies: await loadStrategies(admin),
+      board: await loadBoard(admin),
+    };
+  }
   if (data.startsWith("ef:")) {
     // Chart time frames (the card's − and +): saved in the engine config, like the signal switches.
     const { engineConfig, saveEngineConfig } = await import("./engine-config.server");

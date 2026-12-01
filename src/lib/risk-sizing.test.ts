@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
+  holdExpired,
+  nextMaxOpen,
   contractMatches,
   floodMarketRoom,
   riskPerLotUsd,
@@ -77,6 +79,23 @@ describe("pair contract sizes", () => {
   it("sizes EURUSD by its 100,000 unit contract", () => {
     // 0.0010 stop + 0.00010 spread = 0.0011 x 100,000 = $110 per lot.
     expect(riskPerLotUsd("EURUSD", 0.001, 0.0001)).toBeCloseTo(110, 6);
+  });
+});
+
+describe("hold time and max trades", () => {
+  it("closes a trade once its hold time has passed, never when there is no limit", () => {
+    const opened = "2026-12-01T10:00:00Z";
+    const at = (m: number) => Date.parse(opened) + m * 60_000;
+    expect(holdExpired(opened, at(29), 30)).toBe(false);
+    expect(holdExpired(opened, at(30), 30)).toBe(true);
+    expect(holdExpired(opened, at(500), 0)).toBe(false);
+    expect(holdExpired(null, at(500), 30)).toBe(false);
+  });
+  it("moves max trades in steps of 5, from 5 to 20", () => {
+    expect(nextMaxOpen(5, 5)).toBe(10);
+    expect(nextMaxOpen(20, 5)).toBe(20);
+    expect(nextMaxOpen(5, -5)).toBe(5);
+    expect(nextMaxOpen(6, 5)).toBe(10);
   });
 });
 
