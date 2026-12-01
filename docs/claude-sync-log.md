@@ -345,6 +345,9 @@ merged work, not open work.
 
 ## Log
 
+### 2026-12-01: MetaApi is paid: said in the copy steps
+The Boss: MetaApi isn't free; he paid and members pay privately. Step 1 on the /copy page and the copy bot's /copy card now say MetaApi is a paid service members pay directly.
+
 ### 2026-12-01: Copy trading steps checked and made exact (#415)
 The Boss: "verify that telegram has the exact correct steps". The copy bot's /copy card now has four numbered steps (MetaApi sign-up, copy the token from API access, paste it on ogbot.co.uk/copy signed in with the token, MT5 account number, password and server, then back to /copy to turn copying on and pick the risk), names the real Settings path to link Telegram (Settings → OG B0T on Telegram → Connect Telegram), and no longer calls MetaApi free (not verified). The /copy page says the same.
 
