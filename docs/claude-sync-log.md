@@ -345,7 +345,7 @@ merged work, not open work.
 
 ## Log
 
-### 2026-12-01: Stop four spreads from entry; rebate on the Boss's card only (#PRNUM)
+### 2026-12-01: Stop four spreads from entry; rebate on the Boss's card only (#407)
 The Boss: "set the SL further away from entry because the spread is too close for market execution" and "rebate is only for the Boss's eyes". MIN_STOP_SPREADS 2 → 4 (risk-sizing.ts; the lot is sized on the wider stop, so the dollar risk is the same), and the in-profit stop (rebateTrailStart) waits until it can sit four spreads behind the close price. The rebate this month (from the Boss's IB report: commodities ~£8.80 a lot, crypto ~£0.79) shows only on his Copy Trader B0T card under the balance; an unmerged change that put it on the group's results post was dropped. Built on top of the partner's #367–#399 (broker stops, HFT with rebate, flood rules).
 
 ### 2026-12-01: HFT carries the flood rules; up to 5 limit orders waiting in MetaTrader (#399)
