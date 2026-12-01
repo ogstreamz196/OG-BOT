@@ -328,6 +328,9 @@ merged work, not open work.
 
 ## Log
 
+### 2026-12-01: Signals chat: closed trades leave the chat (#409)
+The Boss: "For ogbot signal group, delete the trades that have closed. Keep chat tidy". Every trade-signal-watch run now calls `tidyClosedCards` (`src/lib/trade-signal-tracker.server.ts`): a finished card in the signals chat (and its not-reached notice) is deleted 5 minutes after `closed_at` (`CLOSED_CARD_GRACE_MS`, `closedCardsDue` in `trade-signal-outcome.ts`, tested), then its `chat_id` is cleared; a pair with nothing in play also loses its leftover tracked update messages. No trade data is deleted. Checked with tsc, vitest and vite build.
+
 ### 2026-11-30: Home: CoDUB and Squishy City cards (#372)
 The Boss (via the CoDUB Claude session): "Add codub and squishi city as cards on home page". Two family app cards sit between OG Carrom and the OG Keys teaser on the members' home and the welcome page (`src/components/home/FamilyAppCards.tsx`, art `src/assets/og-codub*.webp` and `og-squishy-city*.webp`). CoDUB opens codub.download and is website only, since its plans are paid by card (native-policy); Squishy City opens squishy.city and shows everywhere. Both open in a new tab. Checked with tsc, vitest and vite build, plus desktop and phone screenshots.
 
