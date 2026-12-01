@@ -345,6 +345,9 @@ merged work, not open work.
 
 ## Log
 
+### 2026-12-01: Signals chat: closed trades go at once, simple Entry / TP / SL cards (#PR)
+The Boss: "Remove closed trades as soon as they are done or expired. Only keep pending orders open, make the pending order display entry price, tp and sl. Nice n simple clutter free". `CLOSED_CARD_GRACE_MS` is now 0 and `tidyClosedCards` runs every 12-second pass, so a finished card (done, stopped or expired) leaves the chat within seconds. Live cards in the signals chat are edited to `simpleChatCard` (side, pair, timeframe, Entry, TP, SL, then Pending / In the trade with the price now), flagged once with `feeds.simple`. No trade data deleted. Tests in `simple-chat-card.test.ts` and `trade-signal-outcome.test.ts`.
+
 ### 2026-12-01: Signals chat: closed trades leave the chat (#409)
 The Boss: "For ogbot signal group, delete the trades that have closed. Keep chat tidy". Every trade-signal-watch run now calls `tidyClosedCards` (`src/lib/trade-signal-tracker.server.ts`): a finished card in the signals chat (and its not-reached notice) is deleted 5 minutes after `closed_at` (`CLOSED_CARD_GRACE_MS`, `closedCardsDue` in `trade-signal-outcome.ts`, tested), then its `chat_id` is cleared; a pair with nothing in play also loses its leftover tracked update messages. No trade data is deleted. Checked with tsc, vitest and vite build.
 

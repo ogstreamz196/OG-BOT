@@ -28,6 +28,9 @@ export const Route = createFileRoute("/api/public/trade-signal-watch")({
           const passes = await repeatWithin(
             async () => {
               const r = await watchSignals();
+              // Closed trades leave the signals chat as soon as they're done (the Boss, 2026-12-01).
+              const { tidyClosedCards } = await import("@/lib/trade-signal-tracker.server");
+              await tidyClosedCards().catch(() => 0);
               await guardHiddenStops(supabaseAdmin).catch(() => 0);
               return r;
             },
