@@ -69,7 +69,33 @@ export type EngineConfig = {
   concurrency: ConcurrencyConfig;
   strategies: StrategyToggles;
   group: GroupSwitches;
+  /** The largest chart the scanner reads, in minutes (1, 5, 15 or 60). The Boss's time frames, 1m to 60m. */
+  frameMax: number;
 };
+
+/** The chart steps the card offers, in minutes. 60 is the hourly chart (1h). */
+export const FRAME_STEPS = [1, 5, 15, 60] as const;
+const FRAME_NAME: Record<number, "1m" | "5m" | "15m" | "1h"> = { 1: "1m", 5: "5m", 15: "15m", 60: "1h" };
+
+/** The scanner's chart list for a largest chart: every step up to it. Pure. */
+export function framesUpTo(maxMin: number): ("1m" | "5m" | "15m" | "1h")[] {
+  return FRAME_STEPS.filter((m) => m <= maxMin).map((m) => FRAME_NAME[m]);
+}
+
+/** One − or + tap on the time frames ("ef:-1" / "ef:1"): the new config and the toast, or next null. Pure. */
+export function applyFrameTap(
+  current: EngineConfig,
+  data: string,
+): { next: EngineConfig | null; toast: string } {
+  const step = Number(data.split(":")[1]);
+  if (step !== -1 && step !== 1) return { next: null, toast: "" };
+  const i = (FRAME_STEPS as readonly number[]).indexOf(current.frameMax);
+  const at = i < 0 ? FRAME_STEPS.length - 1 : i;
+  const j = Math.min(FRAME_STEPS.length - 1, Math.max(0, at + step));
+  if (j === at) return { next: null, toast: step > 0 ? "Already at the top (60m)" : "Already at the bottom (1m)" };
+  const next = cleanEngineConfig({ ...current, frameMax: FRAME_STEPS[j] });
+  return { next, toast: `⏱ Charts up to ${FRAME_STEPS[j]}m` };
+}
 
 /** The group switches in the order the card shows them. */
 export const GROUP_KEYS: readonly (keyof GroupSwitches)[] = [
@@ -142,6 +168,7 @@ export const STRATEGY_KEYS: readonly (keyof StrategyToggles)[] = [
 
 /** Defaults = the current code constants. Changing these changes live defaults. */
 export const DEFAULT_ENGINE_CONFIG: EngineConfig = {
+  frameMax: 60,
   gate: {
     minConfidence: 65,
     minRecord: 8,
@@ -260,7 +287,9 @@ export function cleanEngineConfig(input: unknown): EngineConfig {
   const d = DEFAULT_ENGINE_CONFIG;
   const gb = ENGINE_BOUNDS.gate;
   const cb = ENGINE_BOUNDS.concurrency;
+  const fm = Number((src as { frameMax?: unknown }).frameMax);
   return {
+    frameMax: (FRAME_STEPS as readonly number[]).includes(fm) ? fm : d.frameMax,
     gate: {
       minConfidence: Math.round(clamp(g.minConfidence, gb.minConfidence, d.gate.minConfidence)),
       minRecord: Math.round(clamp(g.minRecord, gb.minRecord, d.gate.minRecord)),
