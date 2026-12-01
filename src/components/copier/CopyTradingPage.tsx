@@ -43,7 +43,8 @@ function Steps() {
           >
             metaapi.cloud <ExternalLink className="inline h-3 w-3" />
           </a>
-          .
+          . MetaApi is a paid service: you pay MetaApi directly for your own account (OG B0T doesn't
+          take any of it).
         </li>
         <li>
           <b>2. Copy your API token.</b> In{" "}
@@ -140,7 +141,8 @@ export function CopyTradingPage() {
         ) : !v.linked ? (
           <>
             <p className="text-sm text-muted-foreground">
-              Copy every OG B0T signal on your own MT5 account, automatically. Three easy steps, then turn copying on here or in the Copy Trader B0T on Telegram (send /copy):
+              Copy every OG B0T signal on your own MT5 account, automatically. Three easy steps,
+              then turn copying on here or in the Copy Trader B0T on Telegram (send /copy):
             </p>
             <Steps />
             <ConnectForm onDone={() => refresh(true)} />

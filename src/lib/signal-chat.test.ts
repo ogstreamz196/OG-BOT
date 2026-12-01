@@ -169,7 +169,8 @@ describe("refreshScore", () => {
       is_persistent: true,
     });
     expect(sent.body.text).not.toMatch(/TODAY|70%/);
-    expect(sent.body.disable_notification).toBe(true);
+    // Not silent: the balance post is the one in everyone's notification (the Boss, 2026-12-01).
+    expect(sent.body.disable_notification).toBe(false);
     // The old post goes, whichever bot sent it.
     expect(deleted()).toEqual([13]);
     expect(tables.signal_chat_messages.filter((r) => r.kind === "score")).toHaveLength(1);

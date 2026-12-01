@@ -156,10 +156,13 @@ export async function refreshScore(admin: Admin, chatId: number): Promise<string
     const { signalRecord, resultsAnnouncement } = await import("./signal-record.server");
     // Cached a minute: the results are refreshed after every alert and update.
     const { cached } = await import("./server-cache");
-    const record = await cached("signal-record", 60_000, () => signalRecord(admin)).catch(
+    const cachedRecord = await cached("signal-record", 60_000, () => signalRecord(admin)).catch(
       () => null,
     );
-    if (!record) return "skipped: the signal record can't be read";
+    if (!cachedRecord) return "skipped: the signal record can't be read";
+    // A copy: the real trades may replace its tally below, and the cached one is shared.
+    const record = { ...cachedRecord };
+    let fromRealTrades = false;
     // The counter (streak, last ten, win rate) is every signal OG B0T gives,
     // members' requests too (the Boss's choice); each market in cash and the
     // balance are the demo's own copied trades, so they always add up.
@@ -178,6 +181,16 @@ export async function refreshScore(admin: Admin, chatId: number): Promise<string
     const copyOff = !!copySettings((copyRow as { value?: string } | null)?.value).paused;
     const { realAccountLine } = await import("./mt5-autotrade.server");
     const real = copyOff ? null : await realAccountLine(admin).catch(() => null);
+    // With the real balance shown, the dots and the win rate come from the real closed trades too, so the
+    // tally never disagrees with the copy bot's "CLOSED IN PROFIT" messages (the Boss, 2026-12-01).
+    if (real) {
+      const { realTradeForm } = await import("./mt5-autotrade.server");
+      const realRec = await realTradeForm(admin, record.since).catch(() => null);
+      if (realRec) {
+        Object.assign(record, realRec);
+        fromRealTrades = true;
+      }
+    }
     // The Copy Trader B0T keeps the tally when it's set up (the Boss's split):
     // it posts the post, with the trades it's copying right now on top.
     const copier = await copyBot(admin, chatId);
@@ -189,7 +202,7 @@ export async function refreshScore(admin: Admin, chatId: number): Promise<string
     const message = {
       chat_id: chatId,
       reply_markup: GENERATE_SIGNAL_KEYBOARD,
-      text: real
+      text: (real
         ? resultsAnnouncement(record, real, null, copier ? { copying } : null)
         : tally
           ? resultsAnnouncement(
@@ -198,8 +211,11 @@ export async function refreshScore(admin: Admin, chatId: number): Promise<string
               tally.byMarket,
               copier ? { copying } : null,
             )
-          : resultsAnnouncement(record, null, null, copier ? { copying } : null),
-      disable_notification: true,
+          : resultsAnnouncement(record, null, null, copier ? { copying } : null)
+      ).replace(" · every signal", fromRealTrades ? " · every trade" : " · every signal"),
+      // Not silent: it's always the last message, so it's the one people see in their notification
+      // (the Boss, 2026-12-01: "always send that balance message last").
+      disable_notification: false,
       disable_web_page_preview: true,
     };
     let sent: { ok: boolean; result?: { message_id?: number }; description?: string } | null =
