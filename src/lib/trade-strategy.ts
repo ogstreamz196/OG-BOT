@@ -90,3 +90,41 @@ export function rebateEarned(trades: { market: string; volume: number | string |
   }
   return { gbp: Math.round(gbp * 100) / 100, lots: Math.round(lots * 100) / 100 };
 }
+
+/**
+ * What MetaApi charges to keep the Boss's account running, in dollars an hour (the Boss's MetaApi
+ * rates page, 2026-12-01, London region, high reliability: cloud-g2 $0.0127575 an hour, cloud-g1
+ * $0.0398671875). The bot creates accounts as cloud-g2. A fixed cost, not per trade, so it never
+ * changes a trade: it comes off the month's profit on the Boss's card. Each fresh deployment also
+ * costs a one-off fee (g2 $0.076545); the bot never undeploys the account, so that's rare.
+ */
+export const METAAPI_USD_PER_HOUR = 0.0127575;
+/** Pounds to dollars for the rebate in the month's total (a round figure, shown as "about"). */
+export const GBP_TO_USD = 1.27;
+
+/** MetaApi's hosting cost between two times, in dollars. Pure. */
+export function metaApiHostingUsd(
+  fromMs: number,
+  toMs: number,
+  perHour = METAAPI_USD_PER_HOUR,
+): number {
+  const hours = Math.max(0, toMs - fromMs) / 3_600_000;
+  return Math.round(hours * perHour * 100) / 100;
+}
+
+/** The month so far after costs: trade profit, plus the rebate, minus MetaApi. Pure. */
+export function monthAfterCosts(m: { pnlUsd: number; rebateGbp: number; hostingUsd: number }): {
+  pnlUsd: number;
+  rebateUsd: number;
+  hostingUsd: number;
+  netUsd: number;
+} {
+  const r2 = (n: number) => Math.round(n * 100) / 100;
+  const rebateUsd = r2(m.rebateGbp * GBP_TO_USD);
+  return {
+    pnlUsd: r2(m.pnlUsd),
+    rebateUsd,
+    hostingUsd: r2(m.hostingUsd),
+    netUsd: r2(m.pnlUsd + rebateUsd - m.hostingUsd),
+  };
+}

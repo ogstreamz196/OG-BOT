@@ -169,3 +169,20 @@ describe("open trades on the card", () => {
     ).toBe("📂 Open trades: 0 (none right now)");
   });
 });
+
+describe("the month after costs (the Boss only)", () => {
+  it("takes MetaApi's hosting off the trades and the rebate", async () => {
+    const { metaApiHostingUsd, monthAfterCosts } = await import("./trade-strategy");
+    // 30 days on cloud-g2: 720 h x $0.0127575.
+    expect(metaApiHostingUsd(0, 30 * 24 * 3_600_000)).toBe(9.19);
+    expect(metaApiHostingUsd(10, 0)).toBe(0);
+    const m = monthAfterCosts({ pnlUsd: -24.8, rebateGbp: 10, hostingUsd: 0.3 });
+    expect(m).toEqual({ pnlUsd: -24.8, rebateUsd: 12.7, hostingUsd: 0.3, netUsd: -12.4 });
+    const { accountLines } = await import("./copy-settings-bot.server");
+    const lines = accountLines({ balance: 150, open: 0, wins: 0, losses: 0, form: [], month: m });
+    expect(lines).toContain("🖥 MetaApi hosting this month: about −$0.30");
+    expect(lines).toContain(
+      "📊 Month after costs: −$12.40 (trades −$24.80, rebate +$12.70, MetaApi −$0.30)",
+    );
+  });
+});
