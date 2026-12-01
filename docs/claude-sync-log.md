@@ -328,7 +328,7 @@ merged work, not open work.
 
 ## Log
 
-### 2026-12-01: Copy card wiring audit: Telegram routing fixed, max trades on the Boss's MT5 account (#PR)
+### 2026-12-01: Copy card wiring audit: Telegram routing fixed, max trades on the Boss's MT5 account (#390)
 Audit of every card button (manual trades excluded). Fixed: the Telegram card handled time frames (ef:) and the BTC test button through the panel handler, so those taps did nothing; they now go through applyCopierAction, the same as the website. The Boss's MT5 account now obeys the card's max trades (maxTradesNow in placeAutoTrade), as the copier does. Checked as wired: signals (group master), copy pause, AI desk check (signal-broadcast), lot range (copy-feed), gold/bitcoin/all pairs (groupAllows), late joining (og_copier.py reads maxLateMinutes), max trades in the copier (og_copier.py MAX_OPEN), HFT/rebate (quick-profit mode), flood, hold time on the Boss's MT5 account (followAutoTrades), time frames (scan route), BTC test (watch route). Gap: the Windows copier does not apply hold time. Not done: 30-minute charts.
 
 ### 2026-12-01: Hold time, max trades in steps of 5, Boss BTC test trade, card wiring test (#389)
