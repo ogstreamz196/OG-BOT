@@ -328,7 +328,7 @@ merged work, not open work.
 
 ## Log
 
-### 2026-12-01: HFT learns: weak setups are paused on the Boss's MT5 account (#PR)
+### 2026-12-01: HFT learns: weak setups are paused on the Boss's MT5 account (#391)
 While HFT is on, placeAutoTrade skips a setup on a market once it has at least LEARN_MIN_TRADES (8) closed trades with a negative average profit (hft-learning.ts, hftLearnedBlock over the last 300 closed trades). It only removes trades; it never changes a stop, a target or a lot. Pauses lift as the record recovers. Not built yet: learning from the shadow trades, tuning stops or targets from the record, and a scorecard view on the card.
 
 ### 2026-12-01: Copy card wiring audit: Telegram routing fixed, max trades on the Boss's MT5 account (#390)
