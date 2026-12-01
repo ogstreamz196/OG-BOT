@@ -16,11 +16,11 @@ const datas = (d: Draft) =>
     .map((b) => b.callback_data);
 
 describe("the Boss's manual trade card", () => {
-  it("starts on gold, buy, 0.05 lot, $3 stop and $6 target", () => {
+  it("starts on gold, buy, 0.02 lot, $3 stop and $6 target", () => {
     expect(parseDraft(null)).toEqual(DEFAULT_DRAFT);
     const t = manualText(DEFAULT_DRAFT, 1000);
     expect(t).toContain("🟢 BUY Gold at the price when you place it");
-    expect(t).toContain("📏 Size: 0.05 lot");
+    expect(t).toContain("📏 Size: 0.02 lot");
     expect(t).toContain("🛑 Stop: $3 away · 🎯 Target: $6 away (1:2)");
   });
 
@@ -42,15 +42,15 @@ describe("the Boss's manual trade card", () => {
 
   it("side, lot, risk and the ➖/➕ steps, clamped", () => {
     expect(applyManualTap(DEFAULT_DRAFT, "mt:dir:SELL").draft!.direction).toBe("SELL");
-    expect(applyManualTap(DEFAULT_DRAFT, "mt:lot:0.5").draft).toMatchObject({
-      lot: 0.5,
+    expect(applyManualTap(DEFAULT_DRAFT, "mt:lot:1").draft).toMatchObject({
+      lot: 0.04,
       riskPct: null,
     });
     expect(applyManualTap(DEFAULT_DRAFT, "mt:risk:2").draft).toMatchObject({
       lot: null,
       riskPct: 2,
     });
-    expect(applyManualTap(DEFAULT_DRAFT, "mt:lot:7").draft!.lot).toBe(0.05);
+    expect(applyManualTap(DEFAULT_DRAFT, "mt:lot:-1").draft!.lot).toBe(0.02);
     expect(applyManualTap(DEFAULT_DRAFT, "mt:sl:0.5").draft!.sl).toBe(3.5);
     expect(applyManualTap({ ...DEFAULT_DRAFT, sl: 0.5 }, "mt:sl:-0.5").draft!.sl).toBe(0.5);
     expect(applyManualTap(DEFAULT_DRAFT, "mt:tp:-0.5").draft!.tp).toBe(5.5);
@@ -76,7 +76,7 @@ describe("the Boss's manual trade card", () => {
     expect(parseDraft(JSON.stringify({ market: "BTCUSD", sl: 999999, lot: 3 }))).toMatchObject({
       market: "BTCUSD",
       sl: 3000,
-      lot: 0.05,
+      lot: 3,
     });
   });
 
