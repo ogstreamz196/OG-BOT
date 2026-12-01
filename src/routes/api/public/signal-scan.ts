@@ -138,7 +138,8 @@ export const Route = createFileRoute("/api/public/signal-scan")({
                         // Bitcoin and gold on the charts the Boss chose (1-minute up to hourly).
                         frames: scanFrames,
                       }),
-                    { everyMs: 10_000, lastStartMs: SCAN_LAST_PASS_MS },
+                    // Every 20 seconds (was 10): less server time on Lovable (the Boss, 2026-12-01).
+                    { everyMs: 20_000, lastStartMs: SCAN_LAST_PASS_MS },
                   ),
                 [],
               ),
