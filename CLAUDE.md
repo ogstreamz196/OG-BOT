@@ -9,8 +9,9 @@ sync. Follow this every time.
 1. `git fetch origin` and look at what's new on `lovable-sync` since you last
    worked: `git log --oneline -30 origin/lovable-sync`. Read the commit
    messages and, for anything touching what you're about to change, the diff.
-2. Read `docs/claude-sync-log.md`: the newest entries, and the **In progress**
-   list at the top.
+2. Read `docs/claude-sync-log.md`: the newest entries, the **In progress**
+   list at the top, and the **To-do list (handover)** under it. When the Boss
+   says "to-do list" or "handover", that's the section he means.
 3. Check open pull requests and branches pushed in the last day. If another
    Claude's open work touches the same files as your task, don't edit them in
    parallel: say so to the person you're working for and wait, or build on
