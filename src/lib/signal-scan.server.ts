@@ -41,7 +41,11 @@ export async function buildScanDeps(
   const trade: NonNullable<ScanDeps["trade"]> = async (signal) => {
     if (!signal.plan || chatId === null) return;
     const { placeAutoTrade } = await import("./mt5-autotrade.server");
-    return placeAutoTrade(admin, signal.plan as SignalPlan);
+    const result = await placeAutoTrade(admin, signal.plan as SignalPlan);
+    // Members copying on their own MT5 accounts get the same signal (member-copy.server.ts).
+    const { copyToMembers } = await import("./member-copy.server");
+    await copyToMembers(admin, signal.plan as SignalPlan).catch(() => 0);
+    return result;
   };
   const follow: NonNullable<ScanDeps["follow"]> = async (signal, messageId, card) => {
     if (!signal.plan || chatId === null) return;

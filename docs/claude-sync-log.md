@@ -345,6 +345,9 @@ merged work, not open work.
 
 ## Log
 
+### 2026-12-01: Members copy on their own MT5 with their own MetaApi key (#PR)
+The Boss: members with OG B0T on Telegram connect easily: links to get a MetaApi key with a clear video, a page to paste it, a 'save it safe' prompt, then the backend links their account to the copy bot; once connected, copy on/off, account balance and risk 25% (0.01–0.05) or 50% (0.1–0.5, balances over $500), gold kept smallest. New `/copy` page, `member-copy.ts` (tested), `member-copy.server.ts`, `member-copy.functions.ts`, the copy bot's `/copy` card (`mc:` taps), copies placed with the Boss's trade and closed when the signal finishes. No migration: one sealed `site_content` row per member. Video: 1 LTX clip + step cards, saved in OG Vault › OG HUB › OG B0T › MEDIA. Not yet tried end to end with a real member MetaApi account (none exists yet).
+
 ### 2026-12-01: The take profit follows the trailing stop, at Vantage too (#412)
 The Boss (with an MT5 screenshot): "I want sl to start trailing when price hits 50% between entry n tp1" and "I want tp to keep moving up as sl follows". Arming at 50% was already the rule (`TP_TRAIL.ARM`), but only the bot's hidden stop moved, so Vantage's SL never did. Now an armed trail (`feeds.trail.follow`) moves the take profit too (`followingTp`: one TP distance ahead of the stop, never back, capped at 3x), and `trailAtBroker` sends both to Vantage in one change (throttled to moves of a tenth of the TP distance). The simple chat card shows the moving TP. Tests in `trade-signal-outcome.test.ts` and `simple-chat-card.test.ts`.
 

@@ -1412,6 +1412,10 @@ export async function copyBotReply(
       ? `\n\n🔌 MT5 connected: ${acc.mode === "live" ? "live" : "demo"} account ${acc.login} (${acc.server}).`
       : "\n\n🔌 No MT5 account connected yet. Tap Connect MT5 to link one; the password goes in the secure form, never in this chat.";
     buttons.push({ text: "🔌 Connect MT5", url: "https://ogbot.co.uk/admin/signals" });
+  } else {
+    // Members: copy every signal on their own MT5 account (member-copy, the Boss 2026-12-01).
+    text += "\n\n📈 Copy OG B0T on your own MT5 account: send /copy (or tap 📈 Copy trading).";
+    buttons.push({ text: "📈 Copy trading", url: "https://ogbot.co.uk/copy" });
   }
   return { text, link, buttons };
 }

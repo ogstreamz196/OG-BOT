@@ -1361,6 +1361,16 @@ export async function tidyClosedCards(now = Date.now()): Promise<number> {
       now,
     );
     for (const row of due) {
+      // Members' copies of it close too (their broker's stop or take profit usually got there first).
+      const { closeMemberCopies } = await import("./member-copy.server");
+      await closeMemberCopies(admin, {
+        ...row,
+        entry: Number(row.entry),
+        stop: Number(row.stop),
+        tp1: Number(row.tp1),
+        tp2: Number(row.tp2),
+        tp3: Number(row.tp3),
+      }).catch(() => 0);
       const ids = [row.message_id, Number(row.feeds?.notice) || null].filter(
         (id): id is number => !!id,
       );
