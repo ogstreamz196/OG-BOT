@@ -980,7 +980,13 @@ export async function watchSignals(now = Date.now()): Promise<{ active: number; 
           (rebateHere || (status === row.status && status === "open")) &&
           row.feeds?.trail?.stop == null
         ) {
-          const start = mirror.rebateTrailStart(row.direction, Number(row.entry), lastPrice, half);
+          const holdRisk = Math.abs(Number(row.entry) - Number(row.stop));
+          const holdGain = (lastPrice - Number(row.entry)) * (row.direction === "BUY" ? 1 : -1);
+          // A long hold locks only once it's half its stop distance in profit (room to run).
+          const start =
+            row.feeds?.hold && !(holdGain >= 0.5 * holdRisk)
+              ? null
+              : mirror.rebateTrailStart(row.direction, Number(row.entry), lastPrice, half);
           if (start != null) {
             const dp = Math.max(0, Math.min(8, Number(row.decimals) || 2));
             const stopAt = Number(start.toFixed(dp));

@@ -592,6 +592,8 @@ export type SignalFeeds = {
   closedBy?: string;
   /** Rebate mode armed this trade's trailing stop once it was in profit. */
   rebate?: boolean;
+  /** A long hold (the scan's hold step): open take profit, trailing stop, up to HOLD_HOURS. */
+  hold?: boolean;
   /** The test account's lot on this alert, and once it's over what it made (paper-account.server.ts). */
   paper?: { lots: number; pnl?: number; balance?: number; why?: string };
   /** Older signals: the learned breakeven, stop to entry once this many risks in profit. */

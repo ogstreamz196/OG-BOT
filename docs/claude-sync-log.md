@@ -345,6 +345,9 @@ merged work, not open work.
 
 ## Log
 
+### 2026-12-01: Longer hold trades in the mix (#PRNUM)
+Long holds run in every mode (were HFT only), from the 1-hour chart first, up to 2 per market; the never-a-loss lock waits for half the stop distance on a hold. The hub already holds OG B0T (og_bot) beside Padel Rival (padel) and OG Vault (public vault_* tables).
+
 ### 2026-12-01: OG B0T savage again, the right dictionary (and its hub copy), never-a-loss lock, wick sniper (#420)
 Foul Mouth is full savage from the first reply again (the 3 Nov softening is off). Every OG prompt has the house dictionary; a code dump in og_persona.script and the stale "Sonix" dictionary are never sent; the dictionary row was rewritten in both databases and the hub og_bot copy brought level. Signals: every trade locks a spread past the entry once 5 spreads in profit (before TP1), 85%+ setups get a 0.5R entry window (and re-entries), and the 1m wick sniper enters on the forming candle.
 
