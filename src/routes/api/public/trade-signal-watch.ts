@@ -3,6 +3,9 @@ import { createFileRoute } from "@tanstack/react-router";
 // Called every minute by pg_cron (see the trade_signals migration): follows
 // every live Telegram trade signal (trade-signal-tracker.server.ts), checking
 // again every 12 seconds through the minute.
+/** The run's time budget: pg_net waits 50 seconds, so everything is done by 46. */
+const WATCH_BUDGET_MS = 46_000;
+
 export const Route = createFileRoute("/api/public/trade-signal-watch")({
   server: {
     handlers: {
@@ -13,6 +16,8 @@ export const Route = createFileRoute("/api/public/trade-signal-watch")({
         if (!ok) return new Response("Forbidden", { status: 403 });
         const { watchSignals } = await import("@/lib/trade-signal-tracker.server");
         const { repeatWithin } = await import("@/lib/repeat-within");
+        // pg_net gives up after 50 seconds: the whole run finishes inside this.
+        const startedAt = Date.now();
         try {
           // A purge & reset the Boss queued from the Copy Trader B0T: it gets
           // this whole run (clearing the group takes a while), the following
@@ -36,62 +41,141 @@ export const Route = createFileRoute("/api/public/trade-signal-watch")({
             },
             {
               everyMs: 12_000,
-              lastStartMs: 36_000,
+              // The last pass starts by 30s, leaving room for the jobs after it (WATCH_BUDGET_MS).
+              lastStartMs: 30_000,
             },
           );
           const events = passes.reduce((n, p) => n + p.events, 0);
-          // Closed trades leave the signals chat a few minutes after they close (the Boss, 2026-12-01).
-          const { tidyClosedCards } = await import("@/lib/trade-signal-tracker.server");
-          const tidied = await tidyClosedCards();
-          // The Copy Trader B0T takes over the tally as soon as it's set up.
-          const { ensureCopyTally } = await import("@/lib/signal-chat.server");
-          const copyTally = await ensureCopyTally(supabaseAdmin);
-          // Step-by-step notes a Claude queued for a member's Telegram.
-          const { sendTelegramNotes } = await import("@/lib/telegram-notes.server");
-          const notes = await sendTelegramNotes(supabaseAdmin);
-          // Every bot's Telegram webhook, checked every 15 minutes and put right.
-          const { maybeKeepWebhooks } = await import("@/lib/webhook-keeper.server");
-          const webhooks = await maybeKeepWebhooks(supabaseAdmin);
-          // The Boss's MT5 trades: fills and closes (the copy bot announces them).
-          const { followAutoTrades } = await import("@/lib/mt5-autotrade.server");
-          const mt5 = await followAutoTrades(supabaseAdmin);
-          // The Boss's one-off test trade, when one was asked for.
-          const { maybeTestTrade } = await import("@/lib/mt5-autotrade.server");
-          const testTrade = await maybeTestTrade(supabaseAdmin).catch(() => "failed");
-          // Now and then, the Boss's Vantage invite link in the signals chat.
-          const { maybePostPromo } = await import("@/lib/invite-promo.server");
-          const promo = await maybePostPromo(supabaseAdmin);
-          // Vantage's spread, measured each minute (learning, the guard, hits on bid and ask).
-          const { recordSpreads } = await import("@/lib/broker-quotes.server");
-          const spreads = await recordSpreads(supabaseAdmin);
-          // The setups that weren't sent, followed silently for the Boss's report.
-          const { followShadows } = await import("@/lib/signal-shadows.server");
-          const shadows = await followShadows(supabaseAdmin);
-          // Stripe events from the OGSTREAMZ hub's shared webhook (coins, PRO,
-          // store, refunds), the same handling as the direct webhook.
-          const { drainHubStripeEvents } = await import("@/lib/stripe-hub-events.server");
-          const stripeHub = await drainHubStripeEvents();
-          // The HFT lab: every strategy and hold time scored on 1-second prices
-          // at Vantage's cost. Measures only, never posts.
-          const { maybeRunMicroLab } = await import("@/lib/micro-scalp.server");
-          const microlab = await maybeRunMicroLab(supabaseAdmin);
-          // Signals chat quiet for an hour: OG B0T says it's bored, with a gold or BTC fact.
-          const { maybeSignalsChatNudge } = await import("@/lib/og-idle-nudge.server");
-          const idle = await maybeSignalsChatNudge(supabaseAdmin);
-          // Cheeky banter in the Sports Guide group about games coming up / just gone.
-          const { maybeSportsGroupBanter } = await import("@/lib/sports-group.server");
-          const sportsBanter = await maybeSportsGroupBanter(supabaseAdmin);
-          // Not busy (nothing to send this minute): study past signals and learn.
-          const { maybeLearn } = await import("@/lib/signal-learning.server");
-          const learning = events === 0 ? await maybeLearn(supabaseAdmin) : "busy";
-          // The filters learn too: each one switches itself off or back on per
-          // market from how the setups it blocked (or let through) did.
-          const { maybeStudyFilters } = await import("@/lib/signal-filter-learning.server");
-          const filters = events === 0 ? await maybeStudyFilters(supabaseAdmin) : "busy";
-          // Why the losers lost: each stopped-out signal studied once its window
-          // has played out (stop too tight, stop was the entry, gave it back, wrong way).
-          const { maybeStudyLosses } = await import("@/lib/signal-autopsy.server");
-          const autopsy = events === 0 ? await maybeStudyLosses(supabaseAdmin) : "busy";
+          // Everything after the passes runs side by side against one deadline, so the run ends
+          // inside the 50 seconds pg_net waits (they used to run one after another and timed out
+          // about 40 times an hour). A job not done by then says "late" and runs again next minute.
+          const { byDeadline } = await import("@/lib/run-by-deadline");
+          const deadline = startedAt + WATCH_BUDGET_MS;
+          const job = <T>(run: () => Promise<T>, fallback: T) =>
+            byDeadline(run, deadline, fallback);
+          const idleNow = events === 0;
+          const [
+            tidied,
+            copyTally,
+            notes,
+            webhooks,
+            mt5,
+            testTrade,
+            promo,
+            spreads,
+            shadows,
+            stripeHub,
+            microlab,
+            idle,
+            sportsBanter,
+            learning,
+            filters,
+            autopsy,
+          ] = await Promise.all([
+            // Closed trades leave the signals chat a few minutes after they close (the Boss, 2026-12-01).
+            job(
+              async () => (await import("@/lib/trade-signal-tracker.server")).tidyClosedCards(),
+              0,
+            ),
+            // The Copy Trader B0T takes over the tally as soon as it's set up.
+            job(
+              async () => (await import("@/lib/signal-chat.server")).ensureCopyTally(supabaseAdmin),
+              "failed",
+            ),
+            // Step-by-step notes a Claude queued for a member's Telegram.
+            job(
+              async () =>
+                (await import("@/lib/telegram-notes.server")).sendTelegramNotes(supabaseAdmin),
+              "failed",
+            ),
+            // Every bot's Telegram webhook, checked every 15 minutes and put right.
+            job(
+              async () =>
+                (await import("@/lib/webhook-keeper.server")).maybeKeepWebhooks(supabaseAdmin),
+              "failed",
+            ),
+            // The Boss's MT5 trades: fills and closes (the copy bot announces them).
+            job(
+              async () =>
+                (await import("@/lib/mt5-autotrade.server")).followAutoTrades(supabaseAdmin),
+              0,
+            ),
+            // The Boss's one-off test trade, when one was asked for.
+            job(
+              async () =>
+                (await import("@/lib/mt5-autotrade.server")).maybeTestTrade(supabaseAdmin),
+              "failed",
+            ),
+            // Now and then, the Boss's Vantage invite link in the signals chat.
+            job(
+              async () => (await import("@/lib/invite-promo.server")).maybePostPromo(supabaseAdmin),
+              "failed",
+            ),
+            // Vantage's spread, measured each minute (learning, the guard, hits on bid and ask).
+            job(
+              async () => (await import("@/lib/broker-quotes.server")).recordSpreads(supabaseAdmin),
+              "failed",
+            ),
+            // The setups that weren't sent, followed silently for the Boss's report.
+            job(
+              async () =>
+                (await import("@/lib/signal-shadows.server")).followShadows(supabaseAdmin),
+              "failed",
+            ),
+            // Stripe events from the OGSTREAMZ hub's shared webhook (coins, PRO,
+            // store, refunds), the same handling as the direct webhook.
+            job(
+              async () => (await import("@/lib/stripe-hub-events.server")).drainHubStripeEvents(),
+              "failed",
+            ),
+            // The HFT lab: every strategy and hold time scored on 1-second prices
+            // at Vantage's cost. Measures only, never posts.
+            job(
+              async () =>
+                (await import("@/lib/micro-scalp.server")).maybeRunMicroLab(supabaseAdmin),
+              "failed",
+            ),
+            // Signals chat quiet for an hour: OG B0T says it's bored, with a gold or BTC fact.
+            job(
+              async () =>
+                (await import("@/lib/og-idle-nudge.server")).maybeSignalsChatNudge(supabaseAdmin),
+              "failed",
+            ),
+            // Cheeky banter in the Sports Guide group about games coming up / just gone.
+            job(
+              async () =>
+                (await import("@/lib/sports-group.server")).maybeSportsGroupBanter(supabaseAdmin),
+              "failed",
+            ),
+            // Not busy (nothing to send this minute): study past signals and learn.
+            idleNow
+              ? job(
+                  async () =>
+                    (await import("@/lib/signal-learning.server")).maybeLearn(supabaseAdmin),
+                  "failed",
+                )
+              : Promise.resolve("busy"),
+            // The filters learn too: each one switches itself off or back on per
+            // market from how the setups it blocked (or let through) did.
+            idleNow
+              ? job(
+                  async () =>
+                    (await import("@/lib/signal-filter-learning.server")).maybeStudyFilters(
+                      supabaseAdmin,
+                    ),
+                  "failed",
+                )
+              : Promise.resolve("busy"),
+            // Why the losers lost: each stopped-out signal studied once its window
+            // has played out (stop too tight, stop was the entry, gave it back, wrong way).
+            idleNow
+              ? job(
+                  async () =>
+                    (await import("@/lib/signal-autopsy.server")).maybeStudyLosses(supabaseAdmin),
+                  "failed",
+                )
+              : Promise.resolve("busy"),
+          ]);
           return Response.json({
             ok: true,
             passes: passes.length,
