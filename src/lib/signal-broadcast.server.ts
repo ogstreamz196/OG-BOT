@@ -373,6 +373,37 @@ async function roomForAnother(
  * running ones (roomForAnother), then follows it and logs it in
  * signal_broadcasts. True if it went.
  */
+/**
+ * A signal ready to announce: as it is when it's a market entry; a waiting entry moved to a market entry
+ * at Vantage's live price (the side it fills on) once price is close (signal-entry.ts), else null.
+ */
+async function enterAtMarket(signal: Built): Promise<Built | null> {
+  const plan = signal.plan as
+    | (NonNullable<Built["plan"]> & {
+        entryType?: "market" | "limit" | "stop";
+        stop: number;
+        targets?: number[];
+        decimals?: number;
+      })
+    | undefined;
+  if (!plan) return null;
+  if (!plan.entryType || plan.entryType === "market") return signal;
+  const { nearEntry, shiftLevels, marketCard } = await import("./signal-entry");
+  const { brokerQuote } = await import("./broker-quotes.server");
+  const q = await brokerQuote(plan.market).catch(() => null);
+  const price = q ? (plan.direction === "BUY" ? q.ask : q.bid) : Number(signal.summary?.price);
+  if (!nearEntry(plan, price)) return null;
+  const dp = plan.decimals ?? signal.summary?.decimals ?? 2;
+  const px = Number(price.toFixed(dp));
+  const moved = shiftLevels(plan, px);
+  return {
+    ...signal,
+    reply: marketCard(signal.reply, plan.entry, px, dp),
+    plan: { ...moved, feeds: { ...plan.feeds, enteredAtMarket: { from: plan.entry, type: plan.entryType } } },
+    ...(signal.summary ? { summary: shiftLevels(signal.summary, px) } : {}),
+  };
+}
+
 async function postOnce(
   admin: Admin,
   deps: PostDeps,
@@ -381,8 +412,21 @@ async function postOnce(
   askDesk = false,
 ) {
   let signal = found;
-  const plan = signal.plan;
-  if (!plan) return false;
+  if (!signal.plan) return false;
+  // A waiting (pullback or breakout) entry isn't announced: it goes out as a market entry once price is
+  // close, else it waits silently for the next minute's scan (the Boss, 2026-12-01).
+  const entered = await enterAtMarket(signal);
+  if (!entered) {
+    deps.note?.({
+      market: signal.plan.market,
+      frame: frameOf(signal.summary?.timeframe),
+      outcome: "waiting_entry",
+      confidence: signal.plan.confidencePct,
+    });
+    return false;
+  }
+  signal = entered;
+  const plan = signal.plan!;
   const note = (outcome: import("./signal-scan-log").ScanOutcome, detail?: string) =>
     deps.note?.({
       market: plan.market,
@@ -502,6 +546,55 @@ async function postOnce(
     created_at: new Date(deps.now()).toISOString(),
   });
   return true;
+}
+
+/**
+ * Flood mode (flood-rules.ts, the Boss, 2026-12-01): after the scan and the HFT steps have had their
+ * turn, the slots left of FLOOD_MAX_OPEN are filled from every allowed market's 1-minute chart, strongest
+ * first, with flood's tighter stop and take profit. Runs every minute, so a closed trade's slot is
+ * refilled at the next scan. Each pick still goes through postOnce (not the same setup twice, the gate,
+ * a waiting entry only once price is close) and the account's own checks. Never throws.
+ */
+export async function maybeFloodFill(admin: Admin, deps: ScanDeps): Promise<string> {
+  try {
+    const mt5 = await import("./mt5-autotrade.server");
+    if (!(await mt5.floodOn(admin))) return "off";
+    const { FLOOD_MAX_OPEN } = await import("./copy-feed");
+    const rules = await import("./flood-rules");
+    const slots = rules.floodSlots(await mt5.openCount(admin), FLOOD_MAX_OPEN);
+    if (!slots) return "full";
+    const cfg = await import("./engine-config.server")
+      .then((m) => m.engineConfig())
+      .catch(() => DEFAULT_ENGINE_CONFIG);
+    const { groupAllows } = await import("./engine-config");
+    const { SIGNAL_MARKETS } = await import("./signal-markets");
+    const markets = SIGNAL_MARKETS.filter((m) => groupAllows(cfg.group, m));
+    const built = await Promise.all(
+      markets.map((m) => deps.build(`${m} signal ${rules.FLOOD_FRAME}`).catch(() => null)),
+    );
+    type FloodPlan = NonNullable<Built["plan"]> & {
+      stop: number;
+      targets: number[];
+      decimals?: number;
+    };
+    let placed = 0;
+    for (const s of rules.floodPicks(built as (Built & { plan?: FloodPlan })[])) {
+      if (placed >= slots) break;
+      const p = s.plan as FloodPlan;
+      const dp = p.decimals ?? s.summary?.decimals ?? 2;
+      const tight = rules.floodLevels(p, dp);
+      const flood: Built = {
+        ...s,
+        reply: rules.floodCard(s.reply, tight, dp),
+        plan: { ...tight, feeds: { ...p.feeds, flood: true } },
+      };
+      if (await postOnce(admin, deps, flood, (x) => channelCard(x.reply), false)) placed++;
+    }
+    return placed ? `filled ${placed}` : "nothing ready";
+  } catch (e) {
+    console.warn("[signals] flood fill failed", e instanceof Error ? e.message : "error");
+    return "failed";
+  }
 }
 
 /** After the desk turns an alert down, that side of that market isn't re-asked for this long. */

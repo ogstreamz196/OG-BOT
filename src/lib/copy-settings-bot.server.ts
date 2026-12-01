@@ -110,6 +110,8 @@ const MARKET_NAMES: Record<string, string> = {
 };
 export const LOT_CHOICES = [0.01, 0.02, 0.05, 0.1];
 export const OPEN_BUTTON = "⚙️ Copier settings";
+/** The bottom-keyboard BTC test trade (the Boss, 2026-12-01: in place of manual trade). */
+export const TEST_BUTTON = "🧪 BTC test trade";
 
 const COMMANDS = [
   "settings",
@@ -367,10 +369,10 @@ export function applyPanelAction(
 export function bossKeyboard(generateText: string) {
   return {
     keyboard: [
-      [{ text: OPEN_BUTTON }, { text: "✋ Manual trade" }],
+      // The BTC test trade replaces manual trade; ⚡ and 💰 share the bottom row (the Boss, 2026-12-01).
+      [{ text: OPEN_BUTTON }, { text: TEST_BUTTON }],
       [{ text: "👥 Copier users" }, { text: "🧹 Purge & reset" }],
-      [{ text: "💰 Close trades" }],
-      [{ text: generateText }],
+      [{ text: generateText }, { text: "💰 Close trades" }],
     ],
     is_persistent: true,
     resize_keyboard: true,
@@ -698,6 +700,17 @@ export async function applyCopierAction(
  * settings card, after applying a typed command), or null when it isn't one
  * or isn't the Boss, so the usual reply goes instead.
  */
+/** "🧪 BTC test trade" from the Boss: asks for the test trade and shows the card with the answer. */
+export async function testTradeReply(admin: Admin, chatId: number, sent: string): Promise<Panel | null> {
+  if (sent.trim() !== TEST_BUTTON) return null;
+  const boss = await isBossChat(admin, chatId).catch(
+    () => ({ ok: false }) as { ok: boolean; userId?: string },
+  );
+  if (!boss.ok) return null;
+  const r = await applyCopierAction(admin, String(boss.userId ?? ""), "cs:test:btc");
+  return card(r.settings, r.strategies, r.toast, r.board);
+}
+
 export async function copySettingsReply(
   admin: Admin,
   chatId: number,
