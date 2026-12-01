@@ -345,6 +345,9 @@ merged work, not open work.
 
 ## Log
 
+### 2026-12-01: Crosses auto-trade: profit currencies turned into dollars (#PR)
+The Boss: "Convert other currencies in the lot sizing so the crosses can auto-trade". `quoteToUsd` in `risk-sizing.ts` (tested) converts yen, euro, rand… into dollars at Vantage's live rate; sizing, TP1 and open risk use it, and a missing rate skips the trade. 18 crosses and gold crosses added with Vantage's contract sizes. Indices and gas stay signal-only (0.1 minimum lot).
+
 ### 2026-12-01: Members copy on their own MT5 with their own MetaApi key (#413)
 The Boss: members with OG B0T on Telegram connect easily: links to get a MetaApi key with a clear video, a page to paste it, a 'save it safe' prompt, then the backend links their account to the copy bot; once connected, copy on/off, account balance and risk 25% (0.01–0.05) or 50% (0.1–0.5, balances over $500), gold kept smallest. New `/copy` page, `member-copy.ts` (tested), `member-copy.server.ts`, `member-copy.functions.ts`, the copy bot's `/copy` card (`mc:` taps), copies placed with the Boss's trade and closed when the signal finishes. No migration: one sealed `site_content` row per member. Video: 1 LTX clip + step cards, saved in OG Vault › OG HUB › OG B0T › MEDIA. Not yet tried end to end with a real member MetaApi account (none exists yet).
 
