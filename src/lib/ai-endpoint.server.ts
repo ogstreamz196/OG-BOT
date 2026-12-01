@@ -13,6 +13,7 @@ export { isProviderNotice };
 import {
   loadOpenRouterModels,
   openRouterFreeModels,
+  openRouterListed,
   openRouterModelGone,
 } from "./openrouter-models.server";
 import { envKey as readKey } from "@/lib/key-names";
@@ -77,8 +78,18 @@ const POLL_NO_KEY_TARGET: AiChatTarget = {
  * retires free models often and a fixed one stops answering.
  */
 export function foulFreeModels(): string[] {
-  return openRouterFreeModels();
+  // The model that passed the live swearing test goes first while OpenRouter still lists it: it
+  // answered the cuss battles until 2026-11-02 (116 replies), then the "biggest first" pick put a
+  // slow 550B model ahead of it, the polite models won the race and the battles went soft (the
+  // Boss, 2026-12-01: "revert back to one month ago when battle zone used to give proper insults").
+  const live = openRouterFreeModels();
+  return openRouterListed(FOUL_SWEAR_MODEL)
+    ? [FOUL_SWEAR_MODEL, ...live.filter((m) => m !== FOUL_SWEAR_MODEL)]
+    : live;
 }
+
+/** Passed the live Foul Mouth test (swears back reliably and fast). */
+export const FOUL_SWEAR_MODEL = "nvidia/nemotron-3-super-120b-a12b:free";
 
 /**
  * Free tiers — answer ordinary chat first: the hub's shared keys (Supabase),
@@ -358,7 +369,10 @@ export const FOUL_FREE_TIMEOUT_MS = 10_000;
  * a backup and whichever lands first is used. The voice is the same prompt
  * either way; this only cuts the long waits.
  */
-export const aiTiming = { foulHedgeMs: 5_000, freeHedgeMs: 3_000 };
+// freeHedgeMs: how long the swearing model has a cuss battle to itself before the polite free
+// models race in. 3s handed nearly every battle to them (Groq answered all of them from
+// 2026-11-24), so the swearing model gets 9s again, as it had before then.
+export const aiTiming = { foulHedgeMs: 5_000, freeHedgeMs: 9_000 };
 
 export type AiChatOpts = {
   foulMouth?: boolean;

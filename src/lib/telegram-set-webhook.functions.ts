@@ -92,15 +92,14 @@ export const setTelegramWebhook = createServerFn({ method: "POST" })
 
     // Publish the "/" menu of commands for both regular users and admins.
     const publicCommands = [
-      { command: "help", description: "Show menu" },
-      { command: "balance", description: "Your OG coin balance" },
-      { command: "library", description: "Open your song library" },
-      // Simplified for everyone but the Boss: no signal controls in the menu (the Boss's ask, 2026-11-30).
-      { command: "pro", description: "Your PRO package and stream profile expiry" },
-      { command: "vault", description: "Your OG Vault pass" },
-      { command: "sports", description: "Open the Sports Guide" },
-      { command: "buy", description: "Top up OG coins" },
-      { command: "me", description: "Your profile" },
+      // Short for members (the Boss, 2026-12-01: "simplify menu for non dev users"). /balance,
+      // /vault and /me still work when typed; coins and PRO screens hold them.
+      { command: "help", description: "Menu and help" },
+      { command: "library", description: "Your tracks" },
+      { command: "buy", description: "Your coins and top up" },
+      { command: "pro", description: "Your PRO and Vault pass" },
+      { command: "sports", description: "Sports Guide" },
+      { command: "copy", description: "Copy OG B0T's trades on your MT5" },
       { command: "clear", description: "Wipe this chat and start fresh" },
     ];
     const adminCommands = [

@@ -58,35 +58,55 @@ export function floodPicks<S extends { plan?: Plan & { feeds?: Record<string, un
 }
 
 /**
- * Limit orders waiting at the broker, on top of the 10 open trades (the Boss, 2026-12-01: "As soon as u
- * have a clear signal in mind feel free to add to limit order book inside metatrader, upto additional 5
- * limit orders. Remember to diversify pairs with highest confidence which takes priority").
+ * Limit orders waiting at the broker, on top of the 10 open trades. First rule (the Boss, 2026-12-01):
+ * "upto additional 5 limit orders … diversify pairs with highest confidence which takes priority".
+ * Changed the same day: "Remove the 5 limit order rule. Make it 5 per pair. But change max open sell
+ * limits to 20 if balance is 1000+, 10 if it's 500 and 5 if it's below." So: up to LIMIT_ORDERS_PER_PAIR
+ * on one market, and a total that grows with the balance (limitOrdersMax).
  */
-export const LIMIT_ORDERS_MAX = 5;
+export const LIMIT_ORDERS_PER_PAIR = 5;
+
+/** How many limit orders may wait at once for this balance: 20 at $1,000+, 10 at $500+, else 5. Pure. */
+export function limitOrdersMax(balance: number | null | undefined): number {
+  const b = Number(balance);
+  if (!Number.isFinite(b)) return 5;
+  if (b >= 1000) return 20;
+  if (b >= 500) return 10;
+  return 5;
+}
 
 export type BookOrder = { id: string; market: string; confidence: number };
 
+const weakestOf = (orders: BookOrder[]) =>
+  [...orders].sort((a, b) => a.confidence - b.confidence)[0];
+
 /**
- * Whether a new limit order goes in the book: one per market (diversified), at most LIMIT_ORDERS_MAX.
- * A stronger signal takes the place of a weaker one (the same market's, else the weakest in the book).
- * Pure.
+ * Whether a new limit order goes in the book: at most LIMIT_ORDERS_PER_PAIR on one market and `max`
+ * in all (limitOrdersMax of the balance). When either is full, a stronger signal takes the place of
+ * the weakest one (that market's when the pair is full, else the weakest in the book). Pure.
  */
 export function limitBookChoice(
   book: BookOrder[],
   market: string,
   confidence: number,
+  max = 5,
 ): { place: boolean; replace?: string; why?: string } {
-  const same = book.find((o) => o.market === market);
-  if (same)
-    return confidence > same.confidence
-      ? { place: true, replace: same.id }
-      : { place: false, why: `a stronger or equal limit order is already waiting on ${market}` };
-  if (book.length < LIMIT_ORDERS_MAX) return { place: true };
-  const weakest = [...book].sort((a, b) => a.confidence - b.confidence)[0];
+  const same = book.filter((o) => o.market === market);
+  if (same.length >= LIMIT_ORDERS_PER_PAIR) {
+    const weakest = weakestOf(same);
+    return confidence > weakest.confidence
+      ? { place: true, replace: weakest.id }
+      : {
+          place: false,
+          why: `${LIMIT_ORDERS_PER_PAIR} limit orders already waiting on ${market}, all as strong or stronger`,
+        };
+  }
+  if (book.length < max) return { place: true };
+  const weakest = weakestOf(book);
   return confidence > weakest.confidence
     ? { place: true, replace: weakest.id }
     : {
         place: false,
-        why: `${LIMIT_ORDERS_MAX} limit orders already waiting, all as strong or stronger`,
+        why: `${max} limit orders already waiting, all as strong or stronger`,
       };
 }
