@@ -46,3 +46,34 @@ export function floodPicks<S extends { plan?: Plan & { feeds?: Record<string, un
     .filter((s): s is S => Boolean(s?.plan && !s.plan.feeds?.bias && s.plan.confidencePct >= FLOOD_MIN_CONFIDENCE))
     .sort((a, b) => b.plan!.confidencePct - a.plan!.confidencePct);
 }
+
+/**
+ * Limit orders waiting at the broker, on top of the 10 open trades (the Boss, 2026-12-01: "As soon as u
+ * have a clear signal in mind feel free to add to limit order book inside metatrader, upto additional 5
+ * limit orders. Remember to diversify pairs with highest confidence which takes priority").
+ */
+export const LIMIT_ORDERS_MAX = 5;
+
+export type BookOrder = { id: string; market: string; confidence: number };
+
+/**
+ * Whether a new limit order goes in the book: one per market (diversified), at most LIMIT_ORDERS_MAX.
+ * A stronger signal takes the place of a weaker one (the same market's, else the weakest in the book).
+ * Pure.
+ */
+export function limitBookChoice(
+  book: BookOrder[],
+  market: string,
+  confidence: number,
+): { place: boolean; replace?: string; why?: string } {
+  const same = book.find((o) => o.market === market);
+  if (same)
+    return confidence > same.confidence
+      ? { place: true, replace: same.id }
+      : { place: false, why: `a stronger or equal limit order is already waiting on ${market}` };
+  if (book.length < LIMIT_ORDERS_MAX) return { place: true };
+  const weakest = [...book].sort((a, b) => a.confidence - b.confidence)[0];
+  return confidence > weakest.confidence
+    ? { place: true, replace: weakest.id }
+    : { place: false, why: `${LIMIT_ORDERS_MAX} limit orders already waiting, all as strong or stronger` };
+}

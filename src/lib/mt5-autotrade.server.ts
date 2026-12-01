@@ -471,21 +471,25 @@ export async function hftLearnedBlock(admin: Admin, market: string, label: strin
   }
 }
 
-/** Whether flood mode is on in the Boss's copier settings. Never throws (off on any error). */
+/**
+ * Whether the flood rules are on: HFT has them built in (the Boss, 2026-12-01: "only display hft mode
+ * which has build in flood rule"). The old flood switch no longer counts (it has no button now). Never throws.
+ */
 export async function floodOn(admin: Admin): Promise<boolean> {
   try {
     const { data } = await admin.from("site_content").select("value").eq("key", "copy.settings").maybeSingle();
     const { copySettings } = await import("./copy-feed");
-    return copySettings((data as { value?: string } | null)?.value).flood === true;
+    const s = copySettings((data as { value?: string } | null)?.value);
+    return s.hft === true;
   } catch {
     return false;
   }
 }
 
 /** Trades open or pending on the Boss's account right now. Never throws (counts as at the cap on error). */
-export async function openCount(admin: Admin): Promise<number> {
+export async function openCount(admin: Admin, statuses: string[] = ["open", "pending"]): Promise<number> {
   try {
-    const { data, error } = await admin.from(MT5_TABLE).select("id").in("status", ["open", "pending"]);
+    const { data, error } = await admin.from(MT5_TABLE).select("id").in("status", statuses);
     if (error) return Number.POSITIVE_INFINITY;
     return (data ?? []).length;
   } catch {
@@ -494,12 +498,16 @@ export async function openCount(admin: Admin): Promise<number> {
 }
 
 /** Trades open or pending in one market. Never throws (counts as at the cap on error). */
-export async function openCountIn(admin: Admin, market: string): Promise<number> {
+export async function openCountIn(
+  admin: Admin,
+  market: string,
+  statuses: string[] = ["open", "pending"],
+): Promise<number> {
   try {
     const { data, error } = await admin
       .from(MT5_TABLE)
       .select("id")
-      .in("status", ["open", "pending"])
+      .in("status", statuses)
       .eq("market", market);
     if (error) return Number.POSITIVE_INFINITY;
     return (data ?? []).length;
@@ -563,14 +571,31 @@ export async function placeAutoTrade(admin: Admin, plan: SignalPlan): Promise<st
       spread,
     });
     if (!sized) return "skipped: the account's risk budget is used up";
-    // Flood mode (the Boss, 2026-11-30): at most FLOOD_MAX_OPEN trades open or pending at once.
+    // Flood rules (HFT, the Boss, 2026-12-01): at most FLOOD_MAX_OPEN trades open, plus up to
+    // LIMIT_ORDERS_MAX limit orders waiting at the broker (one per market, strongest first).
     const { FLOOD_MAX_OPEN } = await import("./copy-feed");
     const flood = await floodOn(admin);
-    if (flood) {
-      const open = await openCount(admin);
+    const waitingOrder = plan.entryType !== "market";
+    let replaceOrder: { id: string; ticket: string | null } | null = null;
+    if (waitingOrder) {
+      const { data: pend } = await admin
+        .from(MT5_TABLE)
+        .select("id,ticket,market,confidence_pct")
+        .eq("status", "pending");
+      const book = ((pend ?? []) as { id: string; ticket: string | null; market: string; confidence_pct: number | null }[]);
+      const { limitBookChoice } = await import("./flood-rules");
+      const choice = limitBookChoice(
+        book.map((o) => ({ id: o.id, market: o.market, confidence: Number(o.confidence_pct ?? 0) })),
+        plan.market,
+        plan.confidencePct,
+      );
+      if (!choice.place) return `skipped: ${choice.why}`;
+      if (choice.replace) replaceOrder = book.find((o) => o.id === choice.replace) ?? null;
+    } else if (flood) {
+      const open = await openCount(admin, ["open"]);
       if (open >= FLOOD_MAX_OPEN) return `skipped: flood mode is at ${FLOOD_MAX_OPEN} open`;
       // Diversify: at most FLOOD_PER_MARKET trades in one market at a time.
-      if (!risk.floodMarketRoom(await openCountIn(admin, plan.market)))
+      if (!risk.floodMarketRoom(await openCountIn(admin, plan.market, ["open"])))
         return `skipped: flood mode keeps ${risk.FLOOD_PER_MARKET} per market`;
     }
     // HFT learning: a setup that has lost money over enough trades is paused while HFT is on.
@@ -579,7 +604,8 @@ export async function placeAutoTrade(admin: Admin, plan: SignalPlan): Promise<st
     // The card's max trades: the Boss's account never holds more than this many open or pending.
     // Flood mode fills the account up to FLOOD_MAX_OPEN, past a lower max-trades setting (the Boss, 2026-12-01).
     const cap = flood ? Math.max(await maxTradesNow(admin), FLOOD_MAX_OPEN) : await maxTradesNow(admin);
-    if ((await openCount(admin)) >= cap) return `skipped: max trades (${cap}) already open`;
+    if (!waitingOrder && (await openCount(admin, ["open"])) >= cap)
+      return `skipped: max trades (${cap}) already open`;
     // The contract size must match Vantage's own (a pair that doesn't match is never traded).
     const brokerSize = await brokerContractSize(brokerSymbol(plan.market));
     const isCore = CORE_MARKETS.includes(plan.market);
@@ -622,6 +648,21 @@ export async function placeAutoTrade(admin: Admin, plan: SignalPlan): Promise<st
       takeProfit: round(tp1, plan.decimals),
       stopLoss: round(stopLevel, plan.decimals),
     };
+    // A stronger limit order takes the weaker one's place in the book: the weaker one is cancelled first.
+    if (replaceOrder) {
+      if (replaceOrder.ticket) {
+        const c = await metaApi<TradeReply>("/trade", {
+          method: "POST",
+          body: { actionType: "ORDER_CANCEL", orderId: replaceOrder.ticket },
+        });
+        if (!c.ok || !DONE.has(c.data?.stringCode ?? "")) return "skipped: couldn't cancel the weaker limit order";
+      }
+      const iso = new Date().toISOString();
+      await admin
+        .from(MT5_TABLE)
+        .update({ status: "cancelled", closed_at: iso, updated_at: iso, error: "replaced by a stronger limit order" })
+        .eq("id", replaceOrder.id);
+    }
     // Claim the setup first, so a retry or a second scan can't trade it twice.
     const { data: row, error: claimErr } = await admin
       .from(MT5_TABLE)
