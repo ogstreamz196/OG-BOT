@@ -546,6 +546,14 @@ export async function placeAutoTrade(admin: Admin, plan: SignalPlan): Promise<st
     if (!(spread > 0)) return "skipped: the broker's spread isn't known yet";
     const riskPct = await riskSetting(admin);
     const stopDistance = Math.abs(plan.entry - plan.stop);
+    // A waiting order priced far from Vantage's own price never fills: it sits as a stray order instead
+    // of trading (the Boss's 2026-12-01 screenshot: a gold buy limit hundreds of dollars under the market).
+    if (plan.entryType !== "market") {
+      const { brokerQuote } = await import("./broker-quotes.server");
+      const q = await brokerQuote(plan.market);
+      if (q && !risk.entryNearPrice(plan.entry, q.mid, stopDistance))
+        return "skipped: the entry is too far from Vantage's price to fill";
+    }
     const sized = risk.sizeNormalLot({
       balance,
       riskPct,
