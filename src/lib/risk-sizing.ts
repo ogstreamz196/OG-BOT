@@ -126,6 +126,20 @@ export function contractMatches(market: string, brokerContractSize: unknown): bo
   return Math.abs(theirs - ours) / ours <= 0.005;
 }
 
+/** Hold time (the Boss, 2026-12-01): a trade open this many minutes is closed at market. 0 means no limit. Pure. */
+export function holdExpired(openedAt: string | null | undefined, now: number, holdMin: number): boolean {
+  if (!(holdMin > 0) || !openedAt) return false;
+  const t = Date.parse(openedAt);
+  return Number.isFinite(t) && now - t >= holdMin * 60_000;
+}
+
+/** Max trades (the Boss, 2026-12-01): steps of 5, from 5 up to 20. Pure. */
+export function nextMaxOpen(current: number, step: number): number {
+  const cur = Number.isFinite(current) ? current : 5;
+  const next = Math.round((cur + step) / 5) * 5;
+  return Math.min(20, Math.max(5, next));
+}
+
 /** Flood mode's per-market cap: trades open or pending in one market. Pure. */
 export const FLOOD_PER_MARKET = 2;
 export function floodMarketRoom(openInMarket: number): boolean {
