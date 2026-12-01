@@ -437,6 +437,17 @@ export async function currentSpreads(admin: Admin): Promise<Record<string, numbe
   return out;
 }
 
+/** The max-trades setting from the Boss's card (copy.settings maxOpen, up to 20). Never throws (6 on error). */
+export async function maxTradesNow(admin: Admin): Promise<number> {
+  try {
+    const { data } = await admin.from("site_content").select("value").eq("key", "copy.settings").maybeSingle();
+    const { copySettings, copierMaxOpen } = await import("./copy-feed");
+    return copierMaxOpen(copySettings((data as { value?: string } | null)?.value));
+  } catch {
+    return 6;
+  }
+}
+
 /** Whether flood mode is on in the Boss's copier settings. Never throws (off on any error). */
 export async function floodOn(admin: Admin): Promise<boolean> {
   try {
@@ -531,6 +542,9 @@ export async function placeAutoTrade(admin: Admin, plan: SignalPlan): Promise<st
       if (!risk.floodMarketRoom(await openCountIn(admin, plan.market)))
         return `skipped: flood mode keeps ${risk.FLOOD_PER_MARKET} per market`;
     }
+    // The card's max trades: the Boss's account never holds more than this many open or pending.
+    const cap = await maxTradesNow(admin);
+    if ((await openCount(admin)) >= cap) return `skipped: max trades (${cap}) already open`;
     // The contract size must match Vantage's own (a pair that doesn't match is never traded).
     const brokerSize = await brokerContractSize(brokerSymbol(plan.market));
     const isCore = CORE_MARKETS.includes(plan.market);
