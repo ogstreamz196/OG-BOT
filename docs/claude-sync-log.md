@@ -328,7 +328,7 @@ merged work, not open work.
 
 ## Log
 
-### 2026-12-01: Copy card, stage 2: chart time frames 1m to 60m, max trades up to 20 (#PR)
+### 2026-12-01: Copy card, stage 2: chart time frames 1m to 60m, max trades up to 20 (#387)
 The Boss: time frames from 1m to 60m with − and +, and the max-trades button up to 20 with HFT on. The scanner reads every chart up to the largest one chosen (engine config frameMax, steps 1, 5, 15, 60 minutes; framesUpTo and applyFrameTap in engine-config.ts; the scan route uses them). The copier cap is the max-trades button, up to 20, with or without HFT (copierMaxOpen). 30-minute charts need the candle type extended; they are not in the steps yet. Checks: typecheck, the full suite (1210 passed), the build.
 
 ### 2026-12-01: Copy card, stage 1: order, account lines, HFT with rebate, no trade-type switches (#386)
