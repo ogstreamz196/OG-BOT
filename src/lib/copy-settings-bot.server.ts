@@ -712,6 +712,11 @@ export async function copySettingsTap(
       panel: card(settings, cfg.strategies, undefined, board),
     };
   }
+  // Time frames (ef:) and the BTC test button go through the same handler as the website.
+  if (data.startsWith("ef:") || data === "cs:test:btc") {
+    const r = await applyCopierAction(admin, String(boss.userId ?? ""), data);
+    return { toast: r.toast, panel: card(r.settings, r.strategies, undefined, r.board) };
+  }
   const board = await loadBoard(admin);
   // A strategy switch (es:…) edits the engine config, not the copier settings.
   if (data.startsWith("es:")) {
