@@ -345,7 +345,7 @@ merged work, not open work.
 
 ## Log
 
-### 2026-12-01: Crosses auto-trade: profit currencies turned into dollars (#PR)
+### 2026-12-01: Crosses auto-trade: profit currencies turned into dollars (#414)
 The Boss: "Convert other currencies in the lot sizing so the crosses can auto-trade". `quoteToUsd` in `risk-sizing.ts` (tested) converts yen, euro, rand… into dollars at Vantage's live rate; sizing, TP1 and open risk use it, and a missing rate skips the trade. 18 crosses and gold crosses added with Vantage's contract sizes. Indices and gas stay signal-only (0.1 minimum lot).
 
 ### 2026-12-01: Members copy on their own MT5 with their own MetaApi key (#413)
