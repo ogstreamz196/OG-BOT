@@ -40,9 +40,12 @@ export const Route = createFileRoute("/api/public/trade-signal-watch")({
               return r;
             },
             {
-              everyMs: 12_000,
+              // Every 20 seconds (was 12), and no more passes once nothing is live: less server time on
+              // Lovable (the Boss, 2026-12-01: "og bot is using more credit than usual").
+              everyMs: 20_000,
               // The last pass starts by 30s, leaving room for the jobs after it (WATCH_BUDGET_MS).
               lastStartMs: 30_000,
+              stopWhen: (r) => r.active === 0,
             },
           );
           const events = passes.reduce((n, p) => n + p.events, 0);

@@ -9,19 +9,16 @@ interface Row {
   value: string;
 }
 
-/** Wire up once at the app root so every user gets live Boss edits. */
+/**
+ * Wire up once at the app root so every user gets the Boss's edits. It checks every five minutes instead of
+ * listening live (the Boss, 2026-12-01: Lovable usage): the bots write site_content many times a minute, and
+ * every write used to make every open browser fetch it all again.
+ */
 export function useSiteContentRealtime() {
   const qc = useQueryClient();
   useEffect(() => {
-    const channel = supabase
-      .channel("site_content_live")
-      .on("postgres_changes", { event: "*", schema: "public", table: "site_content" }, () =>
-        qc.invalidateQueries({ queryKey: KEY }),
-      )
-      .subscribe();
-    return () => {
-      supabase.removeChannel(channel);
-    };
+    const t = setInterval(() => qc.invalidateQueries({ queryKey: KEY }), 5 * 60_000);
+    return () => clearInterval(t);
   }, [qc]);
 }
 

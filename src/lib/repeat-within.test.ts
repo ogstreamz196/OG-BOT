@@ -48,4 +48,19 @@ describe("repeatWithin", () => {
     );
     expect(out).toEqual([1, 2]);
   });
+
+  it("ends the call early once a run says there's nothing to do (Lovable usage, 2026-12-01)", async () => {
+    const clock = fakeClock();
+    const out = await repeatWithin(
+      async (pass) => ({ pass, active: pass === 0 ? 2 : 0 }),
+      {
+        everyMs: 20_000,
+        lastStartMs: 40_000,
+        stopWhen: (r) => r.active === 0,
+      },
+      clock,
+    );
+    expect(out.map((r) => r.pass)).toEqual([0, 1]);
+    expect(clock.now()).toBe(20_000);
+  });
 });
