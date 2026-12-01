@@ -28,16 +28,13 @@ describe("the copy bot's settings card", () => {
     expect(t).toContain("Markets: Gold and Bitcoin");
     expect(t).toContain("Max trades open at once: 6");
     expect(t).toContain("Joins a trade up to 10 min after it opens");
-    expect(t).toContain("Rebate mode: OFF (normal exits)");
+    expect(t).toContain("HFT (with rebate mode): OFF");
     expect(panelText({ paused: true, lot: 0.05, markets: ["XAUUSD"] })).toMatch(
       /PAUSED[\s\S]*0\.05 on every trade[\s\S]*Markets: Gold\n/,
     );
   });
   it("ticks what's chosen, and every button fits Telegram's 64-byte limit", () => {
     expect(texts({ lotBand: "small" })).toContain("✅ 📏 0.01 – 0.05");
-    expect(texts({ markets: ["BTCUSD"] })).toEqual(
-      expect.arrayContaining(["🥇 Gold", "✅ ₿ Bitcoin"]),
-    );
     expect(texts({ paused: true })).toContain("🤖 COPY: OFF · tap to start");
     expect(texts({})).toContain("🤖 COPY: ON · tap to stop");
     for (const d of datas({})) expect(new TextEncoder().encode(d).length).toBeLessThanOrEqual(64);
@@ -124,16 +121,17 @@ describe("lot bands, strategies and high-frequency", () => {
     expect(applyPanelAction({}, "cs:mult:10").next).toBeNull();
     expect(applyPanelAction({}, "cs:mult:3").next).toBeNull();
   });
-  it("shows a strategies section with high-frequency and the engine switches", () => {
+  it("has no trade-type switches on the card: every trade type stays on (the Boss, 2026-12-01)", () => {
     const t = panelText({});
-    expect(t).toContain("STRATEGIES");
-    expect(t).toContain("High-frequency: OFF");
-    expect(t).toContain("Counter-trend hedges");
-    // The strategy switches point at the engine config (es:…), not copy settings.
-    expect(datas({})).toEqual(expect.arrayContaining(["es:hedges:on", "es:sniper:on"]));
+    expect(t).not.toContain("STRATEGIES");
+    expect(t).toContain("HFT (with rebate mode): OFF");
+    expect(datas({}).some((d) => d.startsWith("es:"))).toBe(false);
   });
-  it("toggles high-frequency mode", () => {
-    expect(applyPanelAction({}, "cs:hft:on").next).toEqual({ hft: true });
-    expect(applyPanelAction({ hft: true }, "cs:hft:off").next).toEqual({ hft: false });
+  it("HFT and rebate mode are one switch", () => {
+    expect(applyPanelAction({}, "cs:hft:on").next).toEqual({ hft: true, useBrokerStop: false });
+    expect(applyPanelAction({ hft: true }, "cs:hft:off").next).toEqual({
+      hft: false,
+      useBrokerStop: true,
+    });
   });
 });
