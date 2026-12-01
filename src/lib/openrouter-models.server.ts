@@ -92,6 +92,11 @@ export async function loadOpenRouterModels(now = Date.now()): Promise<string[]> 
   return loading;
 }
 
+/** Whether OpenRouter's live list has this free model (true while the list isn't loaded yet). */
+export function openRouterListed(model: string): boolean {
+  return !cache || cache.picks.includes(model);
+}
+
 /** OpenRouter said a model isn't there (404): stop using it until the list says otherwise. */
 export function openRouterModelGone(model: string) {
   if (cache && model !== OR_FREE_ROUTER)
