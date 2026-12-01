@@ -345,6 +345,9 @@ merged work, not open work.
 
 ## Log
 
+### 2026-12-01: OG B0T savage again, the right dictionary (and its hub copy), never-a-loss lock, wick sniper (#PRNUM)
+Foul Mouth is full savage from the first reply again (the 3 Nov softening is off). Every OG prompt has the house dictionary; a code dump in og_persona.script and the stale "Sonix" dictionary are never sent; the dictionary row was rewritten in both databases and the hub og_bot copy brought level. Signals: every trade locks a spread past the entry once 5 spreads in profit (before TP1), 85%+ setups get a 0.5R entry window (and re-entries), and the 1m wick sniper enters on the forming candle.
+
 ### 2026-12-01: Free PC copier beside MetaApi, limit orders by balance, Battle Zone bite back, simpler menus (#419)
 The Boss: the copy card now shows both ways (☁️ cloud MetaApi, paid, PC can be off; 🖥 free OG SIGNAL BOT token on a Windows PC that must stay on) with the difference. Limit orders: 5 per pair and 5/10/20 in all by balance. Battle Zone: the logs showed every reply since 24 Nov came from the polite models; the swearing model is first again with 9s to itself. Menus: OG B0T's menu and "/" list cut down, the copy bot gives members the copy card and one button, and the Boss's card is short lines. Webhooks: all three bots OK. Still to check: the scan timeouts after #418.
 

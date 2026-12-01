@@ -967,12 +967,17 @@ export async function watchSignals(now = Date.now()): Promise<{ active: number; 
         // Rebate mode: in profit after the spread, the stop goes past the
         // entry at once and trails the price (gain trail), so more trades
         // end as wins. Once per trade (not when it's already trailing).
+        // Every trade, not only rebate mode (the Boss, 2026-12-01: "try not to close in a loss.
+        // Close it before that happens"): once it's far enough in profit to cover the spread, the
+        // stop goes past the entry at the broker, so a turn closes it green.
+        const rebateHere = rebate && mirror.rebateAllowed(row.market, rebateBal);
         if (
-          rebate &&
-          mirror.rebateAllowed(row.market, rebateBal) &&
           !row.feeds?.bias &&
           !!row.entered_at &&
           running &&
+          // Not in the pass a target is hit (that news goes first; the lock follows next pass).
+          // After TP1 the profit lock already guards it; this covers the stretch before it.
+          (rebateHere || (status === row.status && status === "open")) &&
           row.feeds?.trail?.stop == null
         ) {
           const start = mirror.rebateTrailStart(row.direction, Number(row.entry), lastPrice, half);
@@ -988,11 +993,17 @@ export async function watchSignals(now = Date.now()): Promise<{ active: number; 
                 stop: stopAt,
                 gainKeep: GAIN_LOCK.keep,
               },
-              rebate: true,
+              ...(rebateHere ? { rebate: true } : { locked: true }),
             };
             update.feeds = { ...row.feeds };
+            const at = stopAt.toLocaleString("en-GB", {
+              minimumFractionDigits: dp,
+              maximumFractionDigits: dp,
+            });
             lines.push(
-              `💸 Rebate mode: in profit, stop to ${stopAt.toLocaleString("en-GB", { minimumFractionDigits: dp, maximumFractionDigits: dp })} and trailing`,
+              rebateHere
+                ? `💸 Rebate mode: in profit, stop to ${at} and trailing`
+                : `🔒 In profit: stop to ${at}, past the entry, and trailing`,
             );
             const { moveStopToEntry } = await import("./mt5-autotrade.server");
             await moveStopToEntry(admin, row, stopAt).catch(() => undefined);
