@@ -7,7 +7,10 @@ import { supabaseAdmin } from "@/integrations/supabase/client.server";
 type Plan = { lyrics?: Record<string, unknown>; suno?: Record<string, unknown>; stage?: string };
 
 async function setStage(db: any, id: string, plan: Plan, stage: string) {
-  await db.from("songs").update({ orchestration: { ...plan, stage } }).eq("id", id);
+  await db
+    .from("songs")
+    .update({ orchestration: { ...plan, stage } })
+    .eq("id", id);
 }
 
 /**
@@ -44,7 +47,10 @@ export async function orchestrateSong(
   // Keep the background worker off this song while we're working on it.
   await db
     .from("songs")
-    .update({ orchestration_due_at: new Date(Date.now() + 6 * 60_000).toISOString(), error_message: null })
+    .update({
+      orchestration_due_at: new Date(Date.now() + 6 * 60_000).toISOString(),
+      error_message: null,
+    })
     .eq("id", songId);
   try {
     let lyrics = typeof song.lyrics === "string" && song.lyrics.trim() ? song.lyrics : "";
@@ -67,7 +73,11 @@ export async function orchestrateSong(
     }
     await setStage(db, songId, plan, "submitting");
     // Pick up any title change the app made while lyrics were cooking.
-    const { data: fresh } = await db.from("songs").select("title, prompt").eq("id", songId).maybeSingle();
+    const { data: fresh } = await db
+      .from("songs")
+      .select("title, prompt")
+      .eq("id", songId)
+      .maybeSingle();
     const g = await fetch(`${backendUrl}/functions/v1/suno-generate`, {
       method: "POST",
       headers,
@@ -160,7 +170,13 @@ export async function alertKeyFailures(): Promise<number> {
     .limit(200);
   if (!rows?.length) return 0;
   const now = new Date().toISOString();
-  await db.from("ai_key_failures").update({ alerted_at: now }).in("id", rows.map((r: any) => r.id));
+  await db
+    .from("ai_key_failures")
+    .update({ alerted_at: now })
+    .in(
+      "id",
+      rows.map((r: any) => r.id),
+    );
   const { data: recent } = await db
     .from("ai_key_failures")
     .select("key_name")
@@ -175,11 +191,17 @@ export async function alertKeyFailures(): Promise<number> {
     byKey.set(r.key_name, e);
   }
   // Only alert on repeat failures, not a single blip.
-  const lines = [...byKey].filter(([, v]) => v.n >= 2).map(
-    ([k, v]) => `• <b>${k}</b> ${FRIENDLY[v.status] ?? `failed (${v.status})`} — ${v.n}× recently`,
-  );
+  const lines = [...byKey]
+    .filter(([, v]) => v.n >= 2)
+    .map(
+      ([k, v]) =>
+        `• <b>${k}</b> ${FRIENDLY[v.status] ?? `failed (${v.status})`} — ${v.n}× recently`,
+    );
   if (!lines.length) return 0;
-  const { data: roleRows } = await db.from("user_roles").select("user_id").in("role", ["admin", "boss"]);
+  const { data: roleRows } = await db
+    .from("user_roles")
+    .select("user_id")
+    .in("role", ["admin", "boss"]);
   const ids = [...new Set((roleRows ?? []).map((r: any) => r.user_id))];
   const { data: bosses } = await db.from("profiles").select("telegram_chat_id").in("id", ids);
   const chats = [...new Set((bosses ?? []).map((b: any) => b.telegram_chat_id).filter(Boolean))];

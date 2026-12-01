@@ -132,7 +132,11 @@ export function contractMatches(market: string, brokerContractSize: unknown): bo
 }
 
 /** Hold time (the Boss, 2026-12-01): a trade open this many minutes is closed at market. 0 means no limit. Pure. */
-export function holdExpired(openedAt: string | null | undefined, now: number, holdMin: number): boolean {
+export function holdExpired(
+  openedAt: string | null | undefined,
+  now: number,
+  holdMin: number,
+): boolean {
   if (!(holdMin > 0) || !openedAt) return false;
   const t = Date.parse(openedAt);
   return Number.isFinite(t) && now - t >= holdMin * 60_000;

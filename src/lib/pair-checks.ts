@@ -115,7 +115,8 @@ export function roundLevelRead(
   step: number,
 ): { clearPct: number; level: number; note: string } | null {
   if (!(step > 0) || !(entry > 0)) return null;
-  const toward = direction === "BUY" ? Math.ceil(entry / step) * step : Math.floor(entry / step) * step;
+  const toward =
+    direction === "BUY" ? Math.ceil(entry / step) * step : Math.floor(entry / step) * step;
   // Entry sitting exactly on a level: the one in the way is a step further on.
   const level =
     Math.abs(toward - entry) < 1e-9 ? (direction === "BUY" ? entry + step : entry - step) : toward;

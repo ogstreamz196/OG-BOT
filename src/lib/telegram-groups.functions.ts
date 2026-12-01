@@ -64,17 +64,15 @@ export const listTelegramGroups = createServerFn({ method: "GET" })
         active_workers: string[] | null;
         updated_at: string;
       }[]
-    ).map(
-      (r): GroupRow => ({
-        chatId: String(r.chat_id),
-        title: r.chat_title,
-        type: r.chat_type,
-        gafferPresent: r.og_bot_present,
-        gafferAddedAt: r.og_bot_added_at,
-        workers: r.active_workers ?? [],
-        updatedAt: r.updated_at,
-      }),
-    );
+    ).map((r): GroupRow => ({
+      chatId: String(r.chat_id),
+      title: r.chat_title,
+      type: r.chat_type,
+      gafferPresent: r.og_bot_present,
+      gafferAddedAt: r.og_bot_added_at,
+      workers: r.active_workers ?? [],
+      updatedAt: r.updated_at,
+    }));
     return {
       groups: rows,
       // The table isn't there until its migration runs.

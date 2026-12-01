@@ -26,8 +26,16 @@ export const getSportsGuideHub = createServerFn({ method: "GET" })
     const { supabase, userId } = context;
     const [{ data: owned }, item, profile] = await Promise.all([
       supabase.rpc("has_sports_guide_access", { _user: userId }),
-      supabase.from("store_items").select("coin_price").eq("slug", "og-sports-guide-access").maybeSingle(),
-      supabase.from("profiles").select("coin_balance, telegram_chat_id").eq("id", userId).maybeSingle(),
+      supabase
+        .from("store_items")
+        .select("coin_price")
+        .eq("slug", "og-sports-guide-access")
+        .maybeSingle(),
+      supabase
+        .from("profiles")
+        .select("coin_balance, telegram_chat_id")
+        .eq("id", userId)
+        .maybeSingle(),
     ]);
     let posts: SportsGuidePost[] = [];
     let reminders: string[] = [];
@@ -38,7 +46,11 @@ export const getSportsGuideHub = createServerFn({ method: "GET" })
           .select("id, telegram_message_id, raw_text, sport_category, event_time, posted_at")
           .order("posted_at", { ascending: false })
           .limit(500),
-        supabase.from("sports_guide_reminders").select("post_id").eq("user_id", userId).is("sent_at", null),
+        supabase
+          .from("sports_guide_reminders")
+          .select("post_id")
+          .eq("user_id", userId)
+          .is("sent_at", null),
       ]);
       posts = (p.data ?? []) as SportsGuidePost[];
       reminders = (r.data ?? []).map((x) => x.post_id);
@@ -66,7 +78,9 @@ export const syncSportsGuide = createServerFn({ method: "POST" })
 
 export const toggleSportsGuideReminder = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .validator((d) => z.object({ postId: z.string().uuid(), leadMinutes: z.number().int().min(5).max(120) }).parse(d))
+  .validator((d) =>
+    z.object({ postId: z.string().uuid(), leadMinutes: z.number().int().min(5).max(120) }).parse(d),
+  )
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
     const { data: owned } = await supabase.rpc("has_sports_guide_access", { _user: userId });
@@ -83,7 +97,11 @@ export const toggleSportsGuideReminder = createServerFn({ method: "POST" })
       return { on: false };
     }
     const [{ data: post }, { data: prof }] = await Promise.all([
-      supabaseAdmin.from("sports_guide_posts").select("event_time, posted_at").eq("id", data.postId).maybeSingle(),
+      supabaseAdmin
+        .from("sports_guide_posts")
+        .select("event_time, posted_at")
+        .eq("id", data.postId)
+        .maybeSingle(),
       supabaseAdmin.from("profiles").select("telegram_chat_id").eq("id", userId).maybeSingle(),
     ]);
     if (!prof?.telegram_chat_id) throw new Error("Link Telegram in Settings to get reminders");

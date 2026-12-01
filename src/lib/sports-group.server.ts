@@ -11,7 +11,8 @@ import { parseListing, dedupe, type Fixture } from "./sports-listing";
 
 type Admin = any;
 
-export const isSportsGuideChat = (chatId: number | undefined): boolean => chatId === SPORTS_GUIDE_CHAT_ID;
+export const isSportsGuideChat = (chatId: number | undefined): boolean =>
+  chatId === SPORTS_GUIDE_CHAT_ID;
 
 /**
  * A Boss/feed listing (mirror it) rather than a person chatting (answer it).
@@ -23,7 +24,12 @@ export function looksLikeListing(text: string): boolean {
   if (/sent via telefeed/i.test(t)) return true;
   // A short question is never a listing (stops "which game is on?" mirroring).
   if (t.length < 60 && /\?\s*$/.test(t)) return false;
-  const parsed = parseListing({ id: "x", raw_text: t, posted_at: new Date().toISOString(), telegram_message_id: 0 });
+  const parsed = parseListing({
+    id: "x",
+    raw_text: t,
+    posted_at: new Date().toISOString(),
+    telegram_message_id: 0,
+  });
   return parsed.fixtures.length > 0;
 }
 
@@ -74,7 +80,8 @@ export function splitFixtures(fixtures: Fixture[], now = Date.now()): Split {
       continue;
     }
     const mins = (f.at.getTime() - now) / 60_000;
-    if (mins <= 0 && mins > -130) live.push(f); // kicked off within ~2h = on now
+    if (mins <= 0 && mins > -130)
+      live.push(f); // kicked off within ~2h = on now
     else if (mins > 0) upcoming.push(f);
     else if (mins >= -300) finished.push(f); // ended within the last 5h
   }
@@ -86,7 +93,7 @@ export function splitFixtures(fixtures: Fixture[], now = Date.now()): Split {
 }
 
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-const pick = <T,>(a: T[], rand: () => number): T => a[Math.floor(rand() * a.length) % a.length];
+const pick = <T>(a: T[], rand: () => number): T => a[Math.floor(rand() * a.length) % a.length];
 
 const ROYAL_OPENERS = [
   "Say less, your majesty 👑",
@@ -98,10 +105,13 @@ const ROYAL_OPENERS = [
 
 /** A member's fixtures answer: royal tone, the on-now and next-up list. Pure. */
 export function memberFixturesReply(split: Split, rand: () => number = Math.random): string {
-  const line = (f: Fixture) => `• ${f.at ? fmtKo(f.at) : "time TBC"} — ${esc(f.event)}\n   📺 ${esc(f.channel)}`;
+  const line = (f: Fixture) =>
+    `• ${f.at ? fmtKo(f.at) : "time TBC"} — ${esc(f.event)}\n   📺 ${esc(f.channel)}`;
   const parts: string[] = [pick(ROYAL_OPENERS, rand)];
-  if (split.live.length) parts.push("\n🔴 <b>On now</b>\n" + split.live.slice(0, 6).map(line).join("\n"));
-  if (split.upcoming.length) parts.push("\n⏭️ <b>Coming up</b>\n" + split.upcoming.slice(0, 8).map(line).join("\n"));
+  if (split.live.length)
+    parts.push("\n🔴 <b>On now</b>\n" + split.live.slice(0, 6).map(line).join("\n"));
+  if (split.upcoming.length)
+    parts.push("\n⏭️ <b>Coming up</b>\n" + split.upcoming.slice(0, 8).map(line).join("\n"));
   if (!split.live.length && !split.upcoming.length)
     parts.push("\nNothing left on the card for now. I'll shout when the next one's close 👑");
   return parts.join("\n");
@@ -115,7 +125,10 @@ const NON_MEMBER_LOCK = [
 ];
 
 /** Non-member asking for games: cheeky block + how to unlock. Pure. */
-export function nonMemberLockReply(name: string | null | undefined, rand: () => number = Math.random): string {
+export function nonMemberLockReply(
+  name: string | null | undefined,
+  rand: () => number = Math.random,
+): string {
   const who = name ? esc(name) : "mate";
   return (
     pick(NON_MEMBER_LOCK, rand).replace("{name}", who) +
@@ -133,7 +146,10 @@ const ROYAL_CHAT = [
 ];
 
 /** A warm line when a member chats (not asking games). Pure. */
-export function royalChatLine(name: string | null | undefined, rand: () => number = Math.random): string {
+export function royalChatLine(
+  name: string | null | undefined,
+  rand: () => number = Math.random,
+): string {
   const who = name ? esc(name) : "boss";
   return pick(ROYAL_CHAT, rand).replace("{name}", who);
 }
@@ -146,7 +162,10 @@ const NON_MEMBER_JAB = [
 ];
 
 /** A cheeky jab at a non-member who chats. Light banter, never cruel. Pure. */
-export function nonMemberJabLine(name: string | null | undefined, rand: () => number = Math.random): string {
+export function nonMemberJabLine(
+  name: string | null | undefined,
+  rand: () => number = Math.random,
+): string {
   const who = name ? esc(name) : "pal";
   return pick(NON_MEMBER_JAB, rand).replace("{name}", who);
 }
@@ -197,13 +216,14 @@ async function loadFixtures(admin: Admin): Promise<Fixture[]> {
     .order("posted_at", { ascending: false })
     .limit(600);
   type Row = { id: string; raw_text: string; posted_at: string; telegram_message_id: number };
-  return dedupe((data ?? []) as Row[]).flatMap((p) =>
-    parseListing({
-      id: p.id,
-      raw_text: p.raw_text,
-      posted_at: p.posted_at,
-      telegram_message_id: p.telegram_message_id,
-    }).fixtures,
+  return dedupe((data ?? []) as Row[]).flatMap(
+    (p) =>
+      parseListing({
+        id: p.id,
+        raw_text: p.raw_text,
+        posted_at: p.posted_at,
+        telegram_message_id: p.telegram_message_id,
+      }).fixtures,
   );
 }
 
@@ -215,7 +235,11 @@ export async function groupFixtureSplit(admin: Admin, now = Date.now()): Promise
 /** 9am–11pm UK: when the bot is allowed to chirp in the group. Pure. */
 export function daytimeUK(now = Date.now()): boolean {
   const hour = Number(
-    new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", hour: "2-digit", hourCycle: "h23" }).format(new Date(now)),
+    new Intl.DateTimeFormat("en-GB", {
+      timeZone: "Europe/London",
+      hour: "2-digit",
+      hourCycle: "h23",
+    }).format(new Date(now)),
   );
   return hour >= 9 && hour < 23;
 }
@@ -247,7 +271,11 @@ export async function maybeSportsGroupBanter(admin: Admin, now = Date.now()): Pr
   if (!SPORTS_BANTER_ON) return "off";
   try {
     if (!daytimeUK(now)) return "night";
-    const { data: row } = await admin.from("site_content").select("value").eq("key", BANTER_KEY).maybeSingle();
+    const { data: row } = await admin
+      .from("site_content")
+      .select("value")
+      .eq("key", BANTER_KEY)
+      .maybeSingle();
     const last = (row as { value?: string } | null)?.value ?? null;
     if (!banterDue(last, now)) return "not due";
     const split = await groupFixtureSplit(admin, now);

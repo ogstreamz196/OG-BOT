@@ -24,7 +24,8 @@ export const getVipPassStatus = createServerFn({ method: "GET" })
         .eq("id", context.userId)
         .maybeSingle(),
     ]);
-    const trialEnds = (prof as { vip_trial_ends_at?: string | null } | null)?.vip_trial_ends_at ?? null;
+    const trialEnds =
+      (prof as { vip_trial_ends_at?: string | null } | null)?.vip_trial_ends_at ?? null;
     const onTrial = !!trialEnds && new Date(trialEnds).getTime() > Date.now();
     void onTrial;
     const isStaff = (staff?.length ?? 0) > 0;

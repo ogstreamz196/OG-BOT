@@ -296,6 +296,55 @@ export async function moveTakeProfit(
 }
 
 /**
+ * The trailing stop and the take profit that follows it (the Boss, 2026-12-01: "I want sl to start trailing
+ * when price hits 50% between entry n tp1" and "I want tp to keep moving up as sl follows"): both move at
+ * Vantage in one change, and the bot's own stop with them. Skipped while neither has moved `minStep` since
+ * the last change (MetaApi's rate limit). Never throws.
+ */
+export async function trailAtBroker(
+  admin: Admin,
+  signal: Parameters<typeof moveTakeProfit>[1],
+  stop: number,
+  tp: number,
+  minStep: number,
+): Promise<string> {
+  try {
+    if (!metaApiConfigured()) return "skipped: MetaApi not set up";
+    const { setupKey } = await import("./signal-results.server");
+    const { data } = await admin
+      .from(MT5_TABLE)
+      .select("id, ticket, take_profit, stop_loss")
+      .eq("setup_key", setupKey({ id: "", ...signal }))
+      .eq("status", "open")
+      .maybeSingle();
+    const t = data as Pick<Mt5Trade, "id" | "ticket" | "take_profit" | "stop_loss"> | null;
+    if (!t?.ticket) return "no open position";
+    const sl = round(stop, signal.decimals);
+    const tpAt = round(tp, signal.decimals);
+    const moved = (a: number, b: unknown) =>
+      !Number.isFinite(Number(b)) || Math.abs(a - Number(b)) > minStep;
+    if (!moved(sl, t.stop_loss) && !moved(tpAt, t.take_profit)) return "not far enough yet";
+    const res = await metaApi<{ stringCode?: string; message?: string }>("/trade", {
+      method: "POST",
+      body: { actionType: "POSITION_MODIFY", positionId: t.ticket, stopLoss: sl, takeProfit: tpAt },
+    });
+    const ok = res.ok && DONE.has(res.data?.stringCode ?? "");
+    // The bot's own stop follows either way (it closes at market if Vantage refused the change).
+    await admin
+      .from(MT5_TABLE)
+      .update({
+        stop_loss: sl,
+        ...(ok ? { take_profit: tpAt } : {}),
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", t.id);
+    return ok ? `stop ${sl}, take profit ${tpAt}` : `failed: ${res.data?.message ?? res.status}`;
+  } catch {
+    return "failed";
+  }
+}
+
+/**
  * MetaApi's clientId: it "must follow `${strategyId}_${positionId}_${orderId}`
  * format" (alphanumeric parts, and with the comment at most 30 characters).
  * A plain tag without the underscores was refused with "Validation failed"

@@ -227,7 +227,13 @@ describe("runner + gain lock (the Boss, 2026-11-04)", () => {
 
 describe("gain-based trail (the Boss, 2026-11-04): start at 30%, follow up, never reduce", () => {
   const MIN = 60_000;
-  const bar = (i: number, l: number, h: number) => ({ t: i * MIN, o: (l + h) / 2, h, l, c: (l + h) / 2 });
+  const bar = (i: number, l: number, h: number) => ({
+    t: i * MIN,
+    o: (l + h) / 2,
+    h,
+    l,
+    c: (l + h) / 2,
+  });
   it("locks 30% of the gain, moving the stop up with new highs, never back", async () => {
     const { advanceSignal } = await import("./trade-signal-outcome");
     const armed = {

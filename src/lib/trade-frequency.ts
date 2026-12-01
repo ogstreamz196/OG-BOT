@@ -18,5 +18,8 @@ export function frequencyByFlood(
     else normal++;
   }
   const perDay = (n: number) => Math.round((n / days) * 100) / 100;
-  return { flood: { count: flood, perDay: perDay(flood) }, normal: { count: normal, perDay: perDay(normal) } };
+  return {
+    flood: { count: flood, perDay: perDay(flood) },
+    normal: { count: normal, perDay: perDay(normal) },
+  };
 }

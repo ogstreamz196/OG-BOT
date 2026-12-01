@@ -17,7 +17,14 @@ export function shouldAmbush(history: Msg[], roll: number, chance = 0.35): boole
   const userCount = history.filter((m) => m.role === "user").length;
   if (userCount < AMBUSH_MIN_USER_MSGS) return false;
   const recent = history.slice(-AMBUSH_COOLDOWN_MSGS * 2);
-  if (recent.some((m) => m.role === "assistant" && (m.content.includes(DISS_MARKER) || m.content.includes(DISS_DONE)))) return false;
+  if (
+    recent.some(
+      (m) =>
+        m.role === "assistant" &&
+        (m.content.includes(DISS_MARKER) || m.content.includes(DISS_DONE)),
+    )
+  )
+    return false;
   return roll < chance;
 }
 
