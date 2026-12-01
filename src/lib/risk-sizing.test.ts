@@ -49,8 +49,9 @@ describe("sizeNormalLot", () => {
     expect(fresh?.lot).toBe(0.02);
     expect(used).toBeNull();
   });
-  it("never sizes a stop inside two spreads", () => {
-    expect(effectiveStopDistance(10, 17)).toBe(34);
+  it("never sizes a stop inside four spreads (room for a market fill)", () => {
+    expect(effectiveStopDistance(10, 17)).toBe(68);
+    expect(effectiveStopDistance(100, 17)).toBe(100);
   });
 });
 

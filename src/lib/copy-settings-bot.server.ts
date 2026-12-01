@@ -44,6 +44,8 @@ export type Board = {
     form: string[];
     /** The open and pending trades on the Boss's account, with live profit from the broker when known. */
     trades?: OpenTrade[];
+    /** The rebate this calendar month on the bot's closed trades (the Boss's eyes only). */
+    rebate?: { gbp: number; lots: number };
   };
 };
 
@@ -76,6 +78,10 @@ export function accountLines(a?: Board["account"]): string[] {
   const rate = decided ? `${Math.round((a.wins / decided) * 100)}% win rate` : "no trades settled yet";
   return [
     `💰 Balance: ${bal}`,
+    // The rebate is for the Boss only: this card, never the signals group.
+    ...(a.rebate && a.rebate.lots > 0
+      ? [`💸 Rebate this month: about £${a.rebate.gbp.toFixed(2)} on ${a.rebate.lots} lots`]
+      : []),
     `📂 Open trades: ${a.open}${a.open ? "" : " (none right now)"}`,
     ...(a.trades ?? []).slice(0, 10).map(openTradeLine),
     ...(a.open > 10 ? [`…and ${a.open - 10} more`] : []),
@@ -545,7 +551,10 @@ export async function loadBoard(admin: Admin, now = Date.now()): Promise<Board |
     const { realBalance } = await import("./mt5-autotrade.server");
     const { signalRecord } = await import("./signal-record.server");
     const { metaApi } = await import("./mt5-autotrade.server");
-    const [balance, record, rows, positions] = await Promise.all([
+    const month = new Date(now);
+    month.setUTCDate(1);
+    month.setUTCHours(0, 0, 0, 0);
+    const [balance, record, rows, positions, closedThisMonth] = await Promise.all([
       realBalance(admin).catch(() => null),
       signalRecord(admin).catch(() => null),
       admin
@@ -557,7 +566,19 @@ export async function loadBoard(admin: Admin, now = Date.now()): Promise<Board |
         .then((r: { data?: unknown[] }) => (r.data ?? []) as Record<string, unknown>[])
         .catch(() => [] as Record<string, unknown>[]),
       metaApi<{ id?: string; profit?: number }[]>("/positions", { timeoutMs: 5_000 }).catch(() => null),
+      admin
+        .from("mt5_trades")
+        .select("market, volume, label")
+        .eq("status", "closed")
+        .gte("closed_at", month.toISOString())
+        .limit(5000)
+        .then((r: { data?: unknown[] }) => (r.data ?? []) as { market: string; volume: number; label: string }[])
+        .catch(() => [] as { market: string; volume: number; label: string }[]),
     ]);
+    const { rebateEarned } = await import("./trade-strategy");
+    const rebate = rebateEarned(
+      (closedThisMonth as { market: string; volume: number; label: string }[]).filter((t) => t.label !== "TEST"),
+    );
     const live = new Map<string, number>();
     if (positions?.ok && Array.isArray(positions.data))
       for (const p of positions.data) if (p.id && Number.isFinite(Number(p.profit))) live.set(String(p.id), Number(p.profit));
@@ -579,6 +600,7 @@ export async function loadBoard(admin: Admin, now = Date.now()): Promise<Board |
       losses: record?.losses ?? 0,
       form: ((record?.form ?? []) as string[]).slice(-10).map((f) => (f === "won" ? "✅" : "🛑")),
       trades,
+      rebate,
     };
     return { group: cfg.group, status: scanStatus(log, now), account, frameMax: cfg.frameMax };
   } catch {

@@ -28,8 +28,13 @@ export const MIN_LOT = 0.01;
 /** Normal trades are capped here; scalps use SCALP_LOT and sit outside the risk budget. */
 export const NORMAL_MAX_LOT = 0.02;
 export const SCALP_LOT = 0.02;
-/** A stop is never closer than this many spreads, so the spread alone can't stop a trade out. */
-export const MIN_STOP_SPREADS = 2;
+/**
+ * A stop is never closer than this many spreads, so the spread alone can't stop a trade out. Four (was
+ * two): a market order fills on the far side of the spread, and two spreads left too little room (the
+ * Boss, 2026-12-01: "set the SL further away from entry because the spread is too close for market
+ * execution"). The lot is sized on this stop, so the risk in dollars stays the same.
+ */
+export const MIN_STOP_SPREADS = 4;
 
 export function isRiskPct(v: unknown): v is RiskPct {
   return (RISK_STEPS as readonly number[]).includes(Number(v));

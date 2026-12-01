@@ -39,3 +39,25 @@ describe("the trading strategy (the Boss, 2026-11-29)", () => {
     expect(dailyBrakeHit(-50, null)).toBe(false);
   });
 });
+
+describe("the rebate, for the Boss's card only", () => {
+  it("commodities ~£8.80 a lot, crypto ~£0.79, forex not counted yet", async () => {
+    const { rebateEarned } = await import("./trade-strategy");
+    expect(
+      rebateEarned([
+        { market: "XAUUSD", volume: 0.01 },
+        { market: "XAGUSD", volume: "0.02" },
+        { market: "BTCUSD", volume: 0.01 },
+        { market: "EURUSD", volume: 0.05 },
+      ]),
+    ).toEqual({ gbp: 0.27, lots: 0.09 });
+  });
+  it("the card line shows it; nothing before any lots", async () => {
+    const { accountLines } = await import("./copy-settings-bot.server");
+    const base = { balance: 500, open: 0, wins: 1, losses: 0, form: [] };
+    expect(accountLines({ ...base, rebate: { gbp: 0.27, lots: 0.09 } }).join("\n")).toMatch(
+      /💸 Rebate this month: about £0\.27 on 0\.09 lots/,
+    );
+    expect(accountLines({ ...base, rebate: { gbp: 0, lots: 0 } }).join("\n")).not.toMatch(/Rebate/);
+  });
+});
