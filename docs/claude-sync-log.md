@@ -328,7 +328,7 @@ merged work, not open work.
 
 ## Log
 
-### 2026-12-01: Copy card stage 3: balance hidden when copy is off; manual trade lot − and + (#PR)
+### 2026-12-01: Copy card stage 3: balance hidden when copy is off; manual trade lot − and + (#388)
 The Boss: when copy is off the signal group's results don't show the account balance (signal-chat.server.ts). The manual trade lot is now − and + (nextManualLot: 0.02 steps up to 1.0, then 0.1 steps; default 0.02), replacing the fixed lot buttons. Checks: typecheck, the full suite (1212 passed), the build. Not done: the website strategy list still shows trade-type switches; 30-minute charts.
 
 ### 2026-12-01: Copy card, stage 2: chart time frames 1m to 60m, max trades up to 20 (#387)
