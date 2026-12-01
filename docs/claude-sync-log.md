@@ -345,7 +345,7 @@ merged work, not open work.
 
 ## Log
 
-### 2026-12-01: OG B0T savage again, the right dictionary (and its hub copy), never-a-loss lock, wick sniper (#PRNUM)
+### 2026-12-01: OG B0T savage again, the right dictionary (and its hub copy), never-a-loss lock, wick sniper (#420)
 Foul Mouth is full savage from the first reply again (the 3 Nov softening is off). Every OG prompt has the house dictionary; a code dump in og_persona.script and the stale "Sonix" dictionary are never sent; the dictionary row was rewritten in both databases and the hub og_bot copy brought level. Signals: every trade locks a spread past the entry once 5 spreads in profit (before TP1), 85%+ setups get a 0.5R entry window (and re-entries), and the 1m wick sniper enters on the forming candle.
 
 ### 2026-12-01: Free PC copier beside MetaApi, limit orders by balance, Battle Zone bite back, simpler menus (#419)
