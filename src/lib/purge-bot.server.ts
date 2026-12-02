@@ -13,6 +13,8 @@ type Admin = any;
 
 export const RESET_BUTTON = "🧹 Purge & reset";
 export const RESET_BALANCES = [500, 1000, 2000, 5000];
+/** The one fixed choice on the simple card, beside the account balance (the Boss, 2026-12-02). */
+export const SIMPLE_BALANCE = 500;
 export const MIN_BALANCE = 10;
 export const MAX_BALANCE = 1_000_000;
 
@@ -54,15 +56,14 @@ export function resetPanel(
     : null;
   const text = [
     ...(opts.note ? [opts.note, ""] : []),
-    opts.confirming ? "🧹 PURGE & RESET: ARE YOU SURE?" : "🧹 PURGE & RESET THE SIGNALS GROUP",
+    opts.confirming ? `🧹 Purge and start again at ${money(balance)}?` : "🧹 PURGE & RESET",
     "",
     current
-      ? `Test account now: ${current.balance != null ? money(current.balance) : "?"} (started at ${money(current.start)} on ${since})`
+      ? `Now: ${current.balance != null ? money(current.balance) : "?"} (since ${since})`
       : "No test account running yet.",
-    `New start balance: ${money(balance)}`,
-    "",
-    "Clears every message the bots can still delete in the signals group (Telegram only lets bots delete the last 48 hours), restarts the win/loss counter and the results post, and starts the test account at the new balance.",
-    "Nothing stored is deleted: the bot keeps learning from every past trade.",
+    opts.confirming
+      ? "Clears the signals group (last 48 hours), restarts the tally and the results post. Nothing stored is deleted."
+      : "Pick where to start again:",
   ].join("\n");
   if (opts.confirming)
     return {
@@ -71,7 +72,7 @@ export function resetPanel(
         inline_keyboard: [
           [
             {
-              text: `✅ Yes, purge and reset at ${money(balance)}`,
+              text: `✅ Confirm: purge to ${money(balance)}`,
               callback_data: `rs:go:${balance}`,
             },
           ],
@@ -79,25 +80,21 @@ export function resetPanel(
         ],
       },
     };
-  const tick = (n: number) => `${n === balance ? "✅ " : ""}${money(n)}`;
+  // Two choices only (the Boss, 2026-12-02: "keep it simple: purge to balance or purge to 500, then confirm").
   const real = opts.realBalance != null ? Math.floor(opts.realBalance) : null;
   return {
     text,
     reply_markup: {
       inline_keyboard: [
         ...(real != null && real >= MIN_BALANCE
-          ? [
-              [
-                {
-                  text: `${real === balance ? "✅ " : ""}💰 Account balance ${money(real)}`,
-                  callback_data: `rs:bal:${real}`,
-                },
-              ],
-            ]
+          ? [[{ text: `💰 Purge to balance ${money(real)}`, callback_data: `rs:ask:${real}` }]]
           : []),
-        RESET_BALANCES.slice(0, 2).map((n) => ({ text: tick(n), callback_data: `rs:bal:${n}` })),
-        RESET_BALANCES.slice(2).map((n) => ({ text: tick(n), callback_data: `rs:bal:${n}` })),
-        [{ text: `🧹 Purge & reset at ${money(balance)}`, callback_data: `rs:ask:${balance}` }],
+        [
+          {
+            text: `🧹 Purge to ${money(SIMPLE_BALANCE)}`,
+            callback_data: `rs:ask:${SIMPLE_BALANCE}`,
+          },
+        ],
         [{ text: "✖️ Close", callback_data: `rs:close:${balance}` }],
       ],
     },
@@ -314,8 +311,16 @@ export async function runQueuedPurge(admin: Admin, now = Date.now()): Promise<st
     );
   const key = process.env["TELEGRAM_CREDENTIAL_KEY"];
   if (job.card && key) {
-    const after = await currentAccount(admin);
-    const panel = resetPanel(job.balance, after, { note: resultNote(out, job.balance) });
+    // Back to the main menu (the copy card), with the result on top (the Boss, 2026-12-02).
+    let panel: ResetPanel | { text: string; reply_markup: unknown };
+    try {
+      const { mainCard } = await import("./copy-settings-bot.server");
+      panel = await mainCard(admin, resultNote(out, job.balance));
+    } catch {
+      panel = resetPanel(job.balance, await currentAccount(admin), {
+        note: resultNote(out, job.balance),
+      });
+    }
     const { fleetApi } = await import("./telegram-fleet.server");
     await fleetApi(
       job.card.botId,
