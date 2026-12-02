@@ -345,7 +345,7 @@ merged work, not open work.
 
 ## Log
 
-### 2026-12-02: Bank $1+ every 10 minutes (#PR)
+### 2026-12-02: Bank $1+ every 10 minutes (#437)
 The Boss: every 10 minutes, close all trades $1 or more in profit. bankProfitsSweep closes the Boss's MT5 trades at >= $1 profit every 10 minutes; switch 💵 on the copy card, on by default. Tested.
 
 ### 2026-12-02: Purge & reset in two taps, back to the main menu (#436)
