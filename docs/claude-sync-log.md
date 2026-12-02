@@ -345,6 +345,9 @@ merged work, not open work.
 
 ## Log
 
+### 2026-12-02: SUB APPS, and the first one: OG B0T Roast Tracks (#PRNUM)
+The Boss: a SUB-APPS folder of standalone apps (store listings + a subdomain web app, easy to open in Android Studio), starting with Roast Tracks = the Music hub without Nasheed, PG that insults without swearing, 18+ unchanged, website unchanged. Built: SUB-APPS/ (README; roast-tracks with Android + iOS Capacitor projects, store listing, screenshots, guide), sub app mode in src/sub-apps (UA tag, subdomain or ?subapp= preview), the PG insult style in generate-lyrics, and OG VAULT folders OG BOT STUDIO > SUB APPS > ROAST TRACKS. Android debug and release builds checked. The web address needs codub-api's fallback (SUB-APPS/hub/codub-api-subdomains.md) in the CoDUB repo, which needs the Boss's OK. Partner's Claude: touch welcome.tsx, __root.tsx, _authenticated/route.tsx, CreateNowWizard, SongWorkspace with sub app mode in mind (only behind useSubApp()).
+
 ### 2026-12-02: 📈 Trend follow with a tight stop, on by default (#425)
 The Boss: signals that follow the trend with a tight SL, on by default, switchable on the website. New strategy `trendTight` (engine-config, default on): the engine's 5-minute trade on gold and bitcoin, kept only when it goes with the bigger trend, stop at half its risk, one target at 1.5x; one per market, tried every 2 minutes, through postOnce. Switch on the website (Trading switches) and the Telegram strategies card. `trend-tight.ts` tested.
 

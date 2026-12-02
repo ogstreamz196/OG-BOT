@@ -72,6 +72,8 @@ export function buildTrackPlan(v: WizardResult) {
         subjectName: subject || undefined,
         targetDurationSec: targetSec,
         vocalsOnly,
+        // A sub app's PG style (Roast Tracks: insults, no swearing); only with the PG rating.
+        ...(v.pgStyle === "insults" && intensity === 0 ? { pgStyle: "insults" } : {}),
       } as Record<string, unknown>,
       suno: {
         prompt,

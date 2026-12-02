@@ -12,6 +12,7 @@ import type {
   PurchasesPackage as PackageCap,
 } from "@revenuecat/purchases-capacitor";
 import { Capacitor } from "@capacitor/core";
+import { currentSubApp } from "@/sub-apps/current";
 
 type RCWebModule = typeof import("@revenuecat/purchases-js");
 type PurchasesWebInstance = Awaited<ReturnType<RCWebModule["Purchases"]["configure"]>>;
@@ -33,6 +34,15 @@ const RC_WEB_API_KEY = env.VITE_REVENUECAT_WEB_KEY?.trim() || "";
 
 /** The key RevenueCat needs on this platform, or "" when none is configured. */
 function apiKeyFor(platform: string): string {
+  // A sub app (SUB-APPS, e.g. Roast Tracks) is its own store listing with its own RevenueCat app:
+  // its keys only, and in-app purchases stay off there until they're set (registry.ts).
+  const subApp = currentSubApp();
+  if (subApp)
+    return platform === "ios"
+      ? subApp.revenuecat.ios
+      : platform === "android"
+        ? subApp.revenuecat.android
+        : "";
   if (platform === "ios") return RC_IOS_API_KEY;
   if (platform === "android") return RC_ANDROID_API_KEY;
   return RC_WEB_API_KEY;
