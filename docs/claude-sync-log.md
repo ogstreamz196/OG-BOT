@@ -345,6 +345,9 @@ merged work, not open work.
 
 ## Log
 
+### 2026-12-02: Lot bands under the Aim low target; the target follows the lot by half (#427)
+The Boss: move the lot size buttons right under the Aim low target; a lot change moves the target by half (lot doubles, target +50%); the target can still be changed on its own. Chose the copier bands: they now sit under the target, a band change scales the target (targetForBandChange, tested, reversible), and with Aim low on the Boss's own trades use the band's lot.
+
 ### 2026-12-02: Aim low target ➖/➕, and Trend follow on its own in the Boss report (#426)
 The Boss: let me set the Aim low target lower or higher, then show Trend follow's results on their own. Copy card: 🎯 ➖ / Target $N / ➕ over $2–$50 (`aimLowUsd`); the ladder scales with the target (`ladderLevels`, tested). Boss report: new "By strategy" table with 📈 Trend follow (tight stop) on its own line (`strategyOf`, tested).
 
