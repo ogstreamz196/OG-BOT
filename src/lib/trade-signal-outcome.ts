@@ -548,3 +548,31 @@ export function followingTp(o: {
     tp = o.current;
   return tp;
 }
+
+/**
+ * Bitcoin's 5-minute re-check (the Boss, 2026-12-02: "when 5m is up, re-evaluate the trade and close if bias
+ * has changed"): the start of the newest finished 5-minute candle to judge, or null when none is due (the trade
+ * hasn't been in for a full 5 minutes yet, or that candle was already judged). Pure.
+ */
+export const REBIAS_MS = 5 * 60_000;
+export function rebiasDue(o: {
+  enteredAt: number | null;
+  checkedAt: number | null;
+  now: number;
+}): number | null {
+  if (o.enteredAt == null || !Number.isFinite(o.enteredAt)) return null;
+  const last = Math.floor(o.now / REBIAS_MS) * REBIAS_MS - REBIAS_MS; // the newest finished candle's start
+  if (last + REBIAS_MS < o.enteredAt + REBIAS_MS) return null; // not a full 5 minutes in the trade yet
+  if (o.checkedAt != null && o.checkedAt >= last) return null;
+  return last;
+}
+
+/** Whether the 5-minute bias now points against the trade. Ranging isn't a flip. Pure. */
+export function biasFlipped(
+  direction: "BUY" | "SELL",
+  bias: "bullish" | "bearish" | "ranging" | null,
+): boolean {
+  return (
+    (direction === "BUY" && bias === "bearish") || (direction === "SELL" && bias === "bullish")
+  );
+}
