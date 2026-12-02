@@ -65,6 +65,12 @@ export function floodPicks<S extends { plan?: Plan & { feeds?: Record<string, un
  * market and no total cap (limitOrdersMax is unlimited).
  */
 export const LIMIT_ORDERS_PER_PAIR = 2;
+/** Markets with no per-pair cap (the Boss, 2026-12-02: "remove limit of 2 for BTC and gold"). */
+export const UNCAPPED_MARKETS = new Set(["BTCUSD", "XAUUSD"]);
+/** How many limit orders one market may have waiting. Pure. */
+export function limitOrdersPerPair(market: string): number {
+  return UNCAPPED_MARKETS.has(market) ? Number.POSITIVE_INFINITY : LIMIT_ORDERS_PER_PAIR;
+}
 
 /** How many limit orders may wait at once in all: no cap since 2026-12-02 (only 2 per pair). Pure. */
 export function limitOrdersMax(_balance?: number | null): number {
@@ -88,13 +94,14 @@ export function limitBookChoice(
   max = 5,
 ): { place: boolean; replace?: string; why?: string } {
   const same = book.filter((o) => o.market === market);
-  if (same.length >= LIMIT_ORDERS_PER_PAIR) {
+  const perPair = limitOrdersPerPair(market);
+  if (same.length >= perPair) {
     const weakest = weakestOf(same);
     return confidence > weakest.confidence
       ? { place: true, replace: weakest.id }
       : {
           place: false,
-          why: `${LIMIT_ORDERS_PER_PAIR} limit orders already waiting on ${market}, all as strong or stronger`,
+          why: `${perPair} limit orders already waiting on ${market}, all as strong or stronger`,
         };
   }
   if (book.length < max) return { place: true };
