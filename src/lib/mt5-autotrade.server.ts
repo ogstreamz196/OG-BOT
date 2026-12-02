@@ -952,7 +952,9 @@ export async function placeAutoTrade(admin: Admin, plan: SignalPlan): Promise<st
       spread,
       quoteUsd,
     });
-    if (!sized) return "skipped: the account's risk budget is used up";
+    // No limits (the Boss, 2026-12-02): a used-up risk budget no longer refuses the trade; it goes in at the
+    // smallest lot instead (the lot band still applies below).
+    const lot0 = sized?.lot ?? risk.MIN_LOT;
     // Flood rules (HFT, the Boss, 2026-12-01): at most FLOOD_MAX_OPEN trades open, plus limit orders
     // waiting at the broker: up to 2 per pair, no total cap (strongest first; the Boss, 2026-12-02).
     const { FLOOD_MAX_OPEN } = await import("./copy-feed");
@@ -1009,7 +1011,7 @@ export async function placeAutoTrade(admin: Admin, plan: SignalPlan): Promise<st
       return "skipped: Vantage's contract size differs from the one the sizing uses";
     // 🎯 Aim low with a lot band picked: the Boss's own trade uses the band's lot (bigger the surer the
     // signal), so the target and the lot go together (the Boss, 2026-12-02).
-    let volume = sized.lot;
+    let volume = lot0;
     const aim = await aimLowSettings(admin);
     if (aim.on) {
       const { data: csRow } = await admin
