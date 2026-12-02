@@ -864,6 +864,25 @@ export async function placeAutoTrade(admin: Admin, plan: SignalPlan): Promise<st
     if (!(spread > 0)) return "skipped: the broker's spread isn't known yet";
     const riskPct = await riskSetting(admin);
     const stopDistance = Math.abs(plan.entry - plan.stop);
+    // Cross pair guards (the Boss, 2026-12-02, after ten losses in a row on the new crosses; pair-guards.ts):
+    // London and New York hours only, no second trade on the same pair or the same bet on a currency, and
+    // not when the spread eats more than 15% of the stop. Gold and bitcoin aren't affected.
+    {
+      const g = await import("./pair-guards");
+      if (!g.crossSessionOpen(plan.market, Date.now()))
+        return "skipped: crosses only trade in London and New York hours (07:00-22:00 UK)";
+      if (g.spreadTooWide(plan.market, spread, stopDistance))
+        return "skipped: the spread is more than 15% of the stop";
+      const { data: openRows } = await admin
+        .from(MT5_TABLE)
+        .select("market, direction")
+        .in("status", ["open", "pending"]);
+      const clash = g.doublesUp(
+        { market: plan.market, direction: plan.direction },
+        (openRows ?? []) as { market: string; direction: "BUY" | "SELL" }[],
+      );
+      if (clash) return `skipped: ${clash}`;
+    }
     // A waiting order priced far from Vantage's own price never fills: it sits as a stray order instead
     // of trading (the Boss's 2026-12-01 screenshot: a gold buy limit hundreds of dollars under the market).
     if (plan.entryType !== "market") {
@@ -952,7 +971,11 @@ export async function placeAutoTrade(admin: Admin, plan: SignalPlan): Promise<st
         .maybeSingle();
       const cf = await import("./copy-feed");
       const cs = cf.copySettings((csRow as { value?: string } | null)?.value);
-      if (cs.lotBand) volume = cf.lotForBand(cs.lotBand, plan.confidencePct);
+      // Capped at 0.05 lot unless the large band is picked (the Boss, 2026-12-02: 0.1-lot losses on crosses).
+      if (cs.lotBand) {
+        const { aimBandLot } = await import("./pair-guards");
+        volume = aimBandLot(cf.lotForBand(cs.lotBand, plan.confidencePct), cs.lotBand);
+      }
     }
     const eff = risk.effectiveStopDistance(stopDistance, spread);
     const stopLevel = plan.direction === "BUY" ? plan.entry - eff : plan.entry + eff;
