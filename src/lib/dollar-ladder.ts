@@ -119,3 +119,32 @@ export function dollarLadder(o: {
       : null;
   return stop == null && tp == null ? null : { stop, tp };
 }
+
+/**
+ * The take profit that matches the Boss's Telegram target (the Boss, 2026-12-02: "tighten the tp according to
+ * target tp set in telegram"): the price where this trade makes `target` dollars. A trade's TP was set from the
+ * target when it went in, and stayed there when the target changed; this brings it back to the target. An
+ * open trade (pass its profit) follows the target until it reaches the trail point, then the ladder above
+ * moves it; a waiting order (no profit; pass the spread) adds the spread, as when it was placed. Null when it
+ * already matches (within DOLLAR_MIN_STEP). Pure.
+ */
+export function tpForTarget(o: {
+  direction: "BUY" | "SELL";
+  entry: number;
+  perDollarMove: number;
+  tp: number;
+  target?: number;
+  /** An open trade's profit now (dollars); leave out for a waiting order. */
+  profit?: number;
+  /** A waiting order's spread (price), added on top as at placement. */
+  spread?: number;
+}): number | null {
+  const L = ladderLevels(o.target);
+  if (!(o.perDollarMove > 0) || !(o.entry > 0)) return null;
+  if (o.profit != null && (!Number.isFinite(o.profit) || o.profit >= L.trailFrom)) return null;
+  const side = o.direction === "BUY" ? 1 : -1;
+  const want = priceForProfit(o, L.tp) + side * Math.max(0, o.spread ?? 0);
+  const step = DOLLAR_MIN_STEP / o.perDollarMove;
+  if (o.tp > 0 && Math.abs(want - o.tp) < step) return null;
+  return want;
+}

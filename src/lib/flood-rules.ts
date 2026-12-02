@@ -58,21 +58,17 @@ export function floodPicks<S extends { plan?: Plan & { feeds?: Record<string, un
 }
 
 /**
- * Limit orders waiting at the broker, on top of the 10 open trades. First rule (the Boss, 2026-12-01):
- * "upto additional 5 limit orders … diversify pairs with highest confidence which takes priority".
- * Changed the same day: "Remove the 5 limit order rule. Make it 5 per pair. But change max open sell
- * limits to 20 if balance is 1000+, 10 if it's 500 and 5 if it's below." So: up to LIMIT_ORDERS_PER_PAIR
- * on one market, and a total that grows with the balance (limitOrdersMax).
+ * Limit orders waiting at the broker, on top of the open trades. First rule (the Boss, 2026-12-01):
+ * "upto additional 5 limit orders". Then 5 per pair with a total by balance (5/10/20). Now (the Boss,
+ * 2026-12-02): "2 for each pair max and no max for total positions allowed to be placed. So it could
+ * potentially be 2 for each pair from the ones I got on my list." So: LIMIT_ORDERS_PER_PAIR per
+ * market and no total cap (limitOrdersMax is unlimited).
  */
-export const LIMIT_ORDERS_PER_PAIR = 5;
+export const LIMIT_ORDERS_PER_PAIR = 2;
 
-/** How many limit orders may wait at once for this balance: 20 at $1,000+, 10 at $500+, else 5. Pure. */
-export function limitOrdersMax(balance: number | null | undefined): number {
-  const b = Number(balance);
-  if (!Number.isFinite(b)) return 5;
-  if (b >= 1000) return 20;
-  if (b >= 500) return 10;
-  return 5;
+/** How many limit orders may wait at once in all: no cap since 2026-12-02 (only 2 per pair). Pure. */
+export function limitOrdersMax(_balance?: number | null): number {
+  return Number.POSITIVE_INFINITY;
 }
 
 export type BookOrder = { id: string; market: string; confidence: number };
