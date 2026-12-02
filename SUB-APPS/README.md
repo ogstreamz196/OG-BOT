@@ -50,6 +50,12 @@ SUB-APPS/<id>/
 The same screenshots and guide live in OG VAULT (dev mode) → Admin Apps → OG HUB → OG B0T →
 OG BOT STUDIO → SUB APPS → `<app>`.
 
+## Accounts
+
+Sub apps that run on ogbot.co.uk (like Roast Tracks) use OG B0T's accounts as they are. An app on the
+OGSTREAMZ hub signs people in through `ogstreamz-auth-bridge`, so OG B0T members can use the same login
+there too (`hub/auth-bridge.md`).
+
 ## Add a new sub app
 
 1. Add it to `src/sub-apps/registry.ts` (name, ids, web address, pages, feature switches).
