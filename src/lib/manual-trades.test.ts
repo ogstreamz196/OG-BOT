@@ -111,3 +111,29 @@ describe("gold's lot cap and the card's tally", () => {
     expect(t).toEqual({ wins: 1, losses: 2, form: ["✅", "🛑", "🛑"] });
   });
 });
+
+describe("the scan log says why setups weren't taken", () => {
+  it("counts the account's reasons, markets and numbers left out", async () => {
+    const { summariseRun } = await import("./signal-scan-log");
+    const run = summariseRun(0, [
+      { market: "BTCUSD", frame: "5m", outcome: "waiting_entry", detail: "pending order placed" },
+      {
+        market: "EURUSD",
+        frame: "5m",
+        outcome: "not_active",
+        detail: "skipped: HFT has learned this setup loses money on EURUSD",
+      },
+      {
+        market: "BTCUSD",
+        frame: "5m",
+        outcome: "waiting_entry",
+        detail: "skipped: HFT has learned this setup loses money on BTCUSD",
+      },
+      { market: "GBPUSD", frame: "1m", outcome: "waiting" },
+    ]);
+    expect(run.reasons).toEqual({
+      "skipped: HFT has learned this setup loses money": 2,
+      "pending order placed": 1,
+    });
+  });
+});

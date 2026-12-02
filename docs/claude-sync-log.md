@@ -345,6 +345,9 @@ merged work, not open work.
 
 ## Log
 
+### 2026-12-02: Risk budget never refuses a trade; scan log counts the reasons (#446)
+After #445 the scan log showed most setups refused with "the account's risk budget is used up" (a 0.05-lot silver limit order from the Aim-low band held ~$100 of ~$115). The Boss said no limits: a used-up budget now places the trade at 0.01 lot (the band still applies). Scan runs keep `reasons` (the account's answers, counted).
+
 ### 2026-12-02: Limit orders for every good waiting setup; 85%+ enter at market (#445)
 The Boss: place the actual trades as limit orders and instant execution for good trades, not just announcements. Waiting setups now become limit orders with HFT on or off (the scan log's waiting_entry note says what the account did); 85%+ setups enter at market within a whole stop distance. Today's dry spell was the daily brake refusing every order (removed in #444).
 
