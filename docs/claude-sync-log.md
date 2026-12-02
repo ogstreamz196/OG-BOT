@@ -345,7 +345,7 @@ merged work, not open work.
 
 ## Log
 
-### 2026-12-02: Purge & reset in two taps, back to the main menu (#PR)
+### 2026-12-02: Purge & reset in two taps, back to the main menu (#436)
 The Boss: purge has too many steps. The card now shows only Purge to balance / Purge to $500, then Confirm; when done, the card turns into the main copy card with the result on top. Tests updated.
 
 ### 2026-12-02: At least one signal an hour, and one right after the quiet-chat nudge (#435)
