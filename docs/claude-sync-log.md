@@ -345,7 +345,7 @@ merged work, not open work.
 
 ## Log
 
-### 2026-12-02: 🎯 Aim low switch: $5 take profit, +$1 lock above $3, trail from $4 (#PR)
+### 2026-12-02: 🎯 Aim low switch: $5 take profit, +$1 lock above $3, trail from $4 (#424)
 The Boss asked for a master toggle in Telegram, named "aim low with a tick or a cross". On the copy card: 🎯 Aim low ✅/❌. On: the Boss's trades aim for $5; above $3 the stop locks +$1; from $4 the stop trails $1 behind (never under +$4) and the take profit moves $1.50 ahead, both at Vantage (`runDollarLadder`, `dollar-ladder.ts` tested). Signal-driven stop/TP moves and signal-ended closes step aside while it's on. Boss's account only.
 
 ### 2026-12-01: Less Lovable usage (#423)
