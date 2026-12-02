@@ -6,7 +6,7 @@ import { DEFAULT_ENGINE_CONFIG } from "./engine-config";
 
 describe("website trading switches", () => {
   it("accepts every switch action the copier card offers", () => {
-    const strat = { sniper: true, hedges: false, rangeHedge: true, patternsAlongside: false };
+    const strat = { sniper: true, hedges: false, rangeHedge: true, patternsAlongside: false, trendTight: true };
     const card = panelKeyboard({ hft: true, useBrokerStop: false }, strat);
     const actions = card.inline_keyboard
       .flat()
@@ -47,7 +47,7 @@ describe("the signals group switchboard on the card", () => {
     group: { posting: true, gold: false, bitcoin: true, pairs: true, deskCheck: true },
     status: ["Last signal: 5 min ago"],
   };
-  const strat = { sniper: false, hedges: false, rangeHedge: false, patternsAlongside: false };
+  const strat = { sniper: false, hedges: false, rangeHedge: false, patternsAlongside: false, trendTight: true };
   it("shows the section and the status, and every switch button is accepted", async () => {
     const { panelText } = await import("./copy-settings-bot.server");
     const text = panelText({}, strat, undefined, board);
@@ -81,7 +81,7 @@ describe("the signals group switchboard on the card", () => {
 
 describe("🎯 Aim low (the Boss, 2026-12-02)", () => {
   it("is a switch on the copy card, with a tick or a cross", () => {
-    const strat = { sniper: true, hedges: false, rangeHedge: true, patternsAlongside: false };
+    const strat = { sniper: true, hedges: false, rangeHedge: true, patternsAlongside: false, trendTight: true };
     const off = panelKeyboard({}, strat).inline_keyboard.flat().map((b) => b.text);
     const on = panelKeyboard({ aimLow: true }, strat).inline_keyboard.flat().map((b) => b.text);
     expect(off).toContain("🎯 Aim low ❌");

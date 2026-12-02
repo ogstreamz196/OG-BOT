@@ -29,6 +29,7 @@ export const Route = createFileRoute("/api/public/signal-scan")({
           maybeHedgeSignal,
           maybeRangeHedge,
           maybeAlongside,
+          maybeTrendTight,
           maybeReversalSignal,
           maybeHoldSignal,
           postToSignalsChannel,
@@ -127,150 +128,69 @@ export const Route = createFileRoute("/api/public/signal-scan")({
           const stepsBy = startedAt + SCAN_STEPS_MS;
           const step = <T>(run: () => Promise<T>, fallback: T) =>
             byDeadline(run, stepsBy, fallback);
-          const [passes, desk, random, hedges, rangeHedges, alongside, reversals, holds] =
-            await Promise.all([
-              step(
-                () =>
-                  repeatWithin(
-                    () =>
-                      scanAndBroadcast(supabaseAdmin, {
-                        ...deps,
-                        // Bitcoin and gold on the charts the Boss chose (1-minute up to hourly).
-                        frames: scanFrames,
-                      }),
-                    // Every 20 seconds (was 10): less server time on Lovable (the Boss, 2026-12-01).
-                    { everyMs: 20_000, lastStartMs: SCAN_LAST_PASS_MS },
-                  ),
-                [],
-              ),
-              step(
-                () =>
-                  maybeDeskScout(supabaseAdmin, {
-                    read: deps.read,
-                    news: deps.news,
-                    paper: deps.paper,
-                    gate: deps.gate,
-                    shadow: deps.shadow,
-                    post: deps.post,
-                    follow: deps.follow,
-                    trade: deps.trade,
-                    strategyBlocks: deps.strategyBlocks,
-                    now: deps.now,
-                    note,
-                  }),
-                "late",
-              ),
-              step(
-                () =>
-                  maybeRandomSignal(supabaseAdmin, {
-                    build: deps.build,
-                    read: deps.read,
-                    paper: deps.paper,
-                    gate: deps.gate,
-                    shadow: deps.shadow,
-                    post: deps.post,
-                    follow: deps.follow,
-                    trade: deps.trade,
-                    strategyBlocks: deps.strategyBlocks,
-                    now: deps.now,
-                    note,
-                  }),
-                "late",
-              ),
-              // Counter-trend hedges against running trades (Boss switch "hedges", off by default).
-              step(
-                () =>
-                  maybeHedgeSignal(supabaseAdmin, {
-                    build: deps.build,
-                    paper: deps.paper,
-                    gate: deps.gate,
-                    shadow: deps.shadow,
-                    post: deps.post,
-                    follow: deps.follow,
-                    trade: deps.trade,
-                    strategyBlocks: deps.strategyBlocks,
-                    now: deps.now,
-                    note,
-                  }),
-                "late",
-              ),
-              // Range hedges at both edges of a ranging market (Boss switch "rangeHedge", off by default).
-              step(
-                () =>
-                  maybeRangeHedge(supabaseAdmin, {
-                    build: deps.build,
-                    paper: deps.paper,
-                    gate: deps.gate,
-                    shadow: deps.shadow,
-                    post: deps.post,
-                    follow: deps.follow,
-                    trade: deps.trade,
-                    strategyBlocks: deps.strategyBlocks,
-                    now: deps.now,
-                    note,
-                  }),
-                "late",
-              ),
-              // Proven patterns beside the engine's own trades (Boss switch "patternsAlongside", off by default).
-              step(
-                () =>
-                  maybeAlongside(supabaseAdmin, {
-                    build: deps.build,
-                    paper: deps.paper,
-                    gate: deps.gate,
-                    shadow: deps.shadow,
-                    post: deps.post,
-                    follow: deps.follow,
-                    trade: deps.trade,
-                    strategyBlocks: deps.strategyBlocks,
-                    now: deps.now,
-                    note,
-                  }),
-                "late",
-              ),
-              // Quick reversal trades on either side (high-frequency mode only).
-              step(
-                () =>
-                  maybeReversalSignal(supabaseAdmin, {
-                    build: deps.build,
-                    paper: deps.paper,
-                    gate: deps.gate,
-                    shadow: deps.shadow,
-                    post: deps.post,
-                    follow: deps.follow,
-                    trade: deps.trade,
-                    strategyBlocks: deps.strategyBlocks,
-                    now: deps.now,
-                    note,
-                  }),
-                "late",
-              ),
-              // Long holds with the bigger trend (every mode since 2026-12-01; 1h chart first).
-              step(
-                () =>
-                  maybeHoldSignal(supabaseAdmin, {
-                    build: deps.build,
-                    paper: deps.paper,
-                    gate: deps.gate,
-                    shadow: deps.shadow,
-                    post: deps.post,
-                    follow: deps.follow,
-                    trade: deps.trade,
-                    strategyBlocks: deps.strategyBlocks,
-                    now: deps.now,
-                    note,
-                  }),
-                "late",
-              ),
-              // High-frequency mode (the copier card's switch): the hedge, range,
-              // alongside and reversal steps look again every 10
-              // seconds (10, 20, 30 and 40 seconds in), each still behind its
-              // own checks; a slow pass makes the later ones skip.
-              step(async () => {
-                const { hftOn } = await import("@/lib/copy-mirror.server");
-                if (!(await hftOn())) return;
-                const { HFT_STEP_MS, HFT_LAST_STEP_MS } = await import("@/lib/engine-config");
-                const stepDeps = {
+          const [
+            passes,
+            desk,
+            random,
+            hedges,
+            rangeHedges,
+            alongside,
+            reversals,
+            holds,
+            trendTight,
+          ] = await Promise.all([
+            step(
+              () =>
+                repeatWithin(
+                  () =>
+                    scanAndBroadcast(supabaseAdmin, {
+                      ...deps,
+                      // Bitcoin and gold on the charts the Boss chose (1-minute up to hourly).
+                      frames: scanFrames,
+                    }),
+                  // Every 20 seconds (was 10): less server time on Lovable (the Boss, 2026-12-01).
+                  { everyMs: 20_000, lastStartMs: SCAN_LAST_PASS_MS },
+                ),
+              [],
+            ),
+            step(
+              () =>
+                maybeDeskScout(supabaseAdmin, {
+                  read: deps.read,
+                  news: deps.news,
+                  paper: deps.paper,
+                  gate: deps.gate,
+                  shadow: deps.shadow,
+                  post: deps.post,
+                  follow: deps.follow,
+                  trade: deps.trade,
+                  strategyBlocks: deps.strategyBlocks,
+                  now: deps.now,
+                  note,
+                }),
+              "late",
+            ),
+            step(
+              () =>
+                maybeRandomSignal(supabaseAdmin, {
+                  build: deps.build,
+                  read: deps.read,
+                  paper: deps.paper,
+                  gate: deps.gate,
+                  shadow: deps.shadow,
+                  post: deps.post,
+                  follow: deps.follow,
+                  trade: deps.trade,
+                  strategyBlocks: deps.strategyBlocks,
+                  now: deps.now,
+                  note,
+                }),
+              "late",
+            ),
+            // Counter-trend hedges against running trades (Boss switch "hedges", off by default).
+            step(
+              () =>
+                maybeHedgeSignal(supabaseAdmin, {
                   build: deps.build,
                   paper: deps.paper,
                   gate: deps.gate,
@@ -281,22 +201,129 @@ export const Route = createFileRoute("/api/public/signal-scan")({
                   strategyBlocks: deps.strategyBlocks,
                   now: deps.now,
                   note,
-                };
-                await repeatWithin(
-                  async (pass) => {
-                    // Pass 0 is the run above.
-                    if (pass === 0) return;
-                    await Promise.all([
-                      maybeHedgeSignal(supabaseAdmin, stepDeps),
-                      maybeRangeHedge(supabaseAdmin, stepDeps),
-                      maybeAlongside(supabaseAdmin, stepDeps),
-                      maybeReversalSignal(supabaseAdmin, stepDeps),
-                    ]);
-                  },
-                  { everyMs: HFT_STEP_MS, lastStartMs: HFT_LAST_STEP_MS },
-                );
-              }, undefined),
-            ]);
+                }),
+              "late",
+            ),
+            // Range hedges at both edges of a ranging market (Boss switch "rangeHedge", off by default).
+            step(
+              () =>
+                maybeRangeHedge(supabaseAdmin, {
+                  build: deps.build,
+                  paper: deps.paper,
+                  gate: deps.gate,
+                  shadow: deps.shadow,
+                  post: deps.post,
+                  follow: deps.follow,
+                  trade: deps.trade,
+                  strategyBlocks: deps.strategyBlocks,
+                  now: deps.now,
+                  note,
+                }),
+              "late",
+            ),
+            // Proven patterns beside the engine's own trades (Boss switch "patternsAlongside", off by default).
+            step(
+              () =>
+                maybeAlongside(supabaseAdmin, {
+                  build: deps.build,
+                  paper: deps.paper,
+                  gate: deps.gate,
+                  shadow: deps.shadow,
+                  post: deps.post,
+                  follow: deps.follow,
+                  trade: deps.trade,
+                  strategyBlocks: deps.strategyBlocks,
+                  now: deps.now,
+                  note,
+                }),
+              "late",
+            ),
+            // Quick reversal trades on either side (high-frequency mode only).
+            step(
+              () =>
+                maybeReversalSignal(supabaseAdmin, {
+                  build: deps.build,
+                  paper: deps.paper,
+                  gate: deps.gate,
+                  shadow: deps.shadow,
+                  post: deps.post,
+                  follow: deps.follow,
+                  trade: deps.trade,
+                  strategyBlocks: deps.strategyBlocks,
+                  now: deps.now,
+                  note,
+                }),
+              "late",
+            ),
+            // Long holds with the bigger trend (every mode since 2026-12-01; 1h chart first).
+            step(
+              () =>
+                maybeHoldSignal(supabaseAdmin, {
+                  build: deps.build,
+                  paper: deps.paper,
+                  gate: deps.gate,
+                  shadow: deps.shadow,
+                  post: deps.post,
+                  follow: deps.follow,
+                  trade: deps.trade,
+                  strategyBlocks: deps.strategyBlocks,
+                  now: deps.now,
+                  note,
+                }),
+              "late",
+            ),
+            // High-frequency mode (the copier card's switch): the hedge, range,
+            // alongside and reversal steps look again every 10
+            // seconds (10, 20, 30 and 40 seconds in), each still behind its
+            // own checks; a slow pass makes the later ones skip.
+            step(async () => {
+              const { hftOn } = await import("@/lib/copy-mirror.server");
+              if (!(await hftOn())) return;
+              const { HFT_STEP_MS, HFT_LAST_STEP_MS } = await import("@/lib/engine-config");
+              const stepDeps = {
+                build: deps.build,
+                paper: deps.paper,
+                gate: deps.gate,
+                shadow: deps.shadow,
+                post: deps.post,
+                follow: deps.follow,
+                trade: deps.trade,
+                strategyBlocks: deps.strategyBlocks,
+                now: deps.now,
+                note,
+              };
+              await repeatWithin(
+                async (pass) => {
+                  // Pass 0 is the run above.
+                  if (pass === 0) return;
+                  await Promise.all([
+                    maybeHedgeSignal(supabaseAdmin, stepDeps),
+                    maybeRangeHedge(supabaseAdmin, stepDeps),
+                    maybeAlongside(supabaseAdmin, stepDeps),
+                    maybeReversalSignal(supabaseAdmin, stepDeps),
+                  ]);
+                },
+                { everyMs: HFT_STEP_MS, lastStartMs: HFT_LAST_STEP_MS },
+              );
+            }, undefined),
+            // Trend follow with a tight stop (Boss switch "trendTight", on by default; 2026-12-02).
+            step(
+              () =>
+                maybeTrendTight(supabaseAdmin, {
+                  build: deps.build,
+                  paper: deps.paper,
+                  gate: deps.gate,
+                  shadow: deps.shadow,
+                  post: deps.post,
+                  follow: deps.follow,
+                  trade: deps.trade,
+                  strategyBlocks: deps.strategyBlocks,
+                  now: deps.now,
+                  note,
+                }),
+              "late",
+            ),
+          ]);
           // Flood mode: the slots left of 10 after everything above, from the 1-minute charts.
           const { maybeFloodFill } = await import("@/lib/signal-broadcast.server");
           const flood = await byDeadline(
@@ -317,6 +344,7 @@ export const Route = createFileRoute("/api/public/signal-scan")({
             alongside,
             reversals,
             holds,
+            trendTight,
             flood,
             aiRunsToday: await deskRunsToday(supabaseAdmin),
             alertBars: {
