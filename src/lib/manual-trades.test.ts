@@ -16,10 +16,12 @@ describe("each signal reviews every manual trade in profit", () => {
     });
   });
   it("on any other pair: reopens, keeping its stop while it's behind the price", () => {
-    expect(manualReview({ ...base, sameMarket: false, signalDirection: "SELL", stop: 99 })).toEqual({
-      action: "reopen",
-      stop: 99,
-    });
+    expect(manualReview({ ...base, sameMarket: false, signalDirection: "SELL", stop: 99 })).toEqual(
+      {
+        action: "reopen",
+        stop: 99,
+      },
+    );
     expect(manualReview({ ...base, sameMarket: false, stop: 101 })).toEqual({
       action: "reopen",
       stop: null,
@@ -153,5 +155,27 @@ describe("no 2-per-pair cap on bitcoin and gold (2026-12-02)", () => {
     expect(floodMarketRoom(5, "XAUUSD")).toBe(true);
     expect(floodMarketRoom(2, "EURUSD")).toBe(false);
     expect(reversalRoom([{ reversal: true }, { reversal: true }], "XAUUSD")).toBe(true);
+  });
+});
+
+describe("only add to winners (2026-12-02)", () => {
+  it("no averaging down on open trades, no limit orders stacked at one price", async () => {
+    const { stackBlock } = await import("./flood-rules");
+    const buy = (entry: number) => ({ market: "XAUUSD", direction: "BUY" as const, entry });
+    const sell = (entry: number) => ({ market: "BTCUSD", direction: "SELL" as const, entry });
+    // Gold buy open at 3664.91: another buy lower is averaging down, higher by a spread is fine.
+    expect(stackBlock(buy(3662), [{ status: "open", entry: 3664.91 }], 0.46, 4.9)).toMatch(
+      /not|aren't/,
+    );
+    expect(stackBlock(buy(3665.5), [{ status: "open", entry: 3664.91 }], 0.46, 4.9)).toBeNull();
+    // BTC sells: lower than the open ones is fine, higher is adding to a loser.
+    expect(stackBlock(sell(59400), [{ status: "open", entry: 59500 }], 17, 110)).toBeNull();
+    expect(stackBlock(sell(59490), [{ status: "open", entry: 59420 }], 17, 110)).not.toBeNull();
+    // Waiting orders keep a quarter of the stop apart.
+    expect(stackBlock(sell(59590), [{ status: "pending", entry: 59588.76 }], 17, 110)).toMatch(
+      /waits/,
+    );
+    expect(stackBlock(sell(59650), [{ status: "pending", entry: 59588.76 }], 17, 110)).toBeNull();
+    expect(stackBlock(sell(59650), [], 17, 110)).toBeNull();
   });
 });
