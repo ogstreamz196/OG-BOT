@@ -345,7 +345,7 @@ merged work, not open work.
 
 ## Log
 
-### 2026-12-02: HFT's own signals trade silently, not posted in the group (#PR)
+### 2026-12-02: HFT's own signals trade silently, not posted in the group (#434)
 The Boss: in flood/HFT mode don't announce those signals in the group, only the other strategies; keep the balance and tally real. postOnce silentInHft: flood fill and reversals trade (Boss and members) without a group card while HFT is on. Balance and tally already come from the real account and real closed trades (#416), silent ones included.
 
 ### 2026-12-02: Bitcoin on 5 minutes, re-checked every 5 minutes (#433)
