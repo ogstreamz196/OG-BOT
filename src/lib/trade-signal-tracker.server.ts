@@ -25,6 +25,9 @@ import {
   type OutcomeEvent,
   type SignalStatus,
   type TpMove,
+  REBIAS_MS,
+  biasFlipped,
+  rebiasDue,
 } from "./trade-signal-outcome";
 import { cached } from "./server-cache";
 
@@ -723,6 +726,9 @@ export async function watchSignals(now = Date.now()): Promise<{ active: number; 
     // Only finished minutes, so a bar is never judged half-formed.
     const closedRaw = raw.filter((c) => c.t + MINUTE <= now);
     const trendCache = new Map<string, Promise<string | null>>();
+    // Bitcoin's 5-minute re-check reads the 5-minute chart once per pass (only when a re-check is due).
+    let fiveMin:
+      Promise<{ t: number; o: number; h: number; l: number; c: number; v?: number }[]> | undefined;
     // Proxy charts (gold): the live spot quote, to re-check the gap each pass.
     // (Gold and bitcoin follow Vantage's own price when MetaApi's set up.)
     const brokered = ctx.BROKER_MARKETS.has(inst.code);
@@ -950,18 +956,58 @@ export async function watchSignals(now = Date.now()): Promise<{ active: number; 
           Number.isFinite(lastPrice) &&
           (lastPrice - Number(row.entry)) * (row.direction === "BUY" ? 1 : -1) > 0;
         const running = status === "open" || status === "tp1" || status === "tp2";
+        // Bitcoin's 5-minute re-check (the Boss, 2026-12-02): each time a 5-minute candle closes on a running
+        // 1- or 5-minute bitcoin trade, its 5-minute bias is read again; turned against the trade, it closes
+        // at the live price (in profit as a locked-in win, else called off), the same way as the Boss's close.
+        let rebiasClose = false;
+        if (
+          running &&
+          row.market.startsWith("BTC") &&
+          (row.timeframe === "5M" || row.timeframe === "1M") &&
+          Number.isFinite(lastPrice)
+        ) {
+          const due = rebiasDue({
+            enteredAt: row.entered_at ? Date.parse(row.entered_at) : null,
+            checkedAt: Number(row.feeds?.rebiasAt) || null,
+            now,
+          });
+          if (due != null) {
+            fiveMin ??= ctx
+              .candles(inst, "5m")
+              .then((r) => r.data.filter((c) => c.t + REBIAS_MS <= now))
+              .catch(() => []);
+            const bars = await fiveMin;
+            const { readFrame } = await import("./trade-signal");
+            const bias = bars.length ? (readFrame("5M", bars)?.bias ?? null) : null;
+            row.feeds = { ...row.feeds, rebiasAt: due };
+            update.feeds = { ...row.feeds };
+            rebiasClose = biasFlipped(row.direction, bias);
+          }
+        }
         // "Close ALL" on a trade that isn't in profit: called off at the live
         // price (status cancelled: out at the bid/ask on the test account,
         // and every copier closes because it's no longer active).
-        if (closeAll.has(row.id) && running && Number.isFinite(lastPrice) && !inProfitNow) {
+        if (
+          (closeAll.has(row.id) || rebiasClose) &&
+          running &&
+          Number.isFinite(lastPrice) &&
+          !inProfitNow
+        ) {
           const dp = Math.max(0, Math.min(8, Number(row.decimals) || 2));
           const exit = Number(lastPrice.toFixed(dp));
-          row.feeds = { ...row.feeds, closedBy: "boss" };
+          const by = closeAll.has(row.id) ? "boss" : "rebias";
+          row.feeds = { ...row.feeds, closedBy: by };
           update.feeds = { ...row.feeds };
           status = "cancelled";
           bossClosed = true;
+          const at = exit.toLocaleString("en-GB", {
+            minimumFractionDigits: dp,
+            maximumFractionDigits: dp,
+          });
           lines.push(
-            `🛑 Closed by the Boss at ${exit.toLocaleString("en-GB", { minimumFractionDigits: dp, maximumFractionDigits: dp })}`,
+            by === "boss"
+              ? `🛑 Closed by the Boss at ${at}`
+              : `🔁 The 5-minute bias turned against it, so I've closed it at ${at}`,
           );
         }
         // Rebate mode: in profit after the spread, the stop goes past the
@@ -1015,22 +1061,33 @@ export async function watchSignals(now = Date.now()): Promise<{ active: number; 
             await moveStopToEntry(admin, row, stopAt).catch(() => undefined);
           }
         }
-        if ((closeIds.has(row.id) || closeAll.has(row.id)) && running && inProfitNow) {
+        if (
+          (closeIds.has(row.id) || closeAll.has(row.id) || rebiasClose) &&
+          running &&
+          inProfitNow
+        ) {
           const dp = Math.max(0, Math.min(8, Number(row.decimals) || 2));
           const exit = Number(lastPrice.toFixed(dp));
+          const by = closeIds.has(row.id) || closeAll.has(row.id) ? "boss" : "rebias";
           row.feeds = {
             ...row.feeds,
             trail: {
               ...(row.feeds?.trail ?? { risk: Math.abs(Number(row.entry) - Number(row.stop)) }),
               stop: exit,
             },
-            closedBy: "boss",
+            closedBy: by,
           };
           update.feeds = { ...row.feeds };
           status = "breakeven";
           bossClosed = true;
+          const at = exit.toLocaleString("en-GB", {
+            minimumFractionDigits: dp,
+            maximumFractionDigits: dp,
+          });
           lines.push(
-            `🔒 Closed in profit by the Boss at ${exit.toLocaleString("en-GB", { minimumFractionDigits: dp, maximumFractionDigits: dp })}`,
+            by === "boss"
+              ? `🔒 Closed in profit by the Boss at ${at}`
+              : `🔁 The 5-minute bias turned, so I've banked it at ${at}`,
           );
         }
         // A trailing stop that moved is saved even when nothing's announced.

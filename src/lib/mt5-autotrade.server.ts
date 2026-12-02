@@ -1300,6 +1300,7 @@ type EndedRow = {
   pip: number | null;
   decimals: number;
   status: string;
+  feeds?: { closedBy?: string } | null;
 };
 
 /**
@@ -1325,16 +1326,19 @@ export async function guardHiddenStops(admin: Admin, now = Date.now()): Promise<
     const { ACTIVE_STATUSES } = await import("./trade-signal-outcome");
     const { data: sigs } = await admin
       .from("trade_signals")
-      .select("market, label, direction, entry, stop, tp1, tp2, tp3, pip, decimals, status")
+      .select("market, label, direction, entry, stop, tp1, tp2, tp3, pip, decimals, status, feeds")
       .eq("sender_worker", "trade")
       .in("market", [...new Set(trades.map((t) => t.market))])
       .gte("created_at", new Date(now - 3 * 86_400_000).toISOString())
       .limit(500);
     const ended = new Set<string>();
     const live = new Set<string>();
+    // Closed because bitcoin's 5-minute bias turned: the MT5 trade closes too, even with Aim low on.
+    const rebiased = new Set<string>();
     for (const s of (sigs ?? []) as EndedRow[]) {
       const key = setupKey({ id: "", ...s });
       ((ACTIVE_STATUSES as string[]).includes(s.status) ? live : ended).add(key);
+      if (s.feeds?.closedBy === "rebias") rebiased.add(key);
     }
     const { brokerQuote } = await import("./broker-quotes.server");
     const aimLow = await aimLowOn(admin);
@@ -1344,7 +1348,12 @@ export async function guardHiddenStops(admin: Admin, now = Date.now()): Promise<
       if ((closingNow.get(ticket) ?? 0) > now - 30_000) continue;
       let why: string | null = null;
       // 🎯 Aim low: the trade runs to its own $ levels, not the signal's end.
-      if (ended.has(t.setup_key) && !live.has(t.setup_key) && !aimLow) why = "signal ended";
+      if (
+        ended.has(t.setup_key) &&
+        !live.has(t.setup_key) &&
+        (!aimLow || rebiased.has(t.setup_key))
+      )
+        why = rebiased.has(t.setup_key) ? "5-minute bias turned" : "signal ended";
       else {
         const q = await brokerQuote(t.market).catch(() => null);
         if (q && hiddenStopHit(t, q)) why = "hidden stop";
