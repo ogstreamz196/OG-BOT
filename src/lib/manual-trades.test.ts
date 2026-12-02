@@ -1,5 +1,35 @@
 import { describe, expect, it } from "vitest";
-import { isManualPosition, manualTrailStop } from "./manual-trades.server";
+import { isManualPosition, manualReview, manualTrailStop } from "./manual-trades.server";
+
+describe("each signal reviews every manual trade in profit", () => {
+  const base = {
+    direction: "BUY" as const,
+    signalDirection: "BUY" as const,
+    price: 100,
+    signalStopDistance: 2,
+    stop: 0,
+  };
+  it("on the signal's pair: same way reopens with the signal's stop, the other way banks", () => {
+    expect(manualReview({ ...base, sameMarket: true })).toEqual({ action: "reopen", stop: 98 });
+    expect(manualReview({ ...base, sameMarket: true, signalDirection: "SELL" })).toEqual({
+      action: "bank",
+    });
+  });
+  it("on any other pair: reopens, keeping its stop while it's behind the price", () => {
+    expect(manualReview({ ...base, sameMarket: false, signalDirection: "SELL", stop: 99 })).toEqual({
+      action: "reopen",
+      stop: 99,
+    });
+    expect(manualReview({ ...base, sameMarket: false, stop: 101 })).toEqual({
+      action: "reopen",
+      stop: null,
+    });
+    expect(manualReview({ ...base, sameMarket: false, direction: "SELL", stop: 101 })).toEqual({
+      action: "reopen",
+      stop: 101,
+    });
+  });
+});
 import { groupShows } from "./signal-broadcast.server";
 
 describe("manual trades trail like the bot's own", () => {
