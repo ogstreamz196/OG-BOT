@@ -345,6 +345,9 @@ merged work, not open work.
 
 ## Log
 
+### 2026-12-02: HFT learning pause switched off (#447)
+The Boss agreed to switch it off: after #446 the "HFT has learned this setup loses money" pause refused 6-9 setups a scan. placeAutoTrade no longer checks it (hftLearnedBlock removed).
+
 ### 2026-12-02: Risk budget never refuses a trade; scan log counts the reasons (#446)
 After #445 the scan log showed most setups refused with "the account's risk budget is used up" (a 0.05-lot silver limit order from the Aim-low band held ~$100 of ~$115). The Boss said no limits: a used-up budget now places the trade at 0.01 lot (the band still applies). Scan runs keep `reasons` (the account's answers, counted).
 
