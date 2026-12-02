@@ -324,11 +324,6 @@ export type CopySettings = {
    * by 1usd or above"). On unless switched off (false).
    */
   bank10?: boolean;
-  /**
-   * 🛑 The daily brake (no new trades once the day is 3% down: trade-strategy.ts). On unless switched off
-   * (false) on the copy card (the Boss, 2026-12-02).
-   */
-  dailyBrake?: boolean;
 };
 
 /** Flood mode's cap: trades open or pending at once on the Boss's account (the Boss, 2026-11-30: "10 open at any 1 time"). */
@@ -370,7 +365,6 @@ export function copySettings(value: string | null | undefined): CopySettings {
   if (Number(t.aimLowUsd) >= 1 && Number(t.aimLowUsd) <= 500)
     out.aimLowUsd = Math.round(Number(t.aimLowUsd) * 2) / 2;
   if (typeof t.bank10 === "boolean") out.bank10 = t.bank10;
-  if (typeof t.dailyBrake === "boolean") out.dailyBrake = t.dailyBrake;
   if (typeof t.holdMin === "number" && t.holdMin >= 0 && t.holdMin <= 60)
     out.holdMin = Math.round(t.holdMin);
   for (const k of Object.keys(out) as (keyof CopySettings)[])

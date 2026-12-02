@@ -361,26 +361,6 @@ export function clientIdFor(tag: string): string {
   return `OG_${id}_1`;
 }
 
-/** Today's (UTC) realised result on the Boss's account, from the bot's closed trades. */
-export async function todaysResult(admin: Admin): Promise<number> {
-  try {
-    const day = new Date();
-    day.setUTCHours(0, 0, 0, 0);
-    const { data } = await admin
-      .from(MT5_TABLE)
-      .select("profit")
-      .eq("status", "closed")
-      .gte("closed_at", day.toISOString())
-      .limit(1000);
-    return ((data ?? []) as { profit: number | null }[]).reduce(
-      (n, r) => n + (Number(r.profit) || 0),
-      0,
-    );
-  } catch {
-    return 0;
-  }
-}
-
 /** The growth ladder's starting balance: saved the first time a balance is seen. */
 export const GROWTH_START_KEY = "mt5.growthStart";
 async function growthStart(admin: Admin, balance: number | null): Promise<number | null> {
@@ -819,21 +799,6 @@ export async function bankProfitsSweep(admin: Admin, now = Date.now()): Promise<
   }
 }
 
-/** Whether the daily brake is on (the copy card's 🛑 switch; on unless turned off). Never throws. */
-export async function dailyBrakeOn(admin: Admin): Promise<boolean> {
-  try {
-    const { data } = await admin
-      .from("site_content")
-      .select("value")
-      .eq("key", "copy.settings")
-      .maybeSingle();
-    const { copySettings } = await import("./copy-feed");
-    return copySettings((data as { value?: string } | null)?.value).dailyBrake !== false;
-  } catch {
-    return true;
-  }
-}
-
 export async function floodOn(admin: Admin): Promise<boolean> {
   try {
     const { data } = await admin
@@ -935,14 +900,11 @@ export async function placeAutoTrade(admin: Admin, plan: SignalPlan): Promise<st
     if (!MARKETS.includes(plan.market)) return "skipped: market";
     if (plan.confidencePct < AUTOTRADE_MIN_CONFIDENCE) return "skipped: under 70%";
     if (!(await autotradeOn(admin))) return "skipped: switched off";
-    // The strategy (trade-strategy.ts): the daily brake. No balance rule on gold (the Boss, 2026-11-30).
-    const strat = await import("./trade-strategy");
+    // No daily brake and no day's loss limit (the Boss, 2026-12-02: "remove the brake completely, no limits").
+    // No balance rule on gold (the Boss, 2026-11-30).
     // Live: the balance is read from the broker at the moment of the order (the Boss, 2026-11-30).
     const balance = await realBalance(admin);
     if (balance == null) return "skipped: balance unknown (MetaApi didn't answer)";
-    // The Boss can switch the brake off on the copy card (🛑 Daily brake, 2026-12-02).
-    if ((await dailyBrakeOn(admin)) && strat.dailyBrakeHit(await todaysResult(admin), balance))
-      return "skipped: daily brake (3% down today)";
     // Account risk (docs/RISK-SIZING-SPEC.md): the Boss's risk setting of the whole balance, shared by
     // every open trade, at the broker's live spread for this market.
     const spreads = await currentSpreads(admin);
