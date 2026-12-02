@@ -16,6 +16,61 @@ export const DOLLAR_TP_AHEAD = 1.5;
 /** A level only moves at the broker once it has moved this many dollars (MetaApi's rate limit). */
 export const DOLLAR_MIN_STEP = 0.2;
 
+/** The targets the Boss can pick on the copy card (minus/plus), in dollars (the Boss, 2026-12-02). */
+export const AIM_TARGETS = [2, 3, 5, 10, 15, 20, 30, 50] as const;
+
+/** A stored target, or $5. Pure. */
+export function aimTargetOf(v: unknown): number {
+  const n = Number(v);
+  // Any target from $1 to $500 (the lot bands move it off the list), to the nearest 50 cents.
+  return Number.isFinite(n) && n >= 1 && n <= 500 ? Math.round(n * 2) / 2 : DOLLAR_TP;
+}
+
+/** One minus/plus step along AIM_TARGETS. Pure. */
+export function stepAimTarget(current: number, dir: 1 | -1): number {
+  const list = AIM_TARGETS as readonly number[];
+  const c = aimTargetOf(current);
+  // The next listed target above or below, wherever the lot band left it.
+  const next = dir > 0 ? list.find((t) => t > c) : [...list].reverse().find((t) => t < c);
+  return next ?? c;
+}
+
+/**
+ * How the Aim low target follows the lot band (the Boss, 2026-12-02: "target changes by 50% of the lot size
+ * increase instead of matching 1:1"): each band's middle lot against the small band's, half of that increase.
+ * small 1x, medium 1.5x (lot doubles, target +50%), large 5.5x (lot 10x, target +450%). Pure.
+ */
+const BAND_MIDDLE: Record<string, number> = { small: 0.03, medium: 0.06, large: 0.3 };
+export function bandTargetFactor(band: string | undefined): number {
+  const mid = BAND_MIDDLE[band ?? "small"] ?? BAND_MIDDLE.small;
+  return 1 + 0.5 * (mid / BAND_MIDDLE.small - 1);
+}
+
+/** The target after a band change: moved by half the lot change, and back again when the band goes back. Pure. */
+export function targetForBandChange(
+  target: number,
+  from: string | undefined,
+  to: string | undefined,
+): number {
+  return aimTargetOf((aimTargetOf(target) * bandTargetFactor(to)) / bandTargetFactor(from));
+}
+
+/**
+ * The ladder's levels for a target, keeping the Boss's $5 shape (lock +$1 above $3, trail from $4, $1
+ * behind, $1.50 ahead): each one the same share of the target. Pure.
+ */
+export function ladderLevels(target: number = DOLLAR_TP) {
+  const k = aimTargetOf(target) / DOLLAR_TP;
+  return {
+    tp: DOLLAR_TP * k,
+    step1: DOLLAR_STEP_1 * k,
+    lock1: DOLLAR_LOCK_1 * k,
+    trailFrom: DOLLAR_TRAIL_FROM * k,
+    gap: DOLLAR_TRAIL_GAP * k,
+    ahead: DOLLAR_TP_AHEAD * k,
+  };
+}
+
 /** The price where the trade makes `usd` dollars (closing price, spread already in MetaApi's profit). Pure. */
 export function priceForProfit(
   o: { direction: "BUY" | "SELL"; entry: number; perDollarMove: number },
@@ -40,19 +95,17 @@ export function dollarLadder(o: {
   /** Where the stop and take profit are now (NaN or 0 when unset). */
   stop: number;
   tp: number;
+  /** The Boss's target in dollars (AIM_TARGETS), $5 by default. */
+  target?: number;
 }): { stop: number | null; tp: number | null } | null {
-  if (!(o.perDollarMove > 0) || !Number.isFinite(o.profit) || o.profit <= DOLLAR_STEP_1)
-    return null;
+  const L = ladderLevels(o.target);
+  if (!(o.perDollarMove > 0) || !Number.isFinite(o.profit) || o.profit <= L.step1) return null;
   const side = o.direction === "BUY" ? 1 : -1;
   const at = (usd: number) => priceForProfit(o, usd);
   const better = (a: number, b: number) => !Number.isFinite(b) || b <= 0 || (a - b) * side > 0;
-  const lockUsd =
-    o.profit >= DOLLAR_TRAIL_FROM
-      ? Math.max(DOLLAR_TRAIL_FROM, o.profit - DOLLAR_TRAIL_GAP)
-      : DOLLAR_LOCK_1;
+  const lockUsd = o.profit >= L.trailFrom ? Math.max(L.trailFrom, o.profit - L.gap) : L.lock1;
   const stopWant = at(lockUsd);
-  const tpWant =
-    o.profit >= DOLLAR_TRAIL_FROM ? at(Math.max(DOLLAR_TP, o.profit + DOLLAR_TP_AHEAD)) : NaN;
+  const tpWant = o.profit >= L.trailFrom ? at(Math.max(L.tp, o.profit + L.ahead)) : NaN;
   const step = DOLLAR_MIN_STEP / o.perDollarMove;
   const stop =
     better(stopWant, o.stop) && (!(o.stop > 0) || Math.abs(stopWant - o.stop) >= step)

@@ -38,3 +38,55 @@ describe("$5 mode ladder (the Boss, 2026-12-02)", () => {
     });
   });
 });
+
+describe("Aim low target, lower or higher (the Boss, 2026-12-02)", () => {
+  it("steps through the targets and stops at the ends", async () => {
+    const { stepAimTarget, aimTargetOf } = await import("./dollar-ladder");
+    expect(stepAimTarget(5, 1)).toBe(10);
+    expect(stepAimTarget(5, -1)).toBe(3);
+    expect(stepAimTarget(2, -1)).toBe(2);
+    expect(stepAimTarget(50, 1)).toBe(50);
+    // Any target from $1 to $500 now (the lot bands move it off the list); nothing sensible means $5.
+    expect(aimTargetOf(7)).toBe(7);
+    expect(aimTargetOf(0)).toBe(5);
+  });
+  it("scales the ladder with the target ($10: lock +$2 above $6, trail from $8)", async () => {
+    const { ladderLevels } = await import("./dollar-ladder");
+    expect(ladderLevels(10)).toEqual({
+      tp: 10,
+      step1: 6,
+      lock1: 2,
+      trailFrom: 8,
+      gap: 2,
+      ahead: 3,
+    });
+    expect(ladderLevels(5)).toEqual({
+      tp: 5,
+      step1: 3,
+      lock1: 1,
+      trailFrom: 4,
+      gap: 1,
+      ahead: 1.5,
+    });
+    // A $10 target: at $7 profit the stop locks +$2 ($3600 + 2/2 = 3601).
+    expect(dollarLadder({ ...buy, profit: 7, stop: 3595, tp: 3605, target: 10 })).toEqual({
+      stop: 3601,
+      tp: null,
+    });
+  });
+});
+
+describe("the target follows the lot band by half (the Boss, 2026-12-02)", () => {
+  it("doubling the lot raises the target 50%, and going back undoes it", async () => {
+    const { targetForBandChange, bandTargetFactor, stepAimTarget } =
+      await import("./dollar-ladder");
+    expect(bandTargetFactor("small")).toBe(1);
+    expect(bandTargetFactor("medium")).toBe(1.5);
+    expect(targetForBandChange(5, "small", "medium")).toBe(7.5);
+    expect(targetForBandChange(7.5, "medium", "small")).toBe(5);
+    expect(targetForBandChange(5, "small", "large")).toBe(27.5);
+    // The target's own buttons still step from wherever the band left it.
+    expect(stepAimTarget(7.5, 1)).toBe(10);
+    expect(stepAimTarget(7.5, -1)).toBe(5);
+  });
+});

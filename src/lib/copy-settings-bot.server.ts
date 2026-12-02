@@ -7,6 +7,7 @@
 // site_content "copy.settings", which every Python copier reads on each check
 // (copySettings in copy-feed.ts); each change is audit-logged. Typed commands
 // (/lot 0.1, /maxopen 6 …) still work for values the buttons don't offer.
+import { aimTargetOf, ladderLevels, stepAimTarget, targetForBandChange } from "./dollar-ladder";
 import {
   copySettings,
   MULTIPLIERS,
@@ -213,9 +214,7 @@ export function panelText(
     s.hft
       ? "⚡ HFT (with rebate mode): ON · 10 trades open, limit orders 5 per pair (5/10/20 in all by balance)"
       : "⚡ HFT (with rebate mode): OFF",
-    s.aimLow
-      ? "🎯 Aim low: ✅ every trade aims for $5 · stop to +$1 above $3 · trails from $4 (never under +$4)"
-      : "🎯 Aim low: ❌",
+    aimLowLine(s),
   ].join("\n");
 }
 
@@ -258,14 +257,6 @@ export function panelKeyboard(
           callback_data: s.paused ? "cs:resume" : "cs:pause",
         },
       ],
-      // Lot size range.
-      LOT_BAND_ORDER.map((b) => ({
-        text: tick(
-          typeof s.lot !== "number" && s.lotBand === b,
-          lotBandLabel(b).replace(/ – /g, "–"),
-        ),
-        callback_data: `cs:band:${b}`,
-      })),
       // Pairs: gold, bitcoin, or every other pair.
       ...(g ? [[on("gold", "🥇 Gold"), on("bitcoin", "₿ BTC"), on("pairs", "🌐 All")]] : []),
       // Max trades, hold time, late joining and charts: − value +.
@@ -289,6 +280,21 @@ export function panelKeyboard(
           callback_data: s.aimLow ? "cs:aimlow:off" : "cs:aimlow:on",
         },
       ],
+      // Its target, lower or higher (the Boss, 2026-12-02).
+      [
+        { text: "🎯 ➖", callback_data: "cs:aimusd:-1" },
+        { text: `🎯 Target $${aimTargetOf(s.aimLowUsd)}`, callback_data: "cs:noop" },
+        { text: "🎯 ➕", callback_data: "cs:aimusd:1" },
+      ],
+      // Lot size range, right under the Aim low target (the Boss, 2026-12-02): a band change moves the
+      // target by half the lot change; the target's own buttons still change it alone.
+      LOT_BAND_ORDER.map((b) => ({
+        text: tick(
+          typeof s.lot !== "number" && s.lotBand === b,
+          lotBandLabel(b).replace(/ – /g, "–"),
+        ),
+        callback_data: `cs:band:${b}`,
+      })),
       // The AI desk check and the Boss's BTC test trade.
       [
         ...(g ? [on("deskCheck", "🧠 AI desk")] : []),
@@ -319,10 +325,13 @@ export function applyPanelAction(
       return save({ paused: false }, "🤖 Copy ON: your account trades every signal");
     case "band": {
       if (!LOT_BAND_ORDER.includes(val as LotBand)) return { next: null, toast: "" };
-      // Picking a band clears any fixed lot so the band is in charge.
+      // Picking a band clears any fixed lot so the band is in charge. The Aim low target follows it by
+      // half the lot change (targetForBandChange), and back again when the band goes back.
+      const was = aimTargetOf(current.aimLowUsd);
+      const target = targetForBandChange(was, current.lotBand, val);
       return save(
-        { lotBand: val as LotBand, lot: undefined },
-        `📏 Lot ${lotBandLabel(val as LotBand)}`,
+        { lotBand: val as LotBand, lot: undefined, aimLowUsd: target },
+        `📏 Lot ${lotBandLabel(val as LotBand)}${target !== was ? ` · 🎯 target $${was} → $${target}` : ""}`,
       );
     }
     case "lot": {
@@ -377,11 +386,21 @@ export function applyPanelAction(
         { hft: val === "on", useBrokerStop: val !== "on" },
         val === "on" ? "⚡ HFT (rebate): ON" : "⚡ HFT (rebate): OFF",
       );
+    case "aimusd": {
+      const was = aimTargetOf(current.aimLowUsd);
+      const next = stepAimTarget(was, val === "-1" ? -1 : 1);
+      if (next === was) return { next: null, toast: `🎯 Target stays $${next}` };
+      const L = ladderLevels(next);
+      return save(
+        { aimLowUsd: next },
+        `🎯 Aim low target: $${next} (locks +$${L.lock1} above $${L.step1}, trails from $${L.trailFrom})`,
+      );
+    }
     case "aimlow":
       return save(
         { aimLow: val === "on" },
         val === "on"
-          ? "🎯 Aim low ✅: every trade aims for $5, +$1 locked above $3, trailing from $4"
+          ? aimLowLine({ ...current, aimLow: true })
           : "🎯 Aim low ❌: back to the normal take profits",
       );
     case "flood":
@@ -869,4 +888,12 @@ export async function copySettingsTap(
   if (!(await saveSettings(admin, boss.userId, next, data)))
     return { toast: "⚠️ Couldn't save that. Try again.", panel: null };
   return { toast: `✅ ${toast}`, panel: card(next, strat, undefined, board) };
+}
+
+/** The Aim low line on the copy card, with its target and the levels it scales to. Pure. */
+export function aimLowLine(s: CopySettings): string {
+  if (!s.aimLow) return `🎯 Aim low: ❌ (target $${aimTargetOf(s.aimLowUsd)})`;
+  const L = ladderLevels(s.aimLowUsd);
+  const f = (n: number) => `$${Number(n.toFixed(2))}`;
+  return `🎯 Aim low: ✅ every trade aims for ${f(L.tp)} · stop to +${f(L.lock1)} above ${f(L.step1)} · trails from ${f(L.trailFrom)} (never under +${f(L.trailFrom)})`;
 }

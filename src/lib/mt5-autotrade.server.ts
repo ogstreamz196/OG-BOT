@@ -556,10 +556,10 @@ export async function hftLearnedBlock(
  * Whether the flood rules are on: HFT has them built in (the Boss, 2026-12-01: "only display hft mode
  * which has build in flood rule"). The old flood switch no longer counts (it has no button now). Never throws.
  */
-let aimLowCache: { at: number; on: boolean } | null = null;
-/** 🎯 Aim low (the Boss's switch on the copy card, 2026-12-02), cached ten seconds. Never throws. */
-export async function aimLowOn(admin: Admin): Promise<boolean> {
-  if (aimLowCache && Date.now() - aimLowCache.at < 10_000) return aimLowCache.on;
+let aimLowCache: { at: number; on: boolean; target: number } | null = null;
+/** Aim low (the Boss's switch on the copy card, 2026-12-02) and its target in dollars, cached ten seconds. */
+export async function aimLowSettings(admin: Admin): Promise<{ on: boolean; target: number }> {
+  if (aimLowCache && Date.now() - aimLowCache.at < 10_000) return aimLowCache;
   try {
     const { data } = await admin
       .from("site_content")
@@ -567,12 +567,16 @@ export async function aimLowOn(admin: Admin): Promise<boolean> {
       .eq("key", "copy.settings")
       .maybeSingle();
     const { copySettings } = await import("./copy-feed");
-    const on = copySettings((data as { value?: string } | null)?.value).aimLow === true;
-    aimLowCache = { at: Date.now(), on };
-    return on;
+    const { aimTargetOf } = await import("./dollar-ladder");
+    const cs = copySettings((data as { value?: string } | null)?.value);
+    aimLowCache = { at: Date.now(), on: cs.aimLow === true, target: aimTargetOf(cs.aimLowUsd) };
+    return aimLowCache;
   } catch {
-    return aimLowCache?.on ?? false;
+    return aimLowCache ?? { on: false, target: 5 };
   }
+}
+export async function aimLowOn(admin: Admin): Promise<boolean> {
+  return (await aimLowSettings(admin)).on;
 }
 
 /**
@@ -592,19 +596,18 @@ export async function runDollarLadder(admin: Admin): Promise<number> {
       .limit(50);
     const trades = ((data ?? []) as Mt5Trade[]).filter((t) => t.ticket && t.label !== TEST_LABEL);
     if (!trades.length) return 0;
-    const r =
-      await metaApi<
-        {
-          id?: string;
-          type?: string;
-          openPrice?: number;
-          volume?: number;
-          profit?: number;
-          stopLoss?: number;
-          takeProfit?: number;
-          symbol?: string;
-        }[]
-      >("/positions");
+    const r = await metaApi<
+      {
+        id?: string;
+        type?: string;
+        openPrice?: number;
+        volume?: number;
+        profit?: number;
+        stopLoss?: number;
+        takeProfit?: number;
+        symbol?: string;
+      }[]
+    >("/positions");
     if (!r.ok || !Array.isArray(r.data)) return trades.length;
     const byId = new Map(r.data.map((p) => [String(p.id), p]));
     const mids = await usdRateMids(trades.map((t) => t.market));
@@ -624,6 +627,7 @@ export async function runDollarLadder(admin: Admin): Promise<number> {
         profit: Number(p.profit),
         stop: Number(p.stopLoss ?? t.stop_loss),
         tp: Number(p.takeProfit ?? t.take_profit),
+        target: (await aimLowSettings(admin)).target,
       });
       if (!move) continue;
       const dp = Math.max(0, String(entry).split(".")[1]?.length ?? 2);
@@ -846,7 +850,20 @@ export async function placeAutoTrade(admin: Admin, plan: SignalPlan): Promise<st
       return "skipped: Vantage's contract size isn't confirmed for this pair";
     if (isCore && brokerSize != null && !risk.contractMatches(plan.market, brokerSize))
       return "skipped: Vantage's contract size differs from the one the sizing uses";
-    const volume = sized.lot;
+    // 🎯 Aim low with a lot band picked: the Boss's own trade uses the band's lot (bigger the surer the
+    // signal), so the target and the lot go together (the Boss, 2026-12-02).
+    let volume = sized.lot;
+    const aim = await aimLowSettings(admin);
+    if (aim.on) {
+      const { data: csRow } = await admin
+        .from("site_content")
+        .select("value")
+        .eq("key", "copy.settings")
+        .maybeSingle();
+      const cf = await import("./copy-feed");
+      const cs = cf.copySettings((csRow as { value?: string } | null)?.value);
+      if (cs.lotBand) volume = cf.lotForBand(cs.lotBand, plan.confidencePct);
+    }
     const eff = risk.effectiveStopDistance(stopDistance, spread);
     const stopLevel = plan.direction === "BUY" ? plan.entry - eff : plan.entry + eff;
     const { setupKey } = await import("./signal-results.server");
@@ -873,7 +890,7 @@ export async function placeAutoTrade(admin: Admin, plan: SignalPlan): Promise<st
       // A flood trade takes the quick scalp's few dollars (flood-rules.ts); the rest, the risk setting's TP1.
       // 🎯 Aim low on: every trade aims for $5 (dollar-ladder.ts).
       usd: (await aimLowOn(admin))
-        ? (await import("./dollar-ladder")).DOLLAR_TP
+        ? (await aimLowSettings(admin)).target
         : (plan.feeds as { flood?: boolean } | undefined)?.flood
           ? (await import("./flood-rules")).FLOOD_TP_USD
           : risk.tp1Usd(riskPct),
