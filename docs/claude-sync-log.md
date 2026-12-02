@@ -345,7 +345,7 @@ merged work, not open work.
 
 ## Log
 
-### 2026-12-02: 📈 Trend follow with a tight stop, on by default (#PR)
+### 2026-12-02: 📈 Trend follow with a tight stop, on by default (#425)
 The Boss: signals that follow the trend with a tight SL, on by default, switchable on the website. New strategy `trendTight` (engine-config, default on): the engine's 5-minute trade on gold and bitcoin, kept only when it goes with the bigger trend, stop at half its risk, one target at 1.5x; one per market, tried every 2 minutes, through postOnce. Switch on the website (Trading switches) and the Telegram strategies card. `trend-tight.ts` tested.
 
 ### 2026-12-02: 🎯 Aim low switch: $5 take profit, +$1 lock above $3, trail from $4 (#424)
