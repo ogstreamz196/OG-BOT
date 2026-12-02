@@ -1288,6 +1288,96 @@ export async function maybeAlongside(
   }
 }
 
+/* ── Trend follow with a tight stop (on by default) ─────────────────────────── */
+
+const trendTryKey = (market: string) => `signals.trendTight.lastTry.${market}`;
+
+/**
+ * Trend follow (the Boss, 2026-12-02: "signals which follow trending with tight sl", on by default, Boss
+ * switch "trendTight"). For gold and bitcoin, at most every TREND_TIGHT_EVERY_MS and one at a time per
+ * market, it asks the 5-minute chart for the engine's trade and keeps it only when it goes with the bigger
+ * trend (higherTrend); the stop moves to half its risk and one target sits at 1.5x (tightenToTrend). Posted
+ * through postOnce, so the gate, the repeat checks and the switchboard apply. Never throws.
+ */
+export async function maybeTrendTight(
+  admin: Admin,
+  deps: PostDeps & { build: (ask: string) => Promise<Built> },
+): Promise<string> {
+  try {
+    const { engineConfig } = await import("./engine-config.server");
+    const cfg = await engineConfig().catch(() => null);
+    if (cfg && cfg.strategies?.trendTight === false) return "off";
+    const tt = await import("./trend-tight");
+    const now = deps.now();
+    const { data } = await admin
+      .from("trade_signals")
+      .select("market, feeds")
+      .eq("sender_worker", "trade")
+      .in("status", ["pending", "open", "tp1", "tp2"])
+      .gte("created_at", new Date(now - 12 * 3600_000).toISOString())
+      .limit(200);
+    const rows = (data ?? []) as { market: string; feeds: { trendTight?: boolean } | null }[];
+    const out: string[] = [];
+    for (const pair of BROADCAST_MARKETS) {
+      const market = pair === "XAU" ? "XAUUSD" : "BTCUSD";
+      if (
+        !tt.trendTightRoom(
+          rows
+            .filter((r) => r.market === market)
+            .map((r) => ({ trendTight: !!r.feeds?.trendTight })),
+        )
+      )
+        continue;
+      const { data: last } = await admin
+        .from("site_content")
+        .select("value")
+        .eq("key", trendTryKey(market))
+        .maybeSingle();
+      const lastAt = Date.parse((last as { value?: string } | null)?.value ?? "");
+      if (Number.isFinite(lastAt) && now - lastAt < tt.TREND_TIGHT_EVERY_MS) continue;
+      const at = new Date(now).toISOString();
+      await admin
+        .from("site_content")
+        .upsert({ key: trendTryKey(market), value: at, updated_at: at }, { onConflict: "key" });
+      const signal = await deps.build(signalRequest(pair, "5m"));
+      if (!signal.plan) {
+        out.push(`${market}: no trade`);
+        continue;
+      }
+      const { parseInstrument } = await import("./trade-signal");
+      const inst = parseInstrument(market);
+      const ctx = await import("./trade-signal-context.server");
+      const trend = inst ? await ctx.higherTrend(inst, "5M").catch(() => null) : null;
+      const plan = tt.tightenToTrend(signal.plan as never, trend) as typeof signal.plan | null;
+      if (!plan) {
+        out.push(`${market} ${signal.plan.direction}: not with the ${trend ?? "unknown"} trend`);
+        continue;
+      }
+      const tightened: Built = {
+        ...signal,
+        plan,
+        ...(signal.summary
+          ? {
+              summary: {
+                ...signal.summary,
+                stop: (plan as unknown as { stop: number }).stop,
+                targets: (plan as unknown as { targets: number[] }).targets,
+              },
+            }
+          : {}),
+      };
+      const posted = await postOnce(admin, deps, tightened, (b) =>
+        tt.trendTightCard(b.plan as never, (b.summary?.timeframe as string) ?? "5m"),
+      );
+      out.push(`${market} ${plan.direction}: ${posted ? "posted" : "not posted"}`);
+    }
+    return out.length ? out.join("; ") : "not due";
+  } catch (e) {
+    console.warn("[signals] trend-follow step failed", e instanceof Error ? e.message : "error");
+    return "failed: error";
+  }
+}
+
 /* ── Reversals (high-frequency mode only) ─────────────────────────────────── */
 
 const reversalTryKey = (market: string) => `signals.reversal.lastTry.${market}`;

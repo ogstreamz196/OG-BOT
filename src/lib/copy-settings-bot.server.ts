@@ -114,6 +114,7 @@ const STRATEGY_LABEL: Record<keyof StrategyToggles, string> = {
   hedges: "⚖️ Counter-trend hedges",
   rangeHedge: "🔁 Range hedging",
   patternsAlongside: "➕ Patterns alongside",
+  trendTight: "📈 Trend follow",
 };
 
 export const SETTINGS_KEY = "copy.settings";
@@ -159,6 +160,7 @@ const noStrategies: StrategyToggles = {
   hedges: false,
   rangeHedge: false,
   patternsAlongside: false,
+  trendTight: false,
 };
 
 /** The settings card's text: what each setting means, in plain words. Pure. */

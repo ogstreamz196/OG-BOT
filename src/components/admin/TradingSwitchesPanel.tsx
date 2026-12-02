@@ -125,6 +125,12 @@ const STRATEGIES: Row[] = [
     on: (s) => s.strategies.patternsAlongside,
     action: (v) => `es:patternsAlongside:${v ? "on" : "off"}`,
   },
+  {
+    label: "Trend follow (tight stop)",
+    hint: "Only trades going with the bigger trend, stop at half the usual distance, one target at 1.5x. On by default.",
+    on: (s) => s.strategies.trendTight,
+    action: (v) => `es:trendTight:${v ? "on" : "off"}`,
+  },
 ];
 
 /**
@@ -237,8 +243,8 @@ export function TradingSwitchesPanel() {
               Account risk
             </h3>
             <p className="mb-2 text-xs text-muted-foreground">
-              Share of your whole balance risked across every open trade together. Each step up
-              in risk also grows TP1 by 50%. Lots are worked out from your live balance.
+              Share of your whole balance risked across every open trade together. Each step up in
+              risk also grows TP1 by 50%. Lots are worked out from your live balance.
             </p>
             <div className="flex flex-wrap gap-2">
               {RISK_STEPS.map((pct) => {
