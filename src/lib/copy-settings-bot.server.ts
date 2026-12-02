@@ -7,7 +7,7 @@
 // site_content "copy.settings", which every Python copier reads on each check
 // (copySettings in copy-feed.ts); each change is audit-logged. Typed commands
 // (/lot 0.1, /maxopen 6 …) still work for values the buttons don't offer.
-import { aimTargetOf, ladderLevels, stepAimTarget } from "./dollar-ladder";
+import { aimTargetOf, ladderLevels, stepAimTarget, targetForBandChange } from "./dollar-ladder";
 import {
   copySettings,
   MULTIPLIERS,
@@ -257,14 +257,6 @@ export function panelKeyboard(
           callback_data: s.paused ? "cs:resume" : "cs:pause",
         },
       ],
-      // Lot size range.
-      LOT_BAND_ORDER.map((b) => ({
-        text: tick(
-          typeof s.lot !== "number" && s.lotBand === b,
-          lotBandLabel(b).replace(/ – /g, "–"),
-        ),
-        callback_data: `cs:band:${b}`,
-      })),
       // Pairs: gold, bitcoin, or every other pair.
       ...(g ? [[on("gold", "🥇 Gold"), on("bitcoin", "₿ BTC"), on("pairs", "🌐 All")]] : []),
       // Max trades, hold time, late joining and charts: − value +.
@@ -294,6 +286,15 @@ export function panelKeyboard(
         { text: `🎯 Target $${aimTargetOf(s.aimLowUsd)}`, callback_data: "cs:noop" },
         { text: "🎯 ➕", callback_data: "cs:aimusd:1" },
       ],
+      // Lot size range, right under the Aim low target (the Boss, 2026-12-02): a band change moves the
+      // target by half the lot change; the target's own buttons still change it alone.
+      LOT_BAND_ORDER.map((b) => ({
+        text: tick(
+          typeof s.lot !== "number" && s.lotBand === b,
+          lotBandLabel(b).replace(/ – /g, "–"),
+        ),
+        callback_data: `cs:band:${b}`,
+      })),
       // The AI desk check and the Boss's BTC test trade.
       [
         ...(g ? [on("deskCheck", "🧠 AI desk")] : []),
@@ -324,10 +325,13 @@ export function applyPanelAction(
       return save({ paused: false }, "🤖 Copy ON: your account trades every signal");
     case "band": {
       if (!LOT_BAND_ORDER.includes(val as LotBand)) return { next: null, toast: "" };
-      // Picking a band clears any fixed lot so the band is in charge.
+      // Picking a band clears any fixed lot so the band is in charge. The Aim low target follows it by
+      // half the lot change (targetForBandChange), and back again when the band goes back.
+      const was = aimTargetOf(current.aimLowUsd);
+      const target = targetForBandChange(was, current.lotBand, val);
       return save(
-        { lotBand: val as LotBand, lot: undefined },
-        `📏 Lot ${lotBandLabel(val as LotBand)}`,
+        { lotBand: val as LotBand, lot: undefined, aimLowUsd: target },
+        `📏 Lot ${lotBandLabel(val as LotBand)}${target !== was ? ` · 🎯 target $${was} → $${target}` : ""}`,
       );
     }
     case "lot": {
@@ -396,7 +400,7 @@ export function applyPanelAction(
       return save(
         { aimLow: val === "on" },
         val === "on"
-          ? "🎯 Aim low ✅: every trade aims for $5, +$1 locked above $3, trailing from $4"
+          ? aimLowLine({ ...current, aimLow: true })
           : "🎯 Aim low ❌: back to the normal take profits",
       );
     case "flood":
