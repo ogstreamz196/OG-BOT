@@ -215,6 +215,9 @@ export function panelText(
       ? "⚡ HFT (with rebate mode): ON · 10 trades open, limit orders up to 2 per pair"
       : "⚡ HFT (with rebate mode): OFF",
     aimLowLine(s),
+    s.bank10 === false
+      ? "💵 Bank $1+ every 10 min: ❌"
+      : "💵 Bank $1+ every 10 min: ✅ trades $1 or more in profit are closed every 10 minutes",
   ].join("\n");
 }
 
@@ -278,6 +281,13 @@ export function panelKeyboard(
         {
           text: s.aimLow ? "🎯 Aim low ✅" : "🎯 Aim low ❌",
           callback_data: s.aimLow ? "cs:aimlow:off" : "cs:aimlow:on",
+        },
+      ],
+      // Bank every trade $1 or more in profit, every 10 minutes (the Boss, 2026-12-02). On by default.
+      [
+        {
+          text: s.bank10 === false ? "💵 Bank $1+ every 10m ❌" : "💵 Bank $1+ every 10m ✅",
+          callback_data: s.bank10 === false ? "cs:bank10:on" : "cs:bank10:off",
         },
       ],
       // Its target, lower or higher (the Boss, 2026-12-02).
@@ -396,6 +406,13 @@ export function applyPanelAction(
         `🎯 Aim low target: $${next} (locks +$${L.lock1} above $${L.step1}, trails from $${L.trailFrom})`,
       );
     }
+    case "bank10":
+      return save(
+        { bank10: val === "on" },
+        val === "on"
+          ? "💵 Every 10 minutes, trades $1 or more in profit are closed"
+          : "💵 Banking every 10 minutes: off",
+      );
     case "aimlow":
       return save(
         { aimLow: val === "on" },
