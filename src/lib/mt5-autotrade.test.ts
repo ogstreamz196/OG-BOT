@@ -204,8 +204,9 @@ describe("placeAutoTrade", () => {
     expect(typeof order.body!.takeProfit).toBe("number");
     expect(order.body!.takeProfit as number).toBeGreaterThan(order.body!.stopLoss as number);
     expect(tables.mt5_trades[0]).toMatchObject({ stop_loss: order.body!.stopLoss });
-    // The same setup again (another scan pass): no second trade.
-    expect(await placeAutoTrade(db, btc())).toBe("skipped: already traded");
+    // The same setup again (another scan pass): no second trade (same price as the open one, so the
+    // only-add-to-winners rule turns it down first).
+    expect(await placeAutoTrade(db, btc())).toMatch(/^skipped: (already traded|the open BTCUSD buys)/);
     expect(calls.filter((c) => c.url.endsWith("/trade"))).toHaveLength(1);
   });
   it("records a broker rejection as failed", async () => {

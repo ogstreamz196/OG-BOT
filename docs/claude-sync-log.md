@@ -345,6 +345,9 @@ merged work, not open work.
 
 ## Log
 
+### 2026-12-02: Only add to winners (#449)
+The Boss: "check the win loss rate, been losing so much, tweak according to u". Last 3 days: BTC sells +$35 (59W/30L), gold buys -$57 (5W/14L), and the losses came in clusters: nine gold buys filled one after another as price fell and stopped out together (-$45, 20:34-21:20 UTC), and bitcoin sells were added at worse prices (-$25, 18:40-19:10). flood-rules stackBlock, checked in placeAutoTrade: a new trade on a market and side must be a spread better than every open one there, and limit orders keep a quarter of the stop apart. No cap on how many.
+
 ### 2026-12-02: No 2-per-market cap on bitcoin and gold (#448)
 The Boss: "remove limit of 2 for BTC and gold". Limit orders (limitOrdersPerPair, UNCAPPED_MARKETS), open trades with HFT on (floodMarketRoom) and reversals (reversalRoom) no longer cap BTCUSD and XAUUSD. Other pairs keep 2.
 
