@@ -345,6 +345,9 @@ merged work, not open work.
 
 ## Log
 
+### 2026-12-02: At least one signal an hour, and one right after the quiet-chat nudge (#PR)
+The Boss: in any mode at least one signal per hour; and give a signal straight after the random quiet-chat message. maybeHourlySignal posts the strongest gold/bitcoin 5m/15m trade when the group has had none for an hour, or once right after og-idle-nudge posts (signals.hourly.force). No AI desk or gate, switchboard and repeat checks still apply. Tested.
+
 ### 2026-12-02: HFT's own signals trade silently, not posted in the group (#434)
 The Boss: in flood/HFT mode don't announce those signals in the group, only the other strategies; keep the balance and tally real. postOnce silentInHft: flood fill and reversals trade (Boss and members) without a group card while HFT is on. Balance and tally already come from the real account and real closed trades (#416), silent ones included.
 
