@@ -1,0 +1,232 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>OG B0T Roast Tracks: set-up guide</title><style>
+:root{color-scheme:dark}body{margin:0;background:#0b0b0d;color:#e9e9ee;font:16px/1.55 system-ui,-apple-system,Segoe UI,sans-serif}
+main{max-width:880px;margin:0 auto;padding:24px 16px 64px}h1{color:#fff;font-size:28px}h2{color:#fff;margin-top:36px;border-bottom:1px solid #2a2a33;padding-bottom:6px}
+h3{color:#fff}a{color:#f87171}code{background:#1b1b22;padding:1px 5px;border-radius:5px;font-size:.92em}pre{background:#1b1b22;padding:12px;border-radius:10px;overflow:auto}
+table{width:100%;border-collapse:collapse;margin:12px 0;display:block;overflow-x:auto}th,td{border:1px solid #2a2a33;padding:8px;vertical-align:top;text-align:left}th{background:#17171d}
+blockquote{margin:12px 0;padding:8px 14px;border-left:3px solid #ef4444;background:#141419}.shots{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}
+figure{margin:0}figure img{width:100%;border-radius:12px;border:1px solid #2a2a33}figcaption{font-size:13px;color:#a1a1aa;text-align:center}
+</style></head><body><main><h1>OG B0T Roast Tracks</h1>
+<p>OG B0T's Music hub as its own app: type who it's for, pick a style, and OG B0T writes and sings the
+whole track. Same accounts, coins and tracks as OG B0T.</p>
+<p>What's different from the Music hub on ogbot.co.uk (the website itself is unchanged):</p>
+<ul>
+<li><strong>No Nasheed</strong> anywhere (the style is left out of the Create wizard and the studio).</li>
+<li><strong>PG still insults, it just never swears.</strong> OG B0T's own PG is fully clean; Roast Tracks' PG
+  writes savage, personal insults with zero swearing (the lyrics writer gets <code>pgStyle: "insults"</code>,
+  <code>supabase/functions/generate-lyrics</code>). <strong>18+ is exactly the same</strong> as OG B0T's.</li>
+<li>Its own landing page, header and tabs (Create, Coins, Account). Only the Music hub, store,
+  account, terms and privacy pages open; everything else goes back to the start page.</li>
+<li>No OG B0T background music or "install OG B0T" prompt.</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Store name</td>
+<td>OG B0T Roast Tracks</td>
+</tr>
+<tr>
+<td>Home-screen name</td>
+<td>Roast Tracks</td>
+</tr>
+<tr>
+<td>Android package</td>
+<td><code>og.bot.roasttracks</code></td>
+</tr>
+<tr>
+<td>iOS bundle id</td>
+<td><code>uk.co.ogbot.roasttracks</code></td>
+</tr>
+<tr>
+<td>Start page</td>
+<td>https://ogbot.co.uk/library (the app adds <code>OGSubApp/roast-tracks</code> to its user agent)</td>
+</tr>
+<tr>
+<td>Web address</td>
+<td>https://roasttracks.ogbot.co.uk (see "Web address" below)</td>
+</tr>
+<tr>
+<td>Preview in a browser</td>
+<td>https://ogbot.co.uk/welcome?subapp=roast-tracks (<code>?subapp=off</code> to leave)</td>
+</tr>
+<tr>
+<td>Version</td>
+<td>1.0.0 (versionCode 1)</td>
+</tr>
+</tbody>
+</table>
+<h2>Android Studio</h2>
+<ol>
+<li>At the top of OG-BOT: <code>npm install</code>.</li>
+<li>Android Studio → <strong>File → Open</strong> → <code>OG-BOT/SUB-APPS/roast-tracks/android</code>.</li>
+<li>Run on a phone, or <strong>Build → Generate Signed App Bundle</strong> → Android App Bundle → create a new
+   keystore just for Roast Tracks (keep it and its passwords safe: every future update needs the
+   same key) → release → the <code>.aab</code> goes in Google Play.</li>
+</ol>
+<p>Built and checked on 2026-12-02 (compileSdk 37, targetSdk 36, min 24): <code>assembleDebug</code> and
+<code>bundleRelease</code> both succeed. The Gradle files are the main OG B0T app's, with this app's id
+(<code>android/app/build.gradle</code>: <code>applicationId</code>, <code>namespace</code>, <code>versionCode</code>, <code>versionName</code>; bump
+<code>versionCode</code> by 1 for every Play upload).</p>
+<h2>Xcode (Mac)</h2>
+<p>Xcode → <strong>File → Open</strong> → <code>OG-BOT/SUB-APPS/roast-tracks/ios/App/App.xcodeproj</code> → Signing &amp;
+Capabilities: your team → Product → Archive.</p>
+<h2>Things to set up before publishing</h2>
+<ol>
+<li><strong>In-app purchases.</strong> The app is its own store listing, so it needs its own RevenueCat app
+   (Google Play and App Store products for coins and PRO). Put the two public SDK keys in
+   <code>src/sub-apps/registry.ts</code> (<code>revenuecat.android</code>, <code>revenuecat.ios</code>). Until then the Coins tab
+   shows the store's "not available yet" message and nothing can be bought in the app. People can
+   still use the coins on their account.</li>
+<li><strong>Report button (required by both stores for AI-generated content).</strong> Google Play's AI-generated
+   content policy and Apple's guideline 1.2 want a way to report an offensive track inside the
+   app. The Music hub doesn't have one yet; ask Claude to add it before submitting.</li>
+<li><strong>Google sign-in</strong> is hidden inside the phone apps (as in the OG B0T app). Email and username
+   sign-in work. Google stays on the website.</li>
+<li><strong>Icon and feature graphic.</strong> It currently uses the OG B0T app's icon. A Roast Tracks icon
+   (512×512) and feature graphic (1024×500) are needed for the listing.</li>
+</ol>
+<h2>Web address</h2>
+<p><code>roasttracks.ogbot.co.uk</code> is served by the <code>codub-apps</code> Cloudflare worker, which already answers every
+<code>*.ogbot.co.uk</code> address and can forward one to another site. It asks CoDUB's <code>codub-api</code>
+(<code>?action=app_site&amp;slug=…</code>), which today only knows CoDUB kids' apps. The hub table
+<code>public.hub_subdomains</code> now has the row <code>roasttracks → https://ogbot.co.uk/</code>; <code>codub-api</code> needs a
+three-line fallback to read it (<code>SUB-APPS/hub/codub-api-subdomains.md</code>). That change is in the CoDUB
+repo, which needs the Boss's OK to open. Once it's in, the address works by itself, and every future
+sub app only needs a row in that table.</p>
+<p>Store listing text and every setting: <code>store/LISTING.md</code> (also <code>store/guide.html</code>, and in OG VAULT).</p><h2>Screenshots</h2><div class="shots"><figure><img src="https://download.fireunlock.co.uk/files/og-hub/og-b0t-studio-sub-apps/roast-tracks/1-home.png" alt="1-home"><figcaption>1-home</figcaption></figure><figure><img src="https://download.fireunlock.co.uk/files/og-hub/og-b0t-studio-sub-apps/roast-tracks/2-whos-it-for.png" alt="2-whos-it-for"><figcaption>2-whos-it-for</figcaption></figure><figure><img src="https://download.fireunlock.co.uk/files/og-hub/og-b0t-studio-sub-apps/roast-tracks/3-pick-the-sound.png" alt="3-pick-the-sound"><figcaption>3-pick-the-sound</figcaption></figure><figure><img src="https://download.fireunlock.co.uk/files/og-hub/og-b0t-studio-sub-apps/roast-tracks/4-pg-or-18.png" alt="4-pg-or-18"><figcaption>4-pg-or-18</figcaption></figure></div><h1>OG B0T Roast Tracks: store listing and settings</h1>
+<p>Everything to type into Google Play Console and App Store Connect, tab by tab. Screenshots are in
+<code>screenshots/</code> (1080×1920, Play- and App Store-safe). Same guide in OG VAULT → OG HUB → OG B0T →
+OG BOT STUDIO → SUB APPS → ROAST TRACKS.</p>
+<h2>The listing text</h2>
+<ul>
+<li><strong>App name (30 max):</strong> OG B0T Roast Tracks</li>
+<li><strong>Short description (Play, 80 max):</strong> AI diss tracks with real vocals. Name them, pick a style, OG B0T sings it.</li>
+<li><strong>Subtitle (App Store, 30 max):</strong> AI diss tracks, real vocals</li>
+<li><strong>Promotional text (App Store, 170 max):</strong> Type a name, pick a sound and OG B0T cooks a full diss track with real vocals and cover art. PG savage or 18+, your call.</li>
+<li><strong>Keywords (App Store, 100 max):</strong> diss track,ai song,ai music,rap,song maker,lyrics,birthday song,funny song,drill,music</li>
+<li><strong>Full description:</strong></li>
+</ul>
+<blockquote>
+<p>Diss them in a song.</p>
+<p>Type who it's for and what they did, pick a style, and OG B0T writes the bars and sings the whole
+track with real vocals. Birthday cuss, group-chat beef, the mate who never buys a round: cook a
+track they'll never live down.</p>
+<p>• Real vocals, full song: hip hop, drill, rap, trap, pop, R&amp;B, Afrobeats, bhangra, lo-fi and 40+ more
+• PG or 18+: PG still goes for the jugular with savage insults, just no swearing. 18+ has no filter.
+• Over 50 languages, mix two in one track
+• Cover art and a share link for every track
+• Edit the lyrics, regenerate, download
+• Free welcome coins when you join</p>
+<p>Tracks are made with AI. Be savage, not hateful: no slurs, threats or hate, and nothing about
+anyone's race, religion, disability, gender or sexuality.</p>
+<p>By OG Streamz. Terms: https://ogbot.co.uk/terms · Privacy: https://ogbot.co.uk/policy</p>
+</blockquote>
+<ul>
+<li><strong>Category:</strong> Music (Play: Music &amp; Audio; App Store: Music)</li>
+<li><strong>Contact email:</strong> ogbot196@gmail.com · <strong>Website:</strong> https://roasttracks.ogbot.co.uk (until the web
+  address is live: https://ogbot.co.uk)</li>
+<li><strong>Privacy policy:</strong> https://ogbot.co.uk/policy · <strong>Delete account:</strong> https://ogbot.co.uk/delete-account</li>
+<li><strong>Screenshots (in this order):</strong> 1-home, 2-whos-it-for, 3-pick-the-sound, 4-pg-or-18. Add a
+  signed-in Library and a finished track screen when you have them (take them on your phone).</li>
+<li><strong>Still needed:</strong> a 512×512 icon and a 1024×500 feature graphic (Play).</li>
+</ul>
+<h2>Google Play Console, tab by tab</h2>
+<p><strong>Create app:</strong> name OG B0T Roast Tracks · default language English (UK) · App · Free · tick the
+declarations.</p>
+<p><strong>Dashboard → Set up your app</strong> (Policy → App content):</p>
+<table>
+<thead>
+<tr>
+<th>Tab</th>
+<th>What to choose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Privacy policy</td>
+<td>https://ogbot.co.uk/policy</td>
+</tr>
+<tr>
+<td>App access</td>
+<td>"All or some functionality is restricted" → add a test account (username + password) and the note "Sign in on the start screen; tap Create to make a track."</td>
+</tr>
+<tr>
+<td>Ads</td>
+<td>No, the app has no ads</td>
+</tr>
+<tr>
+<td>Content rating (IARC)</td>
+<td>Category: <strong>Entertainment</strong>. Users can share content: Yes (tracks have share links). Crude humour: Yes. Profanity: Yes (only when the user picks 18+). No violence, sexual content, drugs or gambling. Expect a Teen to Mature rating; that's fine for an 18+ audience.</td>
+</tr>
+<tr>
+<td>Target audience</td>
+<td><strong>18 and over only</strong> (18+ tracks can be explicit). Don't tick "appeals to children".</td>
+</tr>
+<tr>
+<td>News app</td>
+<td>No</td>
+</tr>
+<tr>
+<td>Data safety</td>
+<td>Collected: email address (account), user IDs, app activity (tracks made), user-generated content (lyrics and audio you create), purchase history. All encrypted in transit. Users can request deletion (https://ogbot.co.uk/delete-account). Not shared with third parties for ads. Used for: app functionality, account management.</td>
+</tr>
+<tr>
+<td>Government apps / Financial features / Health</td>
+<td>No / None / None</td>
+</tr>
+<tr>
+<td>Generative AI</td>
+<td>Declare the app generates AI content (songs and lyrics). Needs the in-app <strong>Report</strong> button first (see README).</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Store presence → Main store listing:</strong> the text above, icon, feature graphic, screenshots.
+<strong>Store settings:</strong> category Music &amp; Audio, email ogbot196@gmail.com, website as above.</p>
+<p><strong>Monetisation → Products:</strong> create the in-app products (coin packs, PRO) with the same ids as
+OG B0T's, then set them up in RevenueCat as a new app for <code>og.bot.roasttracks</code> and put its public
+Android key in <code>src/sub-apps/registry.ts</code>.</p>
+<p><strong>Release → Testing → Internal testing:</strong> create a release, let Google manage the app signing key
+(Play App Signing), upload the <code>.aab</code> from Android Studio (Build → Generate Signed App Bundle),
+add yourself as a tester. When happy: Production → Create release → same <code>.aab</code> → roll out.</p>
+<h2>App Store Connect, tab by tab</h2>
+<p><strong>My Apps → +</strong> New App: iOS, name OG B0T Roast Tracks, language English (UK), bundle id
+<code>uk.co.ogbot.roasttracks</code> (register it first under Certificates, Identifiers &amp; Profiles), SKU
+<code>roast-tracks</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Tab</th>
+<th>What to enter</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>App Information</td>
+<td>Subtitle above · Category Music (secondary Entertainment) · Content rights: no third-party content · Age rating: Profanity or Crude Humour <strong>Frequent/Intense</strong> (because of 18+ mode), everything else None → 17+</td>
+</tr>
+<tr>
+<td>Pricing and Availability</td>
+<td>Free · all territories</td>
+</tr>
+<tr>
+<td>App Privacy</td>
+<td>Privacy policy URL above · Data: Contact info (email), Identifiers (user ID), User content (audio, lyrics), Purchases; all linked to the user, none used for tracking</td>
+</tr>
+<tr>
+<td>Version (1.0)</td>
+<td>Screenshots (6.7" and 5.5"), promotional text, description, keywords, support URL https://ogbot.co.uk/terms, marketing URL as website · Build: upload from Xcode (Product → Archive → Distribute) · Sign-in required: give the same test account · Notes: "AI makes the songs; PG mode never swears; 18+ is opt-in."</td>
+</tr>
+<tr>
+<td>In-App Purchases</td>
+<td>Same products as Google Play, then RevenueCat iOS key into <code>src/sub-apps/registry.ts</code></td>
+</tr>
+</tbody>
+</table>
+<p>Apple guideline 1.2 (user-generated content) also wants the Report button and a way to block
+abusive users; get the Report button added before submitting.</p></main></body></html>

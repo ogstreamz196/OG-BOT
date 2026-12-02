@@ -1,0 +1,13 @@
+{
+  "id": "roast-tracks",
+  "name": "OG B0T Roast Tracks",
+  "shortName": "Roast Tracks",
+  "appId": "og.bot.roasttracks",
+  "iosBundleId": "uk.co.ogbot.roasttracks",
+  "host": "roasttracks.ogbot.co.uk",
+  "startUrl": "https://ogbot.co.uk/library",
+  "userAgentTag": "OGSubApp/roast-tracks",
+  "accent": "#ef4444",
+  "version": "1.0.0",
+  "versionCode": 1
+}

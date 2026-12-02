@@ -28,6 +28,9 @@ import { UserActivityArchiver } from "@/hooks/use-user-activity-archiver";
 import { PersistentBackgroundMusic } from "@/components/PersistentBackgroundMusic";
 import { TrackUnlockReturnHandler } from "@/components/library/TrackUnlockReturnHandler";
 import { NativeAppLinkBridge } from "@/components/NativeAppLinkBridge";
+import { useRouterState } from "@tanstack/react-router";
+import { useSubAppAfterMount } from "@/sub-apps/current";
+import { subAppAllows } from "@/sub-apps/detect";
 import { RevenueCatBridge } from "@/components/revenuecat/RevenueCatBridge";
 import { registerAppServiceWorker } from "@/lib/register-sw";
 import { TrackReadyNotifier } from "@/components/TrackReadyNotifier";
@@ -221,6 +224,14 @@ function RootShell({ children }: { children: ReactNode }) {
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   const router = useRouter();
+  // A sub app (SUB-APPS, e.g. Roast Tracks) only opens its own pages; anything else shows nothing
+  // and goes to its start page. In the browser only: on the server it's always OG B0T.
+  const subApp = useSubAppAfterMount();
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const blocked = !!subApp && !subAppAllows(subApp, pathname);
+  useEffect(() => {
+    if (blocked && subApp) void router.navigate({ href: subApp.landing, replace: true });
+  }, [blocked, subApp, router]);
   const bootstrapUser = useServerFn(ensureCurrentUserBootstrap);
   useTrackGuestSession();
 
@@ -359,12 +370,12 @@ function RootComponent() {
           <DisplayPrefsBridge />
           <AuraBridge />
           <SingleAudioBridge />
-          <PersistentBackgroundMusic />
+          {subApp ? null : <PersistentBackgroundMusic />}
           <TrackUnlockReturnHandler />
           <UserActivityArchiver />
           <NativeAppLinkBridge />
-          <InstallAppPrompt />
-          <Outlet />
+          {subApp ? null : <InstallAppPrompt />}
+          {blocked ? null : <Outlet />}
           <TrackReadyNotifier />
           <Toaster position="top-center" offset={72} />
         </RevenueCatBridge>

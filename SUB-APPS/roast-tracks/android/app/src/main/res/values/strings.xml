@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Roast Tracks</string>
+    <string name="title_activity_main">Roast Tracks</string>
+    <string name="package_name">og.bot.roasttracks</string>
+    <string name="custom_url_scheme">og.bot.roasttracks</string>
+</resources>

@@ -46,6 +46,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { useFoulIntensity, useSetFoulIntensity } from "@/hooks/use-foul-mouth";
+import { useSubApp } from "@/sub-apps/current";
+import { subAppStyles } from "@/sub-apps/detect";
 import { Slider } from "@/components/ui/slider";
 import { useServerFn } from "@tanstack/react-start";
 import {
@@ -76,6 +78,8 @@ export type WizardResult = {
   isPublic: boolean;
   /** Nasheed mode: vocals separated from the mix, pure acapella delivered (double price). */
   isNasheed: boolean;
+  /** A sub app's PG lyric style ("insults": savage but no swearing; Roast Tracks). */
+  pgStyle?: "insults";
   /** Exact per-track lyric rating selected in this wizard run. */
   foulMouth: boolean;
   foulIntensity: number;
@@ -176,6 +180,10 @@ export function CreateNowWizard({
   const [vocalsOnly, setVocalsOnly] = useState(false);
   const [targetMinutes, setTargetMinutes] = useState(3);
   const [isPublic, setIsPublic] = useState(true);
+  // A sub app (Roast Tracks) leaves Nasheed out and has its own PG lyric style.
+  const subApp = useSubApp();
+  const styleList = subAppStyles(subApp, STYLES);
+  const pgStyle = subApp?.features.pgStyle;
   const { intensity: savedIntensity } = useFoulIntensity();
   const setFoulIntensity = useSetFoulIntensity();
   // The song's language is its own setting (foul_intensity); it never flips
@@ -360,6 +368,7 @@ export function CreateNowWizard({
         isNasheed,
         foulMouth: !isNasheed && intensity > 0,
         foulIntensity: isNasheed ? 0 : intensity,
+        ...(pgStyle && !isNasheed && intensity === 0 ? { pgStyle } : {}),
       },
       {
         title: finalTitle,
@@ -553,8 +562,8 @@ export function CreateNowWizard({
                   className="grid grid-cols-2 gap-2 sm:grid-cols-3"
                 >
                   {(showAllStyles
-                    ? STYLES
-                    : STYLES.filter((x, i) => i < 12 || styles.includes(x))
+                    ? styleList
+                    : styleList.filter((x, i) => i < 12 || styles.includes(x))
                   ).map((s) => {
                     const selected = styles.includes(s);
                     const locked = !isVip && !isFreeStyle(s) && !selected;
@@ -631,7 +640,7 @@ export function CreateNowWizard({
                       <Music4 className="h-4 w-4" />
                       More styles
                       <span className="rounded-full bg-primary/25 px-2 py-0.5 text-xs font-black tabular-nums">
-                        +{STYLES.length - 12}
+                        +{styleList.length - 12}
                       </span>
                       <ChevronDown className="h-4 w-4" />
                     </>
@@ -703,7 +712,11 @@ export function CreateNowWizard({
                         )}
                       />
                       <span className="text-sm font-bold">PG rated</span>
-                      <span className="text-xs text-muted-foreground">Clean, family safe</span>
+                      <span className="text-xs text-muted-foreground">
+                        {pgStyle === "insults"
+                          ? "Savage insults, no swearing"
+                          : "Clean, family safe"}
+                      </span>
                     </button>
                     <button
                       type="button"
