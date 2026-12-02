@@ -345,9 +345,12 @@ merged work, not open work.
 
 ## Log
 
-### 2026-12-02: One login for every app: the hub auth bridge (#PRNUM)
+<<<<<<< HEAD
+### 2026-12-02: One login for every app: the hub auth bridge (#430)
 The Boss chose the bridge: apps on the OGSTREAMZ hub sign in through ogstreamz-auth-bridge, which brings an OG B0T account into the hub the first time its owner signs in (password checked with OG B0T, nothing copied in bulk). Deployed and checked (a made-up login gets wrong_password). Guide: SUB-APPS/hub/auth-bridge.md.
 
+=======
+>>>>>>> origin/lovable-sync
 ### 2026-12-02: Limit orders 2 per pair, no total cap; TPs follow the Telegram target (#429)
 The Boss: 2 limit orders per pair, no total; tighten TPs to the target set in Telegram. Live trades showed TPs left at older targets (about $10, or the $2 flood TP) after the target changed. Now, with Aim low on, open trades (before trailing) and waiting orders are brought to the current target each minute (partner's ladder untouched otherwise).
 
