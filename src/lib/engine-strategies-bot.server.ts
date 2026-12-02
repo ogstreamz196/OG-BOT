@@ -34,6 +34,10 @@ const STRATEGY_INFO: Record<keyof StrategyToggles, { name: string; blurb: string
     name: "➕ Patterns alongside",
     blurb: "Run the proven patterns next to the main engine, not only when it says wait.",
   },
+  trendTight: {
+    name: "📈 Trend follow (tight stop)",
+    blurb: "Only trades going with the bigger trend, with a stop at half the usual distance.",
+  },
 };
 
 /** The strategies card text: each switch, on or off, in plain words. Pure. */

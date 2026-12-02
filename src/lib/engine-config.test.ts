@@ -62,12 +62,13 @@ describe("cleanEngineConfig", () => {
     expect(c.gate.minConfidence).toBe(73);
     expect(c.concurrency.free).toBe(4);
   });
-  it("strategy toggles are all off by default", () => {
+  it("strategy toggles are off by default, except trend follow (the Boss, 2026-12-02: on by default)", () => {
     expect(DEFAULT_ENGINE_CONFIG.strategies).toEqual({
       sniper: false,
       hedges: false,
       rangeHedge: false,
       patternsAlongside: false,
+      trendTight: true,
     });
     expect(cleanEngineConfig({}).strategies).toEqual(DEFAULT_ENGINE_CONFIG.strategies);
   });

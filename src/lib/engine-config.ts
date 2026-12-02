@@ -40,6 +40,11 @@ export type StrategyToggles = {
   rangeHedge: boolean;
   /** Run the proven patterns alongside the engine, not only when it says wait. */
   patternsAlongside: boolean;
+  /**
+   * Trend follow with a tight stop (the Boss, 2026-12-02: "signals which follow trending with tight sl",
+   * on by default): the engine's trade only when it goes with the bigger trend, stop at half its risk.
+   */
+  trendTight: boolean;
 };
 /**
  * The signals group's switchboard (the Boss, 2026-11-15: "make the copy trade
@@ -201,6 +206,8 @@ export const DEFAULT_ENGINE_CONFIG: EngineConfig = {
     hedges: false,
     rangeHedge: false,
     patternsAlongside: false,
+    // On by default (the Boss, 2026-12-02).
+    trendTight: true,
   },
   // All on: the group posts as it always has until the Boss flips one.
   // Other pairs start off: the Boss turns them on (2026-11-30), so nothing new posts by itself.
@@ -326,6 +333,7 @@ export function cleanEngineConfig(input: unknown): EngineConfig {
       hedges: bool(st.hedges, d.strategies.hedges),
       rangeHedge: bool(st.rangeHedge, d.strategies.rangeHedge),
       patternsAlongside: bool(st.patternsAlongside, d.strategies.patternsAlongside),
+      trendTight: bool(st.trendTight, d.strategies.trendTight),
     },
     group: {
       posting: bool(gr.posting, d.group.posting),
