@@ -192,20 +192,25 @@ export async function scanAndBroadcast(
     }
   }
   const { SIGNAL_MARKETS } = await import("./signal-markets");
-  const scans = (deps.frames ?? ["5m"]).flatMap((frame) => [
-    ...scanMarkets.map((pair) => ({
-      pair: pair as string,
-      frame,
-      ask: signalRequest(pair, frame),
-    })),
-    ...extraScanAsks(SIGNAL_MARKETS, frame, pairsOn, Math.floor(Date.now() / 60_000)).map(
-      (ask) => ({
-        pair: ask.split(" ")[0],
+  const scans = (deps.frames ?? ["5m"])
+    .flatMap((frame) => [
+      ...scanMarkets.map((pair) => ({
+        pair: pair as string,
         frame,
-        ask,
-      }),
-    ),
-  ]);
+        ask: signalRequest(pair, frame),
+      })),
+      ...extraScanAsks(SIGNAL_MARKETS, frame, pairsOn, Math.floor(Date.now() / 60_000)).map(
+        (ask) => ({
+          pair: ask.split(" ")[0],
+          frame,
+          ask,
+        }),
+      ),
+    ])
+    .filter(
+      // No 1-minute bitcoin trades (the Boss, 2026-12-02: "do 5min trades for btc"): its 5-minute chart only.
+      (s) => !(s.frame === "1m" && /^BTC/.test(s.pair)),
+    );
   for (const { pair, frame, ask } of scans) {
     let signal: Built;
     try {
@@ -609,7 +614,12 @@ export async function maybeFloodFill(admin: Admin, deps: ScanDeps): Promise<stri
     const { SIGNAL_MARKETS } = await import("./signal-markets");
     const markets = SIGNAL_MARKETS.filter((m) => groupAllows(cfg.group, m));
     const built = await Promise.all(
-      markets.map((m) => deps.build(`${m} signal ${rules.FLOOD_FRAME}`).catch(() => null)),
+      // Bitcoin from the 5-minute chart, never the 1-minute (the Boss, 2026-12-02).
+      markets.map((m) =>
+        deps
+          .build(`${m} signal ${m.startsWith("BTC") ? "5m" : rules.FLOOD_FRAME}`)
+          .catch(() => null),
+      ),
     );
     type FloodPlan = NonNullable<Built["plan"]> & {
       stop: number;
@@ -1420,7 +1430,7 @@ export async function maybeReversalSignal(
     // so a new trade opens as soon as the last one has banked its profit.
     const quick = await mirror.quickProfitOn().catch(() => false);
     if (!hft && !quick) return "off";
-    const frame = quick ? "1m" : "5m";
+    const baseFrame = quick ? "1m" : "5m";
     const { stepEveryMs } = await import("./engine-config");
     const now = deps.now();
     const { chatPurgedAt } = await import("./signal-chat.server");
@@ -1438,6 +1448,9 @@ export async function maybeReversalSignal(
     const out: string[] = [];
     for (const pair of BROADCAST_MARKETS) {
       const market = pair === "XAU" ? "XAUUSD" : "BTCUSD";
+      // Bitcoin reverses on the 5-minute chart, never the 1-minute (the Boss, 2026-12-02: "do 5min trades for
+      // btc ... so it's opened for a bit longer"); its 1-minute reversals kept losing to the spread.
+      const frame = market.startsWith("BTC") ? "5m" : baseFrame;
       // Reversals are 1- and 5-minute trades: bitcoin's spread eats them.
       const off = deps.strategyBlocks?.(market, frame);
       if (off) {

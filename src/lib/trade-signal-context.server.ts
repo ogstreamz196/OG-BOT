@@ -586,6 +586,8 @@ function timeLimitFeeds(entryLabel: string, t: { holdFor: number; fillWithin: nu
 }
 
 export type SignalFeeds = {
+  /** Bitcoin's 5-minute re-check: the start of the last 5-minute candle judged (the Boss, 2026-12-02). */
+  rebiasAt?: number;
   /** The signals chat shows this trade's simple card (entry, TP, SL) (the Boss, 2026-12-01). */
   simple?: boolean;
   /** Who closed it by hand: "boss" for the Copy Trader B0T's "close all in profit". */
