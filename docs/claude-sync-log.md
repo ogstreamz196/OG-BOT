@@ -345,6 +345,9 @@ merged work, not open work.
 
 ## Log
 
+### 2026-12-02: Daily brake removed completely (#444)
+The Boss: "remove the brake completely, no limits". placeAutoTrade no longer stops after a 3% losing day; the 🛑 Daily brake button (#439), the dailyBrake setting, dailyBrakeHit/DAILY_BRAKE and their tests are gone. The risk budget, max open and per-pair limit orders are unchanged.
+
 ### 2026-12-02: Gold capped at 0.2 lot; card tally from the account; daily brake shown (#443)
 The Boss: gold max 0.2 lot; the copy card (82% win rate) didn't match MetaTrader (mostly losses); trades had dried up. Gold orders are capped at 0.2 lot (cappedLot). The card's 🏆 line counts the account's own closed trades this month (accountTally), not the signals group's record. The dry spell was the daily brake (today −$66 on $1,156 by 07:34 UTC); the card now says when the brake has stopped new trades. The brake itself is unchanged; the Boss can turn it off with 🛑 Daily brake on the card.
 
