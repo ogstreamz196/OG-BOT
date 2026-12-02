@@ -362,7 +362,7 @@ export function clientIdFor(tag: string): string {
 }
 
 /** Today's (UTC) realised result on the Boss's account, from the bot's closed trades. */
-async function todaysResult(admin: Admin): Promise<number> {
+export async function todaysResult(admin: Admin): Promise<number> {
   try {
     const day = new Date();
     day.setUTCHours(0, 0, 0, 0);
@@ -1063,6 +1063,7 @@ export async function placeAutoTrade(admin: Admin, plan: SignalPlan): Promise<st
         volume = aimBandLot(cf.lotForBand(cs.lotBand, plan.confidencePct), cs.lotBand);
       }
     }
+    volume = risk.cappedLot(plan.market, volume);
     const eff = risk.effectiveStopDistance(stopDistance, spread);
     const stopLevel = plan.direction === "BUY" ? plan.entry - eff : plan.entry + eff;
     const { setupKey } = await import("./signal-results.server");

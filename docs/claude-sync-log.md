@@ -345,6 +345,9 @@ merged work, not open work.
 
 ## Log
 
+### 2026-12-02: Gold capped at 0.2 lot; card tally from the account; daily brake shown (#443)
+The Boss: gold max 0.2 lot; the copy card (82% win rate) didn't match MetaTrader (mostly losses); trades had dried up. Gold orders are capped at 0.2 lot (cappedLot). The card's 🏆 line counts the account's own closed trades this month (accountTally), not the signals group's record. The dry spell was the daily brake (today −$66 on $1,156 by 07:34 UTC); the card now says when the brake has stopped new trades. The brake itself is unchanged; the Boss can turn it off with 🛑 Daily brake on the card.
+
 ### 2026-12-02: Sub app zips served from public/ (#442)
 The Roast Tracks download links were 404 live after #438: the zips were written into .output/public after the build, which the hosted build doesn't serve. The sub-app-packages step now makes them before the build into public/sub-apps/<id>/repos/ (git-ignored), so Vite copies them with the other public files.
 
