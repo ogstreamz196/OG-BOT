@@ -345,7 +345,7 @@ merged work, not open work.
 
 ## Log
 
-### 2026-12-02: Aim low target ➖/➕, and Trend follow on its own in the Boss report (#PR)
+### 2026-12-02: Aim low target ➖/➕, and Trend follow on its own in the Boss report (#426)
 The Boss: let me set the Aim low target lower or higher, then show Trend follow's results on their own. Copy card: 🎯 ➖ / Target $N / ➕ over $2–$50 (`aimLowUsd`); the ladder scales with the target (`ladderLevels`, tested). Boss report: new "By strategy" table with 📈 Trend follow (tight stop) on its own line (`strategyOf`, tested).
 
 ### 2026-12-02: 📈 Trend follow with a tight stop, on by default (#425)
