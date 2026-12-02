@@ -41,7 +41,7 @@ export function allowedAction(a: unknown): a is string {
       /^cs:band:(small|medium|large)$/.test(a) ||
       /^cs:(pause|resume|refresh)$/.test(a) ||
       a === "cs:test:btc" ||
-      /^cs:(stop|hft|flood):(on|off)$/.test(a) ||
+      /^cs:(stop|hft|flood|aimlow):(on|off)$/.test(a) ||
       /^ef:(-1|1)$/.test(a) ||
       /^es:(sniper|hedges|rangeHedge|patternsAlongside):(on|off)$/.test(a) ||
       /^eg:(posting|gold|bitcoin|pairs|deskCheck):(on|off)$/.test(a))

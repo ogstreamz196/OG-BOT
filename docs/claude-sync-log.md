@@ -345,6 +345,9 @@ merged work, not open work.
 
 ## Log
 
+### 2026-12-02: 🎯 Aim low switch: $5 take profit, +$1 lock above $3, trail from $4 (#PR)
+The Boss asked for a master toggle in Telegram, named "aim low with a tick or a cross". On the copy card: 🎯 Aim low ✅/❌. On: the Boss's trades aim for $5; above $3 the stop locks +$1; from $4 the stop trails $1 behind (never under +$4) and the take profit moves $1.50 ahead, both at Vantage (`runDollarLadder`, `dollar-ladder.ts` tested). Signal-driven stop/TP moves and signal-ended closes step aside while it's on. Boss's account only.
+
 ### 2026-12-01: Less Lovable usage (#423)
 The Boss: Lovable says OG B0T is using more credits than usual; option 1 (cut usage, no move). Found: two every-minute jobs keeping the server busy ~40s a minute, browsers re-fetching site_content on every bot write (realtime, the biggest database job), and a 125 MB cron log. Browsers now refetch site_content every 5 minutes instead of live; the watch and the scan pass every 20 seconds (were 12 and 10) and the watch stops early when nothing is live; the cron log was cleared (database 178 → 125 MB) and a nightly clean-up job keeps two days (migration `20261201170000_cron_log_cleanup.sql`, applied directly and idempotent). The full move off Lovable stays with the Boss's Claude (In progress).
 

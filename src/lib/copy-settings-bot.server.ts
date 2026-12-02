@@ -211,6 +211,9 @@ export function panelText(
     s.hft
       ? "⚡ HFT (with rebate mode): ON · 10 trades open, limit orders 5 per pair (5/10/20 in all by balance)"
       : "⚡ HFT (with rebate mode): OFF",
+    s.aimLow
+      ? "🎯 Aim low: ✅ every trade aims for $5 · stop to +$1 above $3 · trails from $4 (never under +$4)"
+      : "🎯 Aim low: ❌",
   ].join("\n");
 }
 
@@ -277,6 +280,11 @@ export function panelKeyboard(
         {
           text: s.hft ? "⚡ HFT ✅" : "⚡ HFT ⬜",
           callback_data: s.hft ? "cs:hft:off" : "cs:hft:on",
+        },
+        // The Boss's master switch (2026-12-02): every trade aims for $5 and trails from $4.
+        {
+          text: s.aimLow ? "🎯 Aim low ✅" : "🎯 Aim low ❌",
+          callback_data: s.aimLow ? "cs:aimlow:off" : "cs:aimlow:on",
         },
       ],
       // The AI desk check and the Boss's BTC test trade.
@@ -366,6 +374,13 @@ export function applyPanelAction(
       return save(
         { hft: val === "on", useBrokerStop: val !== "on" },
         val === "on" ? "⚡ HFT (rebate): ON" : "⚡ HFT (rebate): OFF",
+      );
+    case "aimlow":
+      return save(
+        { aimLow: val === "on" },
+        val === "on"
+          ? "🎯 Aim low ✅: every trade aims for $5, +$1 locked above $3, trailing from $4"
+          : "🎯 Aim low ❌: back to the normal take profits",
       );
     case "flood":
       return save(
