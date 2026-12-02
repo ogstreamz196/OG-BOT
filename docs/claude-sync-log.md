@@ -345,6 +345,9 @@ merged work, not open work.
 
 ## Log
 
+### 2026-12-02: Limit orders 2 per pair, no total cap; TPs follow the Telegram target (#PRNUM)
+The Boss: 2 limit orders per pair, no total; tighten TPs to the target set in Telegram. Live trades showed TPs left at older targets (about $10, or the $2 flood TP) after the target changed. Now, with Aim low on, open trades (before trailing) and waiting orders are brought to the current target each minute (partner's ladder untouched otherwise).
+
 ### 2026-12-02: SUB APPS, and the first one: OG B0T Roast Tracks (#428)
 The Boss: a SUB-APPS folder of standalone apps (store listings + a subdomain web app, easy to open in Android Studio), starting with Roast Tracks = the Music hub without Nasheed, PG that insults without swearing, 18+ unchanged, website unchanged. Built: SUB-APPS/ (README; roast-tracks with Android + iOS Capacitor projects, store listing, screenshots, guide), sub app mode in src/sub-apps (UA tag, subdomain or ?subapp= preview), the PG insult style in generate-lyrics, and OG VAULT folders OG BOT STUDIO > SUB APPS > ROAST TRACKS. Android debug and release builds checked. The web address needs codub-api's fallback (SUB-APPS/hub/codub-api-subdomains.md) in the CoDUB repo, which needs the Boss's OK. Partner's Claude: touch welcome.tsx, __root.tsx, _authenticated/route.tsx, CreateNowWizard, SongWorkspace with sub app mode in mind (only behind useSubApp()).
 
