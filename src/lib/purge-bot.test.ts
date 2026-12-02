@@ -29,14 +29,14 @@ describe("purge & reset from the Copy Trader B0T", () => {
     expect(cleanBalance("1000.555")).toBe(1000.56);
   });
 
-  it("shows the test account now and the balance choices, ticking the chosen one", () => {
+  it("shows where the account is now and the simple choices (the Boss, 2026-12-02)", () => {
     const p = resetPanel(2000, { start: 1000, balance: 1052.3, startedAt: "2026-11-11T21:02:41Z" });
-    expect(p.text).toContain("Test account now: $1,052.3 (started at $1,000 on 11 Nov)");
-    expect(p.text).toContain("New start balance: $2,000");
-    expect(p.text).toContain("Nothing stored is deleted");
-    const texts = p.reply_markup.inline_keyboard.flat().map((b) => b.text);
-    expect(texts).toContain("✅ $2,000");
-    expect(texts).toContain("🧹 Purge & reset at $2,000");
+    expect(p.text).toContain("Now: $1,052.3 (since 11 Nov)");
+    expect(p.text).toContain("Pick where to start again");
+    const confirm = resetPanel(500, null, { confirming: true });
+    expect(confirm.text).toContain("Purge and start again at $500?");
+    expect(confirm.text).toContain("Nothing stored is deleted");
+    expect(confirm.reply_markup.inline_keyboard.flat()[0].text).toBe("✅ Confirm: purge to $500");
     expect(datas(p)).not.toContain("rs:go:2000");
   });
 

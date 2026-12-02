@@ -675,6 +675,11 @@ const card = (s: CopySettings, strat: StrategyToggles, note?: string, board?: Bo
   reply_markup: panelKeyboard(s, strat, board),
 });
 
+/** The Boss's main copy card with a note on top (e.g. after a purge). */
+export async function mainCard(admin: Admin, note?: string): Promise<Panel> {
+  return card(await loadSettings(admin), await loadStrategies(admin), note, await loadBoard(admin));
+}
+
 /** The copier settings and the strategy switches, for the website's Trading switches card. */
 export async function copierState(
   admin: Admin,
