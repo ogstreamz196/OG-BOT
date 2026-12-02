@@ -345,6 +345,9 @@ merged work, not open work.
 
 ## Log
 
+### 2026-12-02: Roast Tracks: ready-to-build app zips on every publish, APP REPOS and MEDIA in OG VAULT, 4 promos (#PRNUM)
+The Boss: promos (2 each, different, named by length), a MEDIA folder, and APP REPOS > WEBAPP / IOS / ANDROID to download later for the APK and IPA, "wired properly". scripts/sub-apps/pack.mjs makes self-contained Android and iOS zips, built into the site on every publish (vite.config.ts) at /sub-apps/roast-tracks/repos/; the Android zip was unzipped in a fresh folder and built. OG VAULT links point there. 4 LTX promos ($10.40) in MEDIA > Promo videos (short)/(long).
+
 ### 2026-12-02: Bank $1+ every 10 minutes (#437)
 The Boss: every 10 minutes, close all trades $1 or more in profit. bankProfitsSweep closes the Boss's MT5 trades at >= $1 profit every 10 minutes; switch 💵 on the copy card, on by default. Tested.
 

@@ -47,8 +47,27 @@ SUB-APPS/<id>/
                        screenshots, and guide.html (the same guide, also in OG VAULT)
 ```
 
-The same screenshots and guide live in OG VAULT (dev mode) → Admin Apps → OG HUB → OG B0T →
-OG BOT STUDIO → SUB APPS → `<app>`.
+## In OG VAULT (dev mode → Admin Apps → OG HUB → OG B0T → OG BOT STUDIO → SUB APPS → `<app>`)
+
+```
+<APP>
+  APP REPOS
+    WEBAPP     link to the OG-BOT repo (the web app is the site itself, in sub app mode)
+    IOS        <id>-ios.zip (ready to build on a Mac) + a link to the source on GitHub
+    ANDROID    <id>-android.zip (ready to build) + a link to the source on GitHub
+  MEDIA
+    Promo videos (short)   9:16
+    Promo videos (long)    16:9
+    Store screenshots
+  Set-up guide             store listing and every Play Console / App Store setting
+```
+
+**The ready-to-build zips are made on every publish** (`scripts/sub-apps/pack.mjs`, run by the
+`sub-app-packages` step in `vite.config.ts`) and served at
+`https://ogbot.co.uk/sub-apps/<id>/repos/<id>-android.zip` and `…-ios.zip`, which is where OG VAULT's
+links point, so a download always matches the code. Each zip holds the project plus just the Capacitor
+libraries it needs, with the paths pointing inside the zip: unzip and build, no `npm install`.
+To make them locally: `node scripts/sub-apps/pack.mjs` (writes `dist-sub-apps/`).
 
 ## Accounts
 
