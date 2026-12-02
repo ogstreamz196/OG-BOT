@@ -14,6 +14,25 @@ import { legacyCssPlugin } from "./vite-legacy-css";
 const serverEnv = loadEnv(process.env.NODE_ENV ?? "development", process.cwd(), "");
 Object.assign(process.env, serverEnv);
 
+let subAppsPacked = false;
+function subAppPackages() {
+  return {
+    name: "sub-app-packages",
+    apply: "build" as const,
+    async closeBundle() {
+      if (subAppsPacked) return;
+      subAppsPacked = true;
+      try {
+        const { packAll } = await import("./scripts/sub-apps/pack.mjs");
+        for (const w of packAll(path.resolve(process.cwd(), ".output/public/sub-apps")))
+          console.log(`[sub-apps] ${w}`);
+      } catch (e) {
+        console.warn(`[sub-apps] packages skipped: ${(e as Error).message}`);
+      }
+    },
+  };
+}
+
 export default defineConfig({
   tanstackStart: {
     // Redirect TanStack Start's bundled server entry to src/server.ts (our SSR error wrapper).
@@ -38,6 +57,9 @@ export default defineConfig({
       ],
     },
     plugins: [
+      // SUB APPS (SUB-APPS/<id>): the ready-to-build Android and iOS zips, made fresh on every build so OG VAULT's
+      // download links (/sub-apps/<id>/repos/) always match the code. Never fails the site build.
+      subAppPackages(),
       mcpPlugin(),
       legacyCssPlugin(),
       VitePWA({
