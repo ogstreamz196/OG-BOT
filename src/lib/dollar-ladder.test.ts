@@ -90,3 +90,30 @@ describe("the target follows the lot band by half (the Boss, 2026-12-02)", () =>
     expect(stepAimTarget(7.5, -1)).toBe(5);
   });
 });
+
+describe("the take profit follows the Telegram target (the Boss, 2026-12-02)", () => {
+  it("brings an old wider TP in to the target, and leaves a matching one", async () => {
+    const { tpForTarget } = await import("./dollar-ladder");
+    // $1 per point: a $5 target is entry + 5.
+    const o = { direction: "BUY" as const, entry: 100, perDollarMove: 1 };
+    expect(tpForTarget({ ...o, tp: 110, target: 5, profit: 1 })).toBe(105);
+    expect(tpForTarget({ ...o, tp: 105.1, target: 5, profit: 1 })).toBeNull();
+    // A higher target moves it out again before trailing starts.
+    expect(tpForTarget({ ...o, tp: 105, target: 10, profit: 1 })).toBe(110);
+    // Trailing already (profit at the trail point): the ladder handles it.
+    expect(tpForTarget({ ...o, tp: 110, target: 5, profit: 4 })).toBeNull();
+  });
+  it("a waiting order adds the spread, sells go down", async () => {
+    const { tpForTarget } = await import("./dollar-ladder");
+    expect(
+      tpForTarget({
+        direction: "SELL",
+        entry: 100,
+        perDollarMove: 2,
+        tp: 90,
+        target: 5,
+        spread: 0.5,
+      }),
+    ).toBe(97);
+  });
+});

@@ -589,6 +589,8 @@ export async function runDollarLadder(admin: Admin): Promise<number> {
     if (!(await aimLowOn(admin))) return 0;
     await loadLinkedAccount(admin);
     if (!metaApiConfigured()) return 0;
+    // Waiting limit orders follow the Telegram target too (the Boss, 2026-12-02: "tighten the tp").
+    await alignPendingTps(admin, (await aimLowSettings(admin)).target).catch(() => undefined);
     const { data } = await admin
       .from(MT5_TABLE)
       .select("id, market, direction, ticket, stop_loss, take_profit, entry, label")
@@ -611,7 +613,7 @@ export async function runDollarLadder(admin: Admin): Promise<number> {
     if (!r.ok || !Array.isArray(r.data)) return trades.length;
     const byId = new Map(r.data.map((p) => [String(p.id), p]));
     const mids = await usdRateMids(trades.map((t) => t.market));
-    const { dollarLadder } = await import("./dollar-ladder");
+    const { dollarLadder, tpForTarget } = await import("./dollar-ladder");
     for (const t of trades) {
       const p = byId.get(String(t.ticket));
       if (!p) continue;
@@ -620,15 +622,30 @@ export async function runDollarLadder(admin: Admin): Promise<number> {
       const q = risk.quoteToUsd(t.market, entry, mids);
       if (!contract || !(q > 0) || !(entry > 0)) continue;
       const direction = /SELL/i.test(String(p.type)) ? "SELL" : "BUY";
-      const move = dollarLadder({
+      const target = (await aimLowSettings(admin)).target;
+      const ladder = dollarLadder({
         direction,
         entry,
         perDollarMove: Number(p.volume) * contract * q,
         profit: Number(p.profit),
         stop: Number(p.stopLoss ?? t.stop_loss),
         tp: Number(p.takeProfit ?? t.take_profit),
-        target: (await aimLowSettings(admin)).target,
+        target,
       });
+      // Before it trails, the take profit sits at the Telegram target (a trade placed under an older
+      // target is brought to the current one; the Boss, 2026-12-02: "tighten the tp").
+      const toTarget = tpForTarget({
+        direction,
+        entry,
+        perDollarMove: Number(p.volume) * contract * q,
+        tp: Number(p.takeProfit ?? t.take_profit),
+        target,
+        profit: Number(p.profit),
+      });
+      const move =
+        ladder?.tp != null || toTarget == null
+          ? ladder
+          : { stop: ladder?.stop ?? null, tp: toTarget };
       if (!move) continue;
       const dp = Math.max(0, String(entry).split(".")[1]?.length ?? 2);
       const sl = move.stop != null ? round(move.stop, Math.max(dp, 2)) : undefined;
@@ -656,6 +673,79 @@ export async function runDollarLadder(admin: Admin): Promise<number> {
   } catch (e) {
     console.warn("[aim-low] ladder failed", (e as Error).message);
     return 0;
+  }
+}
+
+/**
+ * The Boss's waiting limit orders: each one's take profit at the Telegram target on its own lot, the spread
+ * included as at placement (dollar-ladder.ts tpForTarget). An order placed under an older target is brought
+ * to the current one. Never throws.
+ */
+let pendingTpsAt = 0;
+async function alignPendingTps(admin: Admin, target: number): Promise<void> {
+  // Once a minute is plenty for orders that are only waiting (MetaApi's rate limit).
+  if (Date.now() - pendingTpsAt < 55_000) return;
+  pendingTpsAt = Date.now();
+  const { data } = await admin
+    .from(MT5_TABLE)
+    .select("id, market, ticket, label")
+    .eq("status", "pending")
+    .limit(100);
+  const rows = (
+    (data ?? []) as { id: string; market: string; ticket: string | null; label: string }[]
+  ).filter((t) => t.ticket && t.label !== TEST_LABEL);
+  if (!rows.length) return;
+  const r = await metaApi<
+    {
+      id?: string;
+      type?: string;
+      openPrice?: number;
+      volume?: number;
+      currentVolume?: number;
+      stopLoss?: number;
+      takeProfit?: number;
+    }[]
+  >("/orders");
+  if (!r.ok || !Array.isArray(r.data)) return;
+  const byId = new Map(r.data.map((o) => [String(o.id), o]));
+  const spreads = await currentSpreads(admin);
+  const mids = await usdRateMids(rows.map((t) => t.market));
+  const { tpForTarget } = await import("./dollar-ladder");
+  for (const t of rows) {
+    const o = byId.get(String(t.ticket));
+    if (!o) continue;
+    const entry = Number(o.openPrice);
+    const contract = risk.CONTRACT_SIZE[t.market];
+    const q = risk.quoteToUsd(t.market, entry, mids);
+    const volume = Number(o.currentVolume ?? o.volume);
+    if (!contract || !(q > 0) || !(entry > 0) || !(volume > 0)) continue;
+    const direction = /SELL/i.test(String(o.type)) ? "SELL" : "BUY";
+    const want = tpForTarget({
+      direction,
+      entry,
+      perDollarMove: volume * contract * q,
+      tp: Number(o.takeProfit),
+      target,
+      spread: spreads[t.market] ?? 0,
+    });
+    if (want == null) continue;
+    const dp = Math.max(0, String(entry).split(".")[1]?.length ?? 2);
+    const tp = round(want, Math.max(dp, 2));
+    const res = await metaApi<TradeReply>("/trade", {
+      method: "POST",
+      body: {
+        actionType: "ORDER_MODIFY",
+        orderId: String(t.ticket),
+        openPrice: entry,
+        stopLoss: Number(o.stopLoss),
+        takeProfit: tp,
+      },
+    });
+    if (res.ok && DONE.has(res.data?.stringCode ?? ""))
+      await admin
+        .from(MT5_TABLE)
+        .update({ take_profit: tp, updated_at: new Date().toISOString() })
+        .eq("id", t.id);
   }
 }
 
@@ -797,7 +887,7 @@ export async function placeAutoTrade(admin: Admin, plan: SignalPlan): Promise<st
     });
     if (!sized) return "skipped: the account's risk budget is used up";
     // Flood rules (HFT, the Boss, 2026-12-01): at most FLOOD_MAX_OPEN trades open, plus limit orders
-    // waiting at the broker: up to 5 per pair, and 5/10/20 in all by the balance (strongest first).
+    // waiting at the broker: up to 2 per pair, no total cap (strongest first; the Boss, 2026-12-02).
     const { FLOOD_MAX_OPEN } = await import("./copy-feed");
     const flood = await floodOn(admin);
     const waitingOrder = plan.entryType !== "market";
