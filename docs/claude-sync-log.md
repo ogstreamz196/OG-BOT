@@ -345,6 +345,9 @@ merged work, not open work.
 
 ## Log
 
+### 2026-12-02: Purge & reset in two taps, back to the main menu (#PR)
+The Boss: purge has too many steps. The card now shows only Purge to balance / Purge to $500, then Confirm; when done, the card turns into the main copy card with the result on top. Tests updated.
+
 ### 2026-12-02: At least one signal an hour, and one right after the quiet-chat nudge (#435)
 The Boss: in any mode at least one signal per hour; and give a signal straight after the random quiet-chat message. maybeHourlySignal posts the strongest gold/bitcoin 5m/15m trade when the group has had none for an hour, or once right after og-idle-nudge posts (signals.hourly.force). No AI desk or gate, switchboard and repeat checks still apply. Tested.
 
