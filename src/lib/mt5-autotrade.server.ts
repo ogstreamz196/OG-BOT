@@ -898,6 +898,26 @@ export async function placeAutoTrade(admin: Admin, plan: SignalPlan): Promise<st
       );
       if (clash) return `skipped: ${clash}`;
     }
+    // Only add to winners (flood-rules.ts stackBlock): no averaging down, no orders stacked at one price.
+    {
+      const { data: sameRows } = await admin
+        .from(MT5_TABLE)
+        .select("status, entry")
+        .eq("market", plan.market)
+        .eq("direction", plan.direction)
+        .in("status", ["open", "pending"]);
+      const { stackBlock } = await import("./flood-rules");
+      const why = stackBlock(
+        { market: plan.market, direction: plan.direction, entry: plan.entry },
+        ((sameRows ?? []) as { status: string; entry: number | string }[]).map((r) => ({
+          status: r.status,
+          entry: Number(r.entry),
+        })),
+        spread,
+        stopDistance,
+      );
+      if (why) return `skipped: ${why}`;
+    }
     // A waiting order priced far from Vantage's own price never fills: it sits as a stray order instead
     // of trading (the Boss's 2026-12-01 screenshot: a gold buy limit hundreds of dollars under the market).
     if (plan.entryType !== "market") {

@@ -113,3 +113,31 @@ export function limitBookChoice(
         why: `${max} limit orders already waiting, all as strong or stronger`,
       };
 }
+
+/** Limit orders on one market and side keep at least this share of the stop distance apart. */
+export const STACK_GAP_OF_STOP = 0.25;
+
+/**
+ * Only add to a market when what's already there is winning (the Boss, 2026-12-02: "tweak according to u",
+ * after nine gold buys stopped out together for -$45 and BTC sells added at worse prices for -$25). A new
+ * trade on a market and side must sit at least one spread better than every trade already open there
+ * (sells lower, buys higher), and no closer than STACK_GAP_OF_STOP of its stop to a limit order already
+ * waiting there. Pure. Null when it may go in, otherwise why not.
+ */
+export function stackBlock(
+  next: { market: string; direction: "BUY" | "SELL"; entry: number },
+  same: { status: string; entry: number }[],
+  spread: number,
+  stopDistance: number,
+): string | null {
+  const side = next.direction === "BUY" ? 1 : -1;
+  const label = `${next.market} ${next.direction === "BUY" ? "buys" : "sells"}`;
+  for (const t of same) {
+    if (!(t.entry > 0)) continue;
+    if (t.status === "open" && side * (next.entry - t.entry) < spread)
+      return `the open ${label} aren't in profit at this price (no adding to a losing trade)`;
+    if (t.status === "pending" && Math.abs(next.entry - t.entry) < STACK_GAP_OF_STOP * stopDistance)
+      return `a ${label.slice(0, -1)} order already waits near this price`;
+  }
+  return null;
+}
