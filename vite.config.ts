@@ -14,18 +14,21 @@ import { legacyCssPlugin } from "./vite-legacy-css";
 const serverEnv = loadEnv(process.env.NODE_ENV ?? "development", process.cwd(), "");
 Object.assign(process.env, serverEnv);
 
+// The zips are made before the build starts, into public/sub-apps/ (git-ignored), so Vite copies them with the
+// site's other public files whatever the hosting target (2026-12-02: written into .output/public after the
+// build, they never reached the hosted site and the links were 404 live). Once per build.
 let subAppsPacked = false;
 function subAppPackages() {
   return {
     name: "sub-app-packages",
     apply: "build" as const,
-    async closeBundle() {
+    async buildStart() {
       if (subAppsPacked) return;
       subAppsPacked = true;
       try {
         const { packAll } = await import("./scripts/sub-apps/pack.mjs");
-        for (const w of packAll(path.resolve(process.cwd(), ".output/public/sub-apps")))
-          console.log(`[sub-apps] ${w}`);
+        for (const w of packAll(path.resolve(process.cwd(), "public/sub-apps")))
+          console.log(`[sub-apps] public/sub-apps/${w}`);
       } catch (e) {
         console.warn(`[sub-apps] packages skipped: ${(e as Error).message}`);
       }
