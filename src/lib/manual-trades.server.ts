@@ -8,9 +8,9 @@
 //   - trailManualTrades (every watch pass): once a manual trade is far enough in profit to cover the spread
 //     ((1 + MIN_STOP_SPREADS) spreads), its stop goes one spread past the entry at Vantage, then follows the
 //     price keeping GAIN_LOCK.keep of the gain, never backwards. Its take profit is left as it is.
-//   - reviewManualOnSignal (each signal posted): the Boss's manual trades on that pair that are $1+ in profit
-//     are closed; when the signal goes the same way, one is reopened straight away at market with the same lot
-//     and the signal's stop distance (no take profit). The other way, the profit is just banked.
+//   - reviewManualOnSignal (each signal posted): every manual trade $1+ in profit, on any pair, is closed and
+//     reopened at market with the same lot and no take profit (manualReview). On the signal's pair the same
+//     way takes the signal's stop distance and the other way is just banked; other pairs keep their own stop.
 // Both only while auto-trading is on (the Boss's master switch). Never throw.
 import { GAIN_LOCK } from "./trade-signal-outcome";
 import { MIN_STOP_SPREADS } from "./risk-sizing";
@@ -135,9 +135,38 @@ export async function trailManualTrades(admin: Admin): Promise<number> {
 }
 
 /**
- * A signal was posted on `plan.market`: the Boss's manual trades there that are $1+ in profit are closed,
- * and reopened at market (same lot, the signal's stop distance, no take profit) when the signal goes the same
- * way. Returns a short note.
+ * What happens to one manual trade in profit when a signal goes out (pure): "bank" closes it only; "reopen"
+ * closes it and opens the same way and lot again at market, with this stop (none if null). On the signal's
+ * pair: the same way reopens with the signal's stop distance, the other way is banked. On any other pair it
+ * reopens with its own stop carried over while that stop is still behind the price (else none; the trail
+ * sets one once it's in profit).
+ */
+export function manualReview(o: {
+  sameMarket: boolean;
+  direction: "BUY" | "SELL";
+  signalDirection: "BUY" | "SELL";
+  price: number;
+  /** The signal's stop distance (spread allowed for). */
+  signalStopDistance: number;
+  /** The trade's own stop now (0 or NaN when unset). */
+  stop: number;
+}): { action: "bank" } | { action: "reopen"; stop: number | null } {
+  const side = o.direction === "BUY" ? 1 : -1;
+  if (o.sameMarket) {
+    if (o.direction !== o.signalDirection) return { action: "bank" };
+    return {
+      action: "reopen",
+      stop: o.price > 0 && o.signalStopDistance > 0 ? o.price - side * o.signalStopDistance : null,
+    };
+  }
+  const behind = Number.isFinite(o.stop) && o.stop > 0 && (o.price - o.stop) * side > 0;
+  return { action: "reopen", stop: behind ? o.stop : null };
+}
+
+/**
+ * A signal was posted: every one of the Boss's manual trades (any pair, the Boss, 2026-12-02: "all manual
+ * trades, not just pair") that is $1+ in profit is closed and, as manualReview says, reopened at market with
+ * the same lot and no take profit. Returns a short note.
  */
 export async function reviewManualOnSignal(
   admin: Admin,
@@ -146,15 +175,25 @@ export async function reviewManualOnSignal(
   try {
     const ctx = await context(admin);
     if (!ctx) return "off";
-    const here: Position[] = [];
-    for (const p of ctx.manual) if ((await marketOf(p.symbol)) === plan.market) here.push(p);
-    const inProfit = here.filter((p) => Number(p.profit) >= MANUAL_REVIEW_MIN_USD);
+    const inProfit = ctx.manual.filter((p) => Number(p.profit) >= MANUAL_REVIEW_MIN_USD);
     if (!inProfit.length) return "nothing in profit";
     const risk = await import("./risk-sizing");
     const spreads = await ctx.mt5.currentSpreads(admin);
-    const spread = Number(spreads[plan.market]) || 0;
+    const signalStopDistance = risk.effectiveStopDistance(
+      Math.abs(plan.entry - plan.stop),
+      Number(spreads[plan.market]) || 0,
+    );
     const out: string[] = [];
     for (const p of inProfit) {
+      const direction = directionOf(p);
+      const what = manualReview({
+        sameMarket: (await marketOf(p.symbol)) === plan.market,
+        direction,
+        signalDirection: plan.direction,
+        price: Number(p.currentPrice),
+        signalStopDistance,
+        stop: Number(p.stopLoss),
+      });
       const close = await ctx.mt5.metaApi<{ stringCode?: string }>("/trade", {
         method: "POST",
         body: { actionType: "POSITION_CLOSE_ID", positionId: String(p.id) },
@@ -163,26 +202,23 @@ export async function reviewManualOnSignal(
         out.push(`${p.symbol}: couldn't close`);
         continue;
       }
-      if (directionOf(p) !== plan.direction) {
-        out.push(`${p.symbol}: banked +$${Number(p.profit).toFixed(2)}`);
+      const banked = `${p.symbol}: banked +$${Number(p.profit).toFixed(2)}`;
+      if (what.action === "bank") {
+        out.push(banked);
         continue;
       }
-      // Reopened now, the same way and size, with the signal's stop distance at the broker and no target.
-      const price = Number(p.currentPrice);
-      const dist = risk.effectiveStopDistance(Math.abs(plan.entry - plan.stop), spread);
-      const side = plan.direction === "BUY" ? 1 : -1;
       const dp = Math.max(2, String(p.openPrice).split(".")[1]?.length ?? 2);
       const open = await ctx.mt5.metaApi<{ stringCode?: string }>("/trade", {
         method: "POST",
         body: {
-          actionType: plan.direction === "BUY" ? "ORDER_TYPE_BUY" : "ORDER_TYPE_SELL",
+          actionType: direction === "BUY" ? "ORDER_TYPE_BUY" : "ORDER_TYPE_SELL",
           symbol: p.symbol,
           volume: Number(p.volume),
-          ...(price > 0 && dist > 0 ? { stopLoss: Number((price - side * dist).toFixed(dp)) } : {}),
+          ...(what.stop != null ? { stopLoss: Number(what.stop.toFixed(dp)) } : {}),
           comment: MANUAL_COMMENT,
         },
       });
-      out.push(`${p.symbol}: banked +$${Number(p.profit).toFixed(2)}, ${open.ok ? "reopened" : "reopen failed"}`);
+      out.push(`${banked}, ${open.ok ? "reopened" : "reopen failed"}`);
     }
     return out.join("; ");
   } catch (e) {
