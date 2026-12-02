@@ -7,6 +7,7 @@
 // site_content "copy.settings", which every Python copier reads on each check
 // (copySettings in copy-feed.ts); each change is audit-logged. Typed commands
 // (/lot 0.1, /maxopen 6 …) still work for values the buttons don't offer.
+import { aimTargetOf, ladderLevels, stepAimTarget } from "./dollar-ladder";
 import {
   copySettings,
   MULTIPLIERS,
@@ -213,9 +214,7 @@ export function panelText(
     s.hft
       ? "⚡ HFT (with rebate mode): ON · 10 trades open, limit orders 5 per pair (5/10/20 in all by balance)"
       : "⚡ HFT (with rebate mode): OFF",
-    s.aimLow
-      ? "🎯 Aim low: ✅ every trade aims for $5 · stop to +$1 above $3 · trails from $4 (never under +$4)"
-      : "🎯 Aim low: ❌",
+    aimLowLine(s),
   ].join("\n");
 }
 
@@ -288,6 +287,12 @@ export function panelKeyboard(
           text: s.aimLow ? "🎯 Aim low ✅" : "🎯 Aim low ❌",
           callback_data: s.aimLow ? "cs:aimlow:off" : "cs:aimlow:on",
         },
+      ],
+      // Its target, lower or higher (the Boss, 2026-12-02).
+      [
+        { text: "🎯 ➖", callback_data: "cs:aimusd:-1" },
+        { text: `🎯 Target $${aimTargetOf(s.aimLowUsd)}`, callback_data: "cs:noop" },
+        { text: "🎯 ➕", callback_data: "cs:aimusd:1" },
       ],
       // The AI desk check and the Boss's BTC test trade.
       [
@@ -377,6 +382,16 @@ export function applyPanelAction(
         { hft: val === "on", useBrokerStop: val !== "on" },
         val === "on" ? "⚡ HFT (rebate): ON" : "⚡ HFT (rebate): OFF",
       );
+    case "aimusd": {
+      const was = aimTargetOf(current.aimLowUsd);
+      const next = stepAimTarget(was, val === "-1" ? -1 : 1);
+      if (next === was) return { next: null, toast: `🎯 Target stays $${next}` };
+      const L = ladderLevels(next);
+      return save(
+        { aimLowUsd: next },
+        `🎯 Aim low target: $${next} (locks +$${L.lock1} above $${L.step1}, trails from $${L.trailFrom})`,
+      );
+    }
     case "aimlow":
       return save(
         { aimLow: val === "on" },
@@ -869,4 +884,12 @@ export async function copySettingsTap(
   if (!(await saveSettings(admin, boss.userId, next, data)))
     return { toast: "⚠️ Couldn't save that. Try again.", panel: null };
   return { toast: `✅ ${toast}`, panel: card(next, strat, undefined, board) };
+}
+
+/** The Aim low line on the copy card, with its target and the levels it scales to. Pure. */
+export function aimLowLine(s: CopySettings): string {
+  if (!s.aimLow) return `🎯 Aim low: ❌ (target $${aimTargetOf(s.aimLowUsd)})`;
+  const L = ladderLevels(s.aimLowUsd);
+  const f = (n: number) => `$${Number(n.toFixed(2))}`;
+  return `🎯 Aim low: ✅ every trade aims for ${f(L.tp)} · stop to +${f(L.lock1)} above ${f(L.step1)} · trails from ${f(L.trailFrom)} (never under +${f(L.trailFrom)})`;
 }
