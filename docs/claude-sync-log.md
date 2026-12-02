@@ -345,6 +345,9 @@ merged work, not open work.
 
 ## Log
 
+### 2026-12-02: Bitcoin on 5 minutes, re-checked every 5 minutes (#PR)
+The Boss: 5-minute trades for bitcoin instead of 1-minute reversals, and when each 5 minutes is up, re-evaluate and close if the bias has changed. No 1-minute bitcoin anywhere (main scan, reversals, flood fill). Each running bitcoin trade is re-checked once per finished 5-minute candle; a bias turned against it closes it at market (a win if in profit), MT5 too even with Aim low on. rebiasDue and biasFlipped tested.
+
 ### 2026-12-02: Cross pair guards after ten losses in a row (#432)
 The Boss: the last ten trades all lost. Cause: all on the new crosses, opened in Asian hours, stopped out together at the London open, the same bet several times (EUR/AUD and GBP/AUD sells), 0.1-lot trades from the Aim low band, wide exotic spreads. Fixes on the Boss's MT5 (pair-guards.ts, tested): crosses only 07:00-22:00 UK, one per pair and no same-currency bet twice, skip spreads over 15% of the stop, Aim low band lot capped at 0.05 unless the large band. Gold and bitcoin unchanged.
 
