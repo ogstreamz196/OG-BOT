@@ -1311,6 +1311,110 @@ export async function maybeAlongside(
   }
 }
 
+/* ── At least one signal an hour (any mode) ──────────────────────────────── */
+
+const hourlyTryKey = "signals.hourly.lastTry";
+/** Set by the quiet-chat nudge: the next scan posts a signal straight after it. */
+export const HOURLY_FORCE_KEY = "signals.hourly.force";
+/** The longest the group goes without a signal (the Boss, 2026-12-02: "minimum 1 signal per hour on any mode"). */
+export const HOURLY_MAX_GAP_MS = 60 * 60_000;
+/** How often the hourly pick is tried once it's due (charts are read each try). */
+export const HOURLY_TRY_EVERY_MS = 5 * 60_000;
+
+/** Whether the group is due its hourly signal: nothing posted for an hour (since the last purge). Pure. */
+export function hourlyDue(
+  lastPostAt: number | null,
+  purgedAt: number | null,
+  now: number,
+): boolean {
+  const since = Math.max(lastPostAt ?? 0, purgedAt ?? 0);
+  return now - since >= HOURLY_MAX_GAP_MS;
+}
+
+/** The strongest real trade among the reads (never a bias call), or null. Pure. */
+export function strongestPlan<
+  T extends { plan?: { confidencePct: number; feeds?: { bias?: boolean } } },
+>(reads: (T | null)[]): T | null {
+  let best: T | null = null;
+  for (const r of reads) {
+    if (!r?.plan || r.plan.feeds?.bias) continue;
+    if (!best || r.plan.confidencePct > best.plan!.confidencePct) best = r;
+  }
+  return best;
+}
+
+/**
+ * The hourly signal (the Boss, 2026-12-02: HFT on runs every strategy; off, only high-confidence trades; "it
+ * should still at least do minimum 1 signal per hour on any mode"). When nothing has gone to the group for an
+ * hour, gold's and bitcoin's 5- and 15-minute charts are read and the strongest trade is posted, even under the
+ * usual confidence bar, through postOnce without the AI desk or the losing-record gate (the switchboard, the
+ * strategy rules and "not the same setup twice" still apply). Tried at most every HOURLY_TRY_EVERY_MS. Never
+ * throws.
+ */
+export async function maybeHourlySignal(
+  admin: Admin,
+  deps: PostDeps & { build: (ask: string) => Promise<Built> },
+): Promise<string> {
+  try {
+    const now = deps.now();
+    const { chatPurgedAt } = await import("./signal-chat.server");
+    const purgedAt = await chatPurgedAt().catch(() => null);
+    const { data: last } = await admin
+      .from(POSTS)
+      .select("created_at")
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    const lastAt = Date.parse((last as { created_at?: string } | null)?.created_at ?? "");
+    const purgedMs = purgedAt == null ? null : new Date(purgedAt).getTime() || null;
+    // The quiet-chat nudge just went out: a signal straight after it (og-idle-nudge.server.ts), once.
+    const { data: force } = await admin
+      .from("site_content")
+      .select("value")
+      .eq("key", HOURLY_FORCE_KEY)
+      .maybeSingle();
+    const forcedAt = Date.parse((force as { value?: string } | null)?.value ?? "");
+    const forced =
+      Number.isFinite(forcedAt) &&
+      now - forcedAt < 30 * 60_000 &&
+      !(Number.isFinite(lastAt) && lastAt > forcedAt);
+    if (forced) await admin.from("site_content").delete().eq("key", HOURLY_FORCE_KEY);
+    if (!forced) {
+      if (!hourlyDue(Number.isFinite(lastAt) ? lastAt : null, purgedMs, now)) return "not due";
+      const { data: tried } = await admin
+        .from("site_content")
+        .select("value")
+        .eq("key", hourlyTryKey)
+        .maybeSingle();
+      const triedAt = Date.parse((tried as { value?: string } | null)?.value ?? "");
+      if (Number.isFinite(triedAt) && now - triedAt < HOURLY_TRY_EVERY_MS) return "tried recently";
+    }
+    const at = new Date(now).toISOString();
+    await admin
+      .from("site_content")
+      .upsert({ key: hourlyTryKey, value: at, updated_at: at }, { onConflict: "key" });
+    const asks = BROADCAST_MARKETS.flatMap((pair) =>
+      (["5m", "15m"] as SignalTimeframe[]).map((frame) => signalRequest(pair, frame)),
+    );
+    const reads = await Promise.all(asks.map((a) => deps.build(a).catch(() => null)));
+    const best = strongestPlan(reads as (Built | null)[]);
+    if (!best?.plan) return "no trade on the charts";
+    // No AI desk and no losing-record gate: the point is that one goes out.
+    const posted = await postOnce(admin, { ...deps, gate: undefined }, best, (s) =>
+      tagHourly(channelCard(s.reply)),
+    );
+    return `${best.plan.market} ${best.plan.direction} ${best.plan.confidencePct}%: ${posted ? "posted" : "not posted"}`;
+  } catch (e) {
+    console.warn("[signals] hourly step failed", e instanceof Error ? e.message : "error");
+    return "failed: error";
+  }
+}
+
+/** The hourly signal's card line. Pure. */
+export function tagHourly(card: string): string {
+  return `${card}\n⏰ Hourly pick: the strongest setup on the charts right now`;
+}
+
 /* ── Trend follow with a tight stop (on by default) ─────────────────────────── */
 
 const trendTryKey = (market: string) => `signals.trendTight.lastTry.${market}`;

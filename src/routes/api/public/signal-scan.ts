@@ -30,6 +30,7 @@ export const Route = createFileRoute("/api/public/signal-scan")({
           maybeRangeHedge,
           maybeAlongside,
           maybeTrendTight,
+          maybeHourlySignal,
           maybeReversalSignal,
           maybeHoldSignal,
           postToSignalsChannel,
@@ -138,6 +139,7 @@ export const Route = createFileRoute("/api/public/signal-scan")({
             reversals,
             holds,
             trendTight,
+            hourly,
           ] = await Promise.all([
             step(
               () =>
@@ -323,6 +325,23 @@ export const Route = createFileRoute("/api/public/signal-scan")({
                 }),
               "late",
             ),
+            // At least one signal an hour, in any mode, and right after the quiet-chat nudge (the Boss, 2026-12-02).
+            step(
+              () =>
+                maybeHourlySignal(supabaseAdmin, {
+                  build: deps.build,
+                  paper: deps.paper,
+                  gate: deps.gate,
+                  shadow: deps.shadow,
+                  post: deps.post,
+                  follow: deps.follow,
+                  trade: deps.trade,
+                  strategyBlocks: deps.strategyBlocks,
+                  now: deps.now,
+                  note,
+                }),
+              "late",
+            ),
           ]);
           // Flood mode: the slots left of 10 after everything above, from the 1-minute charts.
           const { maybeFloodFill } = await import("@/lib/signal-broadcast.server");
@@ -345,6 +364,7 @@ export const Route = createFileRoute("/api/public/signal-scan")({
             reversals,
             holds,
             trendTight,
+            hourly,
             flood,
             aiRunsToday: await deskRunsToday(supabaseAdmin),
             alertBars: {

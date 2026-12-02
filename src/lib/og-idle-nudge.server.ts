@@ -158,6 +158,16 @@ export async function maybeSignalsChatNudge(admin: Admin, now = Date.now()): Pro
         { key: CHAT_KEY, value: JSON.stringify({ at: new Date(now).toISOString(), id }) },
         { onConflict: "key" },
       );
+    // A signal straight after the message (the Boss, 2026-12-02: "let it do the message and give signal
+    // straight after"): the next scan's hourly step posts the strongest setup (maybeHourlySignal).
+    const { HOURLY_FORCE_KEY } = await import("./signal-broadcast.server");
+    await admin
+      .from("site_content")
+      .upsert({ key: HOURLY_FORCE_KEY, value: new Date(now).toISOString() }, { onConflict: "key" })
+      .then(
+        () => undefined,
+        () => undefined,
+      );
     return "posted";
   } catch {
     return "failed";
