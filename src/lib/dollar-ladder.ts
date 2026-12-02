@@ -22,14 +22,37 @@ export const AIM_TARGETS = [2, 3, 5, 10, 15, 20, 30, 50] as const;
 /** A stored target, or $5. Pure. */
 export function aimTargetOf(v: unknown): number {
   const n = Number(v);
-  return (AIM_TARGETS as readonly number[]).includes(n) ? n : DOLLAR_TP;
+  // Any target from $1 to $500 (the lot bands move it off the list), to the nearest 50 cents.
+  return Number.isFinite(n) && n >= 1 && n <= 500 ? Math.round(n * 2) / 2 : DOLLAR_TP;
 }
 
 /** One minus/plus step along AIM_TARGETS. Pure. */
 export function stepAimTarget(current: number, dir: 1 | -1): number {
   const list = AIM_TARGETS as readonly number[];
-  const i = Math.max(0, list.indexOf(aimTargetOf(current)));
-  return list[Math.min(list.length - 1, Math.max(0, i + dir))];
+  const c = aimTargetOf(current);
+  // The next listed target above or below, wherever the lot band left it.
+  const next = dir > 0 ? list.find((t) => t > c) : [...list].reverse().find((t) => t < c);
+  return next ?? c;
+}
+
+/**
+ * How the Aim low target follows the lot band (the Boss, 2026-12-02: "target changes by 50% of the lot size
+ * increase instead of matching 1:1"): each band's middle lot against the small band's, half of that increase.
+ * small 1x, medium 1.5x (lot doubles, target +50%), large 5.5x (lot 10x, target +450%). Pure.
+ */
+const BAND_MIDDLE: Record<string, number> = { small: 0.03, medium: 0.06, large: 0.3 };
+export function bandTargetFactor(band: string | undefined): number {
+  const mid = BAND_MIDDLE[band ?? "small"] ?? BAND_MIDDLE.small;
+  return 1 + 0.5 * (mid / BAND_MIDDLE.small - 1);
+}
+
+/** The target after a band change: moved by half the lot change, and back again when the band goes back. Pure. */
+export function targetForBandChange(
+  target: number,
+  from: string | undefined,
+  to: string | undefined,
+): number {
+  return aimTargetOf((aimTargetOf(target) * bandTargetFactor(to)) / bandTargetFactor(from));
 }
 
 /**

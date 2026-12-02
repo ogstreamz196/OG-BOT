@@ -850,7 +850,20 @@ export async function placeAutoTrade(admin: Admin, plan: SignalPlan): Promise<st
       return "skipped: Vantage's contract size isn't confirmed for this pair";
     if (isCore && brokerSize != null && !risk.contractMatches(plan.market, brokerSize))
       return "skipped: Vantage's contract size differs from the one the sizing uses";
-    const volume = sized.lot;
+    // 🎯 Aim low with a lot band picked: the Boss's own trade uses the band's lot (bigger the surer the
+    // signal), so the target and the lot go together (the Boss, 2026-12-02).
+    let volume = sized.lot;
+    const aim = await aimLowSettings(admin);
+    if (aim.on) {
+      const { data: csRow } = await admin
+        .from("site_content")
+        .select("value")
+        .eq("key", "copy.settings")
+        .maybeSingle();
+      const cf = await import("./copy-feed");
+      const cs = cf.copySettings((csRow as { value?: string } | null)?.value);
+      if (cs.lotBand) volume = cf.lotForBand(cs.lotBand, plan.confidencePct);
+    }
     const eff = risk.effectiveStopDistance(stopDistance, spread);
     const stopLevel = plan.direction === "BUY" ? plan.entry - eff : plan.entry + eff;
     const { setupKey } = await import("./signal-results.server");

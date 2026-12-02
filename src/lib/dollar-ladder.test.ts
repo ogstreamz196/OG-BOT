@@ -46,7 +46,9 @@ describe("Aim low target, lower or higher (the Boss, 2026-12-02)", () => {
     expect(stepAimTarget(5, -1)).toBe(3);
     expect(stepAimTarget(2, -1)).toBe(2);
     expect(stepAimTarget(50, 1)).toBe(50);
-    expect(aimTargetOf(7)).toBe(5);
+    // Any target from $1 to $500 now (the lot bands move it off the list); nothing sensible means $5.
+    expect(aimTargetOf(7)).toBe(7);
+    expect(aimTargetOf(0)).toBe(5);
   });
   it("scales the ladder with the target ($10: lock +$2 above $6, trail from $8)", async () => {
     const { ladderLevels } = await import("./dollar-ladder");
@@ -71,5 +73,20 @@ describe("Aim low target, lower or higher (the Boss, 2026-12-02)", () => {
       stop: 3601,
       tp: null,
     });
+  });
+});
+
+describe("the target follows the lot band by half (the Boss, 2026-12-02)", () => {
+  it("doubling the lot raises the target 50%, and going back undoes it", async () => {
+    const { targetForBandChange, bandTargetFactor, stepAimTarget } =
+      await import("./dollar-ladder");
+    expect(bandTargetFactor("small")).toBe(1);
+    expect(bandTargetFactor("medium")).toBe(1.5);
+    expect(targetForBandChange(5, "small", "medium")).toBe(7.5);
+    expect(targetForBandChange(7.5, "medium", "small")).toBe(5);
+    expect(targetForBandChange(5, "small", "large")).toBe(27.5);
+    // The target's own buttons still step from wherever the band left it.
+    expect(stepAimTarget(7.5, 1)).toBe(10);
+    expect(stepAimTarget(7.5, -1)).toBe(5);
   });
 });

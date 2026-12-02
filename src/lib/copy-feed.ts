@@ -357,8 +357,8 @@ export function copySettings(value: string | null | undefined): CopySettings {
   if (typeof t.hft === "boolean") out.hft = t.hft;
   if (typeof t.flood === "boolean") out.flood = t.flood;
   if (typeof t.aimLow === "boolean") out.aimLow = t.aimLow;
-  if ([2, 3, 5, 10, 15, 20, 30, 50].includes(Number(t.aimLowUsd)))
-    out.aimLowUsd = Number(t.aimLowUsd);
+  if (Number(t.aimLowUsd) >= 1 && Number(t.aimLowUsd) <= 500)
+    out.aimLowUsd = Math.round(Number(t.aimLowUsd) * 2) / 2;
   if (typeof t.holdMin === "number" && t.holdMin >= 0 && t.holdMin <= 60)
     out.holdMin = Math.round(t.holdMin);
   for (const k of Object.keys(out) as (keyof CopySettings)[])
