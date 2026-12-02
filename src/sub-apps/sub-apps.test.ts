@@ -1,0 +1,104 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import { detectSubApp, subAppAllows, subAppStyles } from "./detect";
+import { ROAST_TRACKS, SUB_APPS } from "./registry";
+import { buildTrackPlan } from "@/lib/track-plan";
+
+describe("which sub app a page is running as", () => {
+  it("its own address, the phone app's tag, or the preview switch; never OG B0T's own site", () => {
+    expect(detectSubApp({ hostname: "roasttracks.ogbot.co.uk" })).toBe(ROAST_TRACKS);
+    expect(
+      detectSubApp({
+        hostname: "ogbot.co.uk",
+        userAgent: "Mozilla/5.0 (Linux) OGSubApp/roast-tracks",
+      }),
+    ).toBe(ROAST_TRACKS);
+    expect(detectSubApp({ hostname: "ogbot.co.uk", search: "?subapp=roast-tracks" })).toBe(
+      ROAST_TRACKS,
+    );
+    expect(detectSubApp({ hostname: "ogbot.co.uk", cookie: "a=1; og_subapp=roast-tracks" })).toBe(
+      ROAST_TRACKS,
+    );
+    expect(
+      detectSubApp({
+        hostname: "ogbot.co.uk",
+        cookie: "og_subapp=roast-tracks",
+        search: "?subapp=off",
+      }),
+    ).toBeNull();
+    expect(detectSubApp({ hostname: "ogbot.co.uk", userAgent: "Mozilla/5.0" })).toBeNull();
+    expect(detectSubApp({ hostname: "ogbot.co.uk", search: "?subapp=nope" })).toBeNull();
+  });
+
+  it("Roast Tracks opens the Music hub and account pages, nothing else", () => {
+    for (const p of [
+      "/welcome",
+      "/library",
+      "/library/abc",
+      "/track/xyz",
+      "/store",
+      "/profile",
+      "/terms",
+    ])
+      expect(subAppAllows(ROAST_TRACKS, p)).toBe(true);
+    for (const p of ["/", "/messenger", "/community", "/signals", "/sports", "/admin", "/copier"])
+      expect(subAppAllows(ROAST_TRACKS, p)).toBe(false);
+  });
+
+  it("Roast Tracks never offers Nasheed; OG B0T still does", () => {
+    const styles = ["Hip Hop", "Nasheed", "Drill"];
+    expect(subAppStyles(ROAST_TRACKS, styles)).toEqual(["Hip Hop", "Drill"]);
+    expect(subAppStyles(null, styles)).toEqual(styles);
+  });
+
+  it("the PG insult style reaches the lyrics writer, only for a PG track", () => {
+    const base = {
+      title: "T",
+      subjectName: "Dave",
+      description: "",
+      style: "Drill",
+      language: "English",
+      vocal: "Mix voice",
+      vocalsOnly: false,
+      beatPath: "",
+      targetMinutes: 3,
+      isPublic: true,
+      isNasheed: false,
+      foulMouth: false,
+      foulIntensity: 0,
+    };
+    expect(buildTrackPlan({ ...base, pgStyle: "insults" }).plan.lyrics.pgStyle).toBe("insults");
+    expect(buildTrackPlan(base).plan.lyrics.pgStyle).toBeUndefined();
+    expect(
+      buildTrackPlan({ ...base, foulMouth: true, foulIntensity: 3, pgStyle: "insults" }).plan.lyrics
+        .pgStyle,
+    ).toBeUndefined();
+  });
+});
+
+describe("each sub app's folder in SUB-APPS matches the web side", () => {
+  for (const app of SUB_APPS) {
+    it(app.id, () => {
+      const dir = `${process.cwd()}/SUB-APPS/${app.id}`;
+      const json = JSON.parse(readFileSync(`${dir}/app.json`, "utf8"));
+      expect(json).toMatchObject({
+        id: app.id,
+        name: app.name,
+        shortName: app.shortName,
+        appId: app.appId,
+        iosBundleId: app.iosBundleId,
+        host: app.host,
+        userAgentTag: `OGSubApp/${app.id}`,
+        accent: app.accent,
+      });
+      const cap = readFileSync(`${dir}/capacitor.config.ts`, "utf8");
+      expect(cap).toContain(`appId: "${app.appId}"`);
+      expect(cap).toContain(`appendUserAgent: "OGSubApp/${app.id}"`);
+      const gradle = readFileSync(`${dir}/android/app/build.gradle`, "utf8");
+      expect(gradle).toContain(`applicationId "${app.appId}"`);
+      const ios = readFileSync(`${dir}/ios/App/App.xcodeproj/project.pbxproj`, "utf8");
+      expect(ios).toContain(`PRODUCT_BUNDLE_IDENTIFIER = ${app.iosBundleId};`);
+      for (const p of [app.landing, app.home]) expect(subAppAllows(app, p)).toBe(true);
+    });
+  }
+});

@@ -5,6 +5,8 @@ import { AppShell } from "@/components/layout/AppShell";
 import { SignInTracker } from "@/components/auth/SignInTracker";
 import { TrackReadyListener } from "@/components/library/TrackReadyListener";
 import { RoyaltyCelebration } from "@/components/celebration/RoyaltyCelebration";
+import { useSubApp } from "@/sub-apps/current";
+import { SubAppShell } from "@/sub-apps/SubAppShell";
 
 // Floating OG Bot widget removed site-wide. The full chat lives on /messenger.
 // Sign-in telemetry is intentionally limited to account ID and timestamp.
@@ -36,6 +38,15 @@ export const Route = createFileRoute("/_authenticated")({
   },
   component: function AuthedLayout() {
     const { user } = Route.useRouteContext();
+    // A sub app (SUB-APPS, e.g. Roast Tracks) gets its own header and tabs around the same pages.
+    const subApp = useSubApp();
+    if (subApp)
+      return (
+        <SubAppShell app={subApp}>
+          <TrackReadyListener userId={user.id} />
+          <Outlet />
+        </SubAppShell>
+      );
     return (
       <AppShell>
         <SignInTracker userId={user.id} />

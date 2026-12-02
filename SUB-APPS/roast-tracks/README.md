@@ -1,0 +1,70 @@
+# OG B0T Roast Tracks
+
+OG B0T's Music hub as its own app: type who it's for, pick a style, and OG B0T writes and sings the
+whole track. Same accounts, coins and tracks as OG B0T.
+
+What's different from the Music hub on ogbot.co.uk (the website itself is unchanged):
+
+- **No Nasheed** anywhere (the style is left out of the Create wizard and the studio).
+- **PG still insults, it just never swears.** OG B0T's own PG is fully clean; Roast Tracks' PG
+  writes savage, personal insults with zero swearing (the lyrics writer gets `pgStyle: "insults"`,
+  `supabase/functions/generate-lyrics`). **18+ is exactly the same** as OG B0T's.
+- Its own landing page, header and tabs (Create, Coins, Account). Only the Music hub, store,
+  account, terms and privacy pages open; everything else goes back to the start page.
+- No OG B0T background music or "install OG B0T" prompt.
+
+| | |
+|---|---|
+| Store name | OG B0T Roast Tracks |
+| Home-screen name | Roast Tracks |
+| Android package | `og.bot.roasttracks` |
+| iOS bundle id | `uk.co.ogbot.roasttracks` |
+| Start page | https://ogbot.co.uk/library (the app adds `OGSubApp/roast-tracks` to its user agent) |
+| Web address | https://roasttracks.ogbot.co.uk (see "Web address" below) |
+| Preview in a browser | https://ogbot.co.uk/welcome?subapp=roast-tracks (`?subapp=off` to leave) |
+| Version | 1.0.0 (versionCode 1) |
+
+## Android Studio
+
+1. At the top of OG-BOT: `npm install`.
+2. Android Studio → **File → Open** → `OG-BOT/SUB-APPS/roast-tracks/android`.
+3. Run on a phone, or **Build → Generate Signed App Bundle** → Android App Bundle → create a new
+   keystore just for Roast Tracks (keep it and its passwords safe: every future update needs the
+   same key) → release → the `.aab` goes in Google Play.
+
+Built and checked on 2026-12-02 (compileSdk 37, targetSdk 36, min 24): `assembleDebug` and
+`bundleRelease` both succeed. The Gradle files are the main OG B0T app's, with this app's id
+(`android/app/build.gradle`: `applicationId`, `namespace`, `versionCode`, `versionName`; bump
+`versionCode` by 1 for every Play upload).
+
+## Xcode (Mac)
+
+Xcode → **File → Open** → `OG-BOT/SUB-APPS/roast-tracks/ios/App/App.xcodeproj` → Signing &
+Capabilities: your team → Product → Archive.
+
+## Things to set up before publishing
+
+1. **In-app purchases.** The app is its own store listing, so it needs its own RevenueCat app
+   (Google Play and App Store products for coins and PRO). Put the two public SDK keys in
+   `src/sub-apps/registry.ts` (`revenuecat.android`, `revenuecat.ios`). Until then the Coins tab
+   shows the store's "not available yet" message and nothing can be bought in the app. People can
+   still use the coins on their account.
+2. **Report button (required by both stores for AI-generated content).** Google Play's AI-generated
+   content policy and Apple's guideline 1.2 want a way to report an offensive track inside the
+   app. The Music hub doesn't have one yet; ask Claude to add it before submitting.
+3. **Google sign-in** is hidden inside the phone apps (as in the OG B0T app). Email and username
+   sign-in work. Google stays on the website.
+4. **Icon and feature graphic.** It currently uses the OG B0T app's icon. A Roast Tracks icon
+   (512×512) and feature graphic (1024×500) are needed for the listing.
+
+## Web address
+
+`roasttracks.ogbot.co.uk` is served by the `codub-apps` Cloudflare worker, which already answers every
+`*.ogbot.co.uk` address and can forward one to another site. It asks CoDUB's `codub-api`
+(`?action=app_site&slug=…`), which today only knows CoDUB kids' apps. The hub table
+`public.hub_subdomains` now has the row `roasttracks → https://ogbot.co.uk/`; `codub-api` needs a
+three-line fallback to read it (`SUB-APPS/hub/codub-api-subdomains.md`). That change is in the CoDUB
+repo, which needs the Boss's OK to open. Once it's in, the address works by itself, and every future
+sub app only needs a row in that table.
+
+Store listing text and every setting: `store/LISTING.md` (also `store/guide.html`, and in OG VAULT).

@@ -62,6 +62,8 @@ import { useRole } from "@/hooks/use-role";
 import { SendToTelegramButton } from "@/components/library/SendToTelegramButton";
 import { POOLS, orderLanguages, isFreeStyle } from "@/lib/library-utils";
 import { LENGTH_OPTIONS, MIN_LENGTH, MAX_LENGTH } from "./CreateNowWizard";
+import { useSubApp } from "@/sub-apps/current";
+import { subAppStyles } from "@/sub-apps/detect";
 
 const LANGUAGES = orderLanguages([
   "English",
@@ -205,6 +207,8 @@ interface Props {
  *   3. Final song   — unlock the full download with coins or a one-off card payment
  */
 export function SongWorkspace({ song, onSaved, onRefresh }: Props) {
+  // A sub app (Roast Tracks) leaves Nasheed out and has its own PG lyric style.
+  const subApp = useSubApp();
   const { data: settings } = useSettings();
   const { data: profile } = useProfile();
   const queryClient = useQueryClient();
@@ -481,6 +485,9 @@ export function SongWorkspace({ song, onSaved, onRefresh }: Props) {
           targetDurationSec: targetMinutes * 60,
           foulMouth: isNasheed ? false : foulMouth,
           foulIntensity: displayedFoulIntensity,
+          ...(subApp?.features.pgStyle && !isNasheed && !displayedFoulIntensity
+            ? { pgStyle: subApp.features.pgStyle }
+            : {}),
           language: languageValue,
           personalDetails: getIdea(nextBriefValue) || undefined,
         },
@@ -823,7 +830,7 @@ export function SongWorkspace({ song, onSaved, onRefresh }: Props) {
                       </span>
                     </Label>
                     <div className="flex flex-wrap gap-1.5">
-                      {STYLE_OPTIONS.map((s) => {
+                      {subAppStyles(subApp, STYLE_OPTIONS).map((s) => {
                         const on = styles.includes(s);
                         const locked = !isVipUser && !isFreeStyle(s) && !on;
                         return (
