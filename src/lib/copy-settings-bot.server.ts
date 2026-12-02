@@ -289,6 +289,11 @@ export function panelKeyboard(
           text: s.bank10 === false ? "💵 Bank $1+ every 10m ❌" : "💵 Bank $1+ every 10m ✅",
           callback_data: s.bank10 === false ? "cs:bank10:on" : "cs:bank10:off",
         },
+        // The daily brake (3% down: no new trades until midnight), the Boss's switch (2026-12-02).
+        {
+          text: s.dailyBrake === false ? "🛑 Daily brake ❌" : "🛑 Daily brake ✅",
+          callback_data: s.dailyBrake === false ? "cs:brake:on" : "cs:brake:off",
+        },
       ],
       // Its target, lower or higher (the Boss, 2026-12-02).
       [
@@ -406,6 +411,13 @@ export function applyPanelAction(
         `🎯 Aim low target: $${next} (locks +$${L.lock1} above $${L.step1}, trails from $${L.trailFrom})`,
       );
     }
+    case "brake":
+      return save(
+        { dailyBrake: val === "on" },
+        val === "on"
+          ? "🛑 Daily brake ✅: no new trades once the day is 3% down"
+          : "🛑 Daily brake ❌: trades and limit orders carry on whatever the day's result",
+      );
     case "bank10":
       return save(
         { bank10: val === "on" },
