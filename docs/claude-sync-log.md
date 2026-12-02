@@ -345,6 +345,9 @@ merged work, not open work.
 
 ## Log
 
+### 2026-12-02: HFT's own signals trade silently, not posted in the group (#PR)
+The Boss: in flood/HFT mode don't announce those signals in the group, only the other strategies; keep the balance and tally real. postOnce silentInHft: flood fill and reversals trade (Boss and members) without a group card while HFT is on. Balance and tally already come from the real account and real closed trades (#416), silent ones included.
+
 ### 2026-12-02: Bitcoin on 5 minutes, re-checked every 5 minutes (#433)
 The Boss: 5-minute trades for bitcoin instead of 1-minute reversals, and when each 5 minutes is up, re-evaluate and close if the bias has changed. No 1-minute bitcoin anywhere (main scan, reversals, flood fill). Each running bitcoin trade is re-checked once per finished 5-minute candle; a bias turned against it closes it at market (a win if in profit), MT5 too even with Aim low on. rebiasDue and biasFlipped tested.
 
