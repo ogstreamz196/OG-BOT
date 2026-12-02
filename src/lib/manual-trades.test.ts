@@ -81,3 +81,33 @@ describe("the posted card says the trade is in", () => {
     expect(text).not.toMatch(/gonna/);
   });
 });
+
+describe("gold's lot cap and the card's tally", () => {
+  it("gold never goes above 0.2 lot; other markets are left alone", async () => {
+    const { cappedLot } = await import("./risk-sizing");
+    expect(cappedLot("XAUUSD", 0.5)).toBe(0.2);
+    expect(cappedLot("XAUUSD", 0.05)).toBe(0.05);
+    expect(cappedLot("BTCUSD", 0.5)).toBe(0.5);
+  });
+  it("the card counts the account's own closed trades", async () => {
+    const { accountTally } = await import("./copy-settings-bot.server");
+    const row = (profit: number, at: string, label = "") => ({
+      market: "EURUSD",
+      volume: 0.02,
+      label,
+      profit,
+      closed_at: at,
+    });
+    const t = accountTally(
+      [
+        row(-2, "2026-12-02T07:10:00Z"),
+        row(3, "2026-12-02T07:00:00Z"),
+        row(-1, "2026-12-02T07:20:00Z"),
+        row(9, "2026-12-02T07:30:00Z", "TEST"),
+        row(5, "2026-11-30T07:00:00Z"),
+      ],
+      Date.parse("2026-12-01T00:00:00Z"),
+    );
+    expect(t).toEqual({ wins: 1, losses: 2, form: ["✅", "🛑", "🛑"] });
+  });
+});
