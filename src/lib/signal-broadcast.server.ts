@@ -445,12 +445,11 @@ async function postOnce(
   // close, else it waits silently for the next minute's scan (the Boss, 2026-12-01).
   const entered = await enterAtMarket(signal);
   if (!entered) {
-    // HFT (flood rules): a clear signal still away from its entry goes in MetaTrader's limit order book,
-    // silently (up to 5, one per market, strongest first: placeAutoTrade). It's announced when it fills.
-    const hftBook = await import("./mt5-autotrade.server")
-      .then((m) => m.floodOn(admin))
-      .catch(() => false);
-    if (hftBook && deps.trade) {
+    // A clear signal still away from its entry goes in MetaTrader's limit order book, silently (2 per pair,
+    // strongest first: placeAutoTrade), HFT on or off (the Boss, 2026-12-02: "don't just announce, place the
+    // actual trades as limit orders"). The copy bot announces it when it fills.
+    let placed: unknown;
+    if (deps.trade) {
       // Only what could be posted: the market switched on, not a blocked setup, not held back by the gate.
       const cfg = await import("./engine-config.server")
         .then((m) => m.engineConfig())
@@ -465,13 +464,17 @@ async function postOnce(
           (p.feeds as { setup?: unknown } | undefined)?.setup,
         ) &&
         !(deps.gate ? await deps.gate(signal).catch(() => null) : null);
-      if (ok) await deps.trade(signal).catch(() => undefined);
+      placed = ok
+        ? await deps.trade(signal).catch((e) => `failed: ${(e as Error).message}`)
+        : "held back";
     }
     deps.note?.({
       market: signal.plan.market,
       frame: frameOf(signal.summary?.timeframe),
       outcome: "waiting_entry",
       confidence: signal.plan.confidencePct,
+      // What the account did with it (a limit order placed, or why not), so the scan log shows it.
+      ...(typeof placed === "string" ? { detail: placed.slice(0, 120) } : {}),
     });
     return false;
   }

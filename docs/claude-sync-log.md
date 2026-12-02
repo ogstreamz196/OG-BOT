@@ -345,6 +345,9 @@ merged work, not open work.
 
 ## Log
 
+### 2026-12-02: Limit orders for every good waiting setup; 85%+ enter at market (#445)
+The Boss: place the actual trades as limit orders and instant execution for good trades, not just announcements. Waiting setups now become limit orders with HFT on or off (the scan log's waiting_entry note says what the account did); 85%+ setups enter at market within a whole stop distance. Today's dry spell was the daily brake refusing every order (removed in #444).
+
 ### 2026-12-02: Daily brake removed completely (#444)
 The Boss: "remove the brake completely, no limits". placeAutoTrade no longer stops after a 3% losing day; the 🛑 Daily brake button (#439), the dailyBrake setting, dailyBrakeHit/DAILY_BRAKE and their tests are gone. The risk budget, max open and per-pair limit orders are unchanged.
 
