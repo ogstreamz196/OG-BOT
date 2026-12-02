@@ -345,7 +345,7 @@ merged work, not open work.
 
 ## Log
 
-### 2026-12-02: At least one signal an hour, and one right after the quiet-chat nudge (#PR)
+### 2026-12-02: At least one signal an hour, and one right after the quiet-chat nudge (#435)
 The Boss: in any mode at least one signal per hour; and give a signal straight after the random quiet-chat message. maybeHourlySignal posts the strongest gold/bitcoin 5m/15m trade when the group has had none for an hour, or once right after og-idle-nudge posts (signals.hourly.force). No AI desk or gate, switchboard and repeat checks still apply. Tested.
 
 ### 2026-12-02: HFT's own signals trade silently, not posted in the group (#434)
