@@ -749,6 +749,76 @@ async function alignPendingTps(admin: Admin, target: number): Promise<void> {
   }
 }
 
+/** The least profit, in dollars, a trade is banked at by the 10-minute sweep (the Boss, 2026-12-02). */
+export const BANK_MIN_USD = 1;
+export const BANK_EVERY_MS = 10 * 60_000;
+const BANK_KEY = "mt5.bank10.lastRun";
+
+/** Which open positions the sweep banks: $1 or more in profit (test trades left alone). Pure. */
+export function positionsToBank(
+  positions: { id?: unknown; profit?: unknown }[],
+  ours: Set<string>,
+): string[] {
+  return positions
+    .filter((p) => ours.has(String(p.id)) && Number(p.profit) >= BANK_MIN_USD)
+    .map((p) => String(p.id));
+}
+
+/**
+ * Every 10 minutes (the Boss, 2026-12-02: "check every 10 mins, close all trades which are in profit by 1usd or
+ * above"): the Boss's open trades $1 or more in profit close at market. Switch 💵 on the copy card (on unless
+ * turned off). The copy bot announces each close as usual. Returns how many closed. Never throws.
+ */
+export async function bankProfitsSweep(admin: Admin, now = Date.now()): Promise<number> {
+  try {
+    const { data: csRow } = await admin
+      .from("site_content")
+      .select("value")
+      .eq("key", "copy.settings")
+      .maybeSingle();
+    const { copySettings } = await import("./copy-feed");
+    if (copySettings((csRow as { value?: string } | null)?.value).bank10 === false) return 0;
+    const { data: last } = await admin
+      .from("site_content")
+      .select("value")
+      .eq("key", BANK_KEY)
+      .maybeSingle();
+    const lastAt = Date.parse((last as { value?: string } | null)?.value ?? "");
+    if (Number.isFinite(lastAt) && now - lastAt < BANK_EVERY_MS - 30_000) return 0;
+    const at = new Date(now).toISOString();
+    await admin
+      .from("site_content")
+      .upsert({ key: BANK_KEY, value: at, updated_at: at }, { onConflict: "key" });
+    await loadLinkedAccount(admin);
+    if (!metaApiConfigured()) return 0;
+    const { data } = await admin
+      .from(MT5_TABLE)
+      .select("ticket, label")
+      .eq("status", "open")
+      .limit(100);
+    const ours = new Set(
+      ((data ?? []) as { ticket: string | null; label: string | null }[])
+        .filter((t) => t.ticket && t.label !== TEST_LABEL)
+        .map((t) => String(t.ticket)),
+    );
+    if (!ours.size) return 0;
+    const r = await metaApi<{ id?: string; profit?: number }[]>("/positions");
+    if (!r.ok || !Array.isArray(r.data)) return 0;
+    let closed = 0;
+    for (const id of positionsToBank(r.data, ours)) {
+      const res = await metaApi<TradeReply>("/trade", {
+        method: "POST",
+        body: { actionType: "POSITION_CLOSE_ID", positionId: id },
+      });
+      if (res.ok && DONE.has(res.data?.stringCode ?? "")) closed++;
+    }
+    return closed;
+  } catch (e) {
+    console.warn("[bank-10m] sweep failed", (e as Error).message);
+    return 0;
+  }
+}
+
 export async function floodOn(admin: Admin): Promise<boolean> {
   try {
     const { data } = await admin
