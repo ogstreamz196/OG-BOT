@@ -345,7 +345,7 @@ merged work, not open work.
 
 ## Log
 
-### 2026-12-02: Bitcoin on 5 minutes, re-checked every 5 minutes (#PR)
+### 2026-12-02: Bitcoin on 5 minutes, re-checked every 5 minutes (#433)
 The Boss: 5-minute trades for bitcoin instead of 1-minute reversals, and when each 5 minutes is up, re-evaluate and close if the bias has changed. No 1-minute bitcoin anywhere (main scan, reversals, flood fill). Each running bitcoin trade is re-checked once per finished 5-minute candle; a bias turned against it closes it at market (a win if in profit), MT5 too even with Aim low on. rebiasDue and biasFlipped tested.
 
 ### 2026-12-02: Cross pair guards after ten losses in a row (#432)
