@@ -2,6 +2,11 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("./copy-settings-bot.server", () => ({
   isBossChat: async (_a: unknown, id: number) => ({ ok: id === 1, userId: "boss" }),
+  // After a purge the card goes back to the main copy card, with the result on top (the Boss, 2026-12-02).
+  mainCard: async (_a: unknown, note?: string) => ({
+    text: `${note}\n\n⚙️ COPIER SETTINGS`,
+    reply_markup: { inline_keyboard: [] },
+  }),
 }));
 vi.mock("./paper-account.server", () => ({
   paperState: async () => ({ start: 500, startedAt: "2026-11-15T10:46:53.169Z" }),
@@ -56,7 +61,7 @@ describe("purge & reset is queued, then run by the watch", () => {
     expect(fresh).toEqual([500]);
     expect(JSON.parse(rows[PURGE_JOB_KEY]).state).toBe("done");
     expect(audit).toHaveLength(1);
-    expect(String(edits.at(-1)?.text)).toMatch(/✅ Done/);
+    expect(String(edits.at(-1)?.text)).toMatch(/✅ Done[\s\S]*COPIER SETTINGS/);
     expect(await runQueuedPurge(db)).toBe("none");
     expect(fresh).toEqual([500]);
   });
