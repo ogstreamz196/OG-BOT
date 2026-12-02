@@ -137,3 +137,21 @@ describe("the scan log says why setups weren't taken", () => {
     });
   });
 });
+
+describe("no 2-per-pair cap on bitcoin and gold (2026-12-02)", () => {
+  it("limit orders, open trades and reversals pile on for BTC and gold, 2 for the rest", async () => {
+    const { limitBookChoice } = await import("./flood-rules");
+    const { floodMarketRoom } = await import("./risk-sizing");
+    const { reversalRoom } = await import("./signal-broadcast.server");
+    const book = (m: string) => [
+      { id: "a", market: m, confidence: 90 },
+      { id: "b", market: m, confidence: 90 },
+    ];
+    expect(limitBookChoice(book("BTCUSD"), "BTCUSD", 80, Infinity)).toEqual({ place: true });
+    expect(limitBookChoice(book("XAUUSD"), "XAUUSD", 80, Infinity)).toEqual({ place: true });
+    expect(limitBookChoice(book("EURUSD"), "EURUSD", 80, Infinity).place).toBe(false);
+    expect(floodMarketRoom(5, "XAUUSD")).toBe(true);
+    expect(floodMarketRoom(2, "EURUSD")).toBe(false);
+    expect(reversalRoom([{ reversal: true }, { reversal: true }], "XAUUSD")).toBe(true);
+  });
+});

@@ -1544,7 +1544,8 @@ export function tagReversal(card: string, setup?: unknown): string {
  * has no cap (the Boss, 2026-11-29: "let it pile on positions, no problem with btc"). Pure.
  */
 export function reversalRoom(running: { reversal?: boolean }[], market = ""): boolean {
-  if (market.startsWith("BTC")) return true;
+  // Gold too (the Boss, 2026-12-02: "remove limit of 2 for BTC and gold").
+  if (market.startsWith("BTC") || market.startsWith("XAU")) return true;
   return running.filter((r) => r.reversal).length < REVERSALS_PER_MARKET;
 }
 

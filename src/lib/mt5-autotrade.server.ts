@@ -956,7 +956,7 @@ export async function placeAutoTrade(admin: Admin, plan: SignalPlan): Promise<st
       const open = await openCount(admin, ["open"]);
       if (open >= FLOOD_MAX_OPEN) return `skipped: flood mode is at ${FLOOD_MAX_OPEN} open`;
       // Diversify: at most FLOOD_PER_MARKET trades in one market at a time.
-      if (!risk.floodMarketRoom(await openCountIn(admin, plan.market, ["open"])))
+      if (!risk.floodMarketRoom(await openCountIn(admin, plan.market, ["open"]), plan.market))
         return `skipped: flood mode keeps ${risk.FLOOD_PER_MARKET} per market`;
     }
     // No HFT-learning pause (the Boss, 2026-12-02: switched off): setups that have lost money still trade.
