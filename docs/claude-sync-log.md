@@ -345,7 +345,7 @@ merged work, not open work.
 
 ## Log
 
-### 2026-12-02: SUB APPS, and the first one: OG B0T Roast Tracks (#PRNUM)
+### 2026-12-02: SUB APPS, and the first one: OG B0T Roast Tracks (#428)
 The Boss: a SUB-APPS folder of standalone apps (store listings + a subdomain web app, easy to open in Android Studio), starting with Roast Tracks = the Music hub without Nasheed, PG that insults without swearing, 18+ unchanged, website unchanged. Built: SUB-APPS/ (README; roast-tracks with Android + iOS Capacitor projects, store listing, screenshots, guide), sub app mode in src/sub-apps (UA tag, subdomain or ?subapp= preview), the PG insult style in generate-lyrics, and OG VAULT folders OG BOT STUDIO > SUB APPS > ROAST TRACKS. Android debug and release builds checked. The web address needs codub-api's fallback (SUB-APPS/hub/codub-api-subdomains.md) in the CoDUB repo, which needs the Boss's OK. Partner's Claude: touch welcome.tsx, __root.tsx, _authenticated/route.tsx, CreateNowWizard, SongWorkspace with sub app mode in mind (only behind useSubApp()).
 
 ### 2026-12-02: Lot bands under the Aim low target; the target follows the lot by half (#427)
