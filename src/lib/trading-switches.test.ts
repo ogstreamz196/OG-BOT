@@ -131,3 +131,21 @@ describe("Aim low target buttons", () => {
     expect(allowedAction("cs:aimusd:1")).toBe(true);
   });
 });
+
+describe("lot bands under the Aim low target (the Boss, 2026-12-02)", () => {
+  it("sit right below the target row, and a band change moves the target by half", () => {
+    const strat = {
+      sniper: true,
+      hedges: false,
+      rangeHedge: true,
+      patternsAlongside: false,
+      trendTight: true,
+    };
+    const rows = panelKeyboard({ aimLow: true }, strat).inline_keyboard;
+    const target = rows.findIndex((r) => r.some((b) => b.text.startsWith("🎯 Target")));
+    expect(rows[target + 1].some((b) => b.callback_data === "cs:band:small")).toBe(true);
+    expect(
+      applyPanelAction({ lotBand: "small", aimLowUsd: 5 }, "cs:band:medium").next,
+    ).toMatchObject({ lotBand: "medium", aimLowUsd: 7.5 });
+  });
+});
