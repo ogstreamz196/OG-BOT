@@ -27,6 +27,13 @@ export const LOT_STEP = 0.01;
 export const MIN_LOT = 0.01;
 /** Normal trades are capped here; scalps use SCALP_LOT and sit outside the risk budget. */
 export const NORMAL_MAX_LOT = 0.02;
+/** Gold never trades bigger than this on the Boss's account, whatever the lot band or the card shows
+ * (the Boss, 2026-12-02: "set gold max lot size no matter what it shows on Telegram to 0.2 ever"). */
+export const GOLD_MAX_LOT = 0.2;
+/** A lot with the per-market cap applied (gold: GOLD_MAX_LOT). Pure. */
+export function cappedLot(market: string, lot: number): number {
+  return market === "XAUUSD" ? Math.min(lot, GOLD_MAX_LOT) : lot;
+}
 export const SCALP_LOT = 0.02;
 /**
  * A stop is never closer than this many spreads, so the spread alone can't stop a trade out. Four (was

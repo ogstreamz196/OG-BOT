@@ -49,6 +49,8 @@ export type Board = {
     rebate?: { gbp: number; lots: number };
     /** The month so far after costs: closed trades' profit, the rebate, MetaApi's hosting (the Boss only). */
     month?: { pnlUsd: number; rebateUsd: number; hostingUsd: number; netUsd: number };
+    /** Today's (UTC) closed result, when the daily brake has stopped new trades. */
+    brakeHit?: { todayUsd: number } | null;
   };
 };
 
@@ -98,16 +100,46 @@ export function accountLines(a?: Board["account"]): string[] {
           `📊 Month after costs: ${usd(a.month.netUsd)} (trades ${usd(a.month.pnlUsd)}, rebate +$${a.month.rebateUsd.toFixed(2)}, MetaApi −$${a.month.hostingUsd.toFixed(2)})`,
         ]
       : []),
+    // Why trades stopped (the Boss, 2026-12-02: "trade frequency is gone super low").
+    ...(a.brakeHit
+      ? [
+          `🛑 Daily brake hit: ${usd(a.brakeHit.todayUsd)} today, 3% of the balance. No new trades until 00:00 UTC (turn it off with 🛑 Daily brake)`,
+        ]
+      : []),
     `📂 Open trades: ${a.open}${a.open ? "" : " (none right now)"}`,
     ...(a.trades ?? []).slice(0, 10).map(openTradeLine),
     ...(a.open > 10 ? [`…and ${a.open - 10} more`] : []),
-    `🏆 ${rate} · ✅ ${a.wins} · 🛑 ${a.losses}`,
+    `🏆 ${rate} this month · ✅ ${a.wins} · 🛑 ${a.losses}`,
     ...(a.form.length ? [a.form.join("")] : []),
   ];
 }
 
 type Admin = any;
-type ClosedRow = { market: string; volume: number; label: string; profit: number | null };
+type ClosedRow = {
+  market: string;
+  volume: number;
+  label: string;
+  profit: number | null;
+  closed_at?: string | null;
+};
+
+/**
+ * The tally on the Boss's card from the account's own closed trades (the Boss, 2026-12-02: the card said 82%
+ * from the signals group's record while MetaTrader showed mostly losses). Counted from `since` (the month's
+ * start, or the last purge if later); the last ten in order. Pure.
+ */
+export function accountTally(rows: ClosedRow[], since: number) {
+  const done = rows
+    .filter((t) => t.label !== "TEST" && Number.isFinite(Number(t.profit)) && Number(t.profit) !== 0)
+    .filter((t) => !t.closed_at || Date.parse(t.closed_at) >= since)
+    .sort((a, b) => Date.parse(a.closed_at ?? "") - Date.parse(b.closed_at ?? ""));
+  const wins = done.filter((t) => Number(t.profit) > 0).length;
+  return {
+    wins,
+    losses: done.length - wins,
+    form: done.slice(-10).map((t) => (Number(t.profit) > 0 ? "✅" : "🛑")),
+  };
+}
 
 /** Short labels for the strategy switches shown in the copier card. */
 const STRATEGY_LABEL: Record<keyof StrategyToggles, string> = {
@@ -651,7 +683,7 @@ export async function loadBoard(admin: Admin, now = Date.now()): Promise<Board |
       ),
       admin
         .from("mt5_trades")
-        .select("market, volume, label, profit")
+        .select("market, volume, label, profit, closed_at")
         .eq("status", "closed")
         .gte("closed_at", month.toISOString())
         .limit(5000)
@@ -687,12 +719,21 @@ export async function loadBoard(admin: Admin, now = Date.now()): Promise<Board |
     const account = {
       balance,
       open: openRows,
-      wins: record?.wins ?? 0,
-      losses: record?.losses ?? 0,
-      form: ((record?.form ?? []) as string[]).slice(-10).map((f) => (f === "won" ? "✅" : "🛑")),
+      // The account's own trades this month (from the last purge if later), not the signals group's record.
+      ...accountTally(
+        counted,
+        Math.max(month.getTime(), record?.since ? Date.parse(record.since) : 0),
+      ),
       trades,
       rebate,
       month: monthNet,
+      brakeHit: await (async () => {
+        const mt5 = await import("./mt5-autotrade.server");
+        const { dailyBrakeHit } = await import("./trade-strategy");
+        if (!(await mt5.dailyBrakeOn(admin))) return null;
+        const today = await mt5.todaysResult(admin);
+        return dailyBrakeHit(today, balance) ? { todayUsd: today } : null;
+      })().catch(() => null),
     };
     return { group: cfg.group, status: scanStatus(log, now), account, frameMax: cfg.frameMax };
   } catch {
