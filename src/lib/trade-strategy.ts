@@ -12,8 +12,7 @@
 //   +$2,636 on 251): gold carries the trade count.
 // - Slow growth on the Boss's account: 0.01 lot, one more 0.01 for every
 //   GROWTH_STEP of balance gained since the start (and back down when it
-//   falls), and a daily brake: after a DAILY_BRAKE loss in a day, no new
-//   trades on the account until tomorrow.
+//   falls). No daily brake: removed (the Boss, 2026-12-02: "no limits").
 //
 // Pure and browser-safe.
 
@@ -45,20 +44,6 @@ export function growthLot(balance: number | null, start: number | null): number 
   const steps = Math.floor((balance - start) / GROWTH_STEP);
   const lot = BASE_LOT * (1 + Math.max(0, steps));
   return Math.round(Math.min(MAX_GROWTH_LOT, lot) * 100) / 100;
-}
-
-/** A day's loss that stops new trades on the account until tomorrow (3%). */
-export const DAILY_BRAKE = 0.03;
-
-/**
- * Whether today's closed trades have lost DAILY_BRAKE of the balance the day
- * started with (the balance now minus today's result). Pure.
- */
-export function dailyBrakeHit(todayPnl: number, balanceNow: number | null): boolean {
-  if (balanceNow == null || !Number.isFinite(balanceNow) || !Number.isFinite(todayPnl))
-    return false;
-  const dayStart = balanceNow - todayPnl;
-  return dayStart > 0 && todayPnl <= -DAILY_BRAKE * dayStart;
 }
 
 /**

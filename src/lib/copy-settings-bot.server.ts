@@ -49,8 +49,6 @@ export type Board = {
     rebate?: { gbp: number; lots: number };
     /** The month so far after costs: closed trades' profit, the rebate, MetaApi's hosting (the Boss only). */
     month?: { pnlUsd: number; rebateUsd: number; hostingUsd: number; netUsd: number };
-    /** Today's (UTC) closed result, when the daily brake has stopped new trades. */
-    brakeHit?: { todayUsd: number } | null;
   };
 };
 
@@ -100,12 +98,6 @@ export function accountLines(a?: Board["account"]): string[] {
           `📊 Month after costs: ${usd(a.month.netUsd)} (trades ${usd(a.month.pnlUsd)}, rebate +$${a.month.rebateUsd.toFixed(2)}, MetaApi −$${a.month.hostingUsd.toFixed(2)})`,
         ]
       : []),
-    // Why trades stopped (the Boss, 2026-12-02: "trade frequency is gone super low").
-    ...(a.brakeHit
-      ? [
-          `🛑 Daily brake hit: ${usd(a.brakeHit.todayUsd)} today, 3% of the balance. No new trades until 00:00 UTC (turn it off with 🛑 Daily brake)`,
-        ]
-      : []),
     `📂 Open trades: ${a.open}${a.open ? "" : " (none right now)"}`,
     ...(a.trades ?? []).slice(0, 10).map(openTradeLine),
     ...(a.open > 10 ? [`…and ${a.open - 10} more`] : []),
@@ -130,7 +122,9 @@ type ClosedRow = {
  */
 export function accountTally(rows: ClosedRow[], since: number) {
   const done = rows
-    .filter((t) => t.label !== "TEST" && Number.isFinite(Number(t.profit)) && Number(t.profit) !== 0)
+    .filter(
+      (t) => t.label !== "TEST" && Number.isFinite(Number(t.profit)) && Number(t.profit) !== 0,
+    )
     .filter((t) => !t.closed_at || Date.parse(t.closed_at) >= since)
     .sort((a, b) => Date.parse(a.closed_at ?? "") - Date.parse(b.closed_at ?? ""));
   const wins = done.filter((t) => Number(t.profit) > 0).length;
@@ -321,11 +315,6 @@ export function panelKeyboard(
           text: s.bank10 === false ? "💵 Bank $1+ every 10m ❌" : "💵 Bank $1+ every 10m ✅",
           callback_data: s.bank10 === false ? "cs:bank10:on" : "cs:bank10:off",
         },
-        // The daily brake (3% down: no new trades until midnight), the Boss's switch (2026-12-02).
-        {
-          text: s.dailyBrake === false ? "🛑 Daily brake ❌" : "🛑 Daily brake ✅",
-          callback_data: s.dailyBrake === false ? "cs:brake:on" : "cs:brake:off",
-        },
       ],
       // Its target, lower or higher (the Boss, 2026-12-02).
       [
@@ -443,13 +432,6 @@ export function applyPanelAction(
         `🎯 Aim low target: $${next} (locks +$${L.lock1} above $${L.step1}, trails from $${L.trailFrom})`,
       );
     }
-    case "brake":
-      return save(
-        { dailyBrake: val === "on" },
-        val === "on"
-          ? "🛑 Daily brake ✅: no new trades once the day is 3% down"
-          : "🛑 Daily brake ❌: trades and limit orders carry on whatever the day's result",
-      );
     case "bank10":
       return save(
         { bank10: val === "on" },
@@ -727,13 +709,6 @@ export async function loadBoard(admin: Admin, now = Date.now()): Promise<Board |
       trades,
       rebate,
       month: monthNet,
-      brakeHit: await (async () => {
-        const mt5 = await import("./mt5-autotrade.server");
-        const { dailyBrakeHit } = await import("./trade-strategy");
-        if (!(await mt5.dailyBrakeOn(admin))) return null;
-        const today = await mt5.todaysResult(admin);
-        return dailyBrakeHit(today, balance) ? { todayUsd: today } : null;
-      })().catch(() => null),
     };
     return { group: cfg.group, status: scanStatus(log, now), account, frameMax: cfg.frameMax };
   } catch {

@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
   BASE_LOT,
-  dailyBrakeHit,
   growthLot,
   MAX_GROWTH_LOT,
   strategyBlocks,
@@ -31,13 +30,6 @@ describe("the trading strategy (the Boss, 2026-11-29)", () => {
     expect(growthLot(null, 200)).toBe(0.01);
   });
 
-  it("the daily brake: 3% of the day's starting balance lost stops new trades", () => {
-    // Started the day at 500 (now 485 after −15): exactly 3%.
-    expect(dailyBrakeHit(-15, 485)).toBe(true);
-    expect(dailyBrakeHit(-14.9, 485.1)).toBe(false);
-    expect(dailyBrakeHit(20, 520)).toBe(false);
-    expect(dailyBrakeHit(-50, null)).toBe(false);
-  });
 });
 
 describe("the rebate, for the Boss's card only", () => {
