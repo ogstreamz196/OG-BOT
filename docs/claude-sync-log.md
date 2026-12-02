@@ -345,6 +345,9 @@ merged work, not open work.
 
 ## Log
 
+### 2026-12-02: Sub app zips served from public/ (#442)
+The Roast Tracks download links were 404 live after #438: the zips were written into .output/public after the build, which the hosted build doesn't serve. The sub-app-packages step now makes them before the build into public/sub-apps/<id>/repos/ (git-ignored), so Vite copies them with the other public files.
+
 ### 2026-12-02: Manual MT5 trades: each signal reviews all of them, not just its pair (#441)
 The Boss: "all manual trades, not just pair". reviewManualOnSignal now closes every manual trade $1+ in profit on any pair and reopens it at market (same lot, no TP); manualReview decides the stop: the signal's pair same way takes the signal's stop, other way banked; other pairs keep their own stop while it's behind the price.
 
