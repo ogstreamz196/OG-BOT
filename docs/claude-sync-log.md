@@ -345,6 +345,9 @@ merged work, not open work.
 
 ## Log
 
+### 2026-12-02: Daily brake switch; setup scan every 2 minutes (#PR)
+The Boss: no limit orders with HFT on. Cause: the account was 5% down on the day, so the 3% daily brake paused every trade. He chose a switch: 🛑 Daily brake ✅/❌ on the copy card (on by default). Then: find setups every 2 minutes to cut database use: signal-scan cron is now */2 (migration, applied directly). The trade watch stays every minute.
+
 ### 2026-12-02: Bank $1+ every 10 minutes (#437)
 The Boss: every 10 minutes, close all trades $1 or more in profit. bankProfitsSweep closes the Boss's MT5 trades at >= $1 profit every 10 minutes; switch 💵 on the copy card, on by default. Tested.
 
