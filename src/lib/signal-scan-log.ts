@@ -65,6 +65,11 @@ export type ScanRun = {
     outcome: ScanOutcome;
     detail?: string;
   };
+  /**
+   * What the account said about the setups it didn't take (waiting_entry / not_active details), counted,
+   * so "why so few trades?" has an answer (the Boss, 2026-12-02). The six most common.
+   */
+  reasons?: Record<string, number>;
   /** Why the scan stopped before looking (posting off, channel not set up...). */
   skipped?: string;
 };
@@ -88,12 +93,25 @@ export function summariseRun(at: number, notes: ScanNote[], skipped?: string): S
         ...(n.detail ? { detail: n.detail } : {}),
       };
   }
+  const tally: Record<string, number> = {};
+  for (const n of notes)
+    if (n.detail && (n.outcome === "waiting_entry" || n.outcome === "not_active")) {
+      // Market names and numbers out, so the same reason counts together.
+      const why = n.detail.replace(/ on [A-Z0-9.+-]+$/, "").replace(/\d+(\.\d+)?/g, "#");
+      tally[why] = (tally[why] ?? 0) + 1;
+    }
+  const reasons = Object.fromEntries(
+    Object.entries(tally)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 6),
+  );
   return {
     at,
     checked: notes.filter((n) => n.outcome !== "posted").length + (counts.posted ?? 0),
     posted: counts.posted ?? 0,
     counts,
     ...(best ? { best } : {}),
+    ...(Object.keys(reasons).length ? { reasons } : {}),
     ...(skipped ? { skipped } : {}),
   };
 }
