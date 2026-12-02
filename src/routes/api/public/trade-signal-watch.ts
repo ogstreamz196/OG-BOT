@@ -40,7 +40,10 @@ export const Route = createFileRoute("/api/public/trade-signal-watch")({
               // 🎯 Aim low: the Boss's open trades lock +$1 above $3 and trail from $4.
               const { runDollarLadder } = await import("@/lib/mt5-autotrade.server");
               const mt5Open = await runDollarLadder(supabaseAdmin).catch(() => 0);
-              return { ...r, mt5Open };
+              // The Boss's own MT5 trades (placed by hand) trail the same way once in profit (2026-12-02).
+              const { trailManualTrades } = await import("@/lib/manual-trades.server");
+              const manualOpen = await trailManualTrades(supabaseAdmin).catch(() => 0);
+              return { ...r, mt5Open, manualOpen };
             },
             {
               // Every 20 seconds (was 12), and no more passes once nothing is live: less server time on
@@ -49,7 +52,7 @@ export const Route = createFileRoute("/api/public/trade-signal-watch")({
               // The last pass starts by 30s, leaving room for the jobs after it (WATCH_BUDGET_MS).
               lastStartMs: 30_000,
               // (Aim low keeps watching while the Boss has trades open.)
-              stopWhen: (r) => r.active === 0 && r.mt5Open === 0,
+              stopWhen: (r) => r.active === 0 && r.mt5Open === 0 && r.manualOpen === 0,
             },
           );
           const events = passes.reduce((n, p) => n + p.events, 0);
