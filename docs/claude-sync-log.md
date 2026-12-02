@@ -345,6 +345,9 @@ merged work, not open work.
 
 ## Log
 
+### 2026-12-02: Group shows only active trades, no "rebate mode"; the Boss's manual MT5 trades trail and are reviewed on each signal (#440)
+The Boss: no "rebate mode" in the group, no entries mentioned before entering, only active trades (not limit orders); manual MetaTrader 5 trades trail once in profit (no TP changes); on each signal, close them if in profit and reopen. postOnce now places the order first and posts only an opened trade, in the done tense (limit orders and turned-down setups: scan note "not_active"); the lock line is "🔒 In profit" for every trade. manual-trades.server.ts: trailManualTrades each watch pass, reviewManualOnSignal after each posted signal (same pair, $1+ in profit: close; same direction: reopen same lot at market with the signal's stop, no TP). The Boss's first message also asked for a 0.2 lot max on gold; the re-send left it out, so it isn't built.
+
 ### 2026-12-02: Daily brake switch; setup scan every 2 minutes (#439)
 The Boss: no limit orders with HFT on. Cause: the account was 5% down on the day, so the 3% daily brake paused every trade. He chose a switch: 🛑 Daily brake ✅/❌ on the copy card (on by default). Then: find setups every 2 minutes to cut database use: signal-scan cron is now */2 (migration, applied directly). The trade watch stays every minute.
 ### 2026-12-02: Roast Tracks: ready-to-build app zips on every publish, APP REPOS and MEDIA in OG VAULT, 4 promos (#438)

@@ -1052,11 +1052,8 @@ export async function watchSignals(now = Date.now()): Promise<{ active: number; 
               minimumFractionDigits: dp,
               maximumFractionDigits: dp,
             });
-            lines.push(
-              rebateHere
-                ? `💸 Rebate mode: in profit, stop to ${at} and trailing`
-                : `🔒 In profit: stop to ${at}, past the entry, and trailing`,
-            );
+            // The group never hears "rebate mode" (the Boss, 2026-12-02): one wording for both.
+            lines.push(`🔒 In profit: stop to ${at}, past the entry, and trailing`);
             const { moveStopToEntry } = await import("./mt5-autotrade.server");
             await moveStopToEntry(admin, row, stopAt).catch(() => undefined);
           }

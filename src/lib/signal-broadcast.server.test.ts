@@ -351,7 +351,7 @@ describe("the Boss's MT5 trade goes with the post", () => {
     expect(order).toEqual(["trade", "post", "follow"]);
   });
 
-  test("a slower alert's order starts with the post, not after the bookkeeping", async () => {
+  test("a slower alert's order also goes in before its post (only active trades are shown)", async () => {
     const { db } = fakeDb();
     const order: string[] = [];
     const d = deps({ BTC: withFrame("1H") });
@@ -364,17 +364,29 @@ describe("the Boss's MT5 trade goes with the post", () => {
     };
     d.follow = async () => void order.push("follow");
     await scanAndBroadcast(db, d);
-    expect(order).toEqual(["trade started", "post", "trade sent", "follow"]);
+    expect(order).toEqual(["trade started", "trade sent", "post", "follow"]);
   });
 
-  test("a failed trade never stops the post", async () => {
-    const { db } = fakeDb();
+  test("a failed trade or a limit order is never posted (the Boss, 2026-12-02)", async () => {
+    for (const answer of ["pending order placed", "skipped: under 70%"]) {
+      const d = deps({ BTC: withFrame("5M") });
+      d.trade = async () => answer;
+      expect((await scanAndBroadcast(fakeDb().db, d)).posted).toEqual([]);
+      expect(d.sent).toHaveLength(0);
+    }
     const d = deps({ BTC: withFrame("5M") });
     d.trade = async () => {
       throw new Error("MetaApi down");
     };
-    expect((await scanAndBroadcast(db, d)).posted).toEqual(["BTCUSD BUY"]);
+    expect((await scanAndBroadcast(fakeDb().db, d)).posted).toEqual([]);
+  });
+
+  test("an opened trade's card is posted in the done tense", async () => {
+    const d = deps({ BTC: withFrame("5M") });
+    d.trade = async () => "opened";
+    expect((await scanAndBroadcast(fakeDb().db, d)).posted).toEqual(["BTCUSD BUY"]);
     expect(d.sent).toHaveLength(1);
+    expect(String(d.sent[0])).not.toMatch(/I'm gonna/);
   });
 });
 

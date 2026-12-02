@@ -578,12 +578,18 @@ async function postOnce(
     note("hft_silent");
     return true;
   }
-  const text = card(signal);
-  // The trade and the announcement go together; a fast scalp's order first.
-  const placing = deps.trade ? deps.trade(signal).catch(() => undefined) : null;
-  if (placing && isFastScalp(frameOf(signal.summary?.timeframe))) await placing;
+  // Only active trades are shown (the Boss, 2026-12-02: "don't mention entries before you enter, only show
+  // active trades, not limit orders"): the order goes in first, and the card is posted, already in the done
+  // tense, only once it filled. A limit order, or a setup the account turned down, stays out of the group.
+  const result = deps.trade ? await deps.trade(signal).catch(() => "failed: the order call threw") : undefined;
+  const shown = groupShows(result);
+  if (shown === "no") {
+    note("not_active", typeof result === "string" ? result : undefined);
+    return false;
+  }
+  const { journalCard } = await import("./trade-signal-tracker.server");
+  const text = shown === "entered" ? journalCard(card(signal), [], null, true) : card(signal);
   const messageId = await deps.post(text);
-  await placing;
   if (messageId === null) {
     note("not_sent");
     return false;
@@ -602,6 +608,19 @@ async function postOnce(
     created_at: new Date(deps.now()).toISOString(),
   });
   return true;
+}
+
+/**
+ * Whether the group sees a card, from the account's answer (placeAutoTrade): "entered" once the trade is
+ * open; "as_signal" when the account isn't trading at all (switched off, MetaApi not set up, or a
+ * market-bias call that's never traded), so the group still gets its calls; "no" for a limit order or a
+ * setup the account turned down. Pure.
+ */
+export function groupShows(result: unknown): "entered" | "as_signal" | "no" {
+  if (result === "opened") return "entered";
+  if (result === undefined || result === null) return "as_signal";
+  if (typeof result !== "string") return "no";
+  return /^skipped: (switched off|MetaApi not set up|bias call)/.test(result) ? "as_signal" : "no";
 }
 
 /**

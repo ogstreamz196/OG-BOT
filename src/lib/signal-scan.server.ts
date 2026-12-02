@@ -60,6 +60,16 @@ export async function buildScanDeps(
     await sc.trackSignalMessage(admin, chatId, messageId, signal.plan.market, "card");
     await sc.refreshScore(admin, chatId);
     await placing;
+    // The Boss's own MT5 trades on this pair: banked when in profit, and reopened at market when this
+    // signal goes the same way (the Boss, 2026-12-02; manual-trades.server.ts).
+    const { reviewManualOnSignal } = await import("./manual-trades.server");
+    const plan = signal.plan as SignalPlan;
+    await reviewManualOnSignal(admin, {
+      market: plan.market,
+      direction: plan.direction as "BUY" | "SELL",
+      entry: Number(plan.entry),
+      stop: Number(plan.stop),
+    }).catch(() => "failed");
     const { data: owner } = await admin
       .from("user_roles")
       .select("user_id")
