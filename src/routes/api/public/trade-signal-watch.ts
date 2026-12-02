@@ -53,6 +53,9 @@ export const Route = createFileRoute("/api/public/trade-signal-watch")({
             },
           );
           const events = passes.reduce((n, p) => n + p.events, 0);
+          // Every 10 minutes: the Boss's trades $1 or more in profit are banked (the Boss, 2026-12-02).
+          const { bankProfitsSweep } = await import("@/lib/mt5-autotrade.server");
+          const banked = await bankProfitsSweep(supabaseAdmin).catch(() => 0);
           // Everything after the passes runs side by side against one deadline, so the run ends
           // inside the 50 seconds pg_net waits (they used to run one after another and timed out
           // about 40 times an hour). A job not done by then says "late" and runs again next minute.
@@ -188,6 +191,7 @@ export const Route = createFileRoute("/api/public/trade-signal-watch")({
             passes: passes.length,
             events,
             tidied,
+            banked,
             active: passes.at(-1)?.active ?? 0,
             copyTally,
             notes,
