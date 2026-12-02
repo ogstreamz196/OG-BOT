@@ -222,6 +222,8 @@ export async function moveStopToEntry(
   },
   level?: number,
 ): Promise<string> {
+  // 🎯 Aim low manages the Boss's stops and take profits itself (runDollarLadder).
+  if (await aimLowOn(admin)) return "skipped: aim low";
   if (!metaApiConfigured()) return "skipped: MetaApi not set up";
   const { setupKey } = await import("./signal-results.server");
   const key = setupKey({ id: "", ...signal });
@@ -265,6 +267,8 @@ export async function moveTakeProfit(
   },
   tp: number,
 ): Promise<string> {
+  // 🎯 Aim low manages the Boss's stops and take profits itself (runDollarLadder).
+  if (await aimLowOn(admin)) return "skipped: aim low";
   if (!metaApiConfigured()) return "skipped: MetaApi not set up";
   const { setupKey } = await import("./signal-results.server");
   const { data } = await admin
@@ -308,6 +312,8 @@ export async function trailAtBroker(
   tp: number,
   minStep: number,
 ): Promise<string> {
+  // 🎯 Aim low manages the Boss's stops and take profits itself (runDollarLadder).
+  if (await aimLowOn(admin)) return "skipped: aim low";
   try {
     if (!metaApiConfigured()) return "skipped: MetaApi not set up";
     const { setupKey } = await import("./signal-results.server");
@@ -550,6 +556,105 @@ export async function hftLearnedBlock(
  * Whether the flood rules are on: HFT has them built in (the Boss, 2026-12-01: "only display hft mode
  * which has build in flood rule"). The old flood switch no longer counts (it has no button now). Never throws.
  */
+let aimLowCache: { at: number; on: boolean } | null = null;
+/** 🎯 Aim low (the Boss's switch on the copy card, 2026-12-02), cached ten seconds. Never throws. */
+export async function aimLowOn(admin: Admin): Promise<boolean> {
+  if (aimLowCache && Date.now() - aimLowCache.at < 10_000) return aimLowCache.on;
+  try {
+    const { data } = await admin
+      .from("site_content")
+      .select("value")
+      .eq("key", "copy.settings")
+      .maybeSingle();
+    const { copySettings } = await import("./copy-feed");
+    const on = copySettings((data as { value?: string } | null)?.value).aimLow === true;
+    aimLowCache = { at: Date.now(), on };
+    return on;
+  } catch {
+    return aimLowCache?.on ?? false;
+  }
+}
+
+/**
+ * 🎯 Aim low on the Boss's open trades (dollar-ladder.ts), every watch pass: above $3 the stop locks $1; from
+ * $4 the stop trails (never under $4) and the take profit moves ahead. Both at Vantage, in one change.
+ * Returns how many of the Boss's trades are open (0 when the switch is off). Never throws.
+ */
+export async function runDollarLadder(admin: Admin): Promise<number> {
+  try {
+    if (!(await aimLowOn(admin))) return 0;
+    await loadLinkedAccount(admin);
+    if (!metaApiConfigured()) return 0;
+    const { data } = await admin
+      .from(MT5_TABLE)
+      .select("id, market, direction, ticket, stop_loss, take_profit, entry, label")
+      .eq("status", "open")
+      .limit(50);
+    const trades = ((data ?? []) as Mt5Trade[]).filter((t) => t.ticket && t.label !== TEST_LABEL);
+    if (!trades.length) return 0;
+    const r =
+      await metaApi<
+        {
+          id?: string;
+          type?: string;
+          openPrice?: number;
+          volume?: number;
+          profit?: number;
+          stopLoss?: number;
+          takeProfit?: number;
+          symbol?: string;
+        }[]
+      >("/positions");
+    if (!r.ok || !Array.isArray(r.data)) return trades.length;
+    const byId = new Map(r.data.map((p) => [String(p.id), p]));
+    const mids = await usdRateMids(trades.map((t) => t.market));
+    const { dollarLadder } = await import("./dollar-ladder");
+    for (const t of trades) {
+      const p = byId.get(String(t.ticket));
+      if (!p) continue;
+      const contract = risk.CONTRACT_SIZE[t.market];
+      const entry = Number(p.openPrice);
+      const q = risk.quoteToUsd(t.market, entry, mids);
+      if (!contract || !(q > 0) || !(entry > 0)) continue;
+      const direction = /SELL/i.test(String(p.type)) ? "SELL" : "BUY";
+      const move = dollarLadder({
+        direction,
+        entry,
+        perDollarMove: Number(p.volume) * contract * q,
+        profit: Number(p.profit),
+        stop: Number(p.stopLoss ?? t.stop_loss),
+        tp: Number(p.takeProfit ?? t.take_profit),
+      });
+      if (!move) continue;
+      const dp = Math.max(0, String(entry).split(".")[1]?.length ?? 2);
+      const sl = move.stop != null ? round(move.stop, Math.max(dp, 2)) : undefined;
+      const tp = move.tp != null ? round(move.tp, Math.max(dp, 2)) : undefined;
+      const res = await metaApi<TradeReply>("/trade", {
+        method: "POST",
+        body: {
+          actionType: "POSITION_MODIFY",
+          positionId: String(t.ticket),
+          stopLoss: sl ?? Number(p.stopLoss ?? t.stop_loss),
+          takeProfit: tp ?? Number(p.takeProfit ?? t.take_profit),
+        },
+      });
+      if (res.ok && DONE.has(res.data?.stringCode ?? ""))
+        await admin
+          .from(MT5_TABLE)
+          .update({
+            ...(sl != null ? { stop_loss: sl } : {}),
+            ...(tp != null ? { take_profit: tp } : {}),
+            updated_at: new Date().toISOString(),
+          })
+          .eq("id", t.id);
+    }
+    return trades.length;
+  } catch (e) {
+    console.warn("[aim-low] ladder failed", (e as Error).message);
+    return 0;
+  }
+}
+
 export async function floodOn(admin: Admin): Promise<boolean> {
   try {
     const { data } = await admin
@@ -766,9 +871,12 @@ export async function placeAutoTrade(admin: Admin, plan: SignalPlan): Promise<st
       entry: plan.entry,
       direction: plan.direction,
       // A flood trade takes the quick scalp's few dollars (flood-rules.ts); the rest, the risk setting's TP1.
-      usd: (plan.feeds as { flood?: boolean } | undefined)?.flood
-        ? (await import("./flood-rules")).FLOOD_TP_USD
-        : risk.tp1Usd(riskPct),
+      // 🎯 Aim low on: every trade aims for $5 (dollar-ladder.ts).
+      usd: (await aimLowOn(admin))
+        ? (await import("./dollar-ladder")).DOLLAR_TP
+        : (plan.feeds as { flood?: boolean } | undefined)?.flood
+          ? (await import("./flood-rules")).FLOOD_TP_USD
+          : risk.tp1Usd(riskPct),
       lot: volume,
       market: plan.market,
       spread,
@@ -1099,12 +1207,14 @@ export async function guardHiddenStops(admin: Admin, now = Date.now()): Promise<
       ((ACTIVE_STATUSES as string[]).includes(s.status) ? live : ended).add(key);
     }
     const { brokerQuote } = await import("./broker-quotes.server");
+    const aimLow = await aimLowOn(admin);
     let closed = 0;
     for (const t of trades) {
       const ticket = String(t.ticket);
       if ((closingNow.get(ticket) ?? 0) > now - 30_000) continue;
       let why: string | null = null;
-      if (ended.has(t.setup_key) && !live.has(t.setup_key)) why = "signal ended";
+      // 🎯 Aim low: the trade runs to its own $ levels, not the signal's end.
+      if (ended.has(t.setup_key) && !live.has(t.setup_key) && !aimLow) why = "signal ended";
       else {
         const q = await brokerQuote(t.market).catch(() => null);
         if (q && hiddenStopHit(t, q)) why = "hidden stop";
