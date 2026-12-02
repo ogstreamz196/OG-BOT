@@ -78,3 +78,15 @@ describe("the signals group switchboard on the card", () => {
     ).toBe(false);
   });
 });
+
+describe("🎯 Aim low (the Boss, 2026-12-02)", () => {
+  it("is a switch on the copy card, with a tick or a cross", () => {
+    const strat = { sniper: true, hedges: false, rangeHedge: true, patternsAlongside: false };
+    const off = panelKeyboard({}, strat).inline_keyboard.flat().map((b) => b.text);
+    const on = panelKeyboard({ aimLow: true }, strat).inline_keyboard.flat().map((b) => b.text);
+    expect(off).toContain("🎯 Aim low ❌");
+    expect(on).toContain("🎯 Aim low ✅");
+    expect(applyPanelAction({}, "cs:aimlow:on").next).toMatchObject({ aimLow: true });
+    expect(allowedAction("cs:aimlow:off")).toBe(true);
+  });
+});
