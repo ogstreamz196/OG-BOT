@@ -59,15 +59,15 @@ describe("the limit order book (2 per pair, no total cap, strongest first)", () 
   });
   it("a third on one pair only goes in by replacing that pair's weakest", async () => {
     const { limitBookChoice, limitOrdersMax } = await import("./flood-rules");
-    const gold = [
-      { id: "g1", market: "XAUUSD", confidence: 80 },
-      { id: "g2", market: "XAUUSD", confidence: 72 },
+    const pair = [
+      { id: "g1", market: "EURUSD", confidence: 80 },
+      { id: "g2", market: "EURUSD", confidence: 72 },
     ];
-    expect(limitBookChoice(gold.slice(0, 1), "XAUUSD", 60, limitOrdersMax())).toEqual({
+    expect(limitBookChoice(pair.slice(0, 1), "EURUSD", 60, limitOrdersMax())).toEqual({
       place: true,
     });
-    expect(limitBookChoice(gold, "XAUUSD", 71, limitOrdersMax()).place).toBe(false);
-    expect(limitBookChoice(gold, "XAUUSD", 76, limitOrdersMax())).toEqual({
+    expect(limitBookChoice(pair, "EURUSD", 71, limitOrdersMax()).place).toBe(false);
+    expect(limitBookChoice(pair, "EURUSD", 76, limitOrdersMax())).toEqual({
       place: true,
       replace: "g2",
     });

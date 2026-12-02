@@ -221,7 +221,9 @@ export function nextMaxOpen(current: number, step: number): number {
 
 /** Flood mode's per-market cap: trades open or pending in one market. Pure. */
 export const FLOOD_PER_MARKET = 2;
-export function floodMarketRoom(openInMarket: number): boolean {
+export function floodMarketRoom(openInMarket: number, market = ""): boolean {
+  // No cap on bitcoin and gold (the Boss, 2026-12-02: "remove limit of 2 for BTC and gold").
+  if (market === "BTCUSD" || market === "XAUUSD") return true;
   return openInMarket < FLOOD_PER_MARKET;
 }
 

@@ -345,6 +345,9 @@ merged work, not open work.
 
 ## Log
 
+### 2026-12-02: No 2-per-market cap on bitcoin and gold (#448)
+The Boss: "remove limit of 2 for BTC and gold". Limit orders (limitOrdersPerPair, UNCAPPED_MARKETS), open trades with HFT on (floodMarketRoom) and reversals (reversalRoom) no longer cap BTCUSD and XAUUSD. Other pairs keep 2.
+
 ### 2026-12-02: HFT learning pause switched off (#447)
 The Boss agreed to switch it off: after #446 the "HFT has learned this setup loses money" pause refused 6-9 setups a scan. placeAutoTrade no longer checks it (hftLearnedBlock removed).
 
