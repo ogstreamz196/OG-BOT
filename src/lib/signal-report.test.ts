@@ -165,3 +165,31 @@ describe("timingStats", () => {
     });
   });
 });
+
+describe("By strategy (the Boss, 2026-12-02: Trend follow's results on their own)", () => {
+  it("puts Trend follow on its own line", () => {
+    const live = [
+      row(),
+      row({
+        entry: 2660,
+        stop: 2659,
+        tp1: 2661.5,
+        tp2: 2661.5,
+        tp3: 2661.5,
+        feeds: { trendTight: true },
+      }),
+      row({
+        entry: 2670,
+        stop: 2669,
+        status: "stopped",
+        best_target: 0,
+        feeds: { trendTight: true },
+      }),
+    ];
+    const gold = buildReport(live, null, 7).markets[0];
+    expect(gold.byStrategy.map((s) => [s.label, s.wins, s.losses])).toEqual([
+      ["Main chart engine", 1, 0],
+      ["📈 Trend follow (tight stop)", 1, 1],
+    ]);
+  });
+});

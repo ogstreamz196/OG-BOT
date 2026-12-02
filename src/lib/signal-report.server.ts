@@ -39,6 +39,8 @@ export type MarketReport = {
   bySession: Stat[];
   byDesk: Stat[];
   bySetup: Stat[];
+  /** Each strategy on its own (Trend follow, hedges, reversals...). */
+  byStrategy: Stat[];
   /** By what the live-trial pair checks said (feeds.checks); empty before any. */
   byCheck: Stat[];
   /** By the chart the signal came from (5-minute, 15-minute, …). */
@@ -99,8 +101,37 @@ export type LiveRow = {
     relaxed?: string;
     holdFor?: number;
     timing?: { candleAt?: number; builtAt?: number; postedAt?: number; pricePosted?: number };
+    trendTight?: boolean;
+    hedge?: boolean;
+    reversal?: boolean;
+    alongside?: boolean;
+    hold?: boolean;
+    rangeHedge?: boolean;
   } | null;
 };
+
+/**
+ * Which strategy sent a signal, for the report's "By strategy" table (the Boss, 2026-12-02: Trend follow's
+ * results on their own, to see whether the tight stop pays). Pure.
+ */
+export const STRATEGY_NAMES: Record<string, string> = {
+  main: "Main chart engine",
+  trendTight: "📈 Trend follow (tight stop)",
+  hedge: "⚖️ Counter-trend hedge",
+  rangeHedge: "🔁 Range hedge",
+  reversal: "🔄 Reversal",
+  alongside: "➕ Pattern alongside",
+  hold: "🕰 Long hold",
+};
+export function strategyOf(feeds: LiveRow["feeds"]): string {
+  if (feeds?.trendTight) return "trendTight";
+  if (feeds?.rangeHedge) return "rangeHedge";
+  if (feeds?.reversal) return "reversal";
+  if (feeds?.hedge) return "hedge";
+  if (feeds?.alongside) return "alongside";
+  if (feeds?.hold) return "hold";
+  return "main";
+}
 
 const median = (xs: number[]) => {
   if (!xs.length) return null;
@@ -239,7 +270,7 @@ export function buildReport(
       size: number;
       overall: Tally;
       groups: Record<
-        "band" | "session" | "desk" | "setup" | "check" | "frame" | "relaxed",
+        "band" | "session" | "desk" | "setup" | "check" | "frame" | "relaxed" | "strategy",
         Map<string, Tally>
       >;
       shadows: Map<string, Tally>;
@@ -262,6 +293,7 @@ export function buildReport(
           check: new Map(),
           frame: new Map(),
           relaxed: new Map(),
+          strategy: new Map(),
         },
         shadows: new Map(),
       };
@@ -290,6 +322,7 @@ export function buildReport(
     add(m.groups.session, ukSession(Date.parse(row.created_at)), win, r.pips);
     add(m.groups.desk, row.feeds?.desk ?? "none", win, r.pips);
     add(m.groups.setup, row.feeds?.setup ?? "Main chart engine", win, r.pips);
+    add(m.groups.strategy, strategyOf(row.feeds), win, r.pips);
     add(m.groups.frame, row.timeframe ?? "?", win, r.pips);
     if (row.feeds?.relaxed) add(m.groups.relaxed, row.feeds.relaxed, win, r.pips);
     for (const [check, verdict] of Object.entries(row.feeds?.checks ?? {}))
@@ -352,6 +385,12 @@ export function buildReport(
           ),
           byDesk: order(m.groups.desk, Object.keys(DESK), (k) => DESK[k] ?? k, spread),
           bySetup: order(m.groups.setup, ["Main chart engine"], (k) => k, spread),
+          byStrategy: order(
+            m.groups.strategy,
+            Object.keys(STRATEGY_NAMES),
+            (k) => STRATEGY_NAMES[k] ?? k,
+            spread,
+          ),
           byTimeframe: order(
             m.groups.frame,
             ["5M", "15M", "1M", "1H"],
