@@ -212,7 +212,7 @@ export function panelText(
     s.holdMin ? `⏳ Hold: closes after ${s.holdMin} min` : "⏳ Hold: off",
     `📊 Charts: up to ${board?.frameMax && board.frameMax < 60 ? `${board.frameMax}m` : "1h"}`,
     s.hft
-      ? "⚡ HFT (with rebate mode): ON · 10 trades open, limit orders 5 per pair (5/10/20 in all by balance)"
+      ? "⚡ HFT (with rebate mode): ON · 10 trades open, limit orders up to 2 per pair"
       : "⚡ HFT (with rebate mode): OFF",
     aimLowLine(s),
   ].join("\n");

@@ -97,7 +97,7 @@ const COPYING: Row[] = [
 const STRATEGIES: Row[] = [
   {
     label: "High-frequency (HFT)",
-    hint: "Faster checks, and flood rules built in: keeps 10 trades open from the 1-minute charts (tight stops, $2 targets, 2 per market, strongest first), plus limit orders waiting at the broker (5 per pair; 5 in all, 10 from $500, 20 from $1,000).",
+    hint: "Faster checks, and flood rules built in: keeps 10 trades open from the 1-minute charts (tight stops, $2 targets, 2 per market, strongest first), plus limit orders waiting at the broker (up to 2 per pair, no total cap).",
     on: (s) => !!s.settings.hft,
     action: (v) => `cs:hft:${v ? "on" : "off"}`,
   },
