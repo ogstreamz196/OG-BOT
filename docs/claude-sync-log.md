@@ -345,7 +345,7 @@ merged work, not open work.
 
 ## Log
 
-### 2026-12-02: Limit orders 2 per pair, no total cap; TPs follow the Telegram target (#PRNUM)
+### 2026-12-02: Limit orders 2 per pair, no total cap; TPs follow the Telegram target (#429)
 The Boss: 2 limit orders per pair, no total; tighten TPs to the target set in Telegram. Live trades showed TPs left at older targets (about $10, or the $2 flood TP) after the target changed. Now, with Aim low on, open trades (before trailing) and waiting orders are brought to the current target each minute (partner's ladder untouched otherwise).
 
 ### 2026-12-02: SUB APPS, and the first one: OG B0T Roast Tracks (#428)
