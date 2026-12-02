@@ -345,7 +345,7 @@ merged work, not open work.
 
 ## Log
 
-### 2026-12-02: Daily brake switch; setup scan every 2 minutes (#PR)
+### 2026-12-02: Daily brake switch; setup scan every 2 minutes (#439)
 The Boss: no limit orders with HFT on. Cause: the account was 5% down on the day, so the 3% daily brake paused every trade. He chose a switch: 🛑 Daily brake ✅/❌ on the copy card (on by default). Then: find setups every 2 minutes to cut database use: signal-scan cron is now */2 (migration, applied directly). The trade watch stays every minute.
 
 ### 2026-12-02: Bank $1+ every 10 minutes (#437)
