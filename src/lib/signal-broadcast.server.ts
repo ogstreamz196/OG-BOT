@@ -432,6 +432,12 @@ async function postOnce(
   found: Built,
   card: (s: Built) => string,
   askDesk = false,
+  /**
+   * HFT's own signals (flood fill, reversals): with HFT on they trade silently and aren't posted in the group
+   * (the Boss, 2026-12-02: "when in flood hft mode, don't announce them signals in the group. Only show the
+   * signals from all other strats").
+   */
+  silentInHft = false,
 ) {
   let signal = found;
   if (!signal.plan) return false;
@@ -566,6 +572,12 @@ async function postOnce(
     signal = backed;
   }
   if (deps.paper) signal = await deps.paper(signal).catch(() => signal);
+  if (silentInHft && hft) {
+    // Traded on the Boss's account (and members' copies), never announced in the group.
+    if (deps.trade) await deps.trade(signal).catch(() => undefined);
+    note("hft_silent");
+    return true;
+  }
   const text = card(signal);
   // The trade and the announcement go together; a fast scalp's order first.
   const placing = deps.trade ? deps.trade(signal).catch(() => undefined) : null;
@@ -637,7 +649,8 @@ export async function maybeFloodFill(admin: Admin, deps: ScanDeps): Promise<stri
         reply: rules.floodCard(s.reply, tight, dp),
         plan: { ...tight, feeds: { ...p.feeds, flood: true } },
       };
-      if (await postOnce(admin, deps, flood, (x) => channelCard(x.reply), false)) placed++;
+      // Flood fill is HFT's own: silent in the group while HFT is on.
+      if (await postOnce(admin, deps, flood, (x) => channelCard(x.reply), false, true)) placed++;
     }
     return placed ? `filled ${placed}` : "nothing ready";
   } catch (e) {
@@ -1485,8 +1498,14 @@ export async function maybeReversalSignal(
         out.push(`${market} ${plan.direction}: only ${plan.confidencePct}%`);
         continue;
       }
-      const posted = await postOnce(admin, deps, signal, (s) =>
-        tagReversal(compactCard(s.reply), s.plan?.feeds?.setup),
+      // Reversals are HFT's own: silent in the group while HFT is on.
+      const posted = await postOnce(
+        admin,
+        deps,
+        signal,
+        (s) => tagReversal(compactCard(s.reply), s.plan?.feeds?.setup),
+        false,
+        true,
       );
       out.push(`${market} ${plan.direction}: ${posted ? "posted" : "not posted"}`);
     }

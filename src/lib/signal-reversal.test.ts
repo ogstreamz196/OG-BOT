@@ -105,7 +105,8 @@ describe("reversals in high-frequency mode", () => {
     expect(out).toContain("BTCUSD SELL: posted");
     expect(out).toContain("XAUUSD: no reversal");
     expect(d.asks).toEqual(["XAUUSD signal 5m reversal:any", "BTCUSD signal 5m reversal:any"]);
-    expect(d.sent[0]).toMatch(/🔄 Reversal: Wick rejection, one 1R target/);
+    // HFT's own signals trade silently, never posted in the group (the Boss, 2026-12-02).
+    expect(d.sent).toEqual([]);
   });
 
   test("at most REVERSALS_PER_MARKET running per market", async () => {
