@@ -345,6 +345,9 @@ merged work, not open work.
 
 ## Log
 
+### 2026-12-02: Cross pair guards after ten losses in a row (#PR)
+The Boss: the last ten trades all lost. Cause: all on the new crosses, opened in Asian hours, stopped out together at the London open, the same bet several times (EUR/AUD and GBP/AUD sells), 0.1-lot trades from the Aim low band, wide exotic spreads. Fixes on the Boss's MT5 (pair-guards.ts, tested): crosses only 07:00-22:00 UK, one per pair and no same-currency bet twice, skip spreads over 15% of the stop, Aim low band lot capped at 0.05 unless the large band. Gold and bitcoin unchanged.
+
 ### 2026-12-02: One login for every app: the hub auth bridge (#430)
 The Boss chose the bridge: apps on the OGSTREAMZ hub sign in through ogstreamz-auth-bridge, which brings an OG B0T account into the hub the first time its owner signs in (password checked with OG B0T, nothing copied in bulk). Deployed and checked (a made-up login gets wrong_password). Guide: SUB-APPS/hub/auth-bridge.md.
 
