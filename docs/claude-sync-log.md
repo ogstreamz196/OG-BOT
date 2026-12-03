@@ -345,7 +345,7 @@ merged work, not open work.
 
 ## Log
 
-### 2026-12-03: Bitcoin trades with its 1-hour trend only (#PRNUM)
+### 2026-12-03: Bitcoin trades with its 1-hour trend only (#462)
 The Boss OK'd: no bitcoin sells while the 1H chart rises, no buys while it falls (entry-quality.ts blockedByTrend, in waitForBetterPrice), and the learned "no room" switch-off can't apply to bitcoin (NEVER_RELAXED). Fewer bitcoin trades on one-way days, on purpose.
 
 ### 2026-12-03: No more stacked orders stopping out together (#461)
