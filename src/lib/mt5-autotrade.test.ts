@@ -128,6 +128,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
   delete process.env.METAAPI_TOKEN;
   delete process.env.METAAPI_ACCOUNT_ID;
 });
@@ -175,6 +176,8 @@ describe("placeAutoTrade", () => {
     expect(calls).toHaveLength(0);
     // A listed pair with no confirmed contract size from Vantage is never traded (metaApi answers 404 for its specification).
     metaApi({ "/account-information": { balance: 1000 } });
+    // Inside London hours, so the crosses' session guard doesn't answer first.
+    vi.spyOn(Date, "now").mockReturnValue(Date.parse("2026-12-02T12:00:00Z"));
     const eurSpreads = JSON.stringify({
       v: 1,
       markets: { EURUSD: { buckets: {}, last: { spread: 0.0001, at: Date.now() } } },
@@ -206,7 +209,9 @@ describe("placeAutoTrade", () => {
     expect(tables.mt5_trades[0]).toMatchObject({ stop_loss: order.body!.stopLoss });
     // The same setup again (another scan pass): no second trade (same price as the open one, so the
     // only-add-to-winners rule turns it down first).
-    expect(await placeAutoTrade(db, btc())).toMatch(/^skipped: (already traded|the open BTCUSD buys)/);
+    expect(await placeAutoTrade(db, btc())).toMatch(
+      /^skipped: (already traded|the open BTCUSD buys)/,
+    );
     expect(calls.filter((c) => c.url.endsWith("/trade"))).toHaveLength(1);
   });
   it("records a broker rejection as failed", async () => {
