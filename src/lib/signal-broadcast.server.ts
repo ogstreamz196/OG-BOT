@@ -19,7 +19,7 @@
  * new signal goes the other way. Needs the SIGNALS_BOT_TOKEN and
  * SIGNALS_CHANNEL_ID secrets; without them the scan does nothing.
  */
-import { rotating } from "./signal-markets";
+import { priorityRotating } from "./signal-markets";
 import { signalRequest, type SignalPair, type SignalTimeframe } from "@/lib/telegram-signals";
 import type { CalendarEvent } from "./trade-signal-extras";
 import { DEFAULT_ENGINE_CONFIG, type ConcurrencyConfig } from "./engine-config";
@@ -46,8 +46,9 @@ export function extraScanAsks(
 ): string[] {
   if (!pairsOn) return [];
   const extras = markets.filter((m) => m !== "XAUUSD" && m !== "BTCUSD");
-  // Many pairs (the Boss's list, 2026-12-01): a few each pass, in turn (rotating, signal-markets.ts).
-  return (slot == null ? extras : rotating(extras, slot)).map((m) => `${m} signal ${frame}`);
+  // Many pairs (the Boss's list, 2026-12-01): a few each pass, in turn, commodities first (the best rebate,
+  // the Boss 2026-12-03; priorityRotating, signal-markets.ts).
+  return (slot == null ? extras : priorityRotating(extras, slot)).map((m) => `${m} signal ${frame}`);
 }
 const POSTS = "signal_broadcasts";
 

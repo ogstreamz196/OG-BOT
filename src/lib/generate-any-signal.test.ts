@@ -34,7 +34,7 @@ describe("the other pairs join the automatic scan", () => {
 describe("the Boss's pair list (2026-12-01)", () => {
   it("reads a few pairs each pass and every pair within a few passes", () => {
     const seen = new Set<string>();
-    for (let slot = 0; slot < 6; slot++) {
+    for (let slot = 0; slot < 12; slot++) {
       const asks = extraScanAsks(SIGNAL_MARKETS, "5m", true, slot);
       expect(asks.length).toBe(EXTRA_PER_PASS);
       for (const a of asks) seen.add(a.split(" ")[0]);
@@ -58,5 +58,18 @@ describe("the Boss's pair list (2026-12-01)", () => {
       expect(inst?.broker).toBe(broker);
     }
     expect(SIGNAL_MARKETS).not.toContain("USDHKD");
+  });
+});
+
+describe("commodities first (the best rebate, 2026-12-03)", () => {
+  it("half of each pass is commodities, the rest still come round", async () => {
+    const { COMMODITY_MARKETS, priorityRotating } = await import("./signal-markets");
+    const extras = SIGNAL_MARKETS.filter((m) => m !== "XAUUSD" && m !== "BTCUSD");
+    for (let slot = 0; slot < 5; slot++) {
+      const pass = priorityRotating(extras, slot);
+      expect(pass).toHaveLength(EXTRA_PER_PASS);
+      expect(pass.filter((m) => COMMODITY_MARKETS.has(m))).toHaveLength(3);
+    }
+    expect(priorityRotating(["EURUSD", "GBPUSD"], 0)).toEqual(["EURUSD", "GBPUSD"]);
   });
 });
