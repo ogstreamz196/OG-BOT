@@ -49,6 +49,34 @@ export const SIGNAL_MARKETS = [
  * rate limit): EXTRA_PER_PASS of them, a different few each time `slot` moves on. Pure.
  */
 export const EXTRA_PER_PASS = 6;
+
+/**
+ * Commodities at Vantage (metals, oil, gas): the best rebate per lot on the Boss's IB report (2026-12-03:
+ * commodities about £12.70 a lot, forex £4.50, crypto £0.65). Past gold and bitcoin (their rules unchanged),
+ * half of each pass's reads go to these, so they're read every pass or two instead of every few minutes.
+ */
+export const COMMODITY_MARKETS: ReadonlySet<string> = new Set([
+  "XAGUSD",
+  "XAUEUR",
+  "XAUAUD",
+  "XAUJPY",
+  "USOUSD",
+  "UKOUSD",
+  "NATGAS",
+]);
+
+/** A pass's extra markets: half from the commodities in turn, the rest from the other pairs in turn. Pure. */
+export function priorityRotating(
+  list: readonly string[],
+  slot: number,
+  n = EXTRA_PER_PASS,
+): string[] {
+  const top = list.filter((m) => COMMODITY_MARKETS.has(m));
+  const rest = list.filter((m) => !COMMODITY_MARKETS.has(m));
+  if (!top.length || !rest.length) return rotating(list, slot, n);
+  const k = Math.min(top.length, Math.ceil(n / 2));
+  return [...rotating(top, slot, k), ...rotating(rest, slot, n - k)];
+}
 export function rotating<T>(list: readonly T[], slot: number, n = EXTRA_PER_PASS): T[] {
   if (list.length <= n) return [...list];
   const start = (((Math.floor(slot) * n) % list.length) + list.length) % list.length;
