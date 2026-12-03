@@ -24,7 +24,7 @@ import carrom from "@/assets/wallpaper/carrom-280.webp";
  * motion: everything stays still. Pure decoration: fixed, aria-hidden, no pointer events.
  */
 
-type Card = {
+export type WallpaperCard = {
   src: string;
   /** Which edge it sits on, and how far down the screen (0-100). */
   side: "left" | "right";
@@ -38,7 +38,7 @@ type Card = {
   webOnly?: boolean;
 };
 
-export const WALLPAPER_CARDS: readonly Card[] = [
+export const WALLPAPER_CARDS: readonly WallpaperCard[] = [
   { src: battle, side: "left", top: 12, size: 150, tilt: 14, depth: 1.0 },
   { src: signals, side: "right", top: 10, size: 140, tilt: -14, depth: 0.8, webOnly: true },
   { src: track, side: "left", top: 44, size: 124, tilt: 10, depth: 0.6 },
@@ -49,7 +49,7 @@ export const WALLPAPER_CARDS: readonly Card[] = [
 ];
 
 /** The cards for this platform (the phone apps leave out the website-only ones). Pure. */
-export function wallpaperCards(native: boolean): readonly Card[] {
+export function wallpaperCards(native: boolean): readonly WallpaperCard[] {
   return native ? WALLPAPER_CARDS.filter((c) => !c.webOnly) : WALLPAPER_CARDS;
 }
 
@@ -69,7 +69,8 @@ function useWide(): boolean {
   return wide;
 }
 
-export function WelcomeBackdrop() {
+/** `cards` swaps in another set of side art (a sub app shows only its own). */
+export function WelcomeBackdrop({ cards }: { cards?: readonly WallpaperCard[] } = {}) {
   const wide = useWide();
   // The 3D layers go straight onto <body>: a page container with a transform (the welcome page's
   // <main> has one) would otherwise turn "fixed" into "scrolls with the page".
@@ -134,7 +135,7 @@ export function WelcomeBackdrop() {
             <div className="og-wp-embers absolute inset-0" />
             {wide && (
               <div ref={layer} className="og-wp-cards absolute inset-0">
-                {wallpaperCards(native).map((c, i) => (
+                {(cards ?? wallpaperCards(native)).map((c, i) => (
                   <div
                     key={i}
                     className="og-wp-card"
