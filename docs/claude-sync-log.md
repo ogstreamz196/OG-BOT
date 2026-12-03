@@ -345,7 +345,7 @@ merged work, not open work.
 
 ## Log
 
-### 2026-12-03: Gold max lot 0.08 (#PRNUM)
+### 2026-12-03: Gold max lot 0.08 (#463)
 The Boss: "make gold max at 0.08 from now". risk-sizing.ts GOLD_MAX_LOT 0.2 → 0.08 (cappedLot in placeAutoTrade, after the lot band and the wider-stop cut).
 
 ### 2026-12-03: Bitcoin trades with its 1-hour trend only (#462)
