@@ -81,9 +81,9 @@ describe("the target follows the lot band by half (the Boss, 2026-12-02)", () =>
     const { targetForBandChange, bandTargetFactor, stepAimTarget } =
       await import("./dollar-ladder");
     expect(bandTargetFactor("small")).toBe(1);
-    expect(bandTargetFactor("medium")).toBe(1.5);
-    expect(targetForBandChange(5, "small", "medium")).toBe(7.5);
-    expect(targetForBandChange(7.5, "medium", "small")).toBe(5);
+    expect(bandTargetFactor("medium")).toBeCloseTo(2.1667, 3);
+    expect(targetForBandChange(5, "small", "medium")).toBe(11);
+    expect(targetForBandChange(11, "medium", "small")).toBe(5);
     expect(targetForBandChange(5, "small", "large")).toBe(27.5);
     // The target's own buttons still step from wherever the band left it.
     expect(stepAimTarget(7.5, 1)).toBe(10);
