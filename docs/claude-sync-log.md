@@ -345,7 +345,7 @@ merged work, not open work.
 
 ## Log
 
-### 2026-12-03: Banked manual trades wait for a pullback (#PRNUM)
+### 2026-12-03: Banked manual trades wait for a pullback (#465)
 The Boss: the bot closed his manual BTC trade and reopened it at the same price. reviewManualOnSignal now reopens with a limit order half the banked gain back (manualPullback, at least 2 spreads), expiring in 2 hours.
 
 ### 2026-12-03: Hedge every open trade, any pair (#464)
