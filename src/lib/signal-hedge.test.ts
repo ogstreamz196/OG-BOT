@@ -344,3 +344,29 @@ describe("patterns alongside", () => {
     expect(tagAlongside("card")).toMatch(/a proven pattern/);
   });
 });
+
+describe("hedging the Boss's open MetaTrader trades, any pair (2026-12-03)", () => {
+  test("the bigger side is the trend, the other side's trades are its hedges", async () => {
+    const { mt5HedgeRows, hedgeSideFor } = await import("./signal-broadcast.server");
+    const open = [
+      { market: "EURUSD", direction: "BUY" as const },
+      { market: "EURUSD", direction: "BUY" as const },
+      { market: "XAUUSD", direction: "SELL" as const },
+    ];
+    expect(hedgeSideFor(mt5HedgeRows(open, "EURUSD"), 5, true)).toBe("SELL");
+    expect(hedgeSideFor(mt5HedgeRows(open, "XAUUSD"), 5, true)).toBe("BUY");
+    expect(hedgeSideFor(mt5HedgeRows(open, "GBPUSD"), 5, true)).toBeNull();
+    const level = [
+      { market: "XAUUSD", direction: "SELL" as const },
+      { market: "XAUUSD", direction: "BUY" as const },
+    ];
+    expect(hedgeSideFor(mt5HedgeRows(level, "XAUUSD"), 5, true)).toBeNull();
+  });
+  test("the cross guard lets a hedge go the other way on the same pair, never the same way", async () => {
+    const { doublesUp } = await import("./pair-guards");
+    const open = [{ market: "EURUSD", direction: "BUY" as const }];
+    expect(doublesUp({ market: "EURUSD", direction: "SELL" }, open)).not.toBeNull();
+    expect(doublesUp({ market: "EURUSD", direction: "SELL" }, open, true)).toBeNull();
+    expect(doublesUp({ market: "EURUSD", direction: "BUY" }, open, true)).not.toBeNull();
+  });
+});

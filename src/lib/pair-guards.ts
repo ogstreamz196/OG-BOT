@@ -51,8 +51,11 @@ export function exposure(
 export function doublesUp(
   next: { market: string; direction: "BUY" | "SELL" },
   open: { market: string; direction: "BUY" | "SELL" }[],
+  /** A hedge against the open trade on this pair (the Boss, 2026-12-03): the other way is allowed. */
+  hedge = false,
 ): string | null {
   if (GUARD_FREE.has(next.market)) return null;
+  if (hedge) open = open.filter((o) => !(o.market === next.market && o.direction !== next.direction));
   if (open.some((o) => o.market === next.market)) return `a ${next.market} trade is already open`;
   const n = exposure(next.market, next.direction);
   if (!n) return null;

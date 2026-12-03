@@ -31,6 +31,8 @@ export const AUTOTRADE_KEY = "mt5.autotrade";
 export const COPY_LINK_KEY = "mt5.copyLink";
 export const AUTOTRADE_LOT = 0.01;
 export const AUTOTRADE_MIN_CONFIDENCE = 70;
+/** A hedge's floor on the Boss's account: the hedge step's own (HEDGE_MIN_CONFIDENCE in signal-broadcast). */
+export const HEDGE_TRADE_MIN_CONFIDENCE = 55;
 // Markets the Boss's account trades. Gold and bitcoin only: the other markets are signal-only until the
 // Boss confirms their Vantage contract sizes (pair-universe.ts). SIGNAL_MARKETS is for posting.
 // Gold and bitcoin, plus the diversified pairs (the Boss, 2026-11-30: "try different pairs, prioritise confidence").
@@ -896,7 +898,11 @@ export async function placeAutoTrade(admin: Admin, plan: SignalPlan): Promise<st
     if (!metaApiConfigured()) return "skipped: MetaApi not set up";
     if (plan.feeds?.bias) return "skipped: bias call";
     if (!MARKETS.includes(plan.market)) return "skipped: market";
-    if (plan.confidencePct < AUTOTRADE_MIN_CONFIDENCE) return "skipped: under 70%";
+    // A hedge against an open trade trades at the hedge floor (the Boss, 2026-12-03: "if there is open trade
+    // in any pair, look for hedge trades in opposite direction").
+    const isHedge = !!(plan.feeds as { hedge?: boolean } | undefined)?.hedge;
+    if (plan.confidencePct < (isHedge ? HEDGE_TRADE_MIN_CONFIDENCE : AUTOTRADE_MIN_CONFIDENCE))
+      return `skipped: under ${isHedge ? HEDGE_TRADE_MIN_CONFIDENCE : AUTOTRADE_MIN_CONFIDENCE}%`;
     if (!(await autotradeOn(admin))) return "skipped: switched off";
     // No daily brake and no day's loss limit (the Boss, 2026-12-02: "remove the brake completely, no limits").
     // No balance rule on gold (the Boss, 2026-11-30).
@@ -926,6 +932,7 @@ export async function placeAutoTrade(admin: Admin, plan: SignalPlan): Promise<st
       const clash = g.doublesUp(
         { market: plan.market, direction: plan.direction },
         (openRows ?? []) as { market: string; direction: "BUY" | "SELL" }[],
+        isHedge,
       );
       if (clash) return `skipped: ${clash}`;
     }

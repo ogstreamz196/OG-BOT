@@ -1149,6 +1149,22 @@ export function hedgeSideFor(
   return buys ? "SELL" : "BUY";
 }
 
+/**
+ * The Boss's open MetaTrader trades on one market as hedgeSideFor's rows (the Boss, 2026-12-03: "if there is
+ * open trade in any pair, look for hedge trades in opposite direction"): the side with more trades is the
+ * trend, the other side's trades count as its hedges; level, they're all hedged (all marked hedges). Pure.
+ */
+export function mt5HedgeRows(
+  open: { market: string; direction: "BUY" | "SELL" }[],
+  market: string,
+): { direction: "BUY" | "SELL"; hedge: boolean }[] {
+  const mine = open.filter((t) => t.market === market);
+  const buys = mine.filter((t) => t.direction === "BUY").length;
+  const sells = mine.length - buys;
+  const trend = buys > sells ? "BUY" : sells > buys ? "SELL" : null;
+  return mine.map((t) => ({ direction: t.direction, hedge: t.direction !== trend }));
+}
+
 /** The hedge's line on its card. Pure. */
 export function tagHedge(card: string): string {
   return `${card}\n🛡 Hedge: against the running trade, one 1R target, stop to my entry at 0.5R`;
@@ -1194,13 +1210,30 @@ export async function maybeHedgeSignal(
     )
       // Quick reversals aren't hedged (they're short 1R trades already).
       .filter((r) => !r.feeds?.bias && !r.feeds?.reversal);
+    // The Boss's open MetaTrader trades, every pair (silent HFT trades included, which have no signal
+    // here): a market with an open trade looks for a hedge the other way (the Boss, 2026-12-03).
+    const { data: mt5Rows } = await admin
+      .from("mt5_trades")
+      .select("market, direction")
+      .eq("status", "open")
+      .limit(100);
+    const mt5Open = (mt5Rows ?? []) as { market: string; direction: "BUY" | "SELL" }[];
+    const { SIGNAL_MARKETS } = await import("./signal-markets");
+    const markets = [
+      ...new Set([
+        ...BROADCAST_MARKETS.map((p) => (p === "XAU" ? "XAUUSD" : "BTCUSD")),
+        ...mt5Open.map((t) => t.market),
+      ]),
+    ].filter((m) => (SIGNAL_MARKETS as readonly string[]).includes(m));
     const out: string[] = [];
-    for (const pair of BROADCAST_MARKETS) {
-      const market = pair === "XAU" ? "XAUUSD" : "BTCUSD";
+    for (const market of markets) {
+      const onAccount = mt5Open.some((t) => t.market === market);
       const side = hedgeSideFor(
-        rows
-          .filter((r) => r.market === market)
-          .map((r) => ({ direction: r.direction, hedge: !!r.feeds?.hedge })),
+        onAccount
+          ? mt5HedgeRows(mt5Open, market)
+          : rows
+              .filter((r) => r.market === market)
+              .map((r) => ({ direction: r.direction, hedge: !!r.feeds?.hedge })),
         hedgesPerMarket(hft),
         hft,
       );
@@ -1221,7 +1254,7 @@ export async function maybeHedgeSignal(
         },
         { onConflict: "key" },
       );
-      const signal = await deps.build(`${signalRequest(pair, "5m")} hedge:${side}`);
+      const signal = await deps.build(`${market} signal 5m hedge:${side}`);
       const plan = signal.plan;
       if (!plan?.feeds?.hedge || plan.direction !== side) {
         out.push(`${market} ${side}: no hedge setup`);
