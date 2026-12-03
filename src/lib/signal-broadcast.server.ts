@@ -480,6 +480,9 @@ async function waitForBetterPrice(admin: Admin, signal: Built, now: number): Pro
     // STREAK_PAUSE_MS after the last one (the Boss's 2026-12-03 screenshots: waiting deeper wasn't enough).
     if (q.onLosingStreak(await recentClosed(admin, now), plan.market, plan.direction, now))
       return { ...signal, plan: undefined } as Built;
+    // Bitcoin never trades against its 1-hour trend (the Boss, 2026-12-03: OK'd after 105 sells, no buys).
+    if (q.blockedByTrend(plan.market, plan.direction, signal.summary?.trends))
+      return { ...signal, plan: undefined } as Built;
     if (!q.againstTrend(plan.direction, signal.summary?.trends)) return signal;
     const deeper = q.deeperLimit(plan);
     return {

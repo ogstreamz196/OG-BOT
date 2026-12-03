@@ -96,3 +96,22 @@ describe("enter at the planned price (the Boss, 2026-12-03)", () => {
     expect(nearEntry(plan, 55000)).toBe(true);
   });
 });
+
+describe("bitcoin trades with its 1-hour trend only (2026-12-03)", () => {
+  it("blocks bitcoin against the 1H arrow, never other markets or a flat read", async () => {
+    const { blockedByTrend } = await import("./entry-quality");
+    expect(blockedByTrend("BTCUSD", "SELL", ["4H ↓", "1H ↑", "15M ↓"])).toBe(true);
+    expect(blockedByTrend("BTCUSD", "BUY", ["1H ↓", "15M ↑", "5M ↑"])).toBe(true);
+    expect(blockedByTrend("BTCUSD", "SELL", ["1H ↓", "15M ↑"])).toBe(false);
+    expect(blockedByTrend("BTCUSD", "SELL", ["1H ↔", "15M ↑"])).toBe(false);
+    expect(blockedByTrend("BTCUSD", "SELL", ["15M ↑", "5M ↓", "1M ↓"])).toBe(true);
+    expect(blockedByTrend("BTCUSD", "SELL", undefined)).toBe(false);
+    expect(blockedByTrend("XAUUSD", "SELL", ["1H ↑", "15M ↑"])).toBe(false);
+  });
+  it("keeps the no-room filter on for bitcoin whatever was learned", async () => {
+    const { relaxableFilters } = await import("./signal-filter-learning.server");
+    const m = { no_room: { relaxed: true }, choppy: { relaxed: true } };
+    expect([...relaxableFilters("BTCUSD", m)]).toEqual(["choppy"]);
+    expect([...relaxableFilters("XAUUSD", m)].sort()).toEqual(["choppy", "no_room"]);
+  });
+});
