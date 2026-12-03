@@ -345,6 +345,9 @@ merged work, not open work.
 
 ## Log
 
+### 2026-12-03: Less database load (#453)
+The Boss: "reduce the database usage by whatever you think won't harm the frequency of trades". New migration 20261203100000_less_database_load (site_content out of Realtime, an index for the alert bar's shadow read); shadows save their candle mark alone every 10 minutes; the spread model is rounded to six significant figures; alertBar cached 30 minutes. Trade placing, sizing and gating untouched.
+
 ### 2026-12-03: Commodities first, by rebate (#452)
 The Boss sent his Vantage IB rebate screen (forex 3.55 GBP on 0.79 lots, commodities 13.20 on 1.04, crypto 2.77 on 4.27): "adjust the priority accordingly, keep BTC and gold rules the same". Half of each pass's extra reads now go to the commodities (signal-markets COMMODITY_MARKETS, priorityRotating); the card's rebate uses the new per-lot rates (trade-strategy rebateGbpPerLot). Gold and bitcoin untouched.
 
