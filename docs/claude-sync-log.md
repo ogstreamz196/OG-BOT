@@ -345,6 +345,9 @@ merged work, not open work.
 
 ## Log
 
+### 2026-12-03: Closed trades leave the group (#PRNUM)
+The Boss: don't keep closed trades displayed in the group. The copy bot's "I have placed…" message is deleted when the trade closes, no close message is posted, the score post is refreshed. The 326 older ones are cleared 25 every 2 minutes; their pointer rows go too (less database). The old separate "CLOSED IN PROFIT" messages had no stored id, so they can't be deleted by the bot.
+
 ### 2026-12-03: Win rate: enter at the plan, trend side, losing streak (#459)
 The Boss asked for all three fixes without fewer trades. Waiting entries go in at market only within a quarter stop of the plan (was a whole stop at 85%+); against both the 1H and 15M trends, or after 3 losses in a row on a market and side (30 min), the trade waits as a limit half a stop further on. entry-quality.ts, signal-broadcast.server.ts waitForBetterPrice, signal-entry.ts. Today's replay: the streak rule touched 7 trades (-$2.70 net); the trend rule can't be replayed exactly (trends weren't stored). Watch the fill rate of the deeper limits.
 
