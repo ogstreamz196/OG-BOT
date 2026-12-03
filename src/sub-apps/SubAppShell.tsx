@@ -3,7 +3,7 @@
 import { useEffect, type ReactNode } from "react";
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { Coins, Flame, LogOut, Music2, UserRound } from "lucide-react";
+import { Coins, LogOut, Music2, UserRound } from "lucide-react";
 import { CoinBalance } from "@/components/dashboard/CoinBalance";
 import { UsernamePrompt } from "@/components/auth/UsernamePrompt";
 import { RecoveryEmailPrompt } from "@/components/auth/RecoveryEmailPrompt";
@@ -11,30 +11,15 @@ import { GlobalMiniPlayer } from "@/components/GlobalMiniPlayer";
 import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
 import type { SubApp } from "./registry";
+import { SubAppBackdrop, SubAppMark } from "./SubAppTheme";
+
+export { SubAppMark };
 
 const TABS = [
   { to: "/library", label: "Create", icon: Music2 },
   { to: "/store", label: "Coins", icon: Coins },
   { to: "/profile", label: "Account", icon: UserRound },
 ] as const;
-
-/** The app's name as a small logo: a flame and the name. */
-export function SubAppMark({ app, className }: { app: SubApp; className?: string }) {
-  return (
-    <span className={cn("inline-flex items-center gap-2", className)}>
-      <span
-        aria-hidden
-        className="grid h-9 w-9 place-items-center rounded-xl shadow-glow"
-        style={{ background: app.accent }}
-      >
-        <Flame className="h-5 w-5 text-white" />
-      </span>
-      <span className="font-display text-lg font-black uppercase leading-none tracking-tight">
-        {app.shortName}
-      </span>
-    </span>
-  );
-}
 
 /** The tab title and the phone's status-bar colour for the app. */
 export function useSubAppHead(app: SubApp) {
@@ -58,8 +43,9 @@ export function SubAppShell({ app, children }: { app: SubApp; children: ReactNod
   }
 
   return (
-    <div className="relative flex min-h-dvh w-full flex-col bg-background text-foreground">
-      <header className="safe-top sticky top-0 z-30 border-b border-white/10 bg-background/80 backdrop-blur-xl">
+    <div className="relative flex min-h-dvh w-full flex-col bg-background/80 text-foreground">
+      <SubAppBackdrop />
+      <header className="safe-top sticky top-0 z-30 border-b border-white/10 bg-background/60 backdrop-blur-xl">
         <div className="mx-auto flex h-14 max-w-5xl items-center justify-between gap-3 px-4 sm:h-16">
           <Link to="/library" aria-label={`${app.name} home`}>
             <SubAppMark app={app} />
@@ -83,7 +69,7 @@ export function SubAppShell({ app, children }: { app: SubApp; children: ReactNod
       <GlobalMiniPlayer />
       <nav
         aria-label={app.shortName}
-        className="safe-bottom fixed inset-x-0 bottom-0 z-30 border-t border-white/10 bg-background/90 backdrop-blur-xl"
+        className="safe-bottom fixed inset-x-0 bottom-0 z-30 border-t border-white/10 bg-background/75 backdrop-blur-xl"
       >
         <div className="mx-auto grid max-w-md grid-cols-3">
           {TABS.map((t) => {

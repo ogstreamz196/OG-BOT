@@ -345,6 +345,9 @@ merged work, not open work.
 
 ## Log
 
+### 2026-12-03: Track app home theme and 5-step wizard (#456)
+The Boss: OG B0T's home theme and logo in the track app, blended into the wallpaper; one screen per wizard step, overlapping toggles moved to the next page; clear navigation. src/sub-apps/SubAppTheme.tsx (wallpaper with music/cuss battle/coins art, masked master logo, mascot header). CreateNowWizard steps come from section lists: MAIN_STEPS (3, unchanged) and SUB_APP_STEPS (5). Next for the track app: move title ideas, "improve my story", the queue runner and prepay into a hub Edge Function; payments last (SUB-APPS/roast-tracks/README.md, "What runs where").
+
 ### 2026-12-03: Reward never smaller than risk (#455)
 The Boss: "I've lost a lot of money on these bad trades". 3 Dec: gold buys 55 trades, 24 won, -$291.70 (wins ~$12 at TP 2.46, losses $20-50 on 4-9 point stops), BTC sells +$87.88. Caused by #450: lots went 0.01-0.02 → 0.05 while the dollar take profit and the $1 bank sweep stayed fixed. Take profit now at least the stop distance (tpAtLeastStop); the bank sweep needs $1 per 0.01 lot.
 

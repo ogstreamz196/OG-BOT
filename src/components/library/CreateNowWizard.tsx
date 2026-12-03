@@ -122,6 +122,40 @@ const GENDERS = ["Mix voice", "Female vocal", "Male vocal", "Duo"];
 
 const TOTAL_STEPS = 3;
 
+/** What each step shows. OG B0T keeps its three steps. */
+type WizardSection =
+  | "who"
+  | "styles"
+  | "voice"
+  | "language"
+  | "rating"
+  | "length"
+  | "beat"
+  | "recipe";
+export const MAIN_STEPS: WizardSection[][] = [
+  ["who"],
+  ["styles", "voice"],
+  ["rating", "language", "length", "beat", "recipe"],
+];
+/**
+ * A sub app (Roast Tracks, 2026-12-03, the Boss: "each page displays everything on one page, move
+ * overlapping toggles to the next page"): one decision per screen, so nothing needs scrolling past.
+ */
+export const SUB_APP_STEPS: WizardSection[][] = [
+  ["who"],
+  ["styles"],
+  ["voice", "language"],
+  ["rating", "length"],
+  ["beat", "recipe"],
+];
+const SUB_APP_HEADS: { title: string; text: string }[] = [
+  { title: "Who's it for?", text: "Their name and what they did. The juicier, the better." },
+  { title: "Pick the sound", text: "Choose a style. Stack a few if you like." },
+  { title: "Who sings it?", text: "Pick the voice and the language." },
+  { title: "How savage?", text: "PG insults or 18+ with no filter, and how long it runs." },
+  { title: "Ready to cook", text: "Add your own beat if you want, check it over, then create." },
+];
+
 /** Four exact lyric-rating levels: 0 is fully clean, 3 is maximum profanity. */
 const INTENSITY_LABELS = ["Clean", "Mild", "Spicy", "Savage"] as const;
 
@@ -182,6 +216,9 @@ export function CreateNowWizard({
   const [isPublic, setIsPublic] = useState(true);
   // A sub app (Roast Tracks) leaves Nasheed out and has its own PG lyric style.
   const subApp = useSubApp();
+  const layout = subApp ? SUB_APP_STEPS : MAIN_STEPS;
+  const totalSteps = layout.length;
+  const has = (section: WizardSection) => (layout[step - 1] ?? []).includes(section);
   const styleList = subAppStyles(subApp, STYLES);
   const pgStyle = subApp?.features.pgStyle;
   const { intensity: savedIntensity } = useFoulIntensity();
@@ -290,41 +327,30 @@ export function CreateNowWizard({
     onOpenChange(false);
   }
 
-  const stepValid = useMemo(() => {
-    switch (step) {
-      case 1:
-        // Title is optional — left blank, OG Bot names the track for you.
-        return subjectName.trim().length > 0 && description.trim().length >= 12;
-      case 2:
-        return styles.length > 0;
-      case 3:
-        // Beat upload is always optional — skipping gives a pure a cappella.
-        return !uploadingBeat;
-      default:
-        // English is always included in the remix, so selecting English alone
-        // (no additional languages) is a valid choice.
-        return true;
-    }
-  }, [step, subjectName, description, styles, languages, uploadingBeat]);
+  // Each step is checked by what it shows (the sub app spreads them over more steps). Title is optional
+  // (left blank, OG B0T names the track); the beat is optional (skipped gives a pure a cappella).
+  const sections = layout[step - 1] ?? [];
+  const whoOk = subjectName.trim().length > 0 && description.trim().length >= 12;
+  const stylesOk = styles.length > 0;
+  const stepValid =
+    (!sections.includes("who") || whoOk) &&
+    (!sections.includes("styles") || stylesOk) &&
+    (!sections.includes("beat") || !uploadingBeat);
 
-  const hint = useMemo(() => {
+  const hint = (() => {
     if (stepValid) return null;
-    switch (step) {
-      case 1:
-        if (!subjectName.trim()) return "Add who it's about to continue.";
-        return "Add a few more words about the story or vibe.";
-      case 2:
-        return "Pick at least one style (you can stack a few).";
-      case 3:
-        return "Hang on — your beat is still uploading.";
-      default:
-        return "Pick a language, or continue for English.";
+    if (sections.includes("who") && !whoOk) {
+      if (!subjectName.trim()) return "Add who it's about to continue.";
+      return "Add a few more words about the story or vibe.";
     }
-  }, [step, stepValid, subjectName]);
+    if (sections.includes("styles") && !stylesOk)
+      return "Pick at least one style (you can stack a few).";
+    return "Hang on — your beat is still uploading.";
+  })();
 
   async function next() {
     if (!stepValid || naming) return;
-    if (step < TOTAL_STEPS) {
+    if (step < totalSteps) {
       setStep((s) => s + 1);
       return;
     }
@@ -474,31 +500,43 @@ export function CreateNowWizard({
               Create now
             </span>
             <span className="text-xs font-bold uppercase tracking-[0.16em] text-muted-foreground">
-              Step {step} of {TOTAL_STEPS}
+              Step {step} of {totalSteps}
             </span>
           </div>
           <div
             className="h-1.5 w-full overflow-hidden rounded-full bg-white/10"
             role="progressbar"
             aria-valuemin={1}
-            aria-valuemax={TOTAL_STEPS}
+            aria-valuemax={totalSteps}
             aria-valuenow={step}
             aria-label="Wizard progress"
           >
             <div
               className="h-full bg-gradient-brand transition-all duration-300"
-              style={{ width: `${(step / TOTAL_STEPS) * 100}%` }}
+              style={{ width: `${(step / totalSteps) * 100}%` }}
             />
           </div>
           <DialogTitle className="font-display text-2xl font-black leading-tight sm:text-3xl">
-            {step === 1 && "Who's it for?"}
-            {step === 2 && "Pick the sound"}
-            {step === 3 && "Final touches"}
+            {subApp ? (
+              SUB_APP_HEADS[step - 1]?.title
+            ) : (
+              <>
+                {step === 1 && "Who's it for?"}
+                {step === 2 && "Pick the sound"}
+                {step === 3 && "Final touches"}
+              </>
+            )}
           </DialogTitle>
           <DialogDescription className="text-sm">
-            {step === 1 && "A name and a little story is all OG B0T needs."}
-            {step === 2 && "Mix styles if you like, then choose who sings."}
-            {step === 3 && "Language, length and rating — then create."}
+            {subApp ? (
+              SUB_APP_HEADS[step - 1]?.text
+            ) : (
+              <>
+                {step === 1 && "A name and a little story is all OG B0T needs."}
+                {step === 2 && "Mix styles if you like, then choose who sings."}
+                {step === 3 && "Language, length and rating — then create."}
+              </>
+            )}
           </DialogDescription>
         </DialogHeader>
 
@@ -510,7 +548,7 @@ export function CreateNowWizard({
             key={step}
             className="min-h-[168px] animate-in fade-in slide-in-from-right-4 py-1 duration-300"
           >
-            {step === 1 && (
+            {has("who") && (
               <div className="space-y-5">
                 <div className="space-y-3 rounded-xl border border-border bg-background/40 p-3">
                   <Label
@@ -554,438 +592,457 @@ export function CreateNowWizard({
               </div>
             )}
 
-            {step === 2 && (
+            {(has("styles") || has("voice")) && (
               <div className="space-y-4">
-                <div
-                  role="group"
-                  aria-label="Track styles"
-                  className="grid grid-cols-2 gap-2 sm:grid-cols-3"
-                >
-                  {(showAllStyles
-                    ? styleList
-                    : styleList.filter((x, i) => i < 12 || styles.includes(x))
-                  ).map((s) => {
-                    const selected = styles.includes(s);
-                    const locked = !isVip && !isFreeStyle(s) && !selected;
-                    return (
-                      <button
-                        key={s}
-                        type="button"
-                        aria-pressed={selected}
-                        onClick={() => {
-                          if (locked) {
-                            toast(`👑 ${s} is an OG B0T PRO style`, {
-                              description:
-                                "Unlock all 50+ styles & moods, plus custom style and language requests.",
-                              action: {
-                                label: "Get PRO",
-                                onClick: () => void navigateVip({ to: "/buy-coins" }),
-                              },
-                            });
-                            return;
-                          }
-                          if (s === "Nasheed") {
-                            setStyles(selected ? [] : ["Nasheed"]);
-                            setVocalsOnly(!selected);
-                            setBeatPath("");
-                            setBeatName("");
-                            if (!selected) selectRating(false);
-                            return;
-                          }
-                          setStyles((prev) =>
-                            toggle(
-                              prev.filter((style) => style !== "Nasheed"),
-                              s,
-                            ),
-                          );
-                        }}
-                        className={cn(
-                          "min-h-11 rounded-xl border px-3 py-2.5 text-sm font-bold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-primary",
-                          selected
-                            ? "border-primary bg-primary/20 text-foreground shadow-glow"
-                            : locked
-                              ? "border-coin/30 bg-coin/5 text-muted-foreground/70"
-                              : "border-white/10 bg-card/60 text-muted-foreground hover:border-primary/40 hover:text-foreground",
-                        )}
-                      >
-                        {locked && (
-                          <span
-                            aria-label="PRO only"
-                            className="mr-1 inline-flex items-end text-xs"
+                {has("styles") && (
+                  <>
+                    <div
+                      role="group"
+                      aria-label="Track styles"
+                      className="grid grid-cols-2 gap-2 sm:grid-cols-3"
+                    >
+                      {(showAllStyles
+                        ? styleList
+                        : styleList.filter((x, i) => i < 12 || styles.includes(x))
+                      ).map((s) => {
+                        const selected = styles.includes(s);
+                        const locked = !isVip && !isFreeStyle(s) && !selected;
+                        return (
+                          <button
+                            key={s}
+                            type="button"
+                            aria-pressed={selected}
+                            onClick={() => {
+                              if (locked) {
+                                toast(`👑 ${s} is an OG B0T PRO style`, {
+                                  description:
+                                    "Unlock all 50+ styles & moods, plus custom style and language requests.",
+                                  action: {
+                                    label: "Get PRO",
+                                    onClick: () => void navigateVip({ to: "/buy-coins" }),
+                                  },
+                                });
+                                return;
+                              }
+                              if (s === "Nasheed") {
+                                setStyles(selected ? [] : ["Nasheed"]);
+                                setVocalsOnly(!selected);
+                                setBeatPath("");
+                                setBeatName("");
+                                if (!selected) selectRating(false);
+                                return;
+                              }
+                              setStyles((prev) =>
+                                toggle(
+                                  prev.filter((style) => style !== "Nasheed"),
+                                  s,
+                                ),
+                              );
+                            }}
+                            className={cn(
+                              "min-h-11 rounded-xl border px-3 py-2.5 text-sm font-bold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-primary",
+                              selected
+                                ? "border-primary bg-primary/20 text-foreground shadow-glow"
+                                : locked
+                                  ? "border-coin/30 bg-coin/5 text-muted-foreground/70"
+                                  : "border-white/10 bg-card/60 text-muted-foreground hover:border-primary/40 hover:text-foreground",
+                            )}
                           >
-                            <span className="relative">
-                              🔒<span className="absolute -top-2 left-0.5 text-[0.7rem]">👑</span>
-                            </span>
-                          </span>
-                        )}
-                        {s}
-                      </button>
-                    );
-                  })}
-                </div>
-                {isNasheed ? <NasheedNotice /> : null}
-                <button
-                  type="button"
-                  onClick={() => setShowAllStyles((v) => !v)}
-                  aria-expanded={showAllStyles}
-                  className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border-2 border-dashed border-primary/50 bg-primary/10 px-4 text-sm font-black uppercase tracking-wide text-primary transition hover:border-primary hover:bg-primary/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-                >
-                  {showAllStyles ? (
-                    <>
-                      <ChevronUp className="h-4 w-4" />
-                      Show fewer styles
-                    </>
-                  ) : (
-                    <>
-                      <Music4 className="h-4 w-4" />
-                      More styles
-                      <span className="rounded-full bg-primary/25 px-2 py-0.5 text-xs font-black tabular-nums">
-                        +{styleList.length - 12}
-                      </span>
-                      <ChevronDown className="h-4 w-4" />
-                    </>
-                  )}
-                </button>
-
-                <div>
-                  <p className="mb-2 text-xs font-black uppercase tracking-[0.18em] text-muted-foreground">
-                    Artist voice
-                  </p>
-                  <div
-                    role="group"
-                    aria-label="Artist voice"
-                    className="grid grid-cols-2 gap-2 sm:grid-cols-4"
-                  >
-                    {GENDERS.map((g) => {
-                      const selected = gender === g;
-                      return (
-                        <button
-                          key={g}
-                          type="button"
-                          aria-pressed={selected}
-                          onClick={() => setGender(g)}
-                          className={cn(
-                            "min-h-11 rounded-xl border px-3 py-2 text-xs font-bold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-primary",
-                            selected
-                              ? "border-primary bg-primary/20 text-foreground shadow-glow"
-                              : "border-white/10 bg-card/60 text-muted-foreground hover:border-primary/40 hover:text-foreground",
-                          )}
-                        >
-                          {g}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {step === 3 && (
-              <div className="space-y-5">
-                {/* Content rating — replaces the old foul mouth toggle. */}
-                <div className="space-y-2">
-                  <p className="text-xs font-black uppercase tracking-[0.18em] text-muted-foreground">
-                    Lyrics rating
-                  </p>
-                  <div role="group" aria-label="Lyrics rating" className="grid grid-cols-2 gap-2">
-                    <button
-                      type="button"
-                      aria-pressed={!foulMouth}
-                      disabled={ratingSaving}
-                      onClick={() => selectRating(false)}
-                      className={cn(
-                        "flex flex-col items-center gap-1.5 rounded-xl border px-3 py-3 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:opacity-60",
-                        !foulMouth
-                          ? "border-emerald-400 bg-emerald-400/15"
-                          : "border-border bg-background hover:border-emerald-400/40",
-                      )}
-                    >
-                      <img
-                        src={ratingPgImg}
-                        alt="PG — Parental Guidance rating certificate"
-                        loading="lazy"
-                        width={56}
-                        height={56}
-                        className={cn(
-                          "h-14 w-14 object-contain transition",
-                          !foulMouth ? "opacity-100" : "opacity-50 saturate-50",
-                        )}
-                      />
-                      <span className="text-sm font-bold">PG rated</span>
-                      <span className="text-xs text-muted-foreground">
-                        {pgStyle === "insults"
-                          ? "Savage insults, no swearing"
-                          : "Clean, family safe"}
-                      </span>
-                    </button>
-                    <button
-                      type="button"
-                      aria-pressed={foulMouth}
-                      disabled={ratingSaving || isNasheed}
-                      onClick={() => selectRating(true)}
-                      className={cn(
-                        "flex flex-col items-center gap-1.5 rounded-xl border px-3 py-3 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:opacity-60",
-                        foulMouth
-                          ? "border-destructive bg-destructive/20"
-                          : "border-border bg-background hover:border-destructive/40",
-                      )}
-                    >
-                      <img
-                        src={rating18Img}
-                        alt="18 — adults only rating certificate"
-                        loading="lazy"
-                        width={56}
-                        height={56}
-                        className={cn(
-                          "h-14 w-14 object-contain transition",
-                          foulMouth ? "opacity-100" : "opacity-50 saturate-50",
-                        )}
-                      />
-                      <span className="text-sm font-bold">18+ rated</span>
-                      <span className="text-xs text-muted-foreground">Explicit, no filter</span>
-                    </button>
-                  </div>
-
-                  {!isNasheed && foulMouth && (
-                    <div className="space-y-2 rounded-xl border border-destructive/30 bg-destructive/5 px-3 py-3">
-                      <div className="flex items-baseline justify-between gap-2">
-                        <label
-                          htmlFor="foul-intensity"
-                          className="text-xs font-black uppercase tracking-[0.18em] text-muted-foreground"
-                        >
-                          Swearing intensity
-                        </label>
-                        <span className="text-xs font-bold text-destructive">
-                          {INTENSITY_LABELS[intensity]}
-                        </span>
-                      </div>
-                      <Slider
-                        id="foul-intensity"
-                        aria-label="Swearing intensity"
-                        min={0}
-                        max={3}
-                        step={1}
-                        value={[intensity]}
-                        onValueChange={(v) => changeIntensity(v[0] ?? 3)}
-                        onValueCommit={(v) => saveIntensity(v[0] ?? 3)}
-                      />
-                      <div className="flex justify-between text-[0.7rem] text-muted-foreground">
-                        <span>Clean</span>
-                        <span>Mild</span>
-                        <span>Strong</span>
-                        <span>Savage</span>
-                      </div>
+                            {locked && (
+                              <span
+                                aria-label="PRO only"
+                                className="mr-1 inline-flex items-end text-xs"
+                              >
+                                <span className="relative">
+                                  🔒
+                                  <span className="absolute -top-2 left-0.5 text-[0.7rem]">👑</span>
+                                </span>
+                              </span>
+                            )}
+                            {s}
+                          </button>
+                        );
+                      })}
                     </div>
-                  )}
-                </div>
-
-                <div className="space-y-2">
-                  <div className="flex items-baseline justify-between gap-2">
-                    <p className="text-xs font-black uppercase tracking-[0.18em] text-muted-foreground">
-                      Language
-                    </p>
-                    <p className="text-xs font-semibold text-muted-foreground">
-                      {languages.length ? `${languages.length} selected` : "English by default"}
-                    </p>
-                  </div>
-                  <div
-                    role="group"
-                    aria-label="Languages"
-                    style={{ WebkitOverflowScrolling: "touch", touchAction: "pan-y" }}
-                    className="grid grid-cols-2 gap-2 rounded-xl border border-border bg-background/40 p-2 sm:grid-cols-3"
-                  >
-                    {(showAllLanguages
-                      ? POOLS.language
-                      : POOLS.language.filter((x, i) => i < 8 || languages.includes(x))
-                    ).map((l) => {
-                      const selected = languages.includes(l);
-                      return (
-                        <button
-                          key={l}
-                          type="button"
-                          aria-pressed={selected}
-                          onClick={() => setLanguages((prev) => toggle(prev, l))}
-                          className={cn(
-                            "min-h-10 rounded-lg border px-3 py-2 text-sm font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-primary",
-                            selected
-                              ? "border-primary bg-primary/20 text-foreground"
-                              : "border-border bg-card/60 text-muted-foreground hover:border-primary/40 hover:text-foreground",
-                          )}
-                        >
-                          {l}
-                        </button>
-                      );
-                    })}
-                  </div>
-                  {POOLS.language.length > 8 && (
+                    {isNasheed ? <NasheedNotice /> : null}
                     <button
                       type="button"
-                      onClick={() => setShowAllLanguages((v) => !v)}
-                      aria-expanded={showAllLanguages}
+                      onClick={() => setShowAllStyles((v) => !v)}
+                      aria-expanded={showAllStyles}
                       className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border-2 border-dashed border-primary/50 bg-primary/10 px-4 text-sm font-black uppercase tracking-wide text-primary transition hover:border-primary hover:bg-primary/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                     >
-                      {showAllLanguages ? (
+                      {showAllStyles ? (
                         <>
                           <ChevronUp className="h-4 w-4" />
-                          Show fewer languages
+                          Show fewer styles
                         </>
                       ) : (
                         <>
-                          <Globe2 className="h-4 w-4" />
-                          More languages
+                          <Music4 className="h-4 w-4" />
+                          More styles
                           <span className="rounded-full bg-primary/25 px-2 py-0.5 text-xs font-black tabular-nums">
-                            +{POOLS.language.length - 8}
+                            +{styleList.length - 12}
                           </span>
                           <ChevronDown className="h-4 w-4" />
                         </>
                       )}
                     </button>
-                  )}
-                </div>
+                  </>
+                )}
 
-                {lengthControl}
+                {has("voice") && (
+                  <div>
+                    <p className="mb-2 text-xs font-black uppercase tracking-[0.18em] text-muted-foreground">
+                      Artist voice
+                    </p>
+                    <div
+                      role="group"
+                      aria-label="Artist voice"
+                      className="grid grid-cols-2 gap-2 sm:grid-cols-4"
+                    >
+                      {GENDERS.map((g) => {
+                        const selected = gender === g;
+                        return (
+                          <button
+                            key={g}
+                            type="button"
+                            aria-pressed={selected}
+                            onClick={() => setGender(g)}
+                            className={cn(
+                              "min-h-11 rounded-xl border px-3 py-2 text-xs font-bold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-primary",
+                              selected
+                                ? "border-primary bg-primary/20 text-foreground shadow-glow"
+                                : "border-white/10 bg-card/60 text-muted-foreground hover:border-primary/40 hover:text-foreground",
+                            )}
+                          >
+                            {g}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {(has("rating") ||
+              has("language") ||
+              has("length") ||
+              has("beat") ||
+              has("recipe")) && (
+              <div className="space-y-5">
+                {/* Content rating — replaces the old foul mouth toggle. */}
+                {has("rating") && (
+                  <div className="space-y-2">
+                    <p className="text-xs font-black uppercase tracking-[0.18em] text-muted-foreground">
+                      Lyrics rating
+                    </p>
+                    <div role="group" aria-label="Lyrics rating" className="grid grid-cols-2 gap-2">
+                      <button
+                        type="button"
+                        aria-pressed={!foulMouth}
+                        disabled={ratingSaving}
+                        onClick={() => selectRating(false)}
+                        className={cn(
+                          "flex flex-col items-center gap-1.5 rounded-xl border px-3 py-3 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:opacity-60",
+                          !foulMouth
+                            ? "border-emerald-400 bg-emerald-400/15"
+                            : "border-border bg-background hover:border-emerald-400/40",
+                        )}
+                      >
+                        <img
+                          src={ratingPgImg}
+                          alt="PG — Parental Guidance rating certificate"
+                          loading="lazy"
+                          width={56}
+                          height={56}
+                          className={cn(
+                            "h-14 w-14 object-contain transition",
+                            !foulMouth ? "opacity-100" : "opacity-50 saturate-50",
+                          )}
+                        />
+                        <span className="text-sm font-bold">PG rated</span>
+                        <span className="text-xs text-muted-foreground">
+                          {pgStyle === "insults"
+                            ? "Savage insults, no swearing"
+                            : "Clean, family safe"}
+                        </span>
+                      </button>
+                      <button
+                        type="button"
+                        aria-pressed={foulMouth}
+                        disabled={ratingSaving || isNasheed}
+                        onClick={() => selectRating(true)}
+                        className={cn(
+                          "flex flex-col items-center gap-1.5 rounded-xl border px-3 py-3 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:opacity-60",
+                          foulMouth
+                            ? "border-destructive bg-destructive/20"
+                            : "border-border bg-background hover:border-destructive/40",
+                        )}
+                      >
+                        <img
+                          src={rating18Img}
+                          alt="18 — adults only rating certificate"
+                          loading="lazy"
+                          width={56}
+                          height={56}
+                          className={cn(
+                            "h-14 w-14 object-contain transition",
+                            foulMouth ? "opacity-100" : "opacity-50 saturate-50",
+                          )}
+                        />
+                        <span className="text-sm font-bold">18+ rated</span>
+                        <span className="text-xs text-muted-foreground">Explicit, no filter</span>
+                      </button>
+                    </div>
+
+                    {!isNasheed && foulMouth && (
+                      <div className="space-y-2 rounded-xl border border-destructive/30 bg-destructive/5 px-3 py-3">
+                        <div className="flex items-baseline justify-between gap-2">
+                          <label
+                            htmlFor="foul-intensity"
+                            className="text-xs font-black uppercase tracking-[0.18em] text-muted-foreground"
+                          >
+                            Swearing intensity
+                          </label>
+                          <span className="text-xs font-bold text-destructive">
+                            {INTENSITY_LABELS[intensity]}
+                          </span>
+                        </div>
+                        <Slider
+                          id="foul-intensity"
+                          aria-label="Swearing intensity"
+                          min={0}
+                          max={3}
+                          step={1}
+                          value={[intensity]}
+                          onValueChange={(v) => changeIntensity(v[0] ?? 3)}
+                          onValueCommit={(v) => saveIntensity(v[0] ?? 3)}
+                        />
+                        <div className="flex justify-between text-[0.7rem] text-muted-foreground">
+                          <span>Clean</span>
+                          <span>Mild</span>
+                          <span>Strong</span>
+                          <span>Savage</span>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {has("language") && (
+                  <div className="space-y-2">
+                    <div className="flex items-baseline justify-between gap-2">
+                      <p className="text-xs font-black uppercase tracking-[0.18em] text-muted-foreground">
+                        Language
+                      </p>
+                      <p className="text-xs font-semibold text-muted-foreground">
+                        {languages.length ? `${languages.length} selected` : "English by default"}
+                      </p>
+                    </div>
+                    <div
+                      role="group"
+                      aria-label="Languages"
+                      style={{ WebkitOverflowScrolling: "touch", touchAction: "pan-y" }}
+                      className="grid grid-cols-2 gap-2 rounded-xl border border-border bg-background/40 p-2 sm:grid-cols-3"
+                    >
+                      {(showAllLanguages
+                        ? POOLS.language
+                        : POOLS.language.filter((x, i) => i < 8 || languages.includes(x))
+                      ).map((l) => {
+                        const selected = languages.includes(l);
+                        return (
+                          <button
+                            key={l}
+                            type="button"
+                            aria-pressed={selected}
+                            onClick={() => setLanguages((prev) => toggle(prev, l))}
+                            className={cn(
+                              "min-h-10 rounded-lg border px-3 py-2 text-sm font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-primary",
+                              selected
+                                ? "border-primary bg-primary/20 text-foreground"
+                                : "border-border bg-card/60 text-muted-foreground hover:border-primary/40 hover:text-foreground",
+                            )}
+                          >
+                            {l}
+                          </button>
+                        );
+                      })}
+                    </div>
+                    {POOLS.language.length > 8 && (
+                      <button
+                        type="button"
+                        onClick={() => setShowAllLanguages((v) => !v)}
+                        aria-expanded={showAllLanguages}
+                        className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border-2 border-dashed border-primary/50 bg-primary/10 px-4 text-sm font-black uppercase tracking-wide text-primary transition hover:border-primary hover:bg-primary/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                      >
+                        {showAllLanguages ? (
+                          <>
+                            <ChevronUp className="h-4 w-4" />
+                            Show fewer languages
+                          </>
+                        ) : (
+                          <>
+                            <Globe2 className="h-4 w-4" />
+                            More languages
+                            <span className="rounded-full bg-primary/25 px-2 py-0.5 text-xs font-black tabular-nums">
+                              +{POOLS.language.length - 8}
+                            </span>
+                            <ChevronDown className="h-4 w-4" />
+                          </>
+                        )}
+                      </button>
+                    )}
+                  </div>
+                )}
+
+                {has("length") && lengthControl}
 
                 {/* Voice setup: vocals-only and, when on, the beat it rides. */}
-                <div className="space-y-2">
-                  <p className="text-xs font-black uppercase tracking-[0.18em] text-muted-foreground">
-                    Voice setup
-                  </p>
-                  <button
-                    type="button"
-                    aria-pressed={vocalsOnly}
-                    onClick={() => {
-                      if (!isNasheed) setVocalsOnly((v) => !v);
-                    }}
-                    className={cn(
-                      "flex w-full items-center gap-3 rounded-xl border px-4 py-3 text-left transition focus:outline-none focus-visible:ring-2 focus-visible:ring-primary",
-                      vocalsOnly
-                        ? "border-primary bg-primary/15"
-                        : "border-border bg-background hover:border-primary/40",
-                    )}
-                  >
-                    <Mic2
+                {has("beat") && (
+                  <div className="space-y-2">
+                    <p className="text-xs font-black uppercase tracking-[0.18em] text-muted-foreground">
+                      Voice setup
+                    </p>
+                    <button
+                      type="button"
+                      aria-pressed={vocalsOnly}
+                      onClick={() => {
+                        if (!isNasheed) setVocalsOnly((v) => !v);
+                      }}
                       className={cn(
-                        "h-5 w-5 shrink-0",
-                        vocalsOnly ? "text-primary" : "text-muted-foreground",
-                      )}
-                    />
-                    <span className="min-w-0 flex-1">
-                      <span className="block text-sm font-bold">Vocals only</span>
-                      <span className="block text-xs text-muted-foreground">
-                        Strips every instrument — pure voice, humming at most.
-                      </span>
-                    </span>
-                    <span
-                      className={cn(
-                        "shrink-0 rounded-full px-2.5 py-1 text-[0.7rem] font-black uppercase tracking-wider",
+                        "flex w-full items-center gap-3 rounded-xl border px-4 py-3 text-left transition focus:outline-none focus-visible:ring-2 focus-visible:ring-primary",
                         vocalsOnly
-                          ? "bg-primary text-primary-foreground"
-                          : "bg-muted text-muted-foreground",
+                          ? "border-primary bg-primary/15"
+                          : "border-border bg-background hover:border-primary/40",
                       )}
                     >
-                      {isNasheed ? "Required" : vocalsOnly ? "On" : "Off"}
-                    </span>
-                  </button>
-
-                  {isNasheed && (
-                    <p className="rounded-xl border border-emerald-400/30 bg-emerald-400/10 px-3 py-2 text-xs font-medium text-emerald-300">
-                      Nasheed is always clean and voice-only: no instruments, beats, or foul
-                      language.
-                    </p>
-                  )}
-
-                  {vocalsOnly && (
-                    <div className="space-y-3 rounded-xl border border-border bg-background/60 p-4">
-                      <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                        Upload a beat (optional)
-                      </p>
-                      <p className="text-xs leading-relaxed text-muted-foreground">
-                        Add an MP3 or WAV and the vocals are performed over it. Skip it and you get
-                        a pure a cappella — voice and humming only, no instruments at all.
-                      </p>
-                      <input
-                        id="wiz-beat"
-                        type="file"
-                        accept="audio/*"
-                        disabled={uploadingBeat}
-                        onChange={(e) => {
-                          const file = e.target.files?.[0];
-                          e.target.value = "";
-                          if (file) void uploadBeat(file);
-                        }}
-                        className="block w-full text-xs file:mr-3 file:min-h-10 file:rounded-lg file:border-0 file:bg-primary/20 file:px-4 file:py-2 file:text-xs file:font-bold file:uppercase file:tracking-wide file:text-primary"
+                      <Mic2
+                        className={cn(
+                          "h-5 w-5 shrink-0",
+                          vocalsOnly ? "text-primary" : "text-muted-foreground",
+                        )}
                       />
-                      {uploadingBeat && (
-                        <p className="text-xs font-semibold text-primary" aria-live="polite">
-                          Uploading beat…
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-sm font-bold">Vocals only</span>
+                        <span className="block text-xs text-muted-foreground">
+                          Strips every instrument — pure voice, humming at most.
+                        </span>
+                      </span>
+                      <span
+                        className={cn(
+                          "shrink-0 rounded-full px-2.5 py-1 text-[0.7rem] font-black uppercase tracking-wider",
+                          vocalsOnly
+                            ? "bg-primary text-primary-foreground"
+                            : "bg-muted text-muted-foreground",
+                        )}
+                      >
+                        {isNasheed ? "Required" : vocalsOnly ? "On" : "Off"}
+                      </span>
+                    </button>
+
+                    {isNasheed && (
+                      <p className="rounded-xl border border-emerald-400/30 bg-emerald-400/10 px-3 py-2 text-xs font-medium text-emerald-300">
+                        Nasheed is always clean and voice-only: no instruments, beats, or foul
+                        language.
+                      </p>
+                    )}
+
+                    {vocalsOnly && (
+                      <div className="space-y-3 rounded-xl border border-border bg-background/60 p-4">
+                        <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                          Upload a beat (optional)
                         </p>
-                      )}
-                      {beatPath && !uploadingBeat && (
-                        <div className="flex items-center gap-2 text-xs font-semibold text-foreground">
-                          <Music4 className="h-4 w-4 text-primary" />
-                          <span className="min-w-0 flex-1 truncate">{beatName}</span>
-                          <Button
-                            type="button"
-                            size="sm"
-                            variant="ghost"
-                            className="h-8 text-muted-foreground hover:text-destructive"
-                            onClick={() => {
-                              setBeatPath("");
-                              setBeatName("");
-                            }}
-                          >
-                            Remove
-                          </Button>
-                        </div>
-                      )}
-                    </div>
-                  )}
-                </div>
+                        <p className="text-xs leading-relaxed text-muted-foreground">
+                          Add an MP3 or WAV and the vocals are performed over it. Skip it and you
+                          get a pure a cappella — voice and humming only, no instruments at all.
+                        </p>
+                        <input
+                          id="wiz-beat"
+                          type="file"
+                          accept="audio/*"
+                          disabled={uploadingBeat}
+                          onChange={(e) => {
+                            const file = e.target.files?.[0];
+                            e.target.value = "";
+                            if (file) void uploadBeat(file);
+                          }}
+                          className="block w-full text-xs file:mr-3 file:min-h-10 file:rounded-lg file:border-0 file:bg-primary/20 file:px-4 file:py-2 file:text-xs file:font-bold file:uppercase file:tracking-wide file:text-primary"
+                        />
+                        {uploadingBeat && (
+                          <p className="text-xs font-semibold text-primary" aria-live="polite">
+                            Uploading beat…
+                          </p>
+                        )}
+                        {beatPath && !uploadingBeat && (
+                          <div className="flex items-center gap-2 text-xs font-semibold text-foreground">
+                            <Music4 className="h-4 w-4 text-primary" />
+                            <span className="min-w-0 flex-1 truncate">{beatName}</span>
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="ghost"
+                              className="h-8 text-muted-foreground hover:text-destructive"
+                              onClick={() => {
+                                setBeatPath("");
+                                setBeatName("");
+                              }}
+                            >
+                              Remove
+                            </Button>
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                )}
 
                 {/* Compact track recipe so nothing is a surprise before creating. */}
-                <div className="rounded-xl border border-border bg-background/60 p-3">
-                  <div className="flex items-center justify-between gap-2">
-                    <p className="min-w-0 truncate text-sm font-bold text-foreground">
-                      {title.trim() ||
-                        `For ${subjectName.trim().slice(0, 24) || "you"} · OG B0T names it`}
-                    </p>
-                    <span className="flex shrink-0 items-center gap-1 text-xs font-semibold text-muted-foreground">
-                      {isPublic ? (
-                        <Globe2 className="h-3.5 w-3.5 text-primary" />
-                      ) : (
-                        <Lock className="h-3.5 w-3.5 text-primary" />
-                      )}
-                      {isPublic ? "Global" : "Private"}
-                    </span>
-                  </div>
-                  <div className="mt-2 flex flex-wrap gap-1.5">
-                    {[
-                      styles.join(", ") || "No style",
-                      `${targetMinutes} min`,
-                      (languages.length ? languages : ["English"]).join(", "),
-                      gender || "Mix voice",
-                      isNasheed
-                        ? "Nasheed, voice-only"
-                        : vocalsOnly
-                          ? beatPath
-                            ? "Vocals over your beat"
-                            : "A cappella"
-                          : "Full production",
-                      isNasheed
-                        ? "Strictly clean"
-                        : explicit
-                          ? `18+ · ${INTENSITY_LABELS[intensity]}`
-                          : "PG",
-                    ].map((chip) => (
-                      <span
-                        key={chip}
-                        className="rounded-full border border-white/10 bg-card/60 px-2.5 py-1 text-xs font-semibold text-muted-foreground"
-                      >
-                        {chip}
+                {has("recipe") && (
+                  <div className="rounded-xl border border-border bg-background/60 p-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="min-w-0 truncate text-sm font-bold text-foreground">
+                        {title.trim() ||
+                          `For ${subjectName.trim().slice(0, 24) || "you"} · OG B0T names it`}
+                      </p>
+                      <span className="flex shrink-0 items-center gap-1 text-xs font-semibold text-muted-foreground">
+                        {isPublic ? (
+                          <Globe2 className="h-3.5 w-3.5 text-primary" />
+                        ) : (
+                          <Lock className="h-3.5 w-3.5 text-primary" />
+                        )}
+                        {isPublic ? "Global" : "Private"}
                       </span>
-                    ))}
+                    </div>
+                    <div className="mt-2 flex flex-wrap gap-1.5">
+                      {[
+                        styles.join(", ") || "No style",
+                        `${targetMinutes} min`,
+                        (languages.length ? languages : ["English"]).join(", "),
+                        gender || "Mix voice",
+                        isNasheed
+                          ? "Nasheed, voice-only"
+                          : vocalsOnly
+                            ? beatPath
+                              ? "Vocals over your beat"
+                              : "A cappella"
+                            : "Full production",
+                        isNasheed
+                          ? "Strictly clean"
+                          : explicit
+                            ? `18+ · ${INTENSITY_LABELS[intensity]}`
+                            : "PG",
+                      ].map((chip) => (
+                        <span
+                          key={chip}
+                          className="rounded-full border border-white/10 bg-card/60 px-2.5 py-1 text-xs font-semibold text-muted-foreground"
+                        >
+                          {chip}
+                        </span>
+                      ))}
+                    </div>
                   </div>
-                </div>
+                )}
               </div>
             )}
           </div>
@@ -1020,7 +1077,7 @@ export function CreateNowWizard({
               <X className="h-4 w-4" />
               <span className="hidden sm:inline">Cancel</span>
             </Button>
-            {step < TOTAL_STEPS && (
+            {step < totalSteps && (
               <Button
                 type="button"
                 onClick={() => void next()}
@@ -1033,7 +1090,7 @@ export function CreateNowWizard({
             )}
           </div>
 
-          {step === TOTAL_STEPS && (
+          {step === totalSteps && (
             <div className="mt-2 grid grid-cols-[minmax(0,1fr)_7.25rem] gap-2">
               <Button
                 type="button"
@@ -1077,7 +1134,7 @@ export function CreateNowWizard({
           <AlertDialogHeader>
             <AlertDialogTitle>Close before finishing?</AlertDialogTitle>
             <AlertDialogDescription>
-              You're on step {step} of {TOTAL_STEPS}. Keep your answers and come back later, or
+              You're on step {step} of {totalSteps}. Keep your answers and come back later, or
               discard them and start fresh.
             </AlertDialogDescription>
           </AlertDialogHeader>

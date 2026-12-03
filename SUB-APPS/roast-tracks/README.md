@@ -79,3 +79,29 @@ repo, which needs the Boss's OK to open. Once it's in, the address works by itse
 sub app only needs a row in that table.
 
 Store listing text and every setting: `store/LISTING.md` (also `store/guide.html`, and in OG VAULT).
+
+## Look and the Create wizard (2026-12-03)
+
+- **Same look as ogbot.co.uk.** The home page's wallpaper (blobs, glow, embers; on wide screens the
+  tilted side art, here only the track, cuss battle and coins art) sits behind every screen, and the
+  OG B0T master logo fades into it at the top of the start page with the home page's light sweep.
+  The header shows the OG B0T mascot with "Roast Tracks · by OG B0T". `src/sub-apps/SubAppTheme.tsx`.
+- **One screen per step, nothing to scroll past.** OG B0T's wizard has 3 steps; Roast Tracks spreads
+  the same settings over 5 (`SUB_APP_STEPS` in `CreateNowWizard.tsx`):
+  1. Who's it for? (name and story)
+  2. Pick the sound (styles)
+  3. Who sings it? (voice and language)
+  4. How savage? (PG or 18+, intensity, length)
+  5. Ready to cook (vocals only and your own beat, the summary, Global/Private, create)
+
+  Every setting is still there and still sent (a test checks both layouts show each one exactly
+  once), and Next only lights up when that screen is done.
+
+## What runs where (dependencies)
+
+| Part | Runs on | Notes |
+|---|---|---|
+| Lyrics, song making, the finished-song callback, play/download links, full-song unlock | Edge Functions in OG B0T's database (`generate-lyrics`, `suno-generate`, `suno-callback`, `song-url`, `unlock-full-song`, `suno-cancel`) | Already off Lovable's servers. They move with the database. |
+| Accounts, coins, tracks, styles | OG B0T's database | Shared with OG B0T. Hub apps sign in through `ogstreamz-auth-bridge`. |
+| Title ideas, "improve my story", queue runner, prepay | Lovable server functions (`track-title`, `improve-description`, `song-queue`, `track-unlock`) | Small; next to move into a hub Edge Function named after the app, using the shared free AI keys. |
+| Card payments (Stripe checkout and reconcile) | Lovable server functions (`payments.functions.ts`, `guest-track.functions.ts`) | Large and holds the Stripe secret. Moves last, one function at a time, with the secret entered in the hub by the Boss. |
