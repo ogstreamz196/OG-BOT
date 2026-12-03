@@ -254,6 +254,17 @@ export function hftLotSpot(
   return Number(balance) >= GOLD_BIG_LOT_BALANCE ? "top" : "bottom";
 }
 
+/**
+ * The Boss's own HFT lot kept inside the lot range picked on the card (the Boss, 2026-12-03: "let HFT respect
+ * the lot size selection range"): the risk-sized lot, raised to the bottom of the range or cut to its top.
+ * Pure.
+ */
+export function lotInBand(band: LotBand, lot: number): number {
+  const [lo, hi] = LOT_BANDS[band];
+  const n = Number.isFinite(lot) ? lot : lo;
+  return Math.floor(Math.min(hi, Math.max(lo, n)) * 100 + 0.5 + 1e-9) / 100;
+}
+
 /** The lot within a band, bigger the surer the signal (confidence 55–90%). Pure. */
 export function lotForBand(band: LotBand, confidence?: number | null): number {
   const [lo, hi] = LOT_BANDS[band];

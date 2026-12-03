@@ -179,3 +179,14 @@ describe("only add to winners (2026-12-02)", () => {
     expect(stackBlock(sell(59650), [], 17, 110)).toBeNull();
   });
 });
+
+describe("HFT keeps to the card's lot range (2026-12-03)", () => {
+  it("raises to the bottom, cuts to the top", async () => {
+    const { lotInBand } = await import("./copy-feed");
+    expect(lotInBand("large", 0.01)).toBe(0.1);
+    expect(lotInBand("large", 0.3)).toBe(0.3);
+    expect(lotInBand("large", 0.9)).toBe(0.5);
+    expect(lotInBand("small", 0.02)).toBe(0.02);
+    expect(lotInBand("medium", 0.01)).toBe(0.02);
+  });
+});

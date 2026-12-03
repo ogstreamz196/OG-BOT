@@ -998,19 +998,21 @@ export async function placeAutoTrade(admin: Admin, plan: SignalPlan): Promise<st
     // signal), so the target and the lot go together (the Boss, 2026-12-02).
     let volume = lot0;
     const aim = await aimLowSettings(admin);
-    if (aim.on) {
-      const { data: csRow } = await admin
-        .from("site_content")
-        .select("value")
-        .eq("key", "copy.settings")
-        .maybeSingle();
-      const cf = await import("./copy-feed");
-      const cs = cf.copySettings((csRow as { value?: string } | null)?.value);
+    const { data: csRow } = await admin
+      .from("site_content")
+      .select("value")
+      .eq("key", "copy.settings")
+      .maybeSingle();
+    const cf = await import("./copy-feed");
+    const cs = cf.copySettings((csRow as { value?: string } | null)?.value);
+    if (aim.on && cs.lotBand) {
       // Capped at 0.05 lot unless the large band is picked (the Boss, 2026-12-02: 0.1-lot losses on crosses).
-      if (cs.lotBand) {
-        const { aimBandLot } = await import("./pair-guards");
-        volume = aimBandLot(cf.lotForBand(cs.lotBand, plan.confidencePct), cs.lotBand);
-      }
+      const { aimBandLot } = await import("./pair-guards");
+      volume = aimBandLot(cf.lotForBand(cs.lotBand, plan.confidencePct), cs.lotBand);
+    } else if (cs.lotBand) {
+      // Every trade stays inside the lot range picked on the card (the Boss, 2026-12-03: "let HFT respect
+      // the lot size selection range"): the risk-sized lot, raised to its bottom or cut to its top.
+      volume = cf.lotInBand(cs.lotBand, volume);
     }
     volume = risk.cappedLot(plan.market, volume);
     const eff = risk.effectiveStopDistance(stopDistance, spread);
