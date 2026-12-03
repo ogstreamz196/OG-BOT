@@ -345,6 +345,9 @@ merged work, not open work.
 
 ## Log
 
+### 2026-12-03: No more stacked orders stopping out together (#PRNUM)
+Two clusters of about ten gold buy limits filled and stopped out together. Now: after 3 losses in a row a market and side places nothing for 30 minutes (was: waits deeper); same-side limit orders a whole stop apart and at most 2 waiting per market and side; gold stops at least 5 spreads with band lots cut so the dollar risk stays the same. flood-rules.ts, risk-sizing.ts, signal-broadcast.server.ts, mt5-autotrade.server.ts. The gold buy limits already waiting at Vantage were left for the Boss to decide.
+
 ### 2026-12-03: Closed trades leave the group (#460)
 The Boss: don't keep closed trades displayed in the group. The copy bot's "I have placed…" message is deleted when the trade closes, no close message is posted, the score post is refreshed. The 326 older ones are cleared 25 every 2 minutes; their pointer rows go too (less database). The old separate "CLOSED IN PROFIT" messages had no stored id, so they can't be deleted by the bot.
 

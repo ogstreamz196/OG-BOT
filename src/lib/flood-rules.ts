@@ -115,14 +115,19 @@ export function limitBookChoice(
 }
 
 /** Limit orders on one market and side keep at least this share of the stop distance apart. */
-export const STACK_GAP_OF_STOP = 0.25;
+export const STACK_GAP_OF_STOP = 1;
+/**
+ * At most this many limit orders wait on one market and side (the Boss's 2026-12-03 screenshots: about ten
+ * gold buy limits a few points apart filled together and all stopped out, twice in an hour).
+ */
+export const PENDING_PER_SIDE = 2;
 
 /**
  * Only add to a market when what's already there is winning (the Boss, 2026-12-02: "tweak according to u",
  * after nine gold buys stopped out together for -$45 and BTC sells added at worse prices for -$25). A new
  * trade on a market and side must sit at least one spread better than every trade already open there
- * (sells lower, buys higher), and no closer than STACK_GAP_OF_STOP of its stop to a limit order already
- * waiting there. Pure. Null when it may go in, otherwise why not.
+ * (sells lower, buys higher), no closer than STACK_GAP_OF_STOP of its stop (a whole stop, was a quarter,
+ * the Boss, 2026-12-03) to a limit order already waiting there, and at most PENDING_PER_SIDE wait at once. Pure. Null when it may go in, otherwise why not.
  */
 export function stackBlock(
   next: { market: string; direction: "BUY" | "SELL"; entry: number },
@@ -132,6 +137,8 @@ export function stackBlock(
 ): string | null {
   const side = next.direction === "BUY" ? 1 : -1;
   const label = `${next.market} ${next.direction === "BUY" ? "buys" : "sells"}`;
+  if (same.filter((t) => t.status === "pending").length >= PENDING_PER_SIDE)
+    return `${PENDING_PER_SIDE} ${label.slice(0, -1)} orders already wait`;
   for (const t of same) {
     if (!(t.entry > 0)) continue;
     if (t.status === "open" && side * (next.entry - t.entry) < spread)
