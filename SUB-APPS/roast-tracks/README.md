@@ -59,6 +59,17 @@ Capabilities: your team → Product → Archive.
 
 ## Web address
 
+**Without CoDUB (the Boss, 2026-12-03: "you don't need to rely on CoDUB for that"; he'll copy this sub app
+system onto CoDUB himself later).** ogbot.co.uk itself is a Lovable custom domain (A 185.158.133.1, DNS only),
+while `*.ogbot.co.uk` is proxied by Cloudflare to the `codub-apps` worker. A sub app's own address skips that
+worker when it has its own DNS-only record: in Lovable, Project settings → Domains → add
+`roasttracks.ogbot.co.uk` (Lovable shows a TXT record); in Cloudflare DNS for ogbot.co.uk add that TXT and an
+A record `roasttracks` → `185.158.133.1` with the proxy **off** (grey cloud). The site already recognises the
+address (`src/sub-apps/detect.ts`, `host`). Neither step can be done from a Claude session (no DNS or Lovable
+domain tool); both cost no Lovable credits. The store apps don't need the address: they load ogbot.co.uk.
+
+The older route, kept for reference:
+
 `roasttracks.ogbot.co.uk` is served by the `codub-apps` Cloudflare worker, which already answers every
 `*.ogbot.co.uk` address and can forward one to another site. It asks CoDUB's `codub-api`
 (`?action=app_site&slug=…`), which today only knows CoDUB kids' apps. The hub table
