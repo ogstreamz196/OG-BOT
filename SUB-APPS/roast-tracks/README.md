@@ -68,6 +68,11 @@ A record `roasttracks` → `185.158.133.1` with the proxy **off** (grey cloud). 
 address (`src/sub-apps/detect.ts`, `host`). Neither step can be done from a Claude session (no DNS or Lovable
 domain tool); both cost no Lovable credits. The store apps don't need the address: they load ogbot.co.uk.
 
+**Live since 2026-12-03.** The Lovable project must have **no primary domain** (Settings → Domains →
+⋯ → unset primary). With one set, Lovable redirects every other address, roasttracks too, to it, and
+the page opens as plain OG B0T. Side effect: www.ogbot.co.uk and og-bot.lovable.app serve the site
+directly instead of redirecting.
+
 The older route, kept for reference:
 
 `roasttracks.ogbot.co.uk` is served by the `codub-apps` Cloudflare worker, which already answers every

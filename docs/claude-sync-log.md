@@ -345,6 +345,9 @@ merged work, not open work.
 
 ## Log
 
+### 2026-12-03: roasttracks.ogbot.co.uk live (#457)
+The Boss connected roasttracks.ogbot.co.uk to the Lovable project and unset the primary domain (with a primary, Lovable 301'd it to ogbot.co.uk and Roast Tracks mode was lost). Checked: it serves 200, opens as OG B0T Roast Tracks, other pages bounce to its start page, and the 5-step wizard works. Never set a primary domain on the project again. Google sign-in on the new address still to be tried.
+
 ### 2026-12-03: Track app home theme and 5-step wizard (#456)
 The Boss: OG B0T's home theme and logo in the track app, blended into the wallpaper; one screen per wizard step, overlapping toggles moved to the next page; clear navigation. src/sub-apps/SubAppTheme.tsx (wallpaper with music/cuss battle/coins art, masked master logo, mascot header). CreateNowWizard steps come from section lists: MAIN_STEPS (3, unchanged) and SUB_APP_STEPS (5). Next for the track app: move title ideas, "improve my story", the queue runner and prepay into a hub Edge Function; payments last (SUB-APPS/roast-tracks/README.md, "What runs where").
 
