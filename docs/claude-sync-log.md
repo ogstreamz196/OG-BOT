@@ -345,6 +345,9 @@ merged work, not open work.
 
 ## Log
 
+### 2026-12-03: Sub app addresses without CoDUB (#454)
+The Boss: no need to rely on CoDUB for roasttracks.ogbot.co.uk; he'll copy this modular sub app system onto CoDUB later, so CoDUB's developers can make new apps that join squishi.city and get their own store builds. The CoDUB-repo fallback is no longer needed. SUB-APPS/roast-tracks/README.md has the DNS-only route (Lovable domain + grey-cloud A record to 185.158.133.1), which needs the Boss in Lovable and Cloudflare. Docs only.
+
 ### 2026-12-03: Less database load (#453)
 The Boss: "reduce the database usage by whatever you think won't harm the frequency of trades". New migration 20261203100000_less_database_load (site_content out of Realtime, an index for the alert bar's shadow read); shadows save their candle mark alone every 10 minutes; the spread model is rounded to six significant figures; alertBar cached 30 minutes. Trade placing, sizing and gating untouched.
 
