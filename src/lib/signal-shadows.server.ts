@@ -201,6 +201,14 @@ export function shadowResult(
   return { outcome: "flat", pips: Number.isFinite(lastPrice) ? pips(lastPrice) : 0 };
 }
 
+/** A shadow's candle mark on its own is saved at most this often. */
+export const SHADOW_MARK_EVERY_MS = 10 * 60_000;
+
+/** Whether a shadow's newest candle is far enough past its saved mark to write it on its own. Pure. */
+export function saveMark(seen: number, lastNew: number): boolean {
+  return !Number.isFinite(seen) || lastNew - seen >= SHADOW_MARK_EVERY_MS;
+}
+
 /**
  * One pass over the running shadows: new closed 1-minute candles, then fills,
  * the take profit, the stop and time-ups. Says how many it followed. Never throws.
@@ -257,7 +265,7 @@ export async function followShadows(admin: Admin, now = Date.now()): Promise<str
           now,
         );
         const update: Record<string, unknown> = {};
-        if (fresh.length) update.last_candle_at = new Date(fresh.at(-1)!.t).toISOString();
+        const lastNew = fresh.length ? fresh.at(-1)!.t : null;
         const filled = res.events.find((e) => e.kind === "filled");
         if (filled) update.entered_at = new Date(filled.at).toISOString();
         if (res.status !== row.status) update.status = res.status;
@@ -274,6 +282,10 @@ export async function followShadows(admin: Admin, now = Date.now()): Promise<str
           update.closed_at = new Date(now).toISOString();
           closed++;
         }
+        // Fewer database writes (the Boss, 2026-12-03): the candle mark alone is saved every
+        // SHADOW_MARK_EVERY_MS; in between the same candles are judged again next pass, with the same result.
+        if (lastNew != null && (Object.keys(update).length || saveMark(seen, lastNew)))
+          update.last_candle_at = new Date(lastNew).toISOString();
         if (Object.keys(update).length) await admin.from(TABLE).update(update).eq("key", row.key);
       }
     }

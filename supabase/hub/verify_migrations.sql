@@ -266,6 +266,7 @@ expected(kind, name, tbl, from_file) as (values
   ('index', 'signal_chat_messages_market_idx', 'signal_chat_messages', '20261027030000_signal_chat_messages.sql'),
   ('index', 'signal_results_decided_idx', 'signal_results', '20261027020000_signal_results.sql'),
   ('index', 'signal_shadows_created_idx', 'signal_shadows', '20261030020000_signal_shadows.sql'),
+  ('index', 'signal_shadows_market_reason_idx', 'signal_shadows', '20261203100000_less_database_load.sql'),
   ('index', 'signal_shadows_status_idx', 'signal_shadows', '20261030020000_signal_shadows.sql'),
   ('index', 'song_brief_drafts_user_created_idx', 'song_brief_drafts', '20260708152455_cc356607-91df-495c-ba63-9b3503adcc9e.sql'),
   ('index', 'idx_songs_suno_task', 'songs', '20260609181947_abc0d501-26d3-4bc9-aacd-8427123c985b.sql'),

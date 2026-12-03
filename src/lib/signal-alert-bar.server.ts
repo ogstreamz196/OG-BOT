@@ -39,11 +39,12 @@ export function learnedBar(trades: BandTrade[], spread: number): number {
   return bar;
 }
 
-/** The alert bar for a market right now (cached 10 minutes). Never throws: the default on any trouble. */
+/** The alert bar for a market right now (cached 30 minutes). Never throws: the default on any trouble. */
 export async function alertBar(admin: Admin, market: string, now = Date.now()): Promise<number> {
   try {
     const { cached } = await import("./server-cache");
-    return await cached(`signal-alert-bar:${market}`, 10 * 60_000, async () => {
+    // 30 minutes (was 10): the bar moves over days, and its read is the heaviest on the database.
+    return await cached(`signal-alert-bar:${market}`, 30 * 60_000, async () => {
       const since = new Date(now - DAYS * 86_400_000).toISOString();
       const lowest = BAR_BANDS.at(-1)![0];
       const [shadows, live] = await Promise.all([
