@@ -345,6 +345,9 @@ merged work, not open work.
 
 ## Log
 
+### 2026-12-03: Hedge every open trade, any pair (#PRNUM)
+The Boss: "if there is open trade in any pair, look for hedge trades in opposite direction". The hedge step now reads the Boss's open MT5 trades on every pair (mt5HedgeRows), hedges trade on his account at the hedge floor (55%), and the cross guard allows the opposite side on the same pair for a hedge. Bitcoin's with-trend rule (#462) still drops a bitcoin hedge against its 1H trend.
+
 ### 2026-12-03: Gold max lot 0.08 (#463)
 The Boss: "make gold max at 0.08 from now". risk-sizing.ts GOLD_MAX_LOT 0.2 → 0.08 (cappedLot in placeAutoTrade, after the lot band and the wider-stop cut).
 
