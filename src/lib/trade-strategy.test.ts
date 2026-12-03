@@ -1,10 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  BASE_LOT,
-  growthLot,
-  MAX_GROWTH_LOT,
-  strategyBlocks,
-} from "./trade-strategy";
+import { BASE_LOT, growthLot, MAX_GROWTH_LOT, strategyBlocks } from "./trade-strategy";
 
 describe("the trading strategy (the Boss, 2026-11-29)", () => {
   it("bitcoin and gold trade on every chart again (the Boss, 2026-11-29)", () => {
@@ -29,11 +24,10 @@ describe("the trading strategy (the Boss, 2026-11-29)", () => {
     expect(growthLot(1_000_000, 200)).toBe(MAX_GROWTH_LOT);
     expect(growthLot(null, 200)).toBe(0.01);
   });
-
 });
 
 describe("the rebate, for the Boss's card only", () => {
-  it("commodities ~£8.80 a lot, crypto ~£0.79, forex not counted yet", async () => {
+  it("commodities ~£12.69 a lot, forex ~£4.49, crypto ~£0.65 (2026-12-03 report)", async () => {
     const { rebateEarned } = await import("./trade-strategy");
     expect(
       rebateEarned([
@@ -42,7 +36,7 @@ describe("the rebate, for the Boss's card only", () => {
         { market: "BTCUSD", volume: 0.01 },
         { market: "EURUSD", volume: 0.05 },
       ]),
-    ).toEqual({ gbp: 0.27, lots: 0.09 });
+    ).toEqual({ gbp: 0.61, lots: 0.09 });
   });
   it("the card line shows it; nothing before any lots", async () => {
     const { accountLines } = await import("./copy-settings-bot.server");

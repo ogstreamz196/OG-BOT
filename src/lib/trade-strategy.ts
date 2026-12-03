@@ -47,19 +47,32 @@ export function growthLot(balance: number | null, start: number | null): number 
 }
 
 /**
- * Vantage's rebate per standard lot, in pounds, from the Boss's IB report
- * (2026-11-29: commodities ~£8.80 a lot, e.g. 91.91 GBP on 10.53 lots; crypto
- * ~£0.79, e.g. 370.59 GBP on 468.62 lots). Commodities are gold, silver and
- * oil; forex isn't in that report yet, so it counts as 0. Shown to the Boss
- * only (his Copy Trader B0T card), never in the signals group.
+ * Vantage's rebate per standard lot, in pounds, from the Boss's IB report (2026-12-03: forex 3.55 GBP on
+ * 0.79 lots, commodities 13.20 on 1.04, crypto 2.77 on 4.27). Commodities are the metals (gold, silver,
+ * gold crosses), oil and gas; crypto is bitcoin and ether; the other pairs are forex; indices pay nothing.
+ * Shown to the Boss only (his Copy Trader B0T card), never in the signals group.
  */
-export const REBATE_GBP_PER_LOT: Record<string, number> = {
-  XAUUSD: 8.8,
-  XAGUSD: 8.8,
-  USOUSD: 8.8,
-  BTCUSD: 0.79,
-  ETHUSD: 0.79,
-};
+export const REBATE_GBP_PER_LOT_BY_KIND = { commodity: 12.69, forex: 4.49, crypto: 0.65 } as const;
+const COMMODITY_REBATE = new Set([
+  "XAUUSD",
+  "XAGUSD",
+  "XAUEUR",
+  "XAUAUD",
+  "XAUJPY",
+  "USOUSD",
+  "UKOUSD",
+  "NATGAS",
+]);
+const CRYPTO_REBATE = new Set(["BTCUSD", "ETHUSD"]);
+const INDEX_REBATE = new Set(["US30", "NAS100", "GER40"]);
+
+/** The rebate on one lot of a market, in pounds. Pure. */
+export function rebateGbpPerLot(market: string): number {
+  if (COMMODITY_REBATE.has(market)) return REBATE_GBP_PER_LOT_BY_KIND.commodity;
+  if (CRYPTO_REBATE.has(market)) return REBATE_GBP_PER_LOT_BY_KIND.crypto;
+  if (INDEX_REBATE.has(market)) return 0;
+  return /^[A-Z]{6}$/.test(market) ? REBATE_GBP_PER_LOT_BY_KIND.forex : 0;
+}
 
 /** The rebate earned on closed trades (market and lots), in pounds, and the lots. Pure. */
 export function rebateEarned(trades: { market: string; volume: number | string | null }[]): {
@@ -71,7 +84,7 @@ export function rebateEarned(trades: { market: string; volume: number | string |
   for (const t of trades) {
     const v = Number(t.volume) || 0;
     lots += v;
-    gbp += v * (REBATE_GBP_PER_LOT[t.market] ?? 0);
+    gbp += v * rebateGbpPerLot(t.market);
   }
   return { gbp: Math.round(gbp * 100) / 100, lots: Math.round(lots * 100) / 100 };
 }

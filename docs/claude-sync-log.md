@@ -345,6 +345,9 @@ merged work, not open work.
 
 ## Log
 
+### 2026-12-03: Commodities first, by rebate (#452)
+The Boss sent his Vantage IB rebate screen (forex 3.55 GBP on 0.79 lots, commodities 13.20 on 1.04, crypto 2.77 on 4.27): "adjust the priority accordingly, keep BTC and gold rules the same". Half of each pass's extra reads now go to the commodities (signal-markets COMMODITY_MARKETS, priorityRotating); the card's rebate uses the new per-lot rates (trade-strategy rebateGbpPerLot). Gold and bitcoin untouched.
+
 ### 2026-12-03: Medium lot band is 0.05-0.15 (#451)
 The Boss: "change the mid range so its 0.05-0.15". LOT_BANDS.medium (copy-feed), the members' copier label (copier-keys), og_copier.py and the Aim low target factor (dollar-ladder BAND_MIDDLE medium 0.1: small to medium now moves $5 to $11). Tests updated.
 
