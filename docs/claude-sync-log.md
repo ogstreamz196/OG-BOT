@@ -345,6 +345,9 @@ merged work, not open work.
 
 ## Log
 
+### 2026-12-03: Win rate: enter at the plan, trend side, losing streak (#PRNUM)
+The Boss asked for all three fixes without fewer trades. Waiting entries go in at market only within a quarter stop of the plan (was a whole stop at 85%+); against both the 1H and 15M trends, or after 3 losses in a row on a market and side (30 min), the trade waits as a limit half a stop further on. entry-quality.ts, signal-broadcast.server.ts waitForBetterPrice, signal-entry.ts. Today's replay: the streak rule touched 7 trades (-$2.70 net); the trend rule can't be replayed exactly (trends weren't stored). Watch the fill rate of the deeper limits.
+
 ### 2026-12-03: Aim low chases: TP runs away, stop follows closely (#458)
 The Boss: winners hit TP instead of the trailing stop. Aim low was on ($10 target, since 13:51) and the TP sat $3 ahead of the profit, hit between the 20-second passes; the bank sweep also closed trades at $5 (0.05 lot). Now from half the target the stop trails (gap 40% of the target, closing to 20% at the target) and the TP runs a whole target ahead; tpForTarget and the bank sweep leave trades whose stop locks profit alone. dollar-ladder.ts, mt5-autotrade.server.ts, the copy card's Aim low line.
 

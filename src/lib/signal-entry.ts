@@ -13,9 +13,10 @@ export const NEAR_ENTRY_R = 0.25;
  * 90% setups sat as "waiting for entry" run after run at 0.25. The stop and targets move with the
  * entry (marketCard), so the trade's risk and reward stay the same.
  */
-// Widened to a full stop distance (the Boss, 2026-12-02: "instant execution if you think you have good
-// trades"): an 85%+ setup goes in at market anywhere short of its stop; the rest go in as limit orders.
-export const STRONG_NEAR_ENTRY_R = 1;
+// Was a full stop distance (2026-12-02: "instant execution if you think you have good trades"); back to the
+// same quarter stop as every setup (the Boss, 2026-12-03: "enter at the planned price"): every bitcoin signal
+// read 87% and went in at market up to $760 from its planned sell. Further away it waits as a limit order.
+export const STRONG_NEAR_ENTRY_R = NEAR_ENTRY_R;
 export const STRONG_CONFIDENCE = 85;
 
 type Levels = {
