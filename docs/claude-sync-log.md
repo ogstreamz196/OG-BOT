@@ -345,6 +345,9 @@ merged work, not open work.
 
 ## Log
 
+### 2026-12-03: Medium lot band is 0.05-0.15 (#451)
+The Boss: "change the mid range so its 0.05-0.15". LOT_BANDS.medium (copy-feed), the members' copier label (copier-keys), og_copier.py and the Aim low target factor (dollar-ladder BAND_MIDDLE medium 0.1: small to medium now moves $5 to $11). Tests updated.
+
 ### 2026-12-03: HFT keeps to the card's lot range (#450)
 The Boss: "let HFT respect the lot size selection range". The Boss's own trades (placeAutoTrade) now keep the risk-sized lot inside the picked band (copy-feed lotInBand). The band is Large (0.1-0.5), so HFT trades go from 0.01-0.02 to at least 0.1; gold still caps at 0.2. Also pinned the clock in an mt5-autotrade test that failed outside London hours.
 

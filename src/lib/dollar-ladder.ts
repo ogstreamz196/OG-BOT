@@ -38,9 +38,9 @@ export function stepAimTarget(current: number, dir: 1 | -1): number {
 /**
  * How the Aim low target follows the lot band (the Boss, 2026-12-02: "target changes by 50% of the lot size
  * increase instead of matching 1:1"): each band's middle lot against the small band's, half of that increase.
- * small 1x, medium 1.5x (lot doubles, target +50%), large 5.5x (lot 10x, target +450%). Pure.
+ * small 1x, medium about 2.17x (0.05-0.15 since 2026-12-03), large 5.5x (lot 10x, target +450%). Pure.
  */
-const BAND_MIDDLE: Record<string, number> = { small: 0.03, medium: 0.06, large: 0.3 };
+const BAND_MIDDLE: Record<string, number> = { small: 0.03, medium: 0.1, large: 0.3 };
 export function bandTargetFactor(band: string | undefined): number {
   const mid = BAND_MIDDLE[band ?? "small"] ?? BAND_MIDDLE.small;
   return 1 + 0.5 * (mid / BAND_MIDDLE.small - 1);

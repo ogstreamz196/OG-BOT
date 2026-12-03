@@ -187,6 +187,7 @@ describe("HFT keeps to the card's lot range (2026-12-03)", () => {
     expect(lotInBand("large", 0.3)).toBe(0.3);
     expect(lotInBand("large", 0.9)).toBe(0.5);
     expect(lotInBand("small", 0.02)).toBe(0.02);
-    expect(lotInBand("medium", 0.01)).toBe(0.02);
+    expect(lotInBand("medium", 0.01)).toBe(0.05);
+    expect(lotInBand("medium", 0.3)).toBe(0.15);
   });
 });

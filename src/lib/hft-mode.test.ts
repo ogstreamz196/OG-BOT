@@ -22,16 +22,16 @@ describe("high-frequency lots stay inside the band set on the card", () => {
     expect(copierLot(s, { botLots: 0.1, confidence: 55, market: "BTCUSD", balance: 50 })).toBe(
       0.05,
     );
-    expect(copierLot({ ...s, lotBand: "medium" }, { botLots: 0.1, market: "BTCUSD" })).toBe(0.1);
+    expect(copierLot({ ...s, lotBand: "medium" }, { botLots: 0.1, market: "BTCUSD" })).toBe(0.15);
     expect(copierLot({ ...s, lotBand: "large" }, { botLots: 0.1, market: "BTCUSD" })).toBe(0.5);
   });
   it("gold takes the top from $400 and the bottom of the band under it", () => {
     const s = { lotBand: "medium" as const, hft: true };
     expect(copierLot(s, { botLots: 0.1, confidence: 60, market: "XAUUSD", balance: 400 })).toBe(
-      0.1,
+      0.15,
     );
     expect(copierLot(s, { botLots: 0.1, confidence: 90, market: "XAUUSD", balance: 399 })).toBe(
-      0.02,
+      0.05,
     );
     expect(
       copierLot({ ...s, lotBand: "small" }, { botLots: 0.1, market: "XAUUSD", balance: 100 }),
@@ -40,8 +40,8 @@ describe("high-frequency lots stay inside the band set on the card", () => {
   it("gold with no known balance scales by confidence inside the band", () => {
     const s = { lotBand: "medium" as const, hft: true };
     expect(hftLotSpot(true, "XAUUSD", null)).toBeNull();
-    expect(copierLot(s, { botLots: 0.1, confidence: 90, market: "XAUUSD" })).toBe(0.1);
-    expect(copierLot(s, { botLots: 0.1, confidence: 55, market: "XAUUSD" })).toBe(0.02);
+    expect(copierLot(s, { botLots: 0.1, confidence: 90, market: "XAUUSD" })).toBe(0.15);
+    expect(copierLot(s, { botLots: 0.1, confidence: 55, market: "XAUUSD" })).toBe(0.05);
   });
 });
 

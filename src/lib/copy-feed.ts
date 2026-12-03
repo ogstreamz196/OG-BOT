@@ -190,7 +190,7 @@ export const multLabel = (m: number) => (m < 1 ? `-${Math.round(1 / m)}x` : `${m
  */
 export const LOT_BANDS = {
   small: [0.01, 0.05],
-  medium: [0.02, 0.1],
+  medium: [0.05, 0.15],
   large: [0.1, 0.5],
 } as const;
 export type LotBand = keyof typeof LOT_BANDS;
