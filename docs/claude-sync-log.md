@@ -345,7 +345,7 @@ merged work, not open work.
 
 ## Log
 
-### 2026-12-03: roasttracks.ogbot.co.uk live (#PRNUM)
+### 2026-12-03: roasttracks.ogbot.co.uk live (#457)
 The Boss connected roasttracks.ogbot.co.uk to the Lovable project and unset the primary domain (with a primary, Lovable 301'd it to ogbot.co.uk and Roast Tracks mode was lost). Checked: it serves 200, opens as OG B0T Roast Tracks, other pages bounce to its start page, and the 5-step wizard works. Never set a primary domain on the project again. Google sign-in on the new address still to be tried.
 
 ### 2026-12-03: Track app home theme and 5-step wizard (#456)
