@@ -41,3 +41,32 @@ describe("banking $1+ every 10 minutes", () => {
     expect(allowedAction("cs:bank10:on")).toBe(true);
   });
 });
+
+describe("the $1 bank scales with the lot (2026-12-03)", () => {
+  it("$1 per 0.01 lot: a 0.05-lot trade banks from $5", async () => {
+    const { positionsToBank } = await import("./mt5-autotrade.server");
+    const ours = new Set(["1", "2"]);
+    expect(
+      positionsToBank(
+        [
+          { id: "1", profit: 3, volume: 0.05 },
+          { id: "2", profit: 5, volume: 0.05 },
+        ],
+        ours,
+      ),
+    ).toEqual(["2"]);
+  });
+  it("the take profit is never closer than the stop", async () => {
+    const { tpAtLeastStop } = await import("./risk-sizing");
+    expect(
+      tpAtLeastStop({ entry: 3700, direction: "BUY", tp: 3702.46, stopDistance: 6.86 }),
+    ).toBeCloseTo(3706.86);
+    expect(tpAtLeastStop({ entry: 3700, direction: "BUY", tp: 3710, stopDistance: 2 })).toBe(3710);
+    expect(tpAtLeastStop({ entry: 59000, direction: "SELL", tp: 58950, stopDistance: 110 })).toBe(
+      58890,
+    );
+    expect(tpAtLeastStop({ entry: 59000, direction: "SELL", tp: 58800, stopDistance: 110 })).toBe(
+      58800,
+    );
+  });
+});
