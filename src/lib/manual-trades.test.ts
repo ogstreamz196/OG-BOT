@@ -216,3 +216,12 @@ describe("less database load (2026-12-03)", () => {
     expect(m.markets.BTCUSD.overall?.avg).toBe(17.01);
   });
 });
+
+describe("a banked manual trade waits for a pullback (2026-12-03)", () => {
+  it("half the banked gain back, at least two spreads", async () => {
+    const { manualPullback } = await import("./manual-trades.server");
+    expect(manualPullback({ direction: "BUY", entry: 100, price: 110, spread: 1 })).toBe(105);
+    expect(manualPullback({ direction: "SELL", entry: 55000, price: 54000, spread: 17 })).toBe(54500);
+    expect(manualPullback({ direction: "BUY", entry: 100, price: 100.5, spread: 1 })).toBe(98.5);
+  });
+});

@@ -9,7 +9,8 @@
 //     ((1 + MIN_STOP_SPREADS) spreads), its stop goes one spread past the entry at Vantage, then follows the
 //     price keeping GAIN_LOCK.keep of the gain, never backwards. Its take profit is left as it is.
 //   - reviewManualOnSignal (each signal posted): every manual trade $1+ in profit, on any pair, is closed and
-//     reopened at market with the same lot and no take profit (manualReview). On the signal's pair the same
+//     comes back as a limit order on a pullback (manualPullback, since 2026-12-03; was at market) with the
+//     same lot and no take profit (manualReview). On the signal's pair the same
 //     way takes the signal's stop distance and the other way is just banked; other pairs keep their own stop.
 // Both only while auto-trading is on (the Boss's master switch). Never throw.
 import { GAIN_LOCK } from "./trade-signal-outcome";
@@ -32,6 +33,31 @@ type Position = {
   takeProfit?: number;
   comment?: string;
 };
+
+/**
+ * A banked manual trade comes back as a limit order on a pullback, not at market (the Boss, 2026-12-03: "you
+ * just closed my btc and entered exact same place, didn't wait for pull back"): PULLBACK_SHARE of the gain
+ * it banked back towards its old entry, at least PULLBACK_MIN_SPREADS spreads from the price. The order
+ * waits MANUAL_PULLBACK_HOURS, then Vantage cancels it.
+ */
+export const PULLBACK_SHARE = 0.5;
+export const PULLBACK_MIN_SPREADS = 2;
+export const MANUAL_PULLBACK_HOURS = 2;
+
+/** Where a banked manual trade waits to come back in. Pure. */
+export function manualPullback(o: {
+  direction: "BUY" | "SELL";
+  /** The old trade's open price. */
+  entry: number;
+  /** The price it was banked at. */
+  price: number;
+  spread: number;
+}): number {
+  const side = o.direction === "BUY" ? 1 : -1;
+  const gain = Math.max(0, (o.price - o.entry) * side);
+  const back = Math.max(PULLBACK_SHARE * gain, PULLBACK_MIN_SPREADS * Math.max(0, o.spread));
+  return o.price - side * back;
+}
 
 /** The trailing stop for a manual trade, or null when it shouldn't move. Pure. */
 export function manualTrailStop(o: {
@@ -208,17 +234,32 @@ export async function reviewManualOnSignal(
         continue;
       }
       const dp = Math.max(2, String(p.openPrice).split(".")[1]?.length ?? 2);
+      // Back in on a pullback, not at the same price (the Boss, 2026-12-03): a limit order, its stop the same
+      // distance behind as it would have had at market.
+      const price = Number(p.currentPrice);
+      const at = manualPullback({
+        direction,
+        entry: Number(p.openPrice),
+        price,
+        spread: Number(spreads[(await marketOf(p.symbol)) ?? ""]) || 0,
+      });
+      const stop = what.stop != null ? what.stop + (at - price) : null;
       const open = await ctx.mt5.metaApi<{ stringCode?: string }>("/trade", {
         method: "POST",
         body: {
-          actionType: direction === "BUY" ? "ORDER_TYPE_BUY" : "ORDER_TYPE_SELL",
+          actionType: direction === "BUY" ? "ORDER_TYPE_BUY_LIMIT" : "ORDER_TYPE_SELL_LIMIT",
           symbol: p.symbol,
           volume: Number(p.volume),
-          ...(what.stop != null ? { stopLoss: Number(what.stop.toFixed(dp)) } : {}),
+          openPrice: Number(at.toFixed(dp)),
+          ...(stop != null ? { stopLoss: Number(stop.toFixed(dp)) } : {}),
+          expiration: {
+            type: "ORDER_TIME_SPECIFIED",
+            time: new Date(Date.now() + MANUAL_PULLBACK_HOURS * 3600_000).toISOString(),
+          },
           comment: MANUAL_COMMENT,
         },
       });
-      out.push(`${banked}, ${open.ok ? "reopened" : "reopen failed"}`);
+      out.push(`${banked}, ${open.ok ? `waits to come back at ${at.toFixed(dp)}` : "reorder failed"}`);
     }
     return out.join("; ");
   } catch (e) {
