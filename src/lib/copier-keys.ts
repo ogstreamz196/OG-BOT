@@ -445,7 +445,7 @@ export const isMyCommand = (text: string) =>
 
 const BAND_LABEL: Record<MemberBand, string> = {
   small: "Small 0.01–0.05",
-  medium: "Medium 0.02–0.1",
+  medium: "Medium 0.05–0.15",
   large: "Large 0.1–0.5",
 };
 const MARKET_NAME: Record<string, string> = { XAUUSD: "Gold", BTCUSD: "Bitcoin" };

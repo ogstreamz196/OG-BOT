@@ -93,7 +93,7 @@ LOT_SETTING = c.get("lot", "bot").strip().lower()
 LOT = 0.02 if LOT_SETTING == "bot" else float(LOT_SETTING)
 # Lot-size bands (set remotely): the copier takes a lot inside the band, bigger
 # the surer the signal. The band replaces the old lot + multiplier controls.
-LOT_BANDS = {"small": (0.01, 0.05), "medium": (0.02, 0.1), "large": (0.1, 0.5)}
+LOT_BANDS = {"small": (0.01, 0.05), "medium": (0.05, 0.15), "large": (0.1, 0.5)}
 LOT_BAND = "small"
 
 DRY_RUN = c.getboolean("dry_run", True)

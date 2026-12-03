@@ -146,6 +146,6 @@ describe("lot bands under the Aim low target (the Boss, 2026-12-02)", () => {
     expect(rows[target + 1].some((b) => b.callback_data === "cs:band:small")).toBe(true);
     expect(
       applyPanelAction({ lotBand: "small", aimLowUsd: 5 }, "cs:band:medium").next,
-    ).toMatchObject({ lotBand: "medium", aimLowUsd: 7.5 });
+    ).toMatchObject({ lotBand: "medium", aimLowUsd: 11 });
   });
 });
