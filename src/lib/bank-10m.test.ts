@@ -69,4 +69,39 @@ describe("the $1 bank scales with the lot (2026-12-03)", () => {
       58800,
     );
   });
+  it("leaves a trade whose stop already locks profit to its trailing stop (the chase)", async () => {
+    const { positionsToBank } = await import("./mt5-autotrade.server");
+    const ours = new Set(["a", "b", "c"]);
+    expect(
+      positionsToBank(
+        [
+          {
+            id: "a",
+            profit: 9,
+            volume: 0.05,
+            type: "POSITION_TYPE_BUY",
+            openPrice: 100,
+            stopLoss: 101,
+          },
+          {
+            id: "b",
+            profit: 9,
+            volume: 0.05,
+            type: "POSITION_TYPE_SELL",
+            openPrice: 100,
+            stopLoss: 99,
+          },
+          {
+            id: "c",
+            profit: 9,
+            volume: 0.05,
+            type: "POSITION_TYPE_BUY",
+            openPrice: 100,
+            stopLoss: 95,
+          },
+        ],
+        ours,
+      ),
+    ).toEqual(["c"]);
+  });
 });

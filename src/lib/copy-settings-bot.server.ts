@@ -429,7 +429,7 @@ export function applyPanelAction(
       const L = ladderLevels(next);
       return save(
         { aimLowUsd: next },
-        `🎯 Aim low target: $${next} (locks +$${L.lock1} above $${L.step1}, trails from $${L.trailFrom})`,
+        `🎯 Aim low target: $${next} (trails from $${L.chaseFrom}, the TP runs $${L.ahead} ahead)`,
       );
     }
     case "bank10":
@@ -945,5 +945,5 @@ export function aimLowLine(s: CopySettings): string {
   if (!s.aimLow) return `🎯 Aim low: ❌ (target $${aimTargetOf(s.aimLowUsd)})`;
   const L = ladderLevels(s.aimLowUsd);
   const f = (n: number) => `$${Number(n.toFixed(2))}`;
-  return `🎯 Aim low: ✅ every trade aims for ${f(L.tp)} · stop to +${f(L.lock1)} above ${f(L.step1)} · trails from ${f(L.trailFrom)} (never under +${f(L.trailFrom)})`;
+  return `🎯 Aim low: ✅ every trade aims for ${f(L.tp)} · from ${f(L.chaseFrom)} the stop trails ${f(L.gapWide)} behind, closing to ${f(L.gapTight)} at ${f(L.tp)} · the TP runs ${f(L.ahead)} ahead`;
 }

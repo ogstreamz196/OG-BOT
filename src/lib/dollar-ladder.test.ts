@@ -4,37 +4,51 @@ import { dollarLadder, priceForProfit } from "./dollar-ladder";
 // Gold, 0.02 lot: $2 per $1 of price (0.02 x 100 oz).
 const buy = { direction: "BUY" as const, entry: 3600, perDollarMove: 2 };
 
-describe("$5 mode ladder (the Boss, 2026-12-02)", () => {
-  it("aims for $5", () => {
+describe("the chase (the Boss, 2026-12-03: TP runs away, the stop follows closely)", () => {
+  it("aims for the target", () => {
     expect(priceForProfit(buy, 5)).toBe(3602.5);
   });
-  it("does nothing up to $3", () => {
-    expect(dollarLadder({ ...buy, profit: 2.9, stop: 3595, tp: 3602.5 })).toBeNull();
+  it("does nothing below half the target", () => {
+    expect(dollarLadder({ ...buy, profit: 2.4, stop: 3595, tp: 3602.5 })).toBeNull();
   });
-  it("above $3 the stop locks $1", () => {
-    expect(dollarLadder({ ...buy, profit: 3.2, stop: 3595, tp: 3602.5 })).toEqual({
-      stop: 3600.5,
+  it("at half way the stop locks +10% and the TP jumps a whole target ahead", () => {
+    expect(dollarLadder({ ...buy, profit: 2.5, stop: 3595, tp: 3602.5 })).toEqual({
+      stop: 3600.25,
+      tp: 3605,
+    });
+  });
+  it("the stop's gap closes from 40% to 20% of the target as the profit nears the old TP", async () => {
+    const { trailGap } = await import("./dollar-ladder");
+    expect(trailGap(2.5, 5)).toBe(2);
+    expect(trailGap(3.75, 5)).toBeCloseTo(1.5);
+    expect(trailGap(5, 5)).toBe(1);
+    expect(trailGap(9, 5)).toBe(1);
+    // At the old TP ($5) the stop locks $4 and the TP is already $5 further on.
+    expect(dollarLadder({ ...buy, profit: 5, stop: 3600.25, tp: 3605 })).toEqual({
+      stop: 3602,
       tp: null,
     });
   });
-  it("from $4 the stop locks $4 and the take profit moves ahead", () => {
-    expect(dollarLadder({ ...buy, profit: 4.2, stop: 3600.5, tp: 3602.5 })).toEqual({
-      stop: 3602,
-      tp: 3602.85,
-    });
-  });
-  it("then trails: $1 behind, $1.50 ahead, never back", () => {
-    expect(dollarLadder({ ...buy, profit: 7, stop: 3602, tp: 3602.85 })).toEqual({
+  it("past the old TP the TP keeps running a target ahead, the stop $1 behind, never back", () => {
+    expect(dollarLadder({ ...buy, profit: 7, stop: 3602, tp: 3605 })).toEqual({
       stop: 3603,
-      tp: 3604.25,
+      tp: 3606,
     });
-    expect(dollarLadder({ ...buy, profit: 5.5, stop: 3603, tp: 3604.25 })).toBeNull();
+    expect(dollarLadder({ ...buy, profit: 4, stop: 3603, tp: 3606 })).toBeNull();
+  });
+  it("the TP is never hit before the stop has locked profit", () => {
+    // Every move from half way puts the TP a whole target past the price.
+    for (const profit of [2.5, 3, 4, 5, 8, 20]) {
+      const m = dollarLadder({ ...buy, profit, stop: 0, tp: 0 })!;
+      expect(m.tp! - (3600 + profit / 2)).toBeGreaterThanOrEqual(2.5 - 1e-9);
+      expect(m.stop!).toBeGreaterThan(3600);
+    }
   });
   it("works for a sell", () => {
     const sell = { direction: "SELL" as const, entry: 3600, perDollarMove: 2 };
-    expect(dollarLadder({ ...sell, profit: 3.5, stop: 3605, tp: 3597.5 })).toEqual({
-      stop: 3599.5,
-      tp: null,
+    expect(dollarLadder({ ...sell, profit: 2.5, stop: 3605, tp: 3597.5 })).toEqual({
+      stop: 3599.75,
+      tp: 3595,
     });
   });
 });
@@ -50,29 +64,17 @@ describe("Aim low target, lower or higher (the Boss, 2026-12-02)", () => {
     expect(aimTargetOf(7)).toBe(7);
     expect(aimTargetOf(0)).toBe(5);
   });
-  it("scales the ladder with the target ($10: lock +$2 above $6, trail from $8)", async () => {
+  it("scales the chase with the target ($10: from $5, gap $4 closing to $2, TP $10 ahead)", async () => {
     const { ladderLevels } = await import("./dollar-ladder");
     expect(ladderLevels(10)).toEqual({
       tp: 10,
-      step1: 6,
-      lock1: 2,
-      trailFrom: 8,
-      gap: 2,
-      ahead: 3,
+      chaseFrom: 5,
+      lockMin: 1,
+      gapWide: 4,
+      gapTight: 2,
+      ahead: 10,
     });
-    expect(ladderLevels(5)).toEqual({
-      tp: 5,
-      step1: 3,
-      lock1: 1,
-      trailFrom: 4,
-      gap: 1,
-      ahead: 1.5,
-    });
-    // A $10 target: at $7 profit the stop locks +$2 ($3600 + 2/2 = 3601).
-    expect(dollarLadder({ ...buy, profit: 7, stop: 3595, tp: 3605, target: 10 })).toEqual({
-      stop: 3601,
-      tp: null,
-    });
+    expect(dollarLadder({ ...buy, profit: 4.9, stop: 3595, tp: 3605, target: 10 })).toBeNull();
   });
 });
 
@@ -102,6 +104,9 @@ describe("the take profit follows the Telegram target (the Boss, 2026-12-02)", (
     expect(tpForTarget({ ...o, tp: 105, target: 10, profit: 1 })).toBe(110);
     // Trailing already (profit at the trail point): the ladder handles it.
     expect(tpForTarget({ ...o, tp: 110, target: 5, profit: 4 })).toBeNull();
+    // Once the stop locks profit the chased TP is never pulled back to the target.
+    expect(tpForTarget({ ...o, tp: 112, target: 5, profit: 1, stop: 100.5 })).toBeNull();
+    expect(tpForTarget({ ...o, tp: 112, target: 5, profit: 1, stop: 97 })).toBe(105);
   });
   it("a waiting order adds the spread, sells go down", async () => {
     const { tpForTarget } = await import("./dollar-ladder");

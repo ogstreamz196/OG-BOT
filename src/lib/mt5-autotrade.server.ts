@@ -527,8 +527,8 @@ export async function aimLowOn(admin: Admin): Promise<boolean> {
 }
 
 /**
- * 🎯 Aim low on the Boss's open trades (dollar-ladder.ts), every watch pass: above $3 the stop locks $1; from
- * $4 the stop trails (never under $4) and the take profit moves ahead. Both at Vantage, in one change.
+ * 🎯 Aim low on the Boss's open trades (dollar-ladder.ts), every watch pass: from half the target the stop
+ * trails close behind and the take profit runs a whole target ahead (the chase). Both at Vantage, in one change.
  * Returns how many of the Boss's trades are open (0 when the switch is off). Never throws.
  */
 export async function runDollarLadder(admin: Admin): Promise<number> {
@@ -588,6 +588,7 @@ export async function runDollarLadder(admin: Admin): Promise<number> {
         tp: Number(p.takeProfit ?? t.take_profit),
         target,
         profit: Number(p.profit),
+        stop: Number(p.stopLoss ?? t.stop_loss),
       });
       const move =
         ladder?.tp != null || toTarget == null
@@ -702,16 +703,29 @@ export const BANK_EVERY_MS = 10 * 60_000;
 const BANK_KEY = "mt5.bank10.lastRun";
 
 /**
- * Which open positions the sweep banks: $1 or more in profit for each 0.01 lot (test trades left alone). The
+ * Which open positions the sweep banks: $1 or more in profit for each 0.01 lot (test trades left alone, and
+ * trades whose stop already locks profit, which the trailing stop closes instead). The
  * Boss set $1 when trades were 0.01 lot; at 0.05 lot $1 was a fifth of the move and cut every winner short while
  * losers ran to their stops (2026-12-03). Pure.
  */
 export function positionsToBank(
-  positions: { id?: unknown; profit?: unknown; volume?: unknown }[],
+  positions: {
+    id?: unknown;
+    profit?: unknown;
+    volume?: unknown;
+    type?: unknown;
+    openPrice?: unknown;
+    stopLoss?: unknown;
+  }[],
   ours: Set<string>,
 ): string[] {
   return positions
     .filter((p) => {
+      // A trade whose stop already locks profit is being chased (Aim low, 2026-12-03): its stop banks it.
+      const side = /SELL/i.test(String(p.type)) ? -1 : 1;
+      const sl = Number(p.stopLoss);
+      const open = Number(p.openPrice);
+      if (sl > 0 && open > 0 && (sl - open) * side > 0) return false;
       const v = Number(p.volume);
       const per = Number.isFinite(v) && v > 0.01 ? v / 0.01 : 1;
       return ours.has(String(p.id)) && Number(p.profit) >= BANK_MIN_USD * per;
@@ -757,7 +771,16 @@ export async function bankProfitsSweep(admin: Admin, now = Date.now()): Promise<
         .map((t) => String(t.ticket)),
     );
     if (!ours.size) return 0;
-    const r = await metaApi<{ id?: string; profit?: number; volume?: number }[]>("/positions");
+    const r = await metaApi<
+      {
+        id?: string;
+        profit?: number;
+        volume?: number;
+        type?: string;
+        openPrice?: number;
+        stopLoss?: number;
+      }[]
+    >("/positions");
     if (!r.ok || !Array.isArray(r.data)) return 0;
     let closed = 0;
     for (const id of positionsToBank(r.data, ours)) {

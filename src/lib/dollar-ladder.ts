@@ -1,18 +1,22 @@
-// $5 mode (the Boss, 2026-12-02: "a master toggle in telegram which changes all tp to aim for 5usd. Then move
+// Aim low, first called $5 mode (the Boss, 2026-12-02: "a master toggle in telegram which changes all tp to aim for 5usd. Then move
 // tp up gradually as soon as price comes to 4usd profit and start trailing with sl so the minimum profit for
 // the trade is 4usd. As soon as that same trade is above 3usd then move sl to 1usd profit"). Pure and
 // browser-safe; the server side is runDollarLadder in mt5-autotrade.server.ts.
 
 /** The take profit every trade aims for, in account dollars. */
 export const DOLLAR_TP = 5;
-/** Above this profit the stop locks DOLLAR_LOCK_1. */
-export const DOLLAR_STEP_1 = 3;
-export const DOLLAR_LOCK_1 = 1;
-/** From this profit the stop trails, never below it. */
-export const DOLLAR_TRAIL_FROM = 4;
-/** While trailing: the stop sits this far behind the profit, the take profit this far ahead. */
-export const DOLLAR_TRAIL_GAP = 1;
-export const DOLLAR_TP_AHEAD = 1.5;
+/**
+ * The chase (the Boss, 2026-12-03: "a lot of profitable orders hit TP instead of the trailing SL; TP should
+ * move higher and SL should follow closely, so the chance of hitting TP keeps reducing when it gets close; the
+ * trailing stop that becomes tight near the original TP should follow closely"). As shares of the target:
+ * from half way the stop trails and the take profit runs a whole target ahead of the profit; the stop's gap
+ * starts at 40% of the target and closes to 20% by the time the profit reaches the original take profit.
+ */
+export const CHASE_FROM = 0.5;
+export const LOCK_MIN = 0.1;
+export const GAP_WIDE = 0.4;
+export const GAP_TIGHT = 0.2;
+export const TP_AHEAD = 1;
 /** A level only moves at the broker once it has moved this many dollars (MetaApi's rate limit). */
 export const DOLLAR_MIN_STEP = 0.2;
 
@@ -55,20 +59,25 @@ export function targetForBandChange(
   return aimTargetOf((aimTargetOf(target) * bandTargetFactor(to)) / bandTargetFactor(from));
 }
 
-/**
- * The ladder's levels for a target, keeping the Boss's $5 shape (lock +$1 above $3, trail from $4, $1
- * behind, $1.50 ahead): each one the same share of the target. Pure.
- */
+/** The ladder's levels for a target, in dollars (the chase above). Pure. */
 export function ladderLevels(target: number = DOLLAR_TP) {
-  const k = aimTargetOf(target) / DOLLAR_TP;
+  const t = aimTargetOf(target);
+  const r = (x: number) => Math.round(x * 100) / 100;
   return {
-    tp: DOLLAR_TP * k,
-    step1: DOLLAR_STEP_1 * k,
-    lock1: DOLLAR_LOCK_1 * k,
-    trailFrom: DOLLAR_TRAIL_FROM * k,
-    gap: DOLLAR_TRAIL_GAP * k,
-    ahead: DOLLAR_TP_AHEAD * k,
+    tp: t,
+    chaseFrom: r(t * CHASE_FROM),
+    lockMin: r(t * LOCK_MIN),
+    gapWide: r(t * GAP_WIDE),
+    gapTight: r(t * GAP_TIGHT),
+    ahead: r(t * TP_AHEAD),
   };
+}
+
+/** How far behind the profit the stop trails, in dollars: wide at half way, tight from the target on. Pure. */
+export function trailGap(profit: number, target: number = DOLLAR_TP): number {
+  const L = ladderLevels(target);
+  const k = Math.min(1, Math.max(0, (profit - L.chaseFrom) / Math.max(1e-9, L.tp - L.chaseFrom)));
+  return L.gapWide + (L.gapTight - L.gapWide) * k;
 }
 
 /** The price where the trade makes `usd` dollars (closing price, spread already in MetaApi's profit). Pure. */
@@ -80,11 +89,11 @@ export function priceForProfit(
 }
 
 /**
- * The stop and take profit for an open trade in $5 mode, or null when nothing should move.
+ * The stop and take profit for an open trade in Aim low mode, or null when nothing should move.
  * `perDollarMove` is dollars per one unit of price move for this position (lot x contract x quote-to-dollars).
- * Below $3 nothing changes (the TP was set to $5 when the order went in). Above $3 the stop locks $1. From
- * $4 the stop trails $1 behind the profit (never under $4) and the take profit stays $1.50 ahead (never under
- * $5). Neither ever moves backwards. Pure.
+ * Below half the target nothing changes (the TP sits at the target). From half way the stop trails behind the
+ * profit (trailGap: 40% of the target, closing to 20% at the target; never under +10%) and the take profit
+ * runs a whole target ahead, so the trail closes the trade, not the TP. Neither ever moves backwards. Pure.
  */
 export function dollarLadder(o: {
   direction: "BUY" | "SELL";
@@ -99,24 +108,19 @@ export function dollarLadder(o: {
   target?: number;
 }): { stop: number | null; tp: number | null } | null {
   const L = ladderLevels(o.target);
-  if (!(o.perDollarMove > 0) || !Number.isFinite(o.profit) || o.profit <= L.step1) return null;
+  if (!(o.perDollarMove > 0) || !Number.isFinite(o.profit) || o.profit < L.chaseFrom) return null;
   const side = o.direction === "BUY" ? 1 : -1;
   const at = (usd: number) => priceForProfit(o, usd);
   const better = (a: number, b: number) => !Number.isFinite(b) || b <= 0 || (a - b) * side > 0;
-  const lockUsd = o.profit >= L.trailFrom ? Math.max(L.trailFrom, o.profit - L.gap) : L.lock1;
-  const stopWant = at(lockUsd);
-  const tpWant = o.profit >= L.trailFrom ? at(Math.max(L.tp, o.profit + L.ahead)) : NaN;
+  const stopWant = at(Math.max(L.lockMin, o.profit - trailGap(o.profit, o.target)));
+  const tpWant = at(Math.max(L.tp, o.profit) + L.ahead);
   const step = DOLLAR_MIN_STEP / o.perDollarMove;
   const stop =
     better(stopWant, o.stop) && (!(o.stop > 0) || Math.abs(stopWant - o.stop) >= step)
       ? stopWant
       : null;
   const tp =
-    Number.isFinite(tpWant) &&
-    better(tpWant, o.tp) &&
-    (!(o.tp > 0) || Math.abs(tpWant - o.tp) >= step)
-      ? tpWant
-      : null;
+    better(tpWant, o.tp) && (!(o.tp > 0) || Math.abs(tpWant - o.tp) >= step) ? tpWant : null;
   return stop == null && tp == null ? null : { stop, tp };
 }
 
@@ -124,7 +128,7 @@ export function dollarLadder(o: {
  * The take profit that matches the Boss's Telegram target (the Boss, 2026-12-02: "tighten the tp according to
  * target tp set in telegram"): the price where this trade makes `target` dollars. A trade's TP was set from the
  * target when it went in, and stayed there when the target changed; this brings it back to the target. An
- * open trade (pass its profit) follows the target until it reaches the trail point, then the ladder above
+ * open trade (pass its profit and stop) follows the target until the chase starts, then the ladder above
  * moves it; a waiting order (no profit; pass the spread) adds the spread, as when it was placed. Null when it
  * already matches (within DOLLAR_MIN_STEP). Pure.
  */
@@ -138,11 +142,15 @@ export function tpForTarget(o: {
   profit?: number;
   /** A waiting order's spread (price), added on top as at placement. */
   spread?: number;
+  /** An open trade's stop now (price); a stop already in profit means the chase has begun. */
+  stop?: number;
 }): number | null {
   const L = ladderLevels(o.target);
   if (!(o.perDollarMove > 0) || !(o.entry > 0)) return null;
-  if (o.profit != null && (!Number.isFinite(o.profit) || o.profit >= L.trailFrom)) return null;
+  if (o.profit != null && (!Number.isFinite(o.profit) || o.profit >= L.chaseFrom)) return null;
   const side = o.direction === "BUY" ? 1 : -1;
+  // Once the stop locks profit the chase has started: its take profit is never pulled back in.
+  if (o.stop != null && o.stop > 0 && (o.stop - o.entry) * side > 0) return null;
   const want = priceForProfit(o, L.tp) + side * Math.max(0, o.spread ?? 0);
   const step = DOLLAR_MIN_STEP / o.perDollarMove;
   if (o.tp > 0 && Math.abs(want - o.tp) < step) return null;
