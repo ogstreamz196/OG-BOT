@@ -85,10 +85,11 @@ describe("the posted card says the trade is in", () => {
 });
 
 describe("gold's lot cap and the card's tally", () => {
-  it("gold never goes above 0.2 lot; other markets are left alone", async () => {
+  it("gold never goes above 0.08 lot (2026-12-03); other markets are left alone", async () => {
     const { cappedLot } = await import("./risk-sizing");
-    expect(cappedLot("XAUUSD", 0.5)).toBe(0.2);
+    expect(cappedLot("XAUUSD", 0.5)).toBe(0.08);
     expect(cappedLot("XAUUSD", 0.05)).toBe(0.05);
+    expect(cappedLot("XAUUSD", 0.1)).toBe(0.08);
     expect(cappedLot("BTCUSD", 0.5)).toBe(0.5);
   });
   it("the card counts the account's own closed trades", async () => {
