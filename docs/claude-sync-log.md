@@ -345,7 +345,7 @@ merged work, not open work.
 
 ## Log
 
-### 2026-12-03: Closed trades leave the group (#PRNUM)
+### 2026-12-03: Closed trades leave the group (#460)
 The Boss: don't keep closed trades displayed in the group. The copy bot's "I have placed…" message is deleted when the trade closes, no close message is posted, the score post is refreshed. The 326 older ones are cleared 25 every 2 minutes; their pointer rows go too (less database). The old separate "CLOSED IN PROFIT" messages had no stored id, so they can't be deleted by the bot.
 
 ### 2026-12-03: Win rate: enter at the plan, trend side, losing streak (#459)
