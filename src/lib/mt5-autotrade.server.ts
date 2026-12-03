@@ -1530,6 +1530,7 @@ export async function followAutoTrades(admin: Admin, now = Date.now()): Promise<
     for (const t of trades)
       if (t.status === "open" && t.ticket && value.has(t.ticket))
         await liveAnnounce(admin, t, value.get(t.ticket) ?? null);
+    await sweepClosedAnnouncements(admin, now);
     const waiting = new Set(orders.data.map((o) => String(o.id)));
     let changed = 0;
     // Hold time (the Boss, 2026-12-01): an open trade past its hold time is closed at market.
@@ -1579,10 +1580,12 @@ export async function followAutoTrades(admin: Admin, now = Date.now()): Promise<
         .from(MT5_TABLE)
         .update({ status: "closed", profit, closed_at: iso, updated_at: iso })
         .eq("id", t.id);
-      // A pending order that filled and closed between two checks: open, then close.
-      if (t.status === "pending") await announce(admin, { ...t, status: "open" }, "opened");
+      // Closed trades don't stay in the group (the Boss, 2026-12-03: "don't keep closed trades displayed
+      // in group"): its "I have placed…" message goes, no close message is posted, and the score post (the
+      // tally and balance) is refreshed with the result. A pending order that filled and closed between two
+      // checks is never announced at all.
       await liveAnnounce(admin, closed, profit, true);
-      await announce(admin, closed, "closed");
+      await refreshScoreQuietly(admin);
       changed++;
     }
     return changed;
@@ -1742,6 +1745,89 @@ export function realForm(rows: { profit: unknown; label: string | null }[]): ("w
 }
 
 /**
+ * Deletes a closed trade's "I have placed…" message from the group and forgets where it was (the pointer is
+ * only a message id, not trade data; the trade itself stays in mt5_trades). Best effort, never throws.
+ */
+async function removeAnnounce(
+  admin: Admin,
+  tradeId: string,
+  a: { chat: number; mid: number; bot: string },
+  key: string,
+): Promise<void> {
+  try {
+    const f = await import("./telegram-fleet.server");
+    const res = await f.fleetApi(
+      a.bot,
+      "deleteMessage",
+      { chat_id: a.chat, message_id: a.mid },
+      key,
+    );
+    // Gone, or too old for Telegram to delete (48 hours): either way nothing more to do with it.
+    if (
+      res.ok ||
+      /not found|can't be deleted|message to delete/i.test(String(res.description ?? ""))
+    )
+      await admin.from("site_content").delete().eq("key", announceKey(tradeId));
+  } catch {
+    /* best effort */
+  }
+}
+
+/** The score post (tally and balance) brought up to date after a close. Never throws. */
+async function refreshScoreQuietly(admin: Admin): Promise<void> {
+  try {
+    const { signalsChatId, refreshScore } = await import("./signal-chat.server");
+    const chatId = await signalsChatId();
+    if (chatId !== null) await refreshScore(admin, chatId);
+  } catch {
+    /* best effort */
+  }
+}
+
+/**
+ * Clears closed trades' messages still in the group from before the change (their pointers say done), a
+ * 25 at a time, at most every 2 minutes; once none are left it's one small read. Never throws.
+ */
+let closedSweepAt = 0;
+export async function sweepClosedAnnouncements(admin: Admin, now = Date.now()): Promise<number> {
+  if (now - closedSweepAt < 2 * 60_000) return 0;
+  closedSweepAt = now;
+  try {
+    const key = process.env["TELEGRAM_CREDENTIAL_KEY"];
+    if (!key) return 0;
+    const { data } = await admin
+      .from("site_content")
+      .select("key, value")
+      .like("key", "mt5.announce.%")
+      .like("value", '%"done":true%')
+      .limit(25);
+    let n = 0;
+    for (const row of (data ?? []) as { key: string; value: string }[]) {
+      const a = JSON.parse(row.value || "null") as {
+        chat?: number;
+        mid?: number;
+        bot?: string;
+      } | null;
+      if (!a?.chat || !a.mid || !a.bot) continue;
+      await removeAnnounce(
+        admin,
+        row.key.slice("mt5.announce.".length),
+        {
+          chat: a.chat,
+          mid: a.mid,
+          bot: a.bot,
+        },
+        key,
+      );
+      n++;
+    }
+    return n;
+  } catch {
+    return 0;
+  }
+}
+
+/**
  * Edits the copy bot's "I have placed…" message with the trade's value now (open) or its result
  * (closed). Only when the value changed by a cent. Best effort, never throws.
  */
@@ -1766,6 +1852,10 @@ async function liveAnnounce(admin: Admin, t: Mt5Trade, profit: number | null, cl
     const key = process.env["TELEGRAM_CREDENTIAL_KEY"];
     if (!key) return;
     const f = await import("./telegram-fleet.server");
+    if (closed) {
+      await removeAnnounce(admin, t.id, { chat: a.chat, mid: a.mid, bot: a.bot }, key);
+      return;
+    }
     const link = await copyLink(admin);
     const head = announceText(t, "opened").split("\n")[0];
     const tail = closed
