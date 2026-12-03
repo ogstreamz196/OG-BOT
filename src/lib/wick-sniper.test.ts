@@ -30,13 +30,13 @@ describe("the 1-minute wick sniper (same candle)", () => {
   });
 });
 
-describe("a strong setup gets a wider entry window", () => {
+describe("every setup enters near its planned price", () => {
   const plan = { direction: "BUY" as const, entry: 100, entryType: "limit" as const, stop: 90 };
-  it("0.25 of the stop normally, a whole stop distance at 85% or more (2026-12-02)", () => {
+  it("0.25 of the stop, strong or not (the Boss, 2026-12-03: enter at the planned price)", () => {
     expect(nearEntry({ ...plan, confidencePct: 80 }, 104)).toBe(false);
-    expect(nearEntry({ ...plan, confidencePct: 90 }, 104)).toBe(true);
-    expect(nearEntry({ ...plan, confidencePct: 90 }, 109)).toBe(true);
-    expect(nearEntry({ ...plan, confidencePct: 90 }, 111)).toBe(false);
+    expect(nearEntry({ ...plan, confidencePct: 90 }, 104)).toBe(false);
+    expect(nearEntry({ ...plan, confidencePct: 90 }, 102)).toBe(true);
+    expect(nearEntry({ ...plan, confidencePct: 90 }, 109)).toBe(false);
     expect(nearEntry({ ...plan, confidencePct: 90 }, 90)).toBe(false);
   });
 });

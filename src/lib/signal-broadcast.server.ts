@@ -48,7 +48,9 @@ export function extraScanAsks(
   const extras = markets.filter((m) => m !== "XAUUSD" && m !== "BTCUSD");
   // Many pairs (the Boss's list, 2026-12-01): a few each pass, in turn, commodities first (the best rebate,
   // the Boss 2026-12-03; priorityRotating, signal-markets.ts).
-  return (slot == null ? extras : priorityRotating(extras, slot)).map((m) => `${m} signal ${frame}`);
+  return (slot == null ? extras : priorityRotating(extras, slot)).map(
+    (m) => `${m} signal ${frame}`,
+  );
 }
 const POSTS = "signal_broadcasts";
 
@@ -427,6 +429,71 @@ async function enterAtMarket(signal: Built): Promise<Built | null> {
   };
 }
 
+/** The Boss's recently closed trades, newest first: one read a minute at most, shared by every pick. */
+let closedCache: {
+  at: number;
+  rows: { market: string; direction: string; profit: number | null; closedAt: number }[];
+} | null = null;
+async function recentClosed(admin: Admin, now: number) {
+  if (closedCache && now - closedCache.at < 60_000) return closedCache.rows;
+  const { data } = await admin
+    .from("mt5_trades")
+    .select("market, direction, profit, closed_at")
+    .eq("status", "closed")
+    .gte("closed_at", new Date(now - 3 * 3_600_000).toISOString())
+    .order("closed_at", { ascending: false })
+    .limit(80);
+  const rows = (
+    (data ?? []) as {
+      market: string;
+      direction: string;
+      profit: number | null;
+      closed_at: string;
+    }[]
+  ).map((r) => ({
+    market: r.market,
+    direction: r.direction,
+    profit: r.profit == null ? null : Number(r.profit),
+    closedAt: Date.parse(r.closed_at),
+  }));
+  closedCache = { at: now, rows };
+  return rows;
+}
+
+/**
+ * Win rate without fewer trades (entry-quality.ts, the Boss, 2026-12-03): a signal against both the
+ * 1-hour and the 15-minute trend, or on a side that just lost LOSS_STREAK in a row, isn't dropped; it waits
+ * as a limit order half a stop further on (sells higher, buys lower). Never throws.
+ */
+async function waitForBetterPrice(admin: Admin, signal: Built, now: number): Promise<Built> {
+  const plan = signal.plan as
+    | (NonNullable<Built["plan"]> & {
+        entryType?: "market" | "limit" | "stop";
+        stop: number;
+        targets?: number[];
+      })
+    | undefined;
+  if (!plan || !(Number(plan.stop) > 0)) return signal;
+  try {
+    const q = await import("./entry-quality");
+    const trend = q.againstTrend(plan.direction, signal.summary?.trends);
+    const streak =
+      !trend && q.onLosingStreak(await recentClosed(admin, now), plan.market, plan.direction, now);
+    if (!trend && !streak) return signal;
+    const deeper = q.deeperLimit(plan);
+    return {
+      ...signal,
+      plan: {
+        ...deeper,
+        feeds: { ...(plan.feeds ?? {}), betterPrice: trend ? "against_trend" : "losing_streak" },
+      },
+      ...(signal.summary ? { summary: q.deeperLimit(signal.summary) } : {}),
+    };
+  } catch {
+    return signal;
+  }
+}
+
 async function postOnce(
   admin: Admin,
   deps: PostDeps,
@@ -440,7 +507,7 @@ async function postOnce(
    */
   silentInHft = false,
 ) {
-  let signal = found;
+  let signal = await waitForBetterPrice(admin, found, deps.now());
   if (!signal.plan) return false;
   // A waiting (pullback or breakout) entry isn't announced: it goes out as a market entry once price is
   // close, else it waits silently for the next minute's scan (the Boss, 2026-12-01).
@@ -585,7 +652,9 @@ async function postOnce(
   // Only active trades are shown (the Boss, 2026-12-02: "don't mention entries before you enter, only show
   // active trades, not limit orders"): the order goes in first, and the card is posted, already in the done
   // tense, only once it filled. A limit order, or a setup the account turned down, stays out of the group.
-  const result = deps.trade ? await deps.trade(signal).catch(() => "failed: the order call threw") : undefined;
+  const result = deps.trade
+    ? await deps.trade(signal).catch(() => "failed: the order call threw")
+    : undefined;
   const shown = groupShows(result);
   if (shown === "no") {
     note("not_active", typeof result === "string" ? result : undefined);
