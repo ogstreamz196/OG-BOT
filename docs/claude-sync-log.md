@@ -345,6 +345,9 @@ merged work, not open work.
 
 ## Log
 
+### 2026-12-03: Banked manual trades wait for a pullback (#465)
+The Boss: the bot closed his manual BTC trade and reopened it at the same price. reviewManualOnSignal now reopens with a limit order half the banked gain back (manualPullback, at least 2 spreads), expiring in 2 hours.
+
 ### 2026-12-03: Hedge every open trade, any pair (#464)
 The Boss: "if there is open trade in any pair, look for hedge trades in opposite direction". The hedge step now reads the Boss's open MT5 trades on every pair (mt5HedgeRows), hedges trade on his account at the hedge floor (55%), and the cross guard allows the opposite side on the same pair for a hedge. Bitcoin's with-trend rule (#462) still drops a bitcoin hedge against its 1H trend.
 
