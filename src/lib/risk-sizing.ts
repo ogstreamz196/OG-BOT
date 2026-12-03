@@ -117,9 +117,30 @@ export function riskPerLotUsd(
   return (stopDistance + spread) * contract * q;
 }
 
-/** Stop distance the bot will use: never closer than MIN_STOP_SPREADS spreads. */
-export function effectiveStopDistance(stopDistance: number, spread: number): number {
-  return Math.max(stopDistance, MIN_STOP_SPREADS * spread);
+/**
+ * Gold's stop is never closer than this many spreads (the Boss's 2026-12-03 screenshots: gold buys with
+ * 1.8-point stops on a 0.47 spread stopped out in clusters).
+ */
+export const GOLD_MIN_STOP_SPREADS = 5;
+
+/** The fewest spreads a stop on this market may be. */
+export function minStopSpreads(market?: string): number {
+  return market === "XAUUSD" ? GOLD_MIN_STOP_SPREADS : MIN_STOP_SPREADS;
+}
+
+/** Stop distance the bot will use: never closer than minStopSpreads(market) spreads. */
+export function effectiveStopDistance(stopDistance: number, spread: number, market?: string): number {
+  return Math.max(stopDistance, minStopSpreads(market) * spread);
+}
+
+/**
+ * A lot picked for one stop distance, cut so the same dollars are at risk on a wider stop (rounded down to
+ * LOT_STEP, never under MIN_LOT). Pure.
+ */
+export function lotForWiderStop(lot: number, pickedFor: number, stop: number): number {
+  if (!(stop > pickedFor) || !(pickedFor > 0)) return lot;
+  const cut = Math.floor((lot * pickedFor) / stop / LOT_STEP + 1e-9) * LOT_STEP;
+  return Math.max(MIN_LOT, Math.round(cut * 100) / 100);
 }
 
 /**
@@ -138,7 +159,7 @@ export function sizeNormalLot(args: {
 }): { lot: number; riskUsd: number } | null {
   const { balance, riskPct, openRiskUsd, market, spread } = args;
   if (!(balance > 0)) return null;
-  const stop = effectiveStopDistance(args.stopDistance, spread);
+  const stop = effectiveStopDistance(args.stopDistance, spread, market);
   const perLot = riskPerLotUsd(market, stop, spread, args.quoteUsd);
   if (!Number.isFinite(perLot) || perLot <= 0) return null;
   const budget = (balance * riskPct) / 100 - Math.max(0, openRiskUsd);

@@ -945,7 +945,7 @@ export async function placeAutoTrade(admin: Admin, plan: SignalPlan): Promise<st
           entry: Number(r.entry),
         })),
         spread,
-        stopDistance,
+        risk.effectiveStopDistance(stopDistance, spread, plan.market),
       );
       if (why) return `skipped: ${why}`;
     }
@@ -1028,6 +1028,7 @@ export async function placeAutoTrade(admin: Admin, plan: SignalPlan): Promise<st
     // 🎯 Aim low with a lot band picked: the Boss's own trade uses the band's lot (bigger the surer the
     // signal), so the target and the lot go together (the Boss, 2026-12-02).
     let volume = lot0;
+    let banded = false;
     const aim = await aimLowSettings(admin);
     const { data: csRow } = await admin
       .from("site_content")
@@ -1040,13 +1041,23 @@ export async function placeAutoTrade(admin: Admin, plan: SignalPlan): Promise<st
       // Capped at 0.05 lot unless the large band is picked (the Boss, 2026-12-02: 0.1-lot losses on crosses).
       const { aimBandLot } = await import("./pair-guards");
       volume = aimBandLot(cf.lotForBand(cs.lotBand, plan.confidencePct), cs.lotBand);
+      banded = true;
     } else if (cs.lotBand) {
       // Every trade stays inside the lot range picked on the card (the Boss, 2026-12-03: "let HFT respect
       // the lot size selection range"): the risk-sized lot, raised to its bottom or cut to its top.
       volume = cf.lotInBand(cs.lotBand, volume);
+      banded = true;
     }
+    const eff = risk.effectiveStopDistance(stopDistance, spread, plan.market);
+    // Gold's wider minimum stop (5 spreads, was 4) keeps the same dollars at risk: a lot from the band,
+    // picked for the 4-spread stop, is cut to match (the risk-sized lot is already sized on the wider stop).
+    if (banded)
+      volume = risk.lotForWiderStop(
+        volume,
+        Math.max(stopDistance, risk.MIN_STOP_SPREADS * spread),
+        eff,
+      );
     volume = risk.cappedLot(plan.market, volume);
-    const eff = risk.effectiveStopDistance(stopDistance, spread);
     const stopLevel = plan.direction === "BUY" ? plan.entry - eff : plan.entry + eff;
     const { setupKey } = await import("./signal-results.server");
     const key = setupKey({

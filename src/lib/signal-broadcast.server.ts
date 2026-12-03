@@ -476,16 +476,17 @@ async function waitForBetterPrice(admin: Admin, signal: Built, now: number): Pro
   if (!plan || !(Number(plan.stop) > 0)) return signal;
   try {
     const q = await import("./entry-quality");
-    const trend = q.againstTrend(plan.direction, signal.summary?.trends);
-    const streak =
-      !trend && q.onLosingStreak(await recentClosed(admin, now), plan.market, plan.direction, now);
-    if (!trend && !streak) return signal;
+    // After LOSS_STREAK losses in a row on this market and side, that side places nothing until
+    // STREAK_PAUSE_MS after the last one (the Boss's 2026-12-03 screenshots: waiting deeper wasn't enough).
+    if (q.onLosingStreak(await recentClosed(admin, now), plan.market, plan.direction, now))
+      return { ...signal, plan: undefined } as Built;
+    if (!q.againstTrend(plan.direction, signal.summary?.trends)) return signal;
     const deeper = q.deeperLimit(plan);
     return {
       ...signal,
       plan: {
         ...deeper,
-        feeds: { ...(plan.feeds ?? {}), betterPrice: trend ? "against_trend" : "losing_streak" },
+        feeds: { ...(plan.feeds ?? {}), betterPrice: "against_trend" },
       },
       ...(signal.summary ? { summary: q.deeperLimit(signal.summary) } : {}),
     };
