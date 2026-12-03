@@ -86,6 +86,15 @@ describe("sizeNormalLot", () => {
   it("never sizes a stop inside four spreads (room for a market fill)", () => {
     expect(effectiveStopDistance(10, 17)).toBe(68);
     expect(effectiveStopDistance(100, 17)).toBe(100);
+    // Gold: at least 5 spreads (2026-12-03).
+    expect(effectiveStopDistance(1.84, 0.47, "XAUUSD")).toBeCloseTo(2.35);
+    expect(effectiveStopDistance(1.84, 0.47, "BTCUSD")).toBe(1.88);
+  });
+  it("cuts a band lot so a wider stop risks the same dollars", async () => {
+    const { lotForWiderStop } = await import("./risk-sizing");
+    expect(lotForWiderStop(0.05, 1.88, 2.35)).toBe(0.04);
+    expect(lotForWiderStop(0.05, 2.35, 2.35)).toBe(0.05);
+    expect(lotForWiderStop(0.01, 1.88, 2.35)).toBe(0.01);
   });
 });
 

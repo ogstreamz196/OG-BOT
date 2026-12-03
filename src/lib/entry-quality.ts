@@ -5,13 +5,14 @@
 //     further away it waits in MetaTrader as a limit order at that price.
 //  2. A trade against both the 1-hour and the 15-minute trend isn't dropped: it waits as a limit order
 //     half a stop further on (sells higher, buys lower), where a counter-trend entry has room.
-//  3. After LOSS_STREAK losses in a row on one market and side, that side does the same for
-//     STREAK_PAUSE_MS after the last loss.
-// Every trade still goes out; the weak ones wait for a better price. Pure and browser-safe.
+//  3. After LOSS_STREAK losses in a row on one market and side, that side places nothing for
+//     STREAK_PAUSE_MS after the last loss (a real pause since the Boss's 2026-12-03 screenshots of two
+//     clusters of gold buys stopping out together; waiting deeper wasn't enough).
+// Pure and browser-safe.
 
-/** Losses in a row on one market and side before that side waits for better prices. */
+/** Losses in a row on one market and side before that side pauses. */
 export const LOSS_STREAK = 3;
-/** How long after the last of those losses the side keeps waiting for better prices. */
+/** How long after the last of those losses the side places nothing. */
 export const STREAK_PAUSE_MS = 30 * 60_000;
 /** How much further on (a share of the stop distance) a weak trade's limit waits. */
 export const DEEPER_R = 0.5;
