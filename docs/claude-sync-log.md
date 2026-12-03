@@ -345,7 +345,7 @@ merged work, not open work.
 
 ## Log
 
-### 2026-12-03: Aim low chases: TP runs away, stop follows closely (#PRNUM)
+### 2026-12-03: Aim low chases: TP runs away, stop follows closely (#458)
 The Boss: winners hit TP instead of the trailing stop. Aim low was on ($10 target, since 13:51) and the TP sat $3 ahead of the profit, hit between the 20-second passes; the bank sweep also closed trades at $5 (0.05 lot). Now from half the target the stop trails (gap 40% of the target, closing to 20% at the target) and the TP runs a whole target ahead; tpForTarget and the bank sweep leave trades whose stop locks profit alone. dollar-ladder.ts, mt5-autotrade.server.ts, the copy card's Aim low line.
 
 ### 2026-12-03: roasttracks.ogbot.co.uk live (#457)
