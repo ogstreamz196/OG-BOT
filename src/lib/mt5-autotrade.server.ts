@@ -701,13 +701,21 @@ export const BANK_MIN_USD = 1;
 export const BANK_EVERY_MS = 10 * 60_000;
 const BANK_KEY = "mt5.bank10.lastRun";
 
-/** Which open positions the sweep banks: $1 or more in profit (test trades left alone). Pure. */
+/**
+ * Which open positions the sweep banks: $1 or more in profit for each 0.01 lot (test trades left alone). The
+ * Boss set $1 when trades were 0.01 lot; at 0.05 lot $1 was a fifth of the move and cut every winner short while
+ * losers ran to their stops (2026-12-03). Pure.
+ */
 export function positionsToBank(
-  positions: { id?: unknown; profit?: unknown }[],
+  positions: { id?: unknown; profit?: unknown; volume?: unknown }[],
   ours: Set<string>,
 ): string[] {
   return positions
-    .filter((p) => ours.has(String(p.id)) && Number(p.profit) >= BANK_MIN_USD)
+    .filter((p) => {
+      const v = Number(p.volume);
+      const per = Number.isFinite(v) && v > 0.01 ? v / 0.01 : 1;
+      return ours.has(String(p.id)) && Number(p.profit) >= BANK_MIN_USD * per;
+    })
     .map((p) => String(p.id));
 }
 
@@ -749,7 +757,7 @@ export async function bankProfitsSweep(admin: Admin, now = Date.now()): Promise<
         .map((t) => String(t.ticket)),
     );
     if (!ours.size) return 0;
-    const r = await metaApi<{ id?: string; profit?: number }[]>("/positions");
+    const r = await metaApi<{ id?: string; profit?: number; volume?: number }[]>("/positions");
     if (!r.ok || !Array.isArray(r.data)) return 0;
     let closed = 0;
     for (const id of positionsToBank(r.data, ours)) {
@@ -1050,9 +1058,17 @@ export async function placeAutoTrade(admin: Admin, plan: SignalPlan): Promise<st
       spread,
       quoteUsd,
     });
+    // Never aim for less than the trade risks (the Boss, 2026-12-03: "lost a lot on these bad trades"; gold
+    // buys took $12 wins against $20-50 stops once the lot range made lots 5x bigger).
+    const tpPrice = risk.tpAtLeastStop({
+      entry: plan.entry,
+      direction: plan.direction,
+      tp: tp1,
+      stopDistance: eff,
+    });
     const request = {
       ...base,
-      takeProfit: round(tp1, plan.decimals),
+      takeProfit: round(tpPrice, plan.decimals),
       stopLoss: round(stopLevel, plan.decimals),
     };
     // A stronger limit order takes the weaker one's place in the book: the weaker one is cancelled first.
