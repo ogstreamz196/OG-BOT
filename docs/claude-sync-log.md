@@ -345,6 +345,9 @@ merged work, not open work.
 
 ## Log
 
+### 2026-12-03: Reward never smaller than risk (#455)
+The Boss: "I've lost a lot of money on these bad trades". 3 Dec: gold buys 55 trades, 24 won, -$291.70 (wins ~$12 at TP 2.46, losses $20-50 on 4-9 point stops), BTC sells +$87.88. Caused by #450: lots went 0.01-0.02 → 0.05 while the dollar take profit and the $1 bank sweep stayed fixed. Take profit now at least the stop distance (tpAtLeastStop); the bank sweep needs $1 per 0.01 lot.
+
 ### 2026-12-03: Sub app addresses without CoDUB (#454)
 The Boss: no need to rely on CoDUB for roasttracks.ogbot.co.uk; he'll copy this modular sub app system onto CoDUB later, so CoDUB's developers can make new apps that join squishi.city and get their own store builds. The CoDUB-repo fallback is no longer needed. SUB-APPS/roast-tracks/README.md has the DNS-only route (Lovable domain + grey-cloud A record to 185.158.133.1), which needs the Boss in Lovable and Cloudflare. Docs only.
 

@@ -170,6 +170,23 @@ export function priceForUsdProfit(args: {
   return args.direction === "BUY" ? args.entry + move : args.entry - move;
 }
 
+/**
+ * The take profit, pushed out to at least the stop's distance from the entry (reward never smaller than risk;
+ * the Boss, 2026-12-03). A take profit already further out is kept. Pure.
+ */
+export function tpAtLeastStop(a: {
+  entry: number;
+  direction: "BUY" | "SELL";
+  tp: number;
+  stopDistance: number;
+}): number {
+  const side = a.direction === "BUY" ? 1 : -1;
+  if (!(a.stopDistance > 0)) return a.tp;
+  const floor = a.entry + side * a.stopDistance;
+  if (!Number.isFinite(a.tp)) return floor;
+  return side * (a.tp - floor) >= 0 ? a.tp : floor;
+}
+
 /** Dollars at risk on open trades: each one's stop distance (with the spread) times its lot. */
 export function openRiskOf(
   trades: { market: string; volume: number; entry: number; stop: number }[],
