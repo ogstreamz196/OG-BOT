@@ -191,3 +191,19 @@ describe("HFT keeps to the card's lot range (2026-12-03)", () => {
     expect(lotInBand("medium", 0.3)).toBe(0.15);
   });
 });
+
+describe("less database load (2026-12-03)", () => {
+  it("a shadow's candle mark alone is saved every 10 minutes", async () => {
+    const { saveMark } = await import("./signal-shadows.server");
+    expect(saveMark(-Infinity, 60_000)).toBe(true);
+    expect(saveMark(0, 9 * 60_000)).toBe(false);
+    expect(saveMark(0, 10 * 60_000)).toBe(true);
+  });
+  it("the spread model keeps six significant figures", async () => {
+    const { sig6, addReading, parseSpreads } = await import("./broker-quotes.server");
+    expect(sig6(17.010000000002037)).toBe(17.01);
+    expect(sig6(0.00012345678)).toBe(0.000123457);
+    const m = addReading(parseSpreads(null), "BTCUSD", 17.010000000002037, Date.now());
+    expect(m.markets.BTCUSD.overall?.avg).toBe(17.01);
+  });
+});

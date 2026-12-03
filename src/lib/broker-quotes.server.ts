@@ -107,10 +107,13 @@ export function parseSpreads(value: string | null | undefined): SpreadModel {
   return { v: 1, markets: {} };
 }
 
+/** Six significant figures: plenty for a spread, and the saved model is about half the size. Pure. */
+export const sig6 = (x: number) => (Number.isFinite(x) && x !== 0 ? Number(x.toPrecision(6)) : x);
+
 const fold = (b: Bucket | undefined, x: number): Bucket => {
   const n = Math.min((b?.n ?? 0) + 1, BUCKET_MEMORY);
   const avg = b ? b.avg + (x - b.avg) / n : x;
-  return { avg, n, max: Math.max(b?.max ?? 0, x) };
+  return { avg: sig6(avg), n, max: sig6(Math.max(b?.max ?? 0, x)) };
 };
 
 /** A reading folded into the model (pure, so it can be tested). */
