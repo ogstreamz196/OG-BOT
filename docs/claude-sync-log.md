@@ -345,7 +345,7 @@ merged work, not open work.
 
 ## Log
 
-### 2026-12-03: No more stacked orders stopping out together (#PRNUM)
+### 2026-12-03: No more stacked orders stopping out together (#461)
 Two clusters of about ten gold buy limits filled and stopped out together. Now: after 3 losses in a row a market and side places nothing for 30 minutes (was: waits deeper); same-side limit orders a whole stop apart and at most 2 waiting per market and side; gold stops at least 5 spreads with band lots cut so the dollar risk stays the same. flood-rules.ts, risk-sizing.ts, signal-broadcast.server.ts, mt5-autotrade.server.ts. The gold buy limits already waiting at Vantage were left for the Boss to decide.
 
 ### 2026-12-03: Closed trades leave the group (#460)
