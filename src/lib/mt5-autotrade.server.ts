@@ -1055,6 +1055,27 @@ export async function placeAutoTrade(admin: Admin, plan: SignalPlan): Promise<st
       volume = cf.lotInBand(cs.lotBand, volume);
       banded = true;
     }
+    // The lot inside the range follows how this market and side has really been doing (trade-learning.ts,
+    // the Boss, 2026-12-04: "learn from my data"): a side losing money trades the range's bottom lot.
+    if (banded && cs.lotBand) {
+      const learn = await import("./trade-learning");
+      const { data: past } = await admin
+        .from(MT5_TABLE)
+        .select("profit")
+        .eq("market", plan.market)
+        .eq("direction", plan.direction)
+        .eq("status", "closed")
+        .not("profit", "is", null)
+        .order("closed_at", { ascending: false })
+        .limit(learn.LEARN_WINDOW);
+      const share = learn.learnedLotShare(
+        ((past ?? []) as { profit: number | string }[]).map((r) => Number(r.profit)),
+      );
+      if (share != null) {
+        const [lo, hi] = cf.LOT_BANDS[cs.lotBand];
+        volume = Math.min(volume, learn.learnedLotCap(lo, hi, share));
+      }
+    }
     const eff = risk.effectiveStopDistance(stopDistance, spread, plan.market);
     // Gold's wider minimum stop (5 spreads, was 4) keeps the same dollars at risk: a lot from the band,
     // picked for the 4-spread stop, is cut to match (the risk-sized lot is already sized on the wider stop).
