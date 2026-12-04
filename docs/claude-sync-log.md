@@ -349,6 +349,9 @@ merged work, not open work.
 
 ## Log
 
+### 2026-12-04: Learning from the Boss's trades: no too-tight stops, lots follow real results (#PRNUM)
+The Boss asked the bot to learn from his data. His Vantage record (Dec 1-4) showed two leaks. First, signals with a stop closer than the bot's minimum (5 spreads on gold) were widened at the broker and mostly lost: gold 28% won, -$283. Those are now kept as practice (shadow) trades instead of going out. Second, confidence didn't predict wins (85-89% won 45% and lost the most), yet the lot range gave them the biggest lots. On the Boss's account the lot inside the range now follows that market and side's last 30 real trades: losing money = the smallest lot, winning 70%+ = the top. `src/lib/trade-learning.ts`.
+
 ### 2026-12-04: Nightly R2 backup is on (#474)
 The Boss saved his Cloudflare key in the hub as `CLOUDFLARE_API_TOKEN`. A test run of `og-bot-backup-r2` wrote all 67 tables copied so far to the R2 bucket `og-bot-backups` (`og-bot/2026-12-04/`), and `_status` row `_r2` reads ok. From now on it runs every night at 03:17 UTC. Docs only.
 
