@@ -349,7 +349,7 @@ merged work, not open work.
 
 ## Log
 
-### 2026-12-04: OG Signals app redesigned, with the Boss's copy bot controls (#PRNUM)
+### 2026-12-04: OG Signals app redesigned, with the Boss's copy bot controls (#476)
 The Boss asked for the signals app rebuilt as the best interface, from the copy bot controls to the graphics. All three pages (Signals, Copy, Bot) now share one look (`src/components/signals-app/`): a hero over a code-drawn live chart, a win-rate ring, a stop-to-target ladder on every signal card with the live price moving along it, big power buttons for copy on/off, and tap-sized tiles. On the Copy page the Boss gets every Copy Trader B0T switch, saved through the same code as Telegram and the control room. Members' pages keep the same features in the new look. Also fixed the control room's max-trades buttons, which the server was refusing.
 
 ### 2026-12-04: Learning from the Boss's trades: no too-tight stops, lots follow real results (#475)
