@@ -7,8 +7,6 @@ add to it before merging. See `CLAUDE.md` for the routine.
 
 <!-- One line per open task: who · branch · what · files it touches -->
 
-- Boss's Claude · ccr-1589d76d-iitv31 · OG Signals app redesign (signals board, copy control centre with the Boss's copy bot controls, OG SIGNAL BOT page, code-drawn graphics) · src/components/signals/, src/components/copier/, new src/components/signals-app/
-
 
 - Boss's Claude · (not started) · Leaving Lovable, steps 3–5 (plan and the
   2026-11-18 notes in `docs/lovable-exit-plan.md`). **Taken over from the
@@ -350,6 +348,9 @@ merged work, not open work.
   progress).
 
 ## Log
+
+### 2026-12-04: OG Signals app redesigned, with the Boss's copy bot controls (#PRNUM)
+The Boss asked for the signals app rebuilt as the best interface, from the copy bot controls to the graphics. All three pages (Signals, Copy, Bot) now share one look (`src/components/signals-app/`): a hero over a code-drawn live chart, a win-rate ring, a stop-to-target ladder on every signal card with the live price moving along it, big power buttons for copy on/off, and tap-sized tiles. On the Copy page the Boss gets every Copy Trader B0T switch, saved through the same code as Telegram and the control room. Members' pages keep the same features in the new look. Also fixed the control room's max-trades buttons, which the server was refusing.
 
 ### 2026-12-04: Learning from the Boss's trades: no too-tight stops, lots follow real results (#475)
 The Boss asked the bot to learn from his data. His Vantage record (Dec 1-4) showed two leaks. First, signals with a stop closer than the bot's minimum (5 spreads on gold) were widened at the broker and mostly lost: gold 28% won, -$283. Those are now kept as practice (shadow) trades instead of going out. Second, confidence didn't predict wins (85-89% won 45% and lost the most), yet the lot range gave them the biggest lots. On the Boss's account the lot inside the range now follows that market and side's last 30 real trades: losing money = the smallest lot, winning 70%+ = the top. `src/lib/trade-learning.ts`.

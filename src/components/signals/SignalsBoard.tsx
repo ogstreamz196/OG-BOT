@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, Navigate } from "@tanstack/react-router";
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { Bot, Lock, Pause, Send, Trophy } from "lucide-react";
+import { ArrowDownRight, ArrowUpRight, Bot, Copy, Lock, Pause, Send, Trophy } from "lucide-react";
 import signalsIcon from "@/assets/og-signals-480.webp";
 import { cn } from "@/lib/utils";
 import { useIsNativeApp } from "@/hooks/use-signals-portal";
@@ -16,7 +16,8 @@ import {
   type BoardRow,
 } from "@/lib/signals-board.functions";
 import type { SignalSummary } from "@/lib/trade-signal-context.server";
-import type { SignalRecord } from "@/lib/signal-record.server";
+import { LevelLadder, RingGauge, Sparkline } from "@/components/signals-app/art";
+import { LiveBadge, SignalsHero } from "@/components/signals-app/ui";
 
 const GROUPS = ["All", "Metals", "Crypto", "Forex", "Indices"] as const;
 /** Group filters only earn their place with more than a couple of markets. */
@@ -35,6 +36,7 @@ export function SignalsBoard() {
   const native = useIsNativeApp();
   const [frame, setFrame] = useState<BoardFrame>("1H");
   const [group, setGroup] = useState<Group>("All");
+  const [only, setOnly] = useState<"all" | "trades">("all");
   const fetchOverview = useServerFn(getSignalsOverview);
   const fetchCard = useServerFn(getSignalCard);
   const fetchPrices = useServerFn(getBoardPrices);
@@ -72,20 +74,35 @@ export function SignalsBoard() {
 
   const loaded = cards.filter((c) => c.data).length;
   const trades = cards.filter((c) => c.data?.ok && c.data.signal.verdict === "trade").length;
+  const r = overview.data?.open ? overview.data.record : null;
+  const decided = r ? r.wins + r.losses : 0;
+  const rate = r && decided ? Math.round((r.wins / decided) * 100) : null;
+  const since = r?.since
+    ? new Intl.DateTimeFormat("en-GB", {
+        timeZone: "Europe/London",
+        day: "numeric",
+        month: "short",
+      }).format(new Date(r.since))
+    : null;
+  // Live setups first, then the markets waiting.
+  const rows = shownMarkets
+    .map((m, i) => ({ m, row: cards[i]?.data }))
+    .filter(({ row }) => only === "all" || (row?.ok && row.signal.verdict === "trade"))
+    .sort((a, b) => rank(b.row) - rank(a.row));
 
   return (
-    <div className="mx-auto max-w-5xl px-3 pb-24 pt-3 sm:px-4">
-      <header className="relative overflow-hidden rounded-3xl border-2 border-emerald-500/50 bg-card shadow-glow">
-        <div
-          aria-hidden
-          className="absolute inset-0 opacity-40"
-          style={{
-            backgroundImage:
-              "linear-gradient(color-mix(in oklab, var(--border) 60%, transparent) 1px, transparent 1px), linear-gradient(90deg, color-mix(in oklab, var(--border) 60%, transparent) 1px, transparent 1px)",
-            backgroundSize: "28px 28px",
-          }}
-        />
-        <div className="relative flex items-center gap-3 p-4 sm:gap-4 sm:p-5">
+    <div className="mx-auto max-w-6xl space-y-4 px-3 pb-24 pt-3 sm:px-4">
+      <SignalsHero
+        seed={7}
+        badge={<LiveBadge />}
+        title="OG"
+        accent="Signals"
+        line={
+          open && loaded
+            ? `${trades} live setup${trades === 1 ? "" : "s"} across ${loaded} markets · prices every 5s`
+            : "Reading the live charts…"
+        }
+        icon={
           <img
             src={signalsIcon}
             alt=""
@@ -95,26 +112,37 @@ export function SignalsBoard() {
             fetchPriority="high"
             className="h-16 w-16 shrink-0 rounded-2xl border-2 border-emerald-500/70 object-cover shadow-lg sm:h-20 sm:w-20"
           />
-          <div className="min-w-0 flex-1">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500 px-2.5 py-0.5 text-[0.7rem] font-black uppercase tracking-widest text-black shadow">
-              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-black" /> Live
-            </span>
-            <h1 className="mt-1 truncate font-display text-3xl font-black uppercase italic leading-none tracking-tight drop-shadow sm:text-4xl">
-              OG <span className="text-emerald-400">Signals</span>
-            </h1>
-            <p className="mt-1 truncate text-xs font-semibold text-foreground/85">
-              {open && loaded
-                ? `${trades} setups live of ${loaded} markets · prices every 5s`
-                : "Reading the live charts…"}
-            </p>
-          </div>
-        </div>
-        <div className="relative flex flex-wrap items-center gap-2 px-4 pb-4 sm:px-5">
+        }
+        side={
+          r ? (
+            <div className="flex items-center gap-3 self-center rounded-2xl border border-emerald-500/30 bg-background/60 p-3 backdrop-blur">
+              <RingGauge value={rate} label="win rate" sub={since ? `since ${since}` : undefined} />
+              <div className="grid gap-1.5 text-sm">
+                <span className="font-black text-emerald-400">
+                  <Trophy className="mr-1 inline h-4 w-4 text-amber-300" />
+                  {r.wins} won
+                </span>
+                <span className="font-black text-rose-400">{r.losses} lost</span>
+                {r.running ? (
+                  <span className="text-xs text-muted-foreground">{r.running} running</span>
+                ) : null}
+              </div>
+            </div>
+          ) : undefined
+        }
+      >
+        <div className="flex flex-wrap items-center gap-2">
           <Segmented
             value={frame}
             options={["1H", "15M"]}
             onChange={(v) => setFrame(v as BoardFrame)}
             label="Timeframe"
+          />
+          <Segmented
+            value={only === "all" ? "All" : "Live only"}
+            options={["All", "Live only"]}
+            onChange={(v) => setOnly(v === "All" ? "all" : "trades")}
+            label="Show"
           />
           {SHOW_GROUPS && (
             <div className="flex gap-1.5 overflow-x-auto [scrollbar-width:none]">
@@ -138,12 +166,28 @@ export function SignalsBoard() {
             </div>
           )}
         </div>
-      </header>
-
-      {overview.data?.open && overview.data.record && <WinRate r={overview.data.record} />}
+        {r && r.markets.length > 0 && (
+          <div className="mt-3 flex gap-2 overflow-x-auto [scrollbar-width:none]">
+            {r.markets.map((m) => (
+              <span
+                key={m.label}
+                className={cn(
+                  "shrink-0 rounded-lg border px-2.5 py-1 text-xs font-bold tabular-nums",
+                  m.pips >= 0
+                    ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-300"
+                    : "border-rose-500/40 bg-rose-500/10 text-rose-300",
+                )}
+              >
+                {m.label} {m.pips >= 0 ? "+" : "−"}
+                {Math.abs(m.pips).toFixed(1)} {m.unit}
+              </span>
+            ))}
+          </div>
+        )}
+      </SignalsHero>
 
       {overview.data?.open && overview.data.staffOnly && (
-        <p className="mt-3 rounded-xl border border-amber-400/40 bg-amber-400/10 px-3 py-2 text-xs font-semibold text-amber-300">
+        <p className="rounded-xl border border-amber-400/40 bg-amber-400/10 px-3 py-2 text-xs font-semibold text-amber-300">
           OG Signals is switched off for members. You can see it because you're staff; turn it on in
           Boss → OG B0T → Signals.
         </p>
@@ -154,31 +198,47 @@ export function SignalsBoard() {
           Couldn't load the signals just now. They'll retry on their own.
         </p>
       ) : (
-        <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {shownMarkets.map((m, i) => {
-            const row = cards[i]?.data;
-            return row ? (
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {rows.map(({ m, row }) =>
+            row ? (
               <SignalCard key={m.code} row={row} prices={prices.data} />
             ) : (
               <CardSkeleton key={m.code} code={m.code} />
-            );
-          })}
+            ),
+          )}
+          {rows.length === 0 && (
+            <p className="col-span-full py-12 text-center text-sm text-muted-foreground">
+              No live setups right now. The engine is watching every market.
+            </p>
+          )}
         </div>
       )}
 
-      <p className="mt-6 text-center text-xs text-muted-foreground">
-        Built from live charts by the same engine as OG B0T's Telegram signals. The win rate is from
-        every tracked signal's real result; a card's confidence is how strongly the indicators
-        agree, not a win rate. Trading is risky: risk 1–2% per trade. Not financial advice.
-      </p>
-      <div className="mt-3 flex flex-wrap justify-center gap-2">
-        {/* OG SIGNAL BOT TOKEN: these signals copied into the member's own MT5. */}
+      <div className="grid gap-3 sm:grid-cols-2">
+        <a
+          href="/copy"
+          className="group relative overflow-hidden rounded-2xl border border-emerald-500/50 bg-gradient-to-br from-emerald-500/20 to-transparent p-4 transition hover:border-emerald-400"
+        >
+          <Sparkline seed={5} className="absolute inset-x-0 bottom-0 h-12 w-full opacity-40" />
+          <Copy className="h-6 w-6 text-emerald-300" />
+          <h3 className="mt-2 font-display text-lg font-black uppercase">Copy these trades</h3>
+          <p className="text-xs text-muted-foreground">
+            Every signal on your own MT5, automatically. Cloud or free on your PC.
+          </p>
+        </a>
         <a
           href="/copier"
-          className="inline-flex items-center gap-2 rounded-full border border-emerald-500 bg-emerald-500/15 px-4 py-2 text-sm font-bold text-foreground hover:bg-emerald-500/25"
+          className="group relative overflow-hidden rounded-2xl border border-border bg-card/80 p-4 transition hover:border-emerald-400"
         >
-          <Bot className="h-4 w-4" /> Copy these into your MT5: OG SIGNAL BOT
+          <Sparkline seed={9} className="absolute inset-x-0 bottom-0 h-12 w-full opacity-30" />
+          <Bot className="h-6 w-6 text-emerald-300" />
+          <h3 className="mt-2 font-display text-lg font-black uppercase">OG SIGNAL BOT</h3>
+          <p className="text-xs text-muted-foreground">
+            The one-click Windows app that copies into MetaTrader 5.
+          </p>
         </a>
+      </div>
+      <div className="flex justify-center">
         <Link
           to="/settings"
           className="inline-flex items-center gap-2 rounded-full border border-emerald-500/50 px-4 py-2 text-sm font-bold text-foreground hover:bg-emerald-500/10"
@@ -186,60 +246,27 @@ export function SignalsBoard() {
           <Send className="h-4 w-4" /> Get signals followed up on Telegram
         </Link>
       </div>
+      <p className="text-center text-xs text-muted-foreground">
+        Built from live charts by the same engine as OG B0T's Telegram signals. The win rate is from
+        every tracked signal's real result; a card's confidence is how strongly the indicators
+        agree, not a win rate. Trading is risky: risk 1–2% per trade. Not financial advice.
+      </p>
     </div>
   );
 }
 
-/** The signal record's win rate, the same figures as the Telegram scoreboard. */
-function WinRate({ r }: { r: SignalRecord }) {
-  const decided = r.wins + r.losses;
-  const rate = decided ? Math.round((r.wins / decided) * 100) : null;
-  const since = r.since
-    ? new Intl.DateTimeFormat("en-GB", {
-        timeZone: "Europe/London",
-        day: "numeric",
-        month: "short",
-      }).format(new Date(r.since))
-    : null;
-  return (
-    <section
-      aria-label="Signal win rate"
-      className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl border border-emerald-500/40 bg-emerald-500/10 px-4 py-3"
-    >
-      <div className="flex items-center gap-2">
-        <Trophy className="h-5 w-5 text-amber-300" />
-        <span className="font-display text-2xl font-black text-emerald-300">
-          {rate == null ? "—" : `${rate}%`}
-        </span>
-        <span className="text-xs font-bold uppercase tracking-wide text-foreground/80">
-          win rate{since ? ` since ${since}` : ""}
-        </span>
-      </div>
-      <p className="text-sm text-foreground/85">
-        <span className="font-bold text-emerald-400">{r.wins} won</span> ·{" "}
-        <span className="font-bold text-rose-400">{r.losses} lost</span>
-        {r.running ? ` · ${r.running} running` : ""}
-        {r.cancelled ? ` · ${r.cancelled} cancelled` : ""}
-      </p>
-      {r.markets.length > 0 && (
-        <p className="text-xs text-muted-foreground">
-          {r.markets
-            .map(
-              (m) =>
-                `${m.label} ${m.pips >= 0 ? "+" : "−"}${Math.abs(m.pips).toFixed(1)} ${m.unit}`,
-            )
-            .join(" · ")}
-        </p>
-      )}
-    </section>
-  );
+/** Live setups first (surest first), then markets waiting, then ones still loading. */
+function rank(row: BoardRow | null | undefined): number {
+  if (!row) return -1;
+  if (!row.ok) return 0;
+  return row.signal.verdict === "trade" ? 1000 + row.signal.confidencePct : 1;
 }
 
 function CardSkeleton({ code }: { code: string }) {
   return (
-    <article aria-busy="true" className="rounded-2xl border border-border bg-card p-4">
-      <h2 className="font-black">{code}</h2>
-      <div className="mt-3 h-7 w-32 animate-pulse rounded-md bg-muted" />
+    <article aria-busy="true" className="rounded-2xl border border-border bg-card/80 p-4">
+      <h2 className="font-display text-lg font-black uppercase">{code}</h2>
+      <div className="mt-3 h-9 w-40 animate-pulse rounded-md bg-muted" />
       <div className="mt-3 space-y-2">
         <div className="h-3 w-full animate-pulse rounded bg-muted" />
         <div className="h-3 w-5/6 animate-pulse rounded bg-muted" />
@@ -350,49 +377,71 @@ export function LiveCard({ s, price }: { s: SignalSummary; price: number }) {
       }).format(new Date(s.validUntil)),
     [s.validUntil],
   );
-  // How far price has gone from the stop (0) to TP1 (1), either direction.
-  const span = s.targets[0] - s.stop;
-  const progress = span ? Math.min(1, Math.max(0, (price - s.stop) / span)) : 0.5;
   const entryHow =
     s.entryType === "limit"
-      ? "limit, wait for pullback"
+      ? "limit · wait for pullback"
       : s.entryType === "stop"
         ? "on a break"
-        : "market";
+        : "at market";
 
   return (
     <article
       className={cn(
-        "relative overflow-hidden rounded-2xl border bg-card p-4 shadow-card",
-        wait ? "border-border" : buy ? "border-emerald-500/50" : "border-rose-500/50",
+        "relative overflow-hidden rounded-2xl border bg-card/90 p-4 shadow-card transition-transform hover:-translate-y-0.5",
+        wait
+          ? "border-border"
+          : buy
+            ? "border-emerald-500/60 shadow-[0_12px_40px_-22px_rgba(16,185,129,0.8)]"
+            : "border-rose-500/60 shadow-[0_12px_40px_-22px_rgba(244,63,94,0.8)]",
       )}
     >
-      <div className="flex items-start justify-between gap-2">
+      {/* a soft wash of the trade's colour from the top corner */}
+      {!wait && (
+        <div
+          aria-hidden
+          className={cn(
+            "pointer-events-none absolute -right-16 -top-16 h-40 w-40 rounded-full blur-3xl",
+            buy ? "bg-emerald-500/25" : "bg-rose-500/25",
+          )}
+        />
+      )}
+      <div className="relative flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <h2 className="truncate font-black leading-tight">{s.label}</h2>
-          <p className="text-xs text-muted-foreground">
-            {s.timeframe} · {s.confidencePct}% confidence · {s.quality}
+          <h2 className="truncate font-display text-lg font-black uppercase leading-tight">
+            {s.label}
+          </h2>
+          <p className="text-[0.7rem] font-semibold text-muted-foreground">
+            {s.timeframe} · {s.quality}
           </p>
         </div>
-        <span
-          className={cn(
-            "inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-xs font-black",
-            wait
-              ? "bg-muted text-foreground/80"
-              : buy
-                ? "bg-emerald-500 text-black"
-                : "bg-rose-500 text-white",
-          )}
-        >
-          {wait ? <Pause className="h-3 w-3" /> : null}
-          {wait ? "WAIT" : s.direction}
-        </span>
+        <div className="flex items-center gap-2">
+          {!wait && <RingGauge value={s.confidencePct} size={44} stroke={5} />}
+          <span
+            className={cn(
+              "inline-flex shrink-0 items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-black",
+              wait
+                ? "bg-muted text-foreground/80"
+                : buy
+                  ? "bg-emerald-500 text-black"
+                  : "bg-rose-500 text-white",
+            )}
+          >
+            {wait ? (
+              <Pause className="h-3 w-3" />
+            ) : buy ? (
+              <ArrowUpRight className="h-3.5 w-3.5" />
+            ) : (
+              <ArrowDownRight className="h-3.5 w-3.5" />
+            )}
+            {wait ? "WAIT" : s.direction}
+          </span>
+        </div>
       </div>
 
-      <div className="mt-3 flex items-baseline gap-2">
+      <div className="relative mt-3 flex items-baseline gap-2">
         <span
           className={cn(
-            "font-mono text-2xl font-black tabular-nums transition-colors duration-700",
+            "font-mono text-3xl font-black tabular-nums transition-colors duration-700",
             tick === "up"
               ? "text-emerald-400"
               : tick === "down"
@@ -405,54 +454,47 @@ export function LiveCard({ s, price }: { s: SignalSummary; price: number }) {
         {s.changePct != null && (
           <span
             className={cn(
-              "text-xs font-bold",
-              s.changePct >= 0 ? "text-emerald-400" : "text-rose-400",
+              "rounded-md px-1.5 py-0.5 text-[0.7rem] font-bold",
+              s.changePct >= 0
+                ? "bg-emerald-500/15 text-emerald-400"
+                : "bg-rose-500/15 text-rose-400",
             )}
           >
             {s.changePct >= 0 ? "+" : ""}
-            {s.changePct.toFixed(2)}% today
+            {s.changePct.toFixed(2)}%
           </span>
         )}
       </div>
 
       {wait ? (
-        <div className="mt-3 space-y-1 text-sm">
-          <p className="font-semibold">No trade right now</p>
-          <p className="text-muted-foreground">{s.waitReason}</p>
-          <p className="text-xs text-muted-foreground">Leaning {s.direction}.</p>
+        <div className="relative mt-3 space-y-1 rounded-xl border border-border/70 bg-background/40 p-3 text-sm">
+          <p className="font-bold">No trade right now</p>
+          <p className="text-xs text-muted-foreground">{s.waitReason}</p>
+          <p className="text-xs text-muted-foreground">
+            Leaning <b className={buy ? "text-emerald-400" : "text-rose-400"}>{s.direction}</b>.
+          </p>
         </div>
       ) : (
         <>
-          <dl className="mt-3 grid grid-cols-[auto_1fr_auto] gap-x-3 gap-y-1 text-sm">
-            <dt className="text-muted-foreground">Entry</dt>
-            <dd className="font-mono font-bold tabular-nums">{fmt(s.entry)}</dd>
-            <dd className="text-right text-xs text-muted-foreground">{entryHow}</dd>
-            <dt className="text-muted-foreground">SL</dt>
-            <dd className="font-mono font-bold tabular-nums text-rose-400">{fmt(s.stop)}</dd>
-            <dd className="text-right text-xs text-muted-foreground">{move(s.entry, s.stop)}</dd>
+          <LevelLadder
+            direction={s.direction}
+            entry={s.entry}
+            stop={s.stop}
+            targets={s.targets}
+            price={price}
+            fmt={fmt}
+          />
+          <div className="relative mt-3 grid grid-cols-2 gap-2 text-xs">
+            <Level label="Entry" value={fmt(s.entry)} note={entryHow} />
+            <Level label="Stop loss" value={fmt(s.stop)} note={move(s.entry, s.stop)} tone="rose" />
             {s.targets.map((t, i) => (
-              <Target key={i} n={i + 1} value={fmt(t)} rr={s.rrs[i]} />
+              <Level key={i} label={`TP${i + 1}`} value={fmt(t)} note={s.rrs[i]} tone="emerald" />
             ))}
-          </dl>
-          <div className="mt-3">
-            <div className="flex justify-between text-[0.65rem] font-bold uppercase text-muted-foreground">
-              <span>SL</span>
-              <span>TP1</span>
-            </div>
-            <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-muted">
-              <div
-                className={cn(
-                  "h-full rounded-full transition-all duration-700",
-                  buy ? "bg-emerald-500" : "bg-rose-500",
-                )}
-                style={{ width: `${progress * 100}%` }}
-              />
-            </div>
           </div>
         </>
       )}
 
-      <div className="mt-3 space-y-1 text-xs">
+      <div className="relative mt-3 space-y-1 border-t border-border/60 pt-3 text-xs">
         {s.trends.length > 0 && (
           <p className="font-semibold text-foreground/85">📊 {s.trends.join("  ")}</p>
         )}
@@ -469,12 +511,31 @@ export function LiveCard({ s, price }: { s: SignalSummary; price: number }) {
   );
 }
 
-function Target({ n, value, rr }: { n: number; value: string; rr?: string }) {
+function Level({
+  label,
+  value,
+  note,
+  tone,
+}: {
+  label: string;
+  value: string;
+  note?: string;
+  tone?: "emerald" | "rose";
+}) {
   return (
-    <>
-      <dt className="text-muted-foreground">TP{n}</dt>
-      <dd className="font-mono font-bold tabular-nums text-emerald-400">{value}</dd>
-      <dd className="text-right text-xs text-muted-foreground">{rr}</dd>
-    </>
+    <div className="rounded-lg border border-border/60 bg-background/40 px-2.5 py-1.5">
+      <div className="flex items-center justify-between gap-1 text-[0.6rem] font-bold uppercase tracking-wider text-muted-foreground">
+        <span className="shrink-0">{label}</span>
+        {note && <span className="min-w-0 truncate normal-case tracking-normal">{note}</span>}
+      </div>
+      <div
+        className={cn(
+          "font-mono text-sm font-black tabular-nums",
+          tone === "rose" ? "text-rose-400" : tone === "emerald" ? "text-emerald-400" : "",
+        )}
+      >
+        {value}
+      </div>
+    </div>
   );
 }
