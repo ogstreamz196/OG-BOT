@@ -244,6 +244,9 @@ export function panelText(
     s.bank10 === false
       ? "💵 Bank $1+ every 10 min: ❌"
       : "💵 Bank $1+ every 10 min: ✅ trades $1 or more in profit are closed every 10 minutes",
+    s.metaTradeSl === false
+      ? "🛡 Meta trade SL: ❌ your own MetaTrader trades are left alone"
+      : "🛡 Meta trade SL: ✅ a trailing stop follows your own MetaTrader trades (you can still move it)",
   ].join("\n");
 }
 
@@ -314,6 +317,13 @@ export function panelKeyboard(
         {
           text: s.bank10 === false ? "💵 Bank $1+ every 10m ❌" : "💵 Bank $1+ every 10m ✅",
           callback_data: s.bank10 === false ? "cs:bank10:on" : "cs:bank10:off",
+        },
+      ],
+      // Trail a visible stop on the Boss's own MetaTrader trades only (the Boss, 2026-12-04). On by default.
+      [
+        {
+          text: s.metaTradeSl === false ? "🛡 Meta trade SL ❌" : "🛡 Meta trade SL ✅",
+          callback_data: s.metaTradeSl === false ? "cs:metasl:on" : "cs:metasl:off",
         },
       ],
       // Its target, lower or higher (the Boss, 2026-12-02).
@@ -432,6 +442,13 @@ export function applyPanelAction(
         `🎯 Aim low target: $${next} (trails from $${L.chaseFrom}, the TP runs $${L.ahead} ahead)`,
       );
     }
+    case "metasl":
+      return save(
+        { metaTradeSl: val === "on" },
+        val === "on"
+          ? "🛡 Meta trade SL on: a trailing stop follows your own MetaTrader trades"
+          : "🛡 Meta trade SL off: your own MetaTrader trades are left alone",
+      );
     case "bank10":
       return save(
         { bank10: val === "on" },
