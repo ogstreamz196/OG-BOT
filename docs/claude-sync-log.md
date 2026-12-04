@@ -345,7 +345,7 @@ merged work, not open work.
 
 ## Log
 
-### 2026-12-04: 🛡 Meta trade SL (#PRNUM)
+### 2026-12-04: 🛡 Meta trade SL (#466)
 The Boss: leave his manual MetaTrader trades alone, only trail a visible stop he can still move, on its own switch. The close-and-reopen on signals is off (MANUAL_REVIEW_ON false); the trail has the copy-card switch 🛡 Meta trade SL (copy.settings metaTradeSl, on by default) and trails a spread past the last closed 1-minute candle once the trade breaks his way (candleTrailStop), forwards only, never closing.
 
 ### 2026-12-03: Banked manual trades wait for a pullback (#465)
