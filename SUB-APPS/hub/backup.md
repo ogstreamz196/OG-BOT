@@ -31,10 +31,10 @@ full copy in Cloudflare R2. Nothing in either is ever deleted.
   (`supabase/hub/functions/og-bot-backup-r2/index.ts`). It writes each backup table as
   `og-bot/<YYYY-MM-DD>/<table>.ndjson.gz` (one JSON row per line, gzipped) and a `manifest.json`, then
   hands over to a fresh run if it gets near the time limit. Old days are kept (no clean-up).
-- **Needs:** the hub Edge Function secret `CLOUDFLARE_R2_TOKEN`, entered by the Boss. It must be a
+- **Needs:** the Boss's Cloudflare API key as a hub Edge Function secret, entered by the Boss. It is read as `CLOUDFLARE_API_TOKEN` (also `CLOUDFLARE_R2_TOKEN`, `CF_API_TOKEN` or `CODUB_CLOUDFLARE_API_TOKEN`). The Boss asked to reuse his CoDUB Cloudflare key (2026-12-04). It must be a
   Cloudflare API token with Account → **Workers R2 Storage → Edit**: an R2 "Object Read & Write" token
   doesn't work with this API. `CLOUDFLARE_ACCOUNT_ID` is optional (otherwise the token's first account
-  is used). Without the token the run records "CLOUDFLARE_R2_TOKEN not set" in `_status` row `_r2` and
+  is used). Without the token the run records "no Cloudflare key set" in `_status` row `_r2` and
   stops.
 - **Check it:** `_status` row `_r2` (`last_error` null = the last night worked), or the bucket in
   Cloudflare.

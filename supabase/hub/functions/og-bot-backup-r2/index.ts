@@ -4,8 +4,9 @@
 // og-bot-backups as og-bot/<YYYY-MM-DD>/<table>.ndjson.gz (one JSON row per line, gzipped) plus a
 // manifest.json. Nothing in the bucket is ever deleted.
 //
-// Secrets (hub Edge Function secrets, the Boss enters them): CLOUDFLARE_R2_TOKEN (a Cloudflare API token
-// with Account → Workers R2 Storage → Edit), optional CLOUDFLARE_ACCOUNT_ID (else the token's first
+// Secrets (hub Edge Function secrets, the Boss enters them): the Boss's Cloudflare API key as
+// CLOUDFLARE_API_TOKEN (or CLOUDFLARE_R2_TOKEN / CF_API_TOKEN / CODUB_CLOUDFLARE_API_TOKEN), with Account →
+// Workers R2 Storage → Edit, optional CLOUDFLARE_ACCOUNT_ID (else the token's first
 // account). Without the token it does nothing and says so. The cron passes the vault secret
 // og_backup_cron_key; nobody else can start it.
 import { createClient } from "jsr:@supabase/supabase-js@2";
@@ -58,9 +59,13 @@ Deno.serve(async (req) => {
   if (ok !== true) return json({ error: "forbidden" }, 403);
 
   const note = (error: string | null) => db.rpc("og_bot_backup_note", { p_name: "_r2", p_error: error });
-  const token = Deno.env.get("CLOUDFLARE_R2_TOKEN");
+  // The Boss's own Cloudflare key, under whichever name it was saved (the Boss, 2026-12-04: "use my
+  // codub / cloudflare key"). It needs Workers R2 Storage: Edit.
+  const token = ["CLOUDFLARE_R2_TOKEN", "CLOUDFLARE_API_TOKEN", "CF_API_TOKEN", "CODUB_CLOUDFLARE_API_TOKEN"]
+    .map((k) => Deno.env.get(k)?.trim())
+    .find((v) => !!v);
   if (!token) {
-    await note("CLOUDFLARE_R2_TOKEN not set");
+    await note("no Cloudflare key set (CLOUDFLARE_API_TOKEN)");
     return json({ ok: false, reason: "no token" });
   }
   try {
