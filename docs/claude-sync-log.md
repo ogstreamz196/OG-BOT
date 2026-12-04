@@ -22,7 +22,7 @@ add to it before merging. See `CLAUDE.md` for the routine.
 list or handover"). When the Boss says "to-do list" or "handover", this is the section. Ideas agreed but
 not built yet; the newest hand-over goes first. Formerly "Planned". -->
 
-- **Backup failover (after #PRNUM; the Boss, 2026-12-04, chose A + C).** The live copy (hub `og_bot_backup`) and the nightly R2 copy are built (`SUB-APPS/hub/backup.md`). Still to do:
+- **Backup failover (after #471; the Boss, 2026-12-04, chose A + C).** The live copy (hub `og_bot_backup`) and the nightly R2 copy are built (`SUB-APPS/hub/backup.md`). Still to do:
   1. The Boss adds the hub secret `CLOUDFLARE_R2_TOKEN` (Workers R2 Storage: Edit). Then check `og_bot_backup._status` row `_r2` the next morning.
   2. Failover: when the main database is down, the site reads from and writes to the hub, and the writes go back to the main database once it's up. Do this with the Lovable exit (`docs/lovable-exit-plan.md`).
 
@@ -349,7 +349,7 @@ merged work, not open work.
 
 ## Log
 
-### 2026-12-04: Backup A + C: live copy in the hub, nightly copy in Cloudflare (#PRNUM)
+### 2026-12-04: Backup A + C: live copy in the hub, nightly copy in Cloudflare (#471)
 The Boss chose backup options A and C. **A:** every OG B0T table is copied each minute into the hub's new `og_bot_backup` schema (`src/lib/hub-backup.server.ts`, run by the minute watcher). The copies are plain tables with no triggers or foreign keys, so nothing fires there, and nothing is ever deleted. The hub's `og_bot.mt5_trades` also got the two columns it was missing. **C:** the hub function `og-bot-backup-r2` writes the whole copy to the Cloudflare R2 bucket `og-bot-backups` every night at 03:17 UTC, gzipped and kept forever. It waits on the Boss adding the hub secret `CLOUDFLARE_R2_TOKEN`. Notes: `SUB-APPS/hub/backup.md`. Not built yet: switching the site over to the copy if the main database goes down (it goes with leaving Lovable).
 
 ### 2026-12-04: Bitcoin hedges may go against the trend (#470)
