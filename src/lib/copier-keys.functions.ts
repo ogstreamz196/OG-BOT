@@ -44,10 +44,9 @@ export const getMyCopierToken = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { issueMyToken } = await import("./copier-keys.server");
     const { memberConfig } = await import("./copier-keys");
-    const made = await issueMyToken(supabaseAdmin, context.userId).catch(() => null);
-    if (made) return { ok: true as const, token: made.token, config: memberConfig(made.token) };
-    // The Boss with no member key: his own copy feed token (copy.feedToken), for his own ready zip
-    // (the Boss, 2026-12-04). Never anyone else's.
+    // The Boss: always his own master token (copy.feedToken), which has no expiry and no device limit
+    // (the Boss, 2026-12-04: "for boss which is me, allow me unlimited usage, unlimited devices, unlimited
+    // everything"). Never anyone else's.
     if (await isBoss(context.userId)) {
       const { COPY_TOKEN_KEY } = await import("./mt5-account.server");
       const { data } = await supabaseAdmin
@@ -58,6 +57,9 @@ export const getMyCopierToken = createServerFn({ method: "POST" })
       const feed = String((data as { value?: string } | null)?.value ?? "");
       if (feed.length >= 24) return { ok: true as const, token: feed, config: memberConfig(feed) };
     }
+    // Members: their own key, made fresh (the expiry and the one-PC, one-MT5-account lock carry over).
+    const made = await issueMyToken(supabaseAdmin, context.userId).catch(() => null);
+    if (made) return { ok: true as const, token: made.token, config: memberConfig(made.token) };
     return { ok: false as const };
   });
 
