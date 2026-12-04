@@ -330,6 +330,13 @@
       "when": 1796293312317,
       "tag": "0046_less_database_load",
       "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1796375124496,
+      "tag": "0047_signal_shadows_covering_idx",
+      "breakpoints": true
     }
   ]
 }

@@ -1,0 +1,2 @@
+CREATE INDEX IF NOT EXISTS signal_shadows_settled_cover_idx ON public.signal_shadows (market, reason, created_at DESC) INCLUDE (confidence_pct, outcome, pips, pip, direction, timeframe) WHERE outcome IS NOT NULL;
+ANALYZE public.signal_shadows;
