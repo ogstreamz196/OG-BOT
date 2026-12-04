@@ -23,7 +23,7 @@ list or handover"). When the Boss says "to-do list" or "handover", this is the s
 not built yet; the newest hand-over goes first. Formerly "Planned". -->
 
 - **Backup failover (after #471; the Boss, 2026-12-04, chose A + C).** The live copy (hub `og_bot_backup`) and the nightly R2 copy are built (`SUB-APPS/hub/backup.md`). Still to do:
-  1. The Boss adds the hub secret `CLOUDFLARE_R2_TOKEN` (Workers R2 Storage: Edit). Then check `og_bot_backup._status` row `_r2` the next morning.
+  1. Done 2026-12-04: the Boss saved the hub secret `CLOUDFLARE_API_TOKEN`; a test run wrote all 67 tables for 2026-12-04 to R2 (`_status` row `_r2` ok). Check that row after each night's 03:17 UTC run.
   2. Failover: when the main database is down, the site reads from and writes to the hub, and the writes go back to the main database once it's up. Do this with the Lovable exit (`docs/lovable-exit-plan.md`).
 
 - **HANDOVER: MT5 and signals, from the Boss's Claude (2026-12-01; the Boss: "add everything to my todo list, I will hand over to partner claudes").** Read the 2026-12-01 Log entries (#396 to #399) first. In order:
@@ -348,6 +348,9 @@ merged work, not open work.
   progress).
 
 ## Log
+
+### 2026-12-04: Nightly R2 backup is on (#474)
+The Boss saved his Cloudflare key in the hub as `CLOUDFLARE_API_TOKEN`. A test run of `og-bot-backup-r2` wrote all 67 tables copied so far to the R2 bucket `og-bot-backups` (`og-bot/2026-12-04/`), and `_status` row `_r2` reads ok. From now on it runs every night at 03:17 UTC. Docs only.
 
 ### 2026-12-04: Live backup keeps its place (#473)
 The first live runs copied rows but the watcher's deadline cut them off before they saved their place, so they kept recopying the same tables. `backupToHub` now saves its place after every page, checks for changes in every table (empty checks no longer count towards the 12-page limit), starts each run where the last stopped (`state.next`), and skips the sweep when time is short.
