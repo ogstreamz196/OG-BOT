@@ -349,7 +349,7 @@ merged work, not open work.
 
 ## Log
 
-### 2026-12-04: Live backup keeps its place (#PRNUM)
+### 2026-12-04: Live backup keeps its place (#473)
 The first live runs copied rows but the watcher's deadline cut them off before they saved their place, so they kept recopying the same tables. `backupToHub` now saves its place after every page, checks for changes in every table (empty checks no longer count towards the 12-page limit), starts each run where the last stopped (`state.next`), and skips the sweep when time is short.
 
 ### 2026-12-04: Backup A + C: live copy in the hub, nightly copy in Cloudflare (#471)
