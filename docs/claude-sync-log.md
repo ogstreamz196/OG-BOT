@@ -22,7 +22,7 @@ add to it before merging. See `CLAUDE.md` for the routine.
 list or handover"). When the Boss says "to-do list" or "handover", this is the section. Ideas agreed but
 not built yet; the newest hand-over goes first. Formerly "Planned". -->
 
-- **OG Signals phase 2: its own database with a backup that catches up (the Boss, 2026-12-04: "any changes I make should be sent to a new local database on cloudflare backup/supabase hosted as a fall back. Any updates made anywhere should also ping the fallback to accept change when server is online").** Phase 1 (#PRNUM) copies accounts into the hub as people sign in. Plan:
+- **OG Signals phase 2: its own database with a backup that catches up (the Boss, 2026-12-04: "any changes I make should be sent to a new local database on cloudflare backup/supabase hosted as a fall back. Any updates made anywhere should also ping the fallback to accept change when server is online").** Phase 1 (#469) copies accounts into the hub as people sign in. Plan:
   1. **Hub as OG Signals' main database.** Mirror the signals tables OG Signals reads (signal posts and results, copier keys, the copy settings members change) into the hub under an `og_signals` schema. New tables and migrations are idempotent. No stored trade or learning data is ever deleted.
   2. **Change feed.** Every write on either side lands in a `sync_outbox` table (row, table, op, at, origin). A hub Edge Function `og-signals-sync` (it holds the hub key, so Lovable needs no secret) pulls and pushes the outbox both ways every minute and on a ping. Newest change wins, keyed by row id and `updated_at`.
   3. **Cloudflare backup.** A D1 database `og-signals-backup` gets the same feed from the sync function (append-only log plus the latest copy of each row). If the hub or the main site is down, the site reads from it read-only. When the server is back, the ping replays whatever is missing.
@@ -352,7 +352,7 @@ merged work, not open work.
 
 ## Log
 
-### 2026-12-04: OG Signals app on signals.ogbot.co.uk (#PRNUM)
+### 2026-12-04: OG Signals app on signals.ogbot.co.uk (#469)
 The Boss asked for his signals app cloned into its own app like the track app, with every change coming from the main project, and members moving to their own database as they sign in. Built as the second sub app, OG Signals (`OG_SIGNALS` in `src/sub-apps/registry.ts`): the signals, Copy Trader, OG SIGNAL BOT and store pages with their own start page, tabs (Signals, Copy, Bot, Account), emerald look and an installable web app (`public/manifests/og-signals.webmanifest`). There are no store apps (his choice; trading stays off the stores). Each sign-in and each new account there is also sent to the hub's auth bridge (`src/sub-apps/hub-move.ts`), which makes the same account in the hub's database the first time. Sub app tabs, landing words and wallpaper now come from the registry, so Roast Tracks looks the same as before. The Boss still has to add signals.ogbot.co.uk on Lovable (no primary domain). Until then: https://ogbot.co.uk/welcome?subapp=og-signals. Phase 2 is in the handover.
 
 ### 2026-12-04: The Boss without limits, free checkouts for him, member key limits kept (#468)
