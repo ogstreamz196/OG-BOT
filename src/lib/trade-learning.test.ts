@@ -1,10 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  LEARN_MIN_TRADES,
-  learnedLotCap,
-  learnedLotShare,
-  stopTooTight,
-} from "./trade-learning";
+import { LEARN_MIN_TRADES, learnedLotCap, learnedLotShare, stopTooTight } from "./trade-learning";
 
 describe("stopTooTight", () => {
   it("flags a gold stop under 5 spreads", () => {

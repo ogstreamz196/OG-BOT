@@ -21,6 +21,8 @@ import {
   ShoppingBag,
 } from "lucide-react";
 import { toast } from "sonner";
+import { RingGauge } from "@/components/signals-app/art";
+import { LiveBadge, Panel, PowerOrb, SignalsHero, StatTile } from "@/components/signals-app/ui";
 import { DashboardShell } from "@/components/dashboard/DashboardShell";
 import { StripeCheckoutDialog } from "@/components/payments/StripeCheckoutDialog";
 import { Button } from "@/components/ui/button";
@@ -141,7 +143,7 @@ export function MyCopierPage() {
   );
 
   const passBox = pass ? (
-    <div className="space-y-3 rounded-xl border border-emerald-500/40 bg-emerald-500/5 p-5">
+    <div className="space-y-3 rounded-2xl border border-emerald-500/50 bg-gradient-to-br from-emerald-500/15 to-card/80 p-5 shadow-[0_10px_40px_-20px_rgba(16,185,129,0.7)]">
       <h2 className="flex items-center gap-2 font-semibold text-foreground">
         <ShoppingBag className="h-4 w-4 text-emerald-400" />
         {pass.free ? `${pass.days} days FREE (for a limited time)` : `${pass.days}-day passes`}
@@ -305,15 +307,35 @@ export function MyCopierPage() {
 
   return (
     <DashboardShell title="OG SIGNAL BOT">
-      <div className="mx-auto w-full max-w-xl space-y-4 p-4">
-        <h1 className="flex items-center gap-2 text-2xl font-bold text-foreground">
-          <Bot className="h-6 w-6 text-emerald-400" /> OG SIGNAL BOT
-        </h1>
-        <p className="text-sm text-muted-foreground">
-          Copies every OG B0T signal into your own MetaTrader 5 account, on your own PC or VPS. Lots
-          are capped so one stop risks 2% of your balance at most (1% in high-frequency mode).
-          Trading is risky; nothing here is financial advice.
-        </p>
+      <div className="mx-auto w-full max-w-3xl space-y-4 px-3 pb-24 pt-3 sm:px-4">
+        <SignalsHero
+          seed={23}
+          badge={
+            <LiveBadge>
+              {c?.running ? "Running" : c?.state === "active" ? "Ready" : "Windows app"}
+            </LiveBadge>
+          }
+          title="OG Signal"
+          accent="Bot"
+          line="Copies every OG B0T signal into your own MetaTrader 5, on your PC or a VPS. One stop risks 2% of your balance at most (1% in high-frequency mode)."
+          icon={
+            <span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl border-2 border-emerald-500/70 bg-emerald-500/15 sm:h-16 sm:w-16">
+              <Bot className="h-7 w-7 text-emerald-300" />
+            </span>
+          }
+          side={
+            c && c.state === "active" ? (
+              <div className="self-center rounded-2xl border border-emerald-500/30 bg-background/60 p-2 backdrop-blur">
+                <RingGauge
+                  value={Math.min(100, (c.daysLeft / 30) * 100)}
+                  label={`${c.daysLeft} day${c.daysLeft === 1 ? "" : "s"}`}
+                  sub="left"
+                  tone={c.daysLeft <= 3 ? "amber" : "emerald"}
+                />
+              </div>
+            ) : undefined
+          }
+        />
 
         {q.isLoading ? (
           <p className="flex items-center gap-2 text-sm text-muted-foreground">
@@ -322,82 +344,73 @@ export function MyCopierPage() {
         ) : (
           <>
             {c && (
-              <div className="space-y-4 rounded-xl border border-border bg-card p-5">
-                <p
-                  className={
-                    c.state === "active"
-                      ? c.daysLeft <= 3
-                        ? "text-lg font-semibold text-amber-400"
-                        : "text-lg font-semibold text-emerald-400"
-                      : "text-lg font-semibold text-rose-400"
-                  }
-                >
-                  {c.state === "off"
-                    ? "Your access is switched off."
-                    : c.state === "expired"
-                      ? "Your access has run out."
-                      : `${c.daysLeft} day${c.daysLeft === 1 ? "" : "s"} of access left`}
-                </p>
-                {c.state === "active" && (
-                  <p className="text-sm text-muted-foreground">
-                    Until {new Date(c.expiresAt).toLocaleDateString("en-GB")}
-                  </p>
-                )}
-                <dl className="grid grid-cols-2 gap-3 text-sm">
-                  <div>
-                    <dt className="text-muted-foreground">Your copier</dt>
-                    <dd className={c.running ? "text-emerald-400" : "text-foreground"}>
-                      {c.running ? "Running now" : c.lastSeen ? "Not running" : "Never started"}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt className="text-muted-foreground">MT5 account</dt>
-                    <dd className="text-foreground">{c.account ?? "Not set up yet"}</dd>
-                  </div>
-                  <div>
-                    <dt className="text-muted-foreground">Balance last seen</dt>
-                    <dd className="text-foreground">
-                      {c.balance != null ? c.balance.toFixed(2) : "–"}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt className="text-muted-foreground">Copy</dt>
-                    <dd className={c.paused ? "text-amber-400" : "text-foreground"}>
-                      {c.paused ? "Off" : "On"}
-                    </dd>
-                  </div>
-                </dl>
-                {c.state === "active" && (
-                  <Button
-                    className="w-full"
-                    variant={c.paused ? "default" : "secondary"}
-                    disabled={toggle.isPending}
-                    onClick={() => toggle.mutate(!c.paused)}
-                  >
-                    {toggle.isPending ? (
-                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    ) : c.paused ? (
-                      <Play className="mr-2 h-4 w-4" />
-                    ) : (
-                      <Pause className="mr-2 h-4 w-4" />
+              <Panel glow={c.state === "active" ? (c.paused ? "amber" : "emerald") : "rose"}>
+                <div className="flex flex-col items-center gap-4 sm:flex-row">
+                  {c.state === "active" && (
+                    <PowerOrb
+                      on={!c.paused}
+                      busy={toggle.isPending}
+                      label="Copy"
+                      onChange={(on) => toggle.mutate(!on)}
+                    />
+                  )}
+                  <div className="w-full min-w-0 flex-1">
+                    <p
+                      className={
+                        c.state === "active"
+                          ? c.daysLeft <= 3
+                            ? "text-center font-display text-xl font-black uppercase text-amber-300 sm:text-left"
+                            : "text-center font-display text-xl font-black uppercase text-emerald-400 sm:text-left"
+                          : "text-center font-display text-xl font-black uppercase text-rose-400 sm:text-left"
+                      }
+                    >
+                      {c.state === "off"
+                        ? "Your access is switched off"
+                        : c.state === "expired"
+                          ? "Your access has run out"
+                          : `${c.daysLeft} day${c.daysLeft === 1 ? "" : "s"} of access left`}
+                    </p>
+                    {c.state === "active" && (
+                      <p className="text-center text-xs text-muted-foreground sm:text-left">
+                        Until {new Date(c.expiresAt).toLocaleDateString("en-GB")} · copy{" "}
+                        {c.paused ? "off" : "on"}
+                      </p>
                     )}
-                    {c.paused ? "Turn copy on" : "Turn copy off"}
-                  </Button>
-                )}
-                {q.data?.telegram && (
-                  <Button asChild variant="secondary" className="w-full">
-                    <a href={q.data.telegram} target="_blank" rel="noreferrer">
-                      <Send className="mr-2 h-4 w-4" /> Lot size, pairs and manual trades on
-                      Telegram
-                    </a>
-                  </Button>
-                )}
-                {toggle.data && !toggle.data.ok && (
-                  <p className="text-sm text-rose-400">
-                    Couldn&apos;t save that. Try again in a minute.
-                  </p>
-                )}
-              </div>
+                    <div className="mt-3 grid grid-cols-2 gap-2">
+                      <StatTile
+                        label="Your copier"
+                        value={c.running ? "Running" : c.lastSeen ? "Stopped" : "Not started"}
+                        tone={c.running ? "emerald" : undefined}
+                      />
+                      <StatTile label="MT5 account" value={c.account ?? "–"} />
+                      <StatTile
+                        label="Balance last seen"
+                        value={c.balance != null ? c.balance.toFixed(2) : "–"}
+                      />
+                      <StatTile
+                        label="Copy"
+                        value={c.paused ? "Off" : "On"}
+                        tone={c.paused ? "amber" : "emerald"}
+                      />
+                    </div>
+                  </div>
+                </div>
+                <div className="mt-4 space-y-2">
+                  {q.data?.telegram && (
+                    <Button asChild variant="secondary" className="w-full">
+                      <a href={q.data.telegram} target="_blank" rel="noreferrer">
+                        <Send className="mr-2 h-4 w-4" /> Lot size, pairs and manual trades on
+                        Telegram
+                      </a>
+                    </Button>
+                  )}
+                  {toggle.data && !toggle.data.ok && (
+                    <p className="text-sm text-rose-400">
+                      Couldn&apos;t save that. Try again in a minute.
+                    </p>
+                  )}
+                </div>
+              </Panel>
             )}
 
             {c?.state === "off" ? (
@@ -415,7 +428,7 @@ export function MyCopierPage() {
             )}
 
             {(c || boss) && (
-              <div className="space-y-3 rounded-xl border border-border bg-card p-5 text-sm">
+              <div className="space-y-3 rounded-2xl border border-border bg-card/80 p-5 text-sm shadow-card">
                 <h2 className="font-semibold text-foreground">Set it up (Windows PC or VPS)</h2>
                 {download ? (
                   <>

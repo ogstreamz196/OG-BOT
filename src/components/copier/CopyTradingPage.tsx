@@ -1,15 +1,40 @@
 // Copy OG B0T's trades on your own MT5 account, through your own MetaApi key (the Boss, 2026-12-01):
 // a short video and three easy steps, the connect form, then a simple card: copying on/off, the account
-// balance and the risk (25% or 50%). Website only.
+// balance and the risk (25% or 50%). Website only. Redesigned 2026-12-04 (components/signals-app/): the
+// Boss also gets his full Copy Trader B0T controls here (CopyBotControls).
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { ExternalLink, Loader2, Lock, RefreshCw, ShieldCheck } from "lucide-react";
+import {
+  ArrowRight,
+  Cloud,
+  Copy,
+  ExternalLink,
+  Gauge,
+  Layers,
+  Link2,
+  Loader2,
+  Monitor,
+  PlayCircle,
+  RefreshCw,
+  ShieldCheck,
+  Wallet,
+} from "lucide-react";
 import { toast } from "sonner";
 import { DashboardShell } from "@/components/dashboard/DashboardShell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Switch } from "@/components/ui/switch";
+import { useRole } from "@/hooks/use-role";
+import { CopyBotControls } from "@/components/signals-app/CopyBotControls";
+import {
+  ChoiceCards,
+  LiveBadge,
+  Panel,
+  PowerOrb,
+  SectionTitle,
+  SignalsHero,
+  StatTile,
+} from "@/components/signals-app/ui";
 import { connectMyCopy, disconnectMyCopy, getMyCopy, setMyCopy } from "@/lib/member-copy.functions";
 import { METAAPI_SIGNUP_URL, METAAPI_TOKEN_URL, BIG_BAND_MIN_BALANCE } from "@/lib/member-copy";
 
@@ -115,6 +140,7 @@ function ConnectForm({ onDone }: { onDone: () => void }) {
 }
 
 export function CopyTradingPage() {
+  const { isBoss } = useRole();
   const load = useServerFn(getMyCopy);
   const set = useServerFn(setMyCopy);
   const drop = useServerFn(disconnectMyCopy);
@@ -134,94 +160,140 @@ export function CopyTradingPage() {
   });
   const v = q.data;
   return (
-    <DashboardShell title="📈 Copy trading">
-      <div className="mx-auto max-w-xl space-y-6 p-4">
+    <DashboardShell title="Copy trading">
+      <div className="mx-auto max-w-3xl space-y-4 px-3 pb-24 pt-3 sm:px-4">
+        <SignalsHero
+          seed={11}
+          badge={
+            <LiveBadge>{v?.linked ? (v.on ? "Copying" : "Paused") : "Copy trading"}</LiveBadge>
+          }
+          title="Copy"
+          accent="Trader"
+          line="Every OG B0T signal on your own MT5, with its stop loss and take profit at your broker."
+          icon={
+            <span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl border-2 border-emerald-500/70 bg-emerald-500/15 sm:h-16 sm:w-16">
+              <Copy className="h-7 w-7 text-emerald-300" />
+            </span>
+          }
+        />
+
+        {isBoss && <CopyBotControls />}
+
+        {isBoss && (
+          <h2 className="pt-2 text-center text-xs font-black uppercase tracking-[0.2em] text-muted-foreground">
+            Members&apos; own copy (MetaApi)
+          </h2>
+        )}
+
         {q.isLoading || !v ? (
-          <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+          <Panel>
+            <div className="h-32 animate-pulse rounded-xl bg-muted/50" />
+          </Panel>
         ) : !v.linked ? (
           <>
-            <p className="text-sm text-muted-foreground">
-              Copy every OG B0T signal on your own MT5 account, automatically. Three easy steps,
-              then turn copying on here or in the Copy Trader B0T on Telegram (send /copy):
-            </p>
-            <div className="grid gap-2 rounded-lg border border-border p-3 text-xs text-muted-foreground sm:grid-cols-2">
-              <p>
-                <b className="text-foreground">☁️ Cloud (MetaApi, below):</b> runs 24/7 on
-                MetaApi&apos;s servers, so your computer can be off. Costs a monthly MetaApi fee.
-              </p>
-              <p>
-                <b className="text-foreground">🖥 Free on your Windows PC:</b> no MetaApi fee, but
-                it only copies while your PC is on with MT5 open.{" "}
-                <a href="/copier" className="font-semibold text-emerald-400 underline">
-                  Set up the free copier
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Panel glow="emerald">
+                <Cloud className="h-6 w-6 text-emerald-400" />
+                <h3 className="mt-2 font-display text-lg font-black uppercase">Cloud · 24/7</h3>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Runs on MetaApi&apos;s servers, so your computer can be off. You pay MetaApi a
+                  monthly fee directly. Set up below.
+                </p>
+              </Panel>
+              <Panel>
+                <Monitor className="h-6 w-6 text-emerald-400" />
+                <h3 className="mt-2 font-display text-lg font-black uppercase">Free on your PC</h3>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  No MetaApi fee. Copies while your Windows PC is on with MT5 open.
+                </p>
+                <a
+                  href="/copier"
+                  className="mt-2 inline-flex items-center gap-1 text-xs font-bold text-emerald-400 underline"
+                >
+                  Get the OG SIGNAL BOT <ArrowRight className="h-3 w-3" />
                 </a>
-              </p>
+              </Panel>
             </div>
-            <Steps />
-            <ConnectForm onDone={() => refresh(true)} />
+            <Panel>
+              <SectionTitle icon={<PlayCircle className="h-4 w-4 text-emerald-400" />}>
+                Three easy steps
+              </SectionTitle>
+              <Steps />
+            </Panel>
+            <Panel glow="emerald">
+              <SectionTitle icon={<Link2 className="h-4 w-4 text-emerald-400" />}>
+                Connect your MT5
+              </SectionTitle>
+              <ConnectForm onDone={() => refresh(true)} />
+            </Panel>
           </>
         ) : (
-          <div className="space-y-5 rounded-2xl border border-border bg-card p-5">
-            <div className="flex items-center justify-between">
-              <div>
-                <div className="font-semibold text-foreground">
-                  {v.on ? "🟢 Copying ON" : "⚪ Copying OFF"}
-                </div>
-                <div className="text-xs text-muted-foreground">
-                  MT5 {v.login} · {v.server}
+          <>
+            <Panel glow={v.on ? "emerald" : undefined}>
+              <div className="flex flex-col items-center gap-4 sm:flex-row">
+                <PowerOrb
+                  on={v.on}
+                  busy={change.isPending}
+                  label="Copying"
+                  onChange={(on) => change.mutate({ on })}
+                />
+                <div className="w-full min-w-0 flex-1 text-center sm:text-left">
+                  <p className="font-display text-xl font-black uppercase">
+                    {v.on ? "Copying is on" : "Copying is off"}
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    MT5 {v.login} · {v.server}
+                  </p>
+                  <div className="mt-3 grid grid-cols-2 gap-2 text-left">
+                    <StatTile
+                      icon={<Wallet className="h-3 w-3" />}
+                      label="Account balance"
+                      value={money(v.balance, v.currency)}
+                      hint={
+                        <button
+                          type="button"
+                          onClick={() => refresh(true)}
+                          className="inline-flex items-center gap-1 font-semibold text-emerald-400"
+                        >
+                          <RefreshCw className="h-3 w-3" /> Refresh
+                        </button>
+                      }
+                    />
+                    <StatTile
+                      icon={<Layers className="h-3 w-3" />}
+                      label="Lot now"
+                      value={`${v.lotNow.fx ?? "–"}`}
+                      hint={`gold ${v.lotNow.gold ?? "–"} lot`}
+                    />
+                  </div>
                 </div>
               </div>
-              <Switch
-                checked={v.on}
-                disabled={change.isPending}
-                onCheckedChange={(on) => change.mutate({ on })}
+            </Panel>
+            <Panel>
+              <SectionTitle icon={<Gauge className="h-4 w-4 text-emerald-400" />}>
+                Risk size
+              </SectionTitle>
+              <ChoiceCards
+                value={v.risk}
+                busy={change.isPending}
+                onPick={(risk) => change.mutate({ risk })}
+                options={([25, 50] as const).map((r) => ({
+                  value: r,
+                  title: `${r}%`,
+                  sub:
+                    r === 25 ? "0.01 – 0.05 lot" : `0.1 – 0.5 lot · over $${BIG_BAND_MIN_BALANCE}`,
+                  locked: r === 50 && !v.bigBandAllowed,
+                }))}
               />
-            </div>
-            <div className="flex items-center justify-between">
-              <div>
-                <div className="text-xs text-muted-foreground">Account balance</div>
-                <div className="text-xl font-bold text-foreground">
-                  {money(v.balance, v.currency)}
-                </div>
-              </div>
-              <Button
-                size="icon"
-                variant="secondary"
-                aria-label="Refresh balance"
-                onClick={() => refresh(true)}
-              >
-                <RefreshCw className="h-4 w-4" />
-              </Button>
-            </div>
-            <div className="space-y-2">
-              <div className="text-xs text-muted-foreground">Risk size</div>
-              <div className="grid grid-cols-2 gap-2">
-                {([25, 50] as const).map((r) => {
-                  const locked = r === 50 && !v.bigBandAllowed;
-                  return (
-                    <Button
-                      key={r}
-                      variant={v.risk === r ? "default" : "secondary"}
-                      disabled={change.isPending || locked}
-                      onClick={() => change.mutate({ risk: r })}
-                    >
-                      {locked && <Lock className="mr-1 h-3 w-3" />} {r}%
-                    </Button>
-                  );
-                })}
-              </div>
-              <p className="text-xs text-muted-foreground">
-                25%: 0.01 to 0.05 lots. 50%: 0.1 to 0.5 lots, for balances over $
-                {BIG_BAND_MIN_BALANCE}. Lots grow with your balance; gold, crypto and indices always
-                use the smallest. Now: gold {v.lotNow.gold ?? "–"} lot · other pairs{" "}
-                {v.lotNow.fx ?? "–"} lot.
+              <p className="mt-2 text-xs text-muted-foreground">
+                Lots grow with your balance; gold, crypto and indices always use the smallest.
               </p>
-            </div>
-            {v.note && <p className="text-xs text-amber-300">⚠️ {v.note}</p>}
-            <p className="flex items-center gap-2 text-xs text-muted-foreground">
-              <ShieldCheck className="h-4 w-4 text-emerald-400" /> Every copy carries the signal's
-              stop loss and take profit at your broker. Trading carries risk: only use money you can
-              afford to lose.
+              {v.note && <p className="mt-2 text-xs text-amber-300">⚠️ {v.note}</p>}
+            </Panel>
+            <p className="flex items-center justify-center gap-2 text-center text-xs text-muted-foreground">
+              <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-400" /> Every copy carries the
+              signal&apos;s stop loss and take profit at your broker. Trading carries risk: only use
+              money you can afford to lose.
             </p>
             <Button
               variant="ghost"
@@ -234,7 +306,7 @@ export function CopyTradingPage() {
             >
               Disconnect
             </Button>
-          </div>
+          </>
         )}
       </div>
     </DashboardShell>

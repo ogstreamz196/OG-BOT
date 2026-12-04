@@ -280,7 +280,7 @@ export function TradingSwitchesPanel() {
                 <button
                   type="button"
                   disabled={busy}
-                  onClick={() => flip.mutate("cs:open:-1")}
+                  onClick={() => flip.mutate("cs:open:-5")}
                   aria-label="One fewer trade"
                   className="grid h-8 w-8 place-items-center rounded-lg border border-border hover:bg-muted disabled:opacity-60"
                 >
@@ -292,7 +292,7 @@ export function TradingSwitchesPanel() {
                 <button
                   type="button"
                   disabled={busy}
-                  onClick={() => flip.mutate("cs:open:1")}
+                  onClick={() => flip.mutate("cs:open:5")}
                   aria-label="One more trade"
                   className="grid h-8 w-8 place-items-center rounded-lg border border-border hover:bg-muted disabled:opacity-60"
                 >
