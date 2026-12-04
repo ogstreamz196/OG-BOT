@@ -345,7 +345,7 @@ merged work, not open work.
 
 ## Log
 
-### 2026-12-04: OG SIGNAL BOT ready zip with a one-click starter (#PRNUM)
+### 2026-12-04: OG SIGNAL BOT ready zip with a one-click starter (#467)
 The Boss: update his downloadable zip and make a script needing nothing but start/stop in the Telegram copy bot. /copier now downloads OG-SIGNAL-BOT.zip built in the browser with the token inside (zip-store.ts) and START OG SIGNAL BOT.bat (copier-starter.ts): installs Python if missing, the packages, starts with Windows, restarts the copier if it stops. The Boss gets his own feed token in it. The Control Room's exe download link (copier.downloadUrl) is still unset.
 
 ### 2026-12-04: 🛡 Meta trade SL (#466)
