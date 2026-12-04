@@ -60,8 +60,8 @@ export async function buildScanDeps(
     await sc.trackSignalMessage(admin, chatId, messageId, signal.plan.market, "card");
     await sc.refreshScore(admin, chatId);
     await placing;
-    // The Boss's own MT5 trades, every pair: $1+ in profit are banked and reopened at market
-    // (the Boss, 2026-12-02; manual-trades.server.ts).
+    // The Boss's own MT5 trades: left alone since 2026-12-04 (MANUAL_REVIEW_ON false in manual-trades.server.ts;
+    // only 🛡 Meta trade SL trails their stops).
     const { reviewManualOnSignal } = await import("./manual-trades.server");
     const plan = signal.plan as SignalPlan;
     await reviewManualOnSignal(admin, {
