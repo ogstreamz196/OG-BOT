@@ -583,6 +583,26 @@ async function postOnce(
     note("strategy_off", blocked);
     return false;
   }
+  // Learned from the Boss's trades (trade-learning.ts, 2026-12-04): a stop closer than the bot's minimum (5
+  // spreads on gold, 4 elsewhere) gets widened at the broker and mostly lost (gold 28% won). Kept as a
+  // practice trade instead, so the learning still sees how it would have done.
+  {
+    const [{ currentSpreads }, risk, { stopTooTight }] = await Promise.all([
+      import("./mt5-autotrade.server"),
+      import("./risk-sizing"),
+      import("./trade-learning"),
+    ]);
+    const spread = (await currentSpreads(admin).catch(() => ({}) as Record<string, number>))[
+      plan.market
+    ];
+    const min = risk.minStopSpreads(plan.market);
+    const stop = Number((plan as { stop?: unknown }).stop);
+    if (Number.isFinite(stop) && stopTooTight(Math.abs(plan.entry - stop), spread, min)) {
+      await deps.shadow?.(signal, "spread").catch(() => undefined);
+      note("strategy_off", `stop under ${min} spreads`);
+      return false;
+    }
+  }
   const nowIso = new Date(deps.now()).toISOString();
   // Alerts from before the Boss's last purge of the chat don't count any more.
   const { chatPurgedAt } = await import("./signal-chat.server");
