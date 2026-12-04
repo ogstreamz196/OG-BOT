@@ -50,14 +50,15 @@ export const WITH_TREND_ONLY = new Set(["BTCUSD"]);
 /**
  * True when this market never trades against the higher trend and this side runs against the 1-hour chart
  * (a read without a 1H arrow uses its highest frame, listed first). A flat or missing arrow lets it trade.
- * Pure.
+ * A hedge always may (the Boss, 2026-12-04: "btc yes hedge"): it's meant to go the other way. Pure.
  */
 export function blockedByTrend(
   market: string,
   direction: Side,
   trends: readonly string[] | undefined,
+  hedge = false,
 ): boolean {
-  if (!WITH_TREND_ONLY.has(market)) return false;
+  if (hedge || !WITH_TREND_ONLY.has(market)) return false;
   const first = trends?.[0];
   const t =
     trendOf(trends, "1H") ?? (first ? trendOf([first], first.trim().split(/\s+/)[0]) : null);
