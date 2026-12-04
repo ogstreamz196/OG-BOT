@@ -60,8 +60,9 @@ import { GUEST_PENDING_SONG_KEY } from "@/lib/guest-pending-song";
 import { useSignalsPortal } from "@/hooks/use-signals-portal";
 import { useCarromLink } from "@/hooks/use-carrom-link";
 import { useSettings } from "@/hooks/use-settings";
-import { useSubApp } from "@/sub-apps/current";
+import { currentSubApp, useSubApp } from "@/sub-apps/current";
 import { SubAppLanding } from "@/sub-apps/SubAppLanding";
+import { moveToHub, shouldMoveToHub } from "@/sub-apps/hub-move";
 
 // The song wizard is a pop-up: it loads once the page is idle (or on first
 // open), not before the landing page can paint.
@@ -175,8 +176,10 @@ function useRedirectIfSignedIn() {
     const go = () => {
       // Signed in: straight to the Music hub with its red Create button (the
       // Boss, 2026-11-24), unless a page asked for somewhere else.
-      const target = safeRelativeNext() ?? "/library";
-      if (target === "/library") navigate({ to: "/library", replace: true });
+      // A sub app goes to its own start page instead (OG Signals: /signals).
+      const home = currentSubApp()?.home ?? "/library";
+      const target = safeRelativeNext() ?? home;
+      if (target === home) navigate({ to: home, replace: true });
       else window.location.replace(target);
     };
     // Guest (anonymous) sessions belong on this page, so they don't redirect.
@@ -242,7 +245,7 @@ function useOAuthSignIn() {
         }
         if (result.redirected) return;
         if (next) window.location.replace(next);
-        else navigate({ to: "/library", replace: true });
+        else navigate({ to: currentSubApp()?.home ?? "/library", replace: true });
       } catch (e) {
         const raw = (e instanceof Error ? e.message : "").toLowerCase();
         const transient =
@@ -407,6 +410,8 @@ function EmailAuthPanel({
   const [forgotOpen, setForgotOpen] = useState(false);
   const signInByName = useServerFn(signInWithIdentifier);
   const signInDev = useServerFn(devPinSignIn);
+  // OG Signals copies each login into the hub's database as people sign in or join (hub-move.ts).
+  const subApp = useSubApp();
   // A mistyped sign-in password must never carry over into a new account.
   useEffect(() => {
     setPassword("");
@@ -418,6 +423,9 @@ function EmailAuthPanel({
     e.preventDefault();
     const handle = email.trim();
     const isEmail = handle.includes("@");
+    const toHub = () => {
+      if (shouldMoveToHub(subApp, handle, password)) moveToHub(handle, password);
+    };
     const usernameOff = native
       ? "Username sign-in is unavailable right now. Please try again shortly."
       : "Username sign-in is switched off right now — use Google, or try again shortly.";
@@ -454,6 +462,7 @@ function EmailAuthPanel({
           password,
         });
         if (!direct.error) {
+          toHub();
           toast.success("Welcome back!");
           return;
         }
@@ -473,6 +482,7 @@ function EmailAuthPanel({
               refresh_token: res.refresh_token,
             });
             if (error) throw error;
+            toHub();
             toast.success("Welcome back!");
             return;
           }
@@ -570,6 +580,7 @@ function EmailAuthPanel({
         taken();
         return;
       }
+      toHub();
       // Attach the real email: Supabase emails a confirmation link to it.
       const added = signUp.data.session
         ? await supabase.auth.updateUser(
