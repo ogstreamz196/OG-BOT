@@ -352,7 +352,7 @@ merged work, not open work.
 
 ## Log
 
-### 2026-12-04: Bitcoin hedges may go against the trend (#PRNUM)
+### 2026-12-04: Bitcoin hedges may go against the trend (#470)
 The Boss: "btc yes hedge". `blockedByTrend` (entry-quality.ts) lets a hedge through, so an open BTC trade gets its opposite hedge even against the 1-hour trend. Ordinary BTC signals still trade with the trend only. Also from the Boss: Meta trade SL stays at the wicks (it already trails a spread past the last closed 1m candle's wick), and the old gold buy limit at 3746.90 stays.
 
 ### 2026-12-04: OG Signals app on signals.ogbot.co.uk (#469)
