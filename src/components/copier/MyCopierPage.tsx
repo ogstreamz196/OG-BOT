@@ -34,6 +34,8 @@ import {
 import { createStoreItemCheckoutSession } from "@/lib/store.functions";
 import { getStripeEnvironment } from "@/lib/stripe";
 import { INVITE_LINK } from "@/lib/vantage-link";
+import { readMe, starterBat, STARTER_NAME, ZIP_FOLDER, ZIP_NAME } from "@/lib/copier-starter";
+import { zipStore } from "@/lib/zip-store";
 
 const FILES = ["og_copier.py", "requirements.txt", "start_og_signal_bot.bat"] as const;
 const MAX_PASSES = 12;
@@ -43,6 +45,33 @@ function saveFile(name: string, text: string) {
   const a = document.createElement("a");
   a.href = url;
   a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+/**
+ * The ready zip (the Boss, 2026-12-04): the copier, its packages list, the member's config.ini with their
+ * token in it, the one-click starter and a read-me, in one folder. Built in the browser, so the token never
+ * sits on a server file.
+ */
+async function saveReadyZip(config: string) {
+  const get = async (f: string) => {
+    const r = await fetch(`/api/public/copier-files/${f}`);
+    if (!r.ok) throw new Error("download failed");
+    return r.text();
+  };
+  const [copier, requirements] = await Promise.all([get("og_copier.py"), get("requirements.txt")]);
+  const bytes = zipStore([
+    { name: `${ZIP_FOLDER}/${STARTER_NAME}`, text: starterBat() },
+    { name: `${ZIP_FOLDER}/README.txt`, text: readMe() },
+    { name: `${ZIP_FOLDER}/config.ini`, text: config },
+    { name: `${ZIP_FOLDER}/og_copier.py`, text: copier },
+    { name: `${ZIP_FOLDER}/requirements.txt`, text: requirements },
+  ]);
+  const url = URL.createObjectURL(new Blob([bytes], { type: "application/zip" }));
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = ZIP_NAME;
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
@@ -103,6 +132,8 @@ export function MyCopierPage() {
   const c = q.data?.copier ?? null;
   const pass = q.data?.pass ?? null;
   const download = q.data?.download ?? null;
+  const boss = !!q.data?.boss;
+  const [zipping, setZipping] = useState(false);
   const made = token.data?.ok ? token.data : null;
   const total = useMemo(
     () => (pass && !pass.free ? money(pass.priceCents * passes, pass.currency) : null),
@@ -158,15 +189,41 @@ export function MyCopierPage() {
   ) : null;
 
   const tokenBox =
-    c && c.state !== "off" ? (
+    (c && c.state !== "off") || boss ? (
       <div className="space-y-3">
         <h3 className="flex items-center gap-2 font-semibold text-foreground">
-          <KeyRound className="h-4 w-4 text-emerald-400" /> Your token and config.ini
+          <KeyRound className="h-4 w-4 text-emerald-400" /> Your ready zip and token
         </h3>
         {made ? (
           <>
             <p className="text-xs text-amber-400">
               Shown once. Keep it private: it works on one PC and one MT5 account.
+            </p>
+            <Button
+              className="w-full"
+              disabled={zipping}
+              onClick={async () => {
+                setZipping(true);
+                try {
+                  await saveReadyZip(made.config);
+                } catch {
+                  toast.error("The download didn't work. Try again.");
+                } finally {
+                  setZipping(false);
+                }
+              }}
+            >
+              {zipping ? (
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              ) : (
+                <Download className="mr-2 h-4 w-4" />
+              )}
+              Download OG SIGNAL BOT (ready zip)
+            </Button>
+            <p className="text-xs text-muted-foreground">
+              Unzip it, open MetaTrader 5 (logged in, Algo Trading on) and double-click{" "}
+              <b>{STARTER_NAME}</b> once. It sets itself up and starts with Windows. Then start and
+              stop trading from the Copy Trader B0T in Telegram.
             </p>
             <code className="block break-all rounded-lg bg-muted p-3 text-xs text-foreground">
               {made.token}
@@ -202,8 +259,8 @@ export function MyCopierPage() {
             </div>
           </>
         ) : (
-          <Button className="w-full" variant="secondary" onClick={() => setConfirming(true)}>
-            <KeyRound className="mr-2 h-4 w-4" /> Get my token and config.ini
+          <Button className="w-full" onClick={() => setConfirming(true)}>
+            <Download className="mr-2 h-4 w-4" /> Get my ready zip (token inside)
           </Button>
         )}
         {token.data && !token.data.ok && (
@@ -222,10 +279,8 @@ export function MyCopierPage() {
           Install MetaTrader 5, log in (a demo account first) and turn on <b>Algo Trading</b>.
         </li>
         <li>
-          Install Python 3.12 (64-bit) from python.org and tick <b>Add python.exe to PATH</b>.
-        </li>
-        <li>
-          Put these in one folder with your <code>config.ini</code>:
+          Or by hand: put these in one folder with your <code>config.ini</code> (the starter
+          installs Python itself):
           <div className="mt-2 flex flex-wrap gap-2">
             {FILES.map((f) => (
               <a
@@ -240,7 +295,7 @@ export function MyCopierPage() {
         </li>
         <li>
           Double-click <code>start_og_signal_bot.bat</code>. It trades on whichever MT5 account is
-          logged in.
+          logged in, starts with Windows, and follows the Copy Trader B0T&apos;s start and stop.
         </li>
       </ol>
     </div>
@@ -357,7 +412,7 @@ export function MyCopierPage() {
               )
             )}
 
-            {c && (
+            {(c || boss) && (
               <div className="space-y-3 rounded-xl border border-border bg-card p-5 text-sm">
                 <h2 className="font-semibold text-foreground">Set it up (Windows PC or VPS)</h2>
                 {download ? (

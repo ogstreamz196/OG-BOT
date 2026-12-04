@@ -6,19 +6,31 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 // them, whether it's running, and their own pause. Only ever their own key
 // (looked up by their account id); the token and the stick are never sent.
 
+/** Whether this account is the Boss's (has_role boss). Never throws. */
+async function isBoss(userId: string): Promise<boolean> {
+  try {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data } = await supabaseAdmin.rpc("has_role", { _user_id: userId, _role: "boss" });
+    return data === true;
+  } catch {
+    return false;
+  }
+}
+
 export const getMyCopier = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { myCopierFor, downloadUrl, tokenPass, copyBotLink } =
       await import("./copier-keys.server");
-    const [copier, download, pass, telegram] = await Promise.all([
+    const [copier, download, pass, telegram, boss] = await Promise.all([
       myCopierFor(supabaseAdmin, context.userId).catch(() => null),
       downloadUrl(supabaseAdmin).catch(() => null),
       tokenPass(supabaseAdmin).catch(() => null),
       copyBotLink(supabaseAdmin).catch(() => null),
+      isBoss(context.userId),
     ]);
-    return { copier, download, pass, telegram };
+    return { copier, download, pass, telegram, boss };
   });
 
 /**
@@ -33,8 +45,20 @@ export const getMyCopierToken = createServerFn({ method: "POST" })
     const { issueMyToken } = await import("./copier-keys.server");
     const { memberConfig } = await import("./copier-keys");
     const made = await issueMyToken(supabaseAdmin, context.userId).catch(() => null);
-    if (!made) return { ok: false as const };
-    return { ok: true as const, token: made.token, config: memberConfig(made.token) };
+    if (made) return { ok: true as const, token: made.token, config: memberConfig(made.token) };
+    // The Boss with no member key: his own copy feed token (copy.feedToken), for his own ready zip
+    // (the Boss, 2026-12-04). Never anyone else's.
+    if (await isBoss(context.userId)) {
+      const { COPY_TOKEN_KEY } = await import("./mt5-account.server");
+      const { data } = await supabaseAdmin
+        .from("site_content")
+        .select("value")
+        .eq("key", COPY_TOKEN_KEY)
+        .maybeSingle();
+      const feed = String((data as { value?: string } | null)?.value ?? "");
+      if (feed.length >= 24) return { ok: true as const, token: feed, config: memberConfig(feed) };
+    }
+    return { ok: false as const };
   });
 
 /** The OG SIGNAL BOT TOKEN while it's free: claimed straight onto the account (no card). */
