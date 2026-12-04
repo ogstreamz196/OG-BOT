@@ -352,6 +352,9 @@ merged work, not open work.
 
 ## Log
 
+### 2026-12-04: Bitcoin hedges may go against the trend (#470)
+The Boss: "btc yes hedge". `blockedByTrend` (entry-quality.ts) lets a hedge through, so an open BTC trade gets its opposite hedge even against the 1-hour trend. Ordinary BTC signals still trade with the trend only. Also from the Boss: Meta trade SL stays at the wicks (it already trails a spread past the last closed 1m candle's wick), and the old gold buy limit at 3746.90 stays.
+
 ### 2026-12-04: OG Signals app on signals.ogbot.co.uk (#469)
 The Boss asked for his signals app cloned into its own app like the track app, with every change coming from the main project, and members moving to their own database as they sign in. Built as the second sub app, OG Signals (`OG_SIGNALS` in `src/sub-apps/registry.ts`): the signals, Copy Trader, OG SIGNAL BOT and store pages with their own start page, tabs (Signals, Copy, Bot, Account), emerald look and an installable web app (`public/manifests/og-signals.webmanifest`). There are no store apps (his choice; trading stays off the stores). Each sign-in and each new account there is also sent to the hub's auth bridge (`src/sub-apps/hub-move.ts`), which makes the same account in the hub's database the first time. Sub app tabs, landing words and wallpaper now come from the registry, so Roast Tracks looks the same as before. The Boss still has to add signals.ogbot.co.uk on Lovable (no primary domain). Until then: https://ogbot.co.uk/welcome?subapp=og-signals. Phase 2 is in the handover.
 
