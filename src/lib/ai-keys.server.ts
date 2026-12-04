@@ -82,6 +82,30 @@ export function hubKeySet(): boolean {
   return !!hubConfig();
 }
 
+/** Calls one of the hub's database functions in its public schema with the hub key. Null without the key or on failure. */
+export async function hubRpc(
+  name: string,
+  body: unknown,
+  timeoutMs = 15_000,
+): Promise<{ status: number } | null> {
+  const cfg = hubConfig();
+  if (!cfg) return null;
+  try {
+    const headers: Record<string, string> = { apikey: cfg.key, "Content-Type": "application/json" };
+    if (cfg.key.startsWith("eyJ")) headers.Authorization = `Bearer ${cfg.key}`;
+    const res = await fetch(`${cfg.url}/rest/v1/rpc/${name}`, {
+      method: "POST",
+      headers,
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(timeoutMs),
+    });
+    await res.body?.cancel().catch(() => {});
+    return { status: res.status };
+  } catch {
+    return null;
+  }
+}
+
 const b64 = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes));
 const unb64 = (s: string) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
 
