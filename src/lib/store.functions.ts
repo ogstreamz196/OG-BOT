@@ -550,7 +550,11 @@ export const createStoreItemCheckoutSession = createServerFn({ method: "POST" })
         !isRecurring && tokenPerkDays(it.perk_slug)
           ? Math.min(12, Math.max(1, data.quantity ?? 1))
           : 1;
+      // The Boss goes through the real checkout at £0 (stripe.server.ts bossFreeCheckout).
+      const { bossFreeCheckout } = await import("@/lib/stripe.server");
+      const bossFree = await bossFreeCheckout(stripe, userId);
       const session = await stripe.checkout.sessions.create({
+        ...bossFree,
         line_items: [
           {
             price_data: {

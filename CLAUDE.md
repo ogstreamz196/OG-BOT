@@ -121,5 +121,12 @@ sync. Follow this every time.
   `src/lib/native-policy.ts`. New features like these are website-only from
   the start. Never break the website to do it, and keep the Android project
   building in Android Studio.
+- **The Boss has no limits, anywhere (the Boss, 2026-12-04).** His own access never expires and has no
+  device, usage or count limit in any product (the copier uses his master token `copy.feedToken`; build
+  every new limit with a Boss bypass). Every checkout he starts goes through the real Stripe flow at £0
+  (`bossFreeCheckout`, the 100%-off coupon `OG_BOSS_FREE`) so he can see it without spending.
+- **OG SIGNAL BOT keys: expiry and one bot per key (the Boss, 2026-12-04).** Each member key runs on one
+  PC and one MT5 account at a time and stops opening trades when it expires. This is "for now, at the
+  current free price": ask the Boss again before changing the price or the device limit.
 - **Balance first, and every trade carries its stop loss and take profit at the broker (the Boss, 2026-11-30: "change rule").** Protect
   profit before chasing it. Each order goes to Vantage with the bot's stop loss and first take profit, so the trade still has both if the bot disconnects. The bot still manages the trail, the half close and the runner, and closes at market when its own levels are reached. Every result counts the spread (a buy closes on the bid, a sell on the ask).

@@ -246,7 +246,9 @@ export function MyCopierPage() {
         ) : confirming ? (
           <>
             <p className="text-sm text-foreground">
-              This makes a new token. Any copier using your old one stops until it has the new one.
+              {boss
+                ? "Boss: your own master token, no expiry and no device limit."
+                : "This makes a new token. Any copier using your old one stops until it has the new one."}
             </p>
             <div className="grid grid-cols-2 gap-2">
               <Button variant="secondary" onClick={() => setConfirming(false)}>
