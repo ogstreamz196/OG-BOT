@@ -349,7 +349,7 @@ merged work, not open work.
 
 ## Log
 
-### 2026-12-04: Nightly R2 backup is on (#PRNUM)
+### 2026-12-04: Nightly R2 backup is on (#474)
 The Boss saved his Cloudflare key in the hub as `CLOUDFLARE_API_TOKEN`. A test run of `og-bot-backup-r2` wrote all 67 tables copied so far to the R2 bucket `og-bot-backups` (`og-bot/2026-12-04/`), and `_status` row `_r2` reads ok. From now on it runs every night at 03:17 UTC. Docs only.
 
 ### 2026-12-04: Live backup keeps its place (#473)
