@@ -1,8 +1,9 @@
-// The signed-out home of a sub app (Roast Tracks): shown on the welcome page in sub app mode in place
-// of OG B0T's landing. Sign-in and the free guest track are the welcome page's own (it listens for
-// these two events), so accounts, coins and tracks are the same as on OG B0T.
+// The signed-out home of a sub app (Roast Tracks, OG Signals): shown on the welcome page in sub app mode
+// in place of OG B0T's landing. Sign-in and the free guest track are the welcome page's own (it listens
+// for these two events), so accounts, coins and tracks are the same as on OG B0T. The words come from
+// the app's entry in registry.ts.
 import { Link } from "@tanstack/react-router";
-import { Mic2, ShieldCheck, Share2 } from "lucide-react";
+import { Bell, Bot, LineChart, Mic2, ShieldCheck, Share2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useSubAppHead } from "./SubAppShell";
 import { SubAppBackdrop, SubAppHeroLogo, SubAppMark } from "./SubAppTheme";
@@ -12,31 +13,23 @@ import type { SubApp } from "./registry";
 export const OPEN_AUTH_EVENT = "og:open-auth";
 export const OPEN_GUEST_WIZARD_EVENT = "og:open-guest-wizard";
 
-const POINTS = [
-  {
-    icon: Mic2,
-    title: "Real vocals, full song",
-    text: "Say who it's for and what they did. OG B0T writes the bars and sings the whole track.",
-  },
-  {
-    icon: ShieldCheck,
-    title: "PG or 18+",
-    text: "PG still goes for the jugular with savage insults, just no swearing. 18+ has no filter.",
-  },
-  {
-    icon: Share2,
-    title: "Cover art and a share link",
-    text: "Every track gets its own artwork and a link to send to the group chat.",
-  },
-];
+const POINT_ICONS = {
+  mic: Mic2,
+  shield: ShieldCheck,
+  share: Share2,
+  signals: LineChart,
+  copier: Bot,
+  bell: Bell,
+} as const;
 
 export function SubAppLanding({ app }: { app: SubApp }) {
   useSubAppHead(app);
   const openAuth = () => window.dispatchEvent(new Event(OPEN_AUTH_EVENT));
   const openWizard = () => window.dispatchEvent(new Event(OPEN_GUEST_WIZARD_EVENT));
+  const copy = app.landingCopy;
   return (
     <div className="relative mx-auto flex min-h-dvh max-w-3xl flex-col px-4 pb-10">
-      <SubAppBackdrop />
+      <SubAppBackdrop app={app} />
       <header className="flex h-16 items-center justify-between sm:h-20">
         <SubAppMark app={app} />
         <button
@@ -51,42 +44,59 @@ export function SubAppLanding({ app }: { app: SubApp }) {
       <section className="mt-2 text-center sm:mt-6">
         <SubAppHeroLogo />
         <h1 className="font-display -mt-2 text-4xl font-black uppercase leading-[0.95] tracking-tight sm:text-6xl">
-          Diss them in a song
+          {copy.title}
         </h1>
         <p className="mx-auto mt-4 max-w-md text-base font-medium text-foreground/85 sm:text-lg">
-          {app.tagline}. Type a name, pick a style, and OG B0T cooks a track they'll never live
-          down.
+          {app.tagline}. {copy.line}
         </p>
         <div className="mx-auto mt-8 grid max-w-sm gap-3">
-          <Button
-            size="lg"
-            onClick={openWizard}
-            className="h-14 rounded-2xl text-base font-black uppercase tracking-wide shadow-glow"
-          >
-            Make a track free
-          </Button>
-          <button
-            type="button"
-            onClick={openAuth}
-            className="min-h-12 rounded-2xl border border-white/15 text-base font-bold text-foreground hover:border-white/30"
-          >
-            Sign in or join
-          </button>
+          {copy.guestCta ? (
+            <>
+              <Button
+                size="lg"
+                onClick={openWizard}
+                className="h-14 rounded-2xl text-base font-black uppercase tracking-wide shadow-glow"
+              >
+                {copy.guestCta}
+              </Button>
+              <button
+                type="button"
+                onClick={openAuth}
+                className="min-h-12 rounded-2xl border border-white/15 text-base font-bold text-foreground hover:border-white/30"
+              >
+                Sign in or join
+              </button>
+            </>
+          ) : (
+            <Button
+              size="lg"
+              onClick={openAuth}
+              className="h-14 rounded-2xl text-base font-black uppercase tracking-wide shadow-glow"
+            >
+              Sign in or join
+            </Button>
+          )}
         </div>
       </section>
 
       <section className="mt-12 grid gap-3 sm:grid-cols-3">
-        {POINTS.map((p) => (
-          <div
-            key={p.title}
-            className="rounded-2xl border border-white/10 bg-card/50 p-4 backdrop-blur-md"
-          >
-            <p.icon className="h-6 w-6" style={{ color: app.accent }} aria-hidden />
-            <p className="mt-3 font-bold">{p.title}</p>
-            <p className="mt-1 text-sm text-muted-foreground">{p.text}</p>
-          </div>
-        ))}
+        {copy.points.map((p) => {
+          const Icon = POINT_ICONS[p.icon];
+          return (
+            <div
+              key={p.title}
+              className="rounded-2xl border border-white/10 bg-card/50 p-4 backdrop-blur-md"
+            >
+              <Icon className="h-6 w-6" style={{ color: app.accent }} aria-hidden />
+              <p className="mt-3 font-bold">{p.title}</p>
+              <p className="mt-1 text-sm text-muted-foreground">{p.text}</p>
+            </div>
+          );
+        })}
       </section>
+      {copy.note ? (
+        <p className="mt-6 text-center text-xs text-muted-foreground">{copy.note}</p>
+      ) : null}
 
       <footer className="mt-auto pt-12 text-center text-xs text-muted-foreground">
         <p>

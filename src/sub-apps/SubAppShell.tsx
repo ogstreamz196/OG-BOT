@@ -1,31 +1,49 @@
-// The signed-in frame of a sub app (Roast Tracks): its own header and tabs instead of OG B0T's
-// sidebar, menus, Telegram and PRO prompts. The pages inside are OG B0T's own (the Music hub).
+// The signed-in frame of a sub app (Roast Tracks, OG Signals): its own header and tabs instead of OG
+// B0T's sidebar, menus, Telegram and PRO prompts. The pages inside are OG B0T's own.
 import { useEffect, type ReactNode } from "react";
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { Coins, LogOut, Music2, UserRound } from "lucide-react";
+import { Bot, Coins, Copy, LineChart, LogOut, Music2, UserRound } from "lucide-react";
 import { CoinBalance } from "@/components/dashboard/CoinBalance";
 import { UsernamePrompt } from "@/components/auth/UsernamePrompt";
 import { RecoveryEmailPrompt } from "@/components/auth/RecoveryEmailPrompt";
 import { GlobalMiniPlayer } from "@/components/GlobalMiniPlayer";
 import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
-import type { SubApp } from "./registry";
+import type { SubApp, SubAppTab } from "./registry";
 import { SubAppBackdrop, SubAppMark } from "./SubAppTheme";
 
 export { SubAppMark };
 
-const TABS = [
-  { to: "/library", label: "Create", icon: Music2 },
-  { to: "/store", label: "Coins", icon: Coins },
-  { to: "/profile", label: "Account", icon: UserRound },
-] as const;
+const TAB_ICONS: Record<SubAppTab["icon"], typeof Music2> = {
+  music: Music2,
+  coins: Coins,
+  account: UserRound,
+  signals: LineChart,
+  copier: Bot,
+  copy: Copy,
+};
 
-/** The tab title and the phone's status-bar colour for the app. */
+/**
+ * The tab title, the phone's status-bar colour, and the app's own installable web app (its manifest
+ * and home-screen name) for the app.
+ */
 export function useSubAppHead(app: SubApp) {
   useEffect(() => {
     document.title = app.name;
     document.querySelector('meta[name="theme-color"]')?.setAttribute("content", "#0a0a0a");
+    if (app.manifest) {
+      document.querySelector('link[rel="manifest"]')?.setAttribute("href", app.manifest);
+      for (const name of ["apple-mobile-web-app-title", "application-name"]) {
+        let m = document.querySelector(`meta[name="${name}"]`);
+        if (!m) {
+          m = document.createElement("meta");
+          m.setAttribute("name", name);
+          document.head.appendChild(m);
+        }
+        m.setAttribute("content", app.shortName);
+      }
+    }
   }, [app]);
 }
 
@@ -44,10 +62,10 @@ export function SubAppShell({ app, children }: { app: SubApp; children: ReactNod
 
   return (
     <div className="relative flex min-h-dvh w-full flex-col bg-background/80 text-foreground">
-      <SubAppBackdrop />
+      <SubAppBackdrop app={app} />
       <header className="safe-top sticky top-0 z-30 border-b border-white/10 bg-background/60 backdrop-blur-xl">
         <div className="mx-auto flex h-14 max-w-5xl items-center justify-between gap-3 px-4 sm:h-16">
-          <Link to="/library" aria-label={`${app.name} home`}>
+          <Link to={app.home} aria-label={`${app.name} home`}>
             <SubAppMark app={app} />
           </Link>
           <div className="flex items-center gap-2">
@@ -66,14 +84,18 @@ export function SubAppShell({ app, children }: { app: SubApp; children: ReactNod
       <UsernamePrompt />
       <RecoveryEmailPrompt />
       <main className="mx-auto w-full max-w-5xl flex-1 px-0 pb-24 sm:px-4">{children}</main>
-      <GlobalMiniPlayer />
+      {app.features.miniPlayer ? <GlobalMiniPlayer /> : null}
       <nav
         aria-label={app.shortName}
         className="safe-bottom fixed inset-x-0 bottom-0 z-30 border-t border-white/10 bg-background/75 backdrop-blur-xl"
       >
-        <div className="mx-auto grid max-w-md grid-cols-3">
-          {TABS.map((t) => {
+        <div
+          className="mx-auto grid max-w-md"
+          style={{ gridTemplateColumns: `repeat(${app.tabs.length}, minmax(0, 1fr))` }}
+        >
+          {app.tabs.map((t) => {
             const on = pathname === t.to || pathname.startsWith(`${t.to}/`);
+            const Icon = TAB_ICONS[t.icon];
             return (
               <Link
                 key={t.to}
@@ -84,7 +106,7 @@ export function SubAppShell({ app, children }: { app: SubApp; children: ReactNod
                 )}
                 style={on ? { color: app.accent } : undefined}
               >
-                <t.icon className="h-5 w-5" />
+                <Icon className="h-5 w-5" />
                 {t.label}
               </Link>
             );

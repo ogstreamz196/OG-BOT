@@ -1,0 +1,14 @@
+{
+  "id": "og-signals",
+  "name": "OG B0T Signals",
+  "shortName": "OG Signals",
+  "appId": "og.bot.signals",
+  "iosBundleId": "uk.co.ogbot.signals",
+  "host": "signals.ogbot.co.uk",
+  "startUrl": "https://signals.ogbot.co.uk/signals",
+  "userAgentTag": "OGSubApp/og-signals",
+  "accent": "#10b981",
+  "nativeShell": false,
+  "manifest": "/manifests/og-signals.webmanifest",
+  "version": "1.0.0"
+}

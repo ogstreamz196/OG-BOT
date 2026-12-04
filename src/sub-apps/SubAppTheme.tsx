@@ -6,6 +6,7 @@ import masterLogo from "@/assets/og-bot-master-logo.webp";
 import track from "@/assets/wallpaper/track-280.webp";
 import battle from "@/assets/wallpaper/battle-280.webp";
 import store from "@/assets/wallpaper/store-280.webp";
+import signals from "@/assets/wallpaper/signals-280.webp";
 import { WelcomeBackdrop, type WallpaperCard } from "@/components/layout/WelcomeBackdrop";
 import { ogBotLogo } from "@/assets/ogbot-logo";
 import { cn } from "@/lib/utils";
@@ -21,8 +22,18 @@ export const SUB_APP_CARDS: readonly WallpaperCard[] = [
   { src: store, side: "right", top: 86, size: 104, tilt: -12, depth: 0.6 },
 ];
 
-export function SubAppBackdrop() {
-  return <WelcomeBackdrop cards={SUB_APP_CARDS} />;
+/** Side art for OG Signals: the signals and the store (website only, so the Signals card can show). */
+export const SIGNALS_APP_CARDS: readonly WallpaperCard[] = [
+  { src: signals, side: "left", top: 14, size: 150, tilt: 14, depth: 1.0 },
+  { src: store, side: "right", top: 12, size: 140, tilt: -14, depth: 0.8 },
+  { src: signals, side: "right", top: 50, size: 132, tilt: -10, depth: 1.0 },
+  { src: store, side: "left", top: 52, size: 124, tilt: 10, depth: 0.6 },
+  { src: signals, side: "left", top: 84, size: 108, tilt: 16, depth: 0.7 },
+  { src: store, side: "right", top: 86, size: 104, tilt: -12, depth: 0.6 },
+];
+
+export function SubAppBackdrop({ app }: { app?: SubApp }) {
+  return <WelcomeBackdrop cards={app?.art === "signals" ? SIGNALS_APP_CARDS : SUB_APP_CARDS} />;
 }
 
 /** The big OG B0T logo, fading into the wallpaper at its edges, with the home page's light sweep. */
