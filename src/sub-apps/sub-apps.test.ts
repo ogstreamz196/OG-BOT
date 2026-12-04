@@ -1,7 +1,8 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { detectSubApp, subAppAllows, subAppStyles } from "./detect";
-import { ROAST_TRACKS, SUB_APPS } from "./registry";
+import { OG_SIGNALS, ROAST_TRACKS, SUB_APPS } from "./registry";
+import { shouldMoveToHub } from "./hub-move";
 import { buildTrackPlan } from "@/lib/track-plan";
 
 describe("which sub app a page is running as", () => {
@@ -76,6 +77,47 @@ describe("which sub app a page is running as", () => {
   });
 });
 
+describe("OG Signals (the Boss, 2026-12-04)", () => {
+  it("runs on its own address and opens the signals pages only", () => {
+    expect(detectSubApp({ hostname: "signals.ogbot.co.uk" })).toBe(OG_SIGNALS);
+    expect(detectSubApp({ hostname: "ogbot.co.uk", search: "?subapp=og-signals" })).toBe(
+      OG_SIGNALS,
+    );
+    for (const p of [
+      "/welcome",
+      "/signals",
+      "/copy",
+      "/copier",
+      "/store",
+      "/profile",
+      "/admin/signals",
+    ])
+      expect(subAppAllows(OG_SIGNALS, p)).toBe(true);
+    for (const p of [
+      "/",
+      "/library",
+      "/messenger",
+      "/community",
+      "/sports",
+      "/admin",
+      "/admin/users",
+    ])
+      expect(subAppAllows(OG_SIGNALS, p)).toBe(false);
+  });
+
+  it("copies logins to the hub only in OG Signals, and only real ones", () => {
+    expect(shouldMoveToHub(OG_SIGNALS, "dave", "secret1")).toBe(true);
+    expect(shouldMoveToHub(OG_SIGNALS, "dave", "123")).toBe(false);
+    expect(shouldMoveToHub(ROAST_TRACKS, "dave", "secret1")).toBe(false);
+    expect(shouldMoveToHub(null, "dave", "secret1")).toBe(false);
+  });
+
+  it("never shows the word VIP or a model name to members", () => {
+    const words = JSON.stringify(OG_SIGNALS.landingCopy) + OG_SIGNALS.name + OG_SIGNALS.tagline;
+    expect(words).not.toMatch(/\bVIP\b|roast|supabase/i);
+  });
+});
+
 describe("each sub app's folder in SUB-APPS matches the web side", () => {
   for (const app of SUB_APPS) {
     it(app.id, () => {
@@ -91,6 +133,14 @@ describe("each sub app's folder in SUB-APPS matches the web side", () => {
         userAgentTag: `OGSubApp/${app.id}`,
         accent: app.accent,
       });
+      for (const p of [app.landing, app.home, ...app.tabs.map((t) => t.to)])
+        expect(subAppAllows(app, p)).toBe(true);
+      if (app.manifest) {
+        const m = JSON.parse(readFileSync(`${process.cwd()}/public${app.manifest}`, "utf8"));
+        expect(m).toMatchObject({ short_name: app.shortName, start_url: app.home });
+      }
+      // Web-only apps (OG Signals) have no phone projects.
+      if (!app.nativeShell) return;
       const cap = readFileSync(`${dir}/capacitor.config.ts`, "utf8");
       expect(cap).toContain(`appId: "${app.appId}"`);
       expect(cap).toContain(`appendUserAgent: "OGSubApp/${app.id}"`);
@@ -98,7 +148,6 @@ describe("each sub app's folder in SUB-APPS matches the web side", () => {
       expect(gradle).toContain(`applicationId "${app.appId}"`);
       const ios = readFileSync(`${dir}/ios/App/App.xcodeproj/project.pbxproj`, "utf8");
       expect(ios).toContain(`PRODUCT_BUNDLE_IDENTIFIER = ${app.iosBundleId};`);
-      for (const p of [app.landing, app.home]) expect(subAppAllows(app, p)).toBe(true);
     });
   }
 });
