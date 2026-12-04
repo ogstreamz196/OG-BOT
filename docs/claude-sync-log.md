@@ -22,12 +22,9 @@ add to it before merging. See `CLAUDE.md` for the routine.
 list or handover"). When the Boss says "to-do list" or "handover", this is the section. Ideas agreed but
 not built yet; the newest hand-over goes first. Formerly "Planned". -->
 
-- **OG Signals phase 2: its own database with a backup that catches up (the Boss, 2026-12-04: "any changes I make should be sent to a new local database on cloudflare backup/supabase hosted as a fall back. Any updates made anywhere should also ping the fallback to accept change when server is online").** Phase 1 (#469) copies accounts into the hub as people sign in. Plan:
-  1. **Hub as OG Signals' main database.** Mirror the signals tables OG Signals reads (signal posts and results, copier keys, the copy settings members change) into the hub under an `og_signals` schema. New tables and migrations are idempotent. No stored trade or learning data is ever deleted.
-  2. **Change feed.** Every write on either side lands in a `sync_outbox` table (row, table, op, at, origin). A hub Edge Function `og-signals-sync` (it holds the hub key, so Lovable needs no secret) pulls and pushes the outbox both ways every minute and on a ping. Newest change wins, keyed by row id and `updated_at`.
-  3. **Cloudflare backup.** A D1 database `og-signals-backup` gets the same feed from the sync function (append-only log plus the latest copy of each row). If the hub or the main site is down, the site reads from it read-only. When the server is back, the ping replays whatever is missing.
-  4. **Sign-in when the main database is down.** Members already copied to the hub sign in through the hub (the bridge's `signed_in`).
-  Needs: the Boss's OK on which tables, and a Cloudflare API token with D1 rights in the hub's secrets (the Boss enters it; never in chat).
+- **Backup failover (after #471; the Boss, 2026-12-04, chose A + C).** The live copy (hub `og_bot_backup`) and the nightly R2 copy are built (`SUB-APPS/hub/backup.md`). Still to do:
+  1. The Boss adds the hub secret `CLOUDFLARE_R2_TOKEN` (Workers R2 Storage: Edit). Then check `og_bot_backup._status` row `_r2` the next morning.
+  2. Failover: when the main database is down, the site reads from and writes to the hub, and the writes go back to the main database once it's up. Do this with the Lovable exit (`docs/lovable-exit-plan.md`).
 
 - **HANDOVER: MT5 and signals, from the Boss's Claude (2026-12-01; the Boss: "add everything to my todo list, I will hand over to partner claudes").** Read the 2026-12-01 Log entries (#396 to #399) first. In order:
   1. **Check the live site after the Boss's publish.** #396 to #399 are merged; confirm with the Lovable connector (`get_project`, then `deploy_project` if needed) that ogbot.co.uk runs them. Then check the hub logs (`ogstreamz-metaapi`): no more 429 "too many unexisting or undeployed trading accounts". The bot's live data is in Lovable's own database, not the hub's `og_bot` copy (that copy stopped updating at the end of October), so use the Lovable connector's `query_database` for site_content `mt5.autotrade`, `copy.settings` (hft) and `mt5_trades`.
@@ -351,6 +348,9 @@ merged work, not open work.
   progress).
 
 ## Log
+
+### 2026-12-04: Backup A + C: live copy in the hub, nightly copy in Cloudflare (#471)
+The Boss chose backup options A and C. **A:** every OG B0T table is copied each minute into the hub's new `og_bot_backup` schema (`src/lib/hub-backup.server.ts`, run by the minute watcher). The copies are plain tables with no triggers or foreign keys, so nothing fires there, and nothing is ever deleted. The hub's `og_bot.mt5_trades` also got the two columns it was missing. **C:** the hub function `og-bot-backup-r2` writes the whole copy to the Cloudflare R2 bucket `og-bot-backups` every night at 03:17 UTC, gzipped and kept forever. It waits on the Boss adding the hub secret `CLOUDFLARE_R2_TOKEN`. Notes: `SUB-APPS/hub/backup.md`. Not built yet: switching the site over to the copy if the main database goes down (it goes with leaving Lovable).
 
 ### 2026-12-04: Bitcoin hedges may go against the trend (#470)
 The Boss: "btc yes hedge". `blockedByTrend` (entry-quality.ts) lets a hedge through, so an open BTC trade gets its opposite hedge even against the 1-hour trend. Ordinary BTC signals still trade with the trend only. Also from the Boss: Meta trade SL stays at the wicks (it already trails a spread past the last closed 1m candle's wick), and the old gold buy limit at 3746.90 stays.

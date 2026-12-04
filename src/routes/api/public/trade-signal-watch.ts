@@ -84,6 +84,7 @@ export const Route = createFileRoute("/api/public/trade-signal-watch")({
             learning,
             filters,
             autopsy,
+            backup,
           ] = await Promise.all([
             // Closed trades leave the signals chat a few minutes after they close (the Boss, 2026-12-01).
             job(
@@ -188,6 +189,12 @@ export const Route = createFileRoute("/api/public/trade-signal-watch")({
                   "failed",
                 )
               : Promise.resolve("busy"),
+            // The live backup: every change copied to the OGSTREAMZ hub (the Boss, 2026-12-04).
+            job(
+              async () =>
+                (await import("@/lib/hub-backup.server")).backupToHub(supabaseAdmin, deadline),
+              "failed",
+            ),
           ]);
           return Response.json({
             ok: true,
@@ -211,6 +218,7 @@ export const Route = createFileRoute("/api/public/trade-signal-watch")({
             microlab,
             stripeHub,
             autopsy,
+            backup,
           });
         } catch (e) {
           console.error("[signals] watch failed", e);
