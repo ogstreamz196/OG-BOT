@@ -345,6 +345,9 @@ merged work, not open work.
 
 ## Log
 
+### 2026-12-04: The Boss without limits, free checkouts for him, member key limits kept (#468)
+The Boss: unlimited everything for him, buy everything free to see the flow, members keep expiry and one bot per key at the current free price (ask him again when the price is revisited). bossFreeCheckout adds a 100%-off coupon to his website checkouts; his ready zip always uses the master token. New CLAUDE.md house rules record both.
+
 ### 2026-12-04: OG SIGNAL BOT ready zip with a one-click starter (#467)
 The Boss: update his downloadable zip and make a script needing nothing but start/stop in the Telegram copy bot. /copier now downloads OG-SIGNAL-BOT.zip built in the browser with the token inside (zip-store.ts) and START OG SIGNAL BOT.bat (copier-starter.ts): installs Python if missing, the packages, starts with Windows, restarts the copier if it stops. The Boss gets his own feed token in it. The Control Room's exe download link (copier.downloadUrl) is still unset.
 
