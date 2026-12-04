@@ -12,7 +12,11 @@
 //     comes back as a limit order on a pullback (manualPullback, since 2026-12-03; was at market) with the
 //     same lot and no take profit (manualReview). On the signal's pair the same
 //     way takes the signal's stop distance and the other way is just banked; other pairs keep their own stop.
-// Both only while auto-trading is on (the Boss's master switch). Never throw.
+// Since 2026-12-04 (the Boss: "for now leave my manual trades via meta alone and just follow with trailing sl
+// visible on order so I can keep moving it if need be ... call it meta trade SL"): the review is off
+// (MANUAL_REVIEW_ON false: nothing is closed or reopened), and the trail runs on its own copy-card switch
+// 🛡 Meta trade SL (copy.settings metaTradeSl, on unless false), whether auto-trading is on or not. The trail
+// only ever moves the stop at Vantage forwards, so a stop the Boss moves tighter is kept. Never throw.
 import { GAIN_LOCK } from "./trade-signal-outcome";
 import { MIN_STOP_SPREADS } from "./risk-sizing";
 
@@ -20,6 +24,23 @@ type Admin = any;
 export const MANUAL_COMMENT = "OG B0T (manual)";
 /** A manual trade is reviewed (closed and reopened) only from this profit, so the spread is worth paying. */
 export const MANUAL_REVIEW_MIN_USD = 1;
+/** Closing and reopening manual trades when a signal posts: off (the Boss, 2026-12-04: leave them alone). */
+export const MANUAL_REVIEW_ON = false;
+
+/** Whether 🛡 Meta trade SL is on (copy.settings metaTradeSl; on unless false). Never throws. */
+export async function metaTradeSlOn(admin: Admin): Promise<boolean> {
+  try {
+    const { data } = await admin
+      .from("site_content")
+      .select("value")
+      .eq("key", "copy.settings")
+      .maybeSingle();
+    const { copySettings } = await import("./copy-feed");
+    return copySettings((data as { value?: string } | null)?.value).metaTradeSl !== false;
+  } catch {
+    return false;
+  }
+}
 
 type Position = {
   id?: string;
@@ -59,6 +80,44 @@ export function manualPullback(o: {
   return o.price - side * back;
 }
 
+/**
+ * The Boss's own trade trails behind the last closed 1-minute candle once price breaks his way (the Boss,
+ * 2026-12-04: "if it breaks down, it would be good time to start trailing but not to close. Just around
+ * middle or top of previous 1m candle"): a sell's stop a spread above that candle's top, a buy's a spread
+ * under its bottom, never closer than MIN_STOP_SPREADS spreads to the price, only forwards (half a spread or
+ * more). It starts once the trade is (1 + MIN_STOP_SPREADS) spreads in profit. Null when it shouldn't move.
+ * Pure.
+ */
+export function candleTrailStop(o: {
+  direction: "BUY" | "SELL";
+  entry: number;
+  price: number;
+  spread: number;
+  stop: number;
+  /** The last closed 1-minute candle. */
+  prev: { h: number; l: number };
+}): number | null {
+  if (!(o.entry > 0) || !(o.price > 0) || !(o.spread > 0)) return null;
+  if (!(o.prev.h > 0) || !(o.prev.l > 0)) return null;
+  const side = o.direction === "BUY" ? 1 : -1;
+  if ((o.price - o.entry) * side < (1 + MIN_STOP_SPREADS) * o.spread) return null;
+  let want = side > 0 ? o.prev.l - o.spread : o.prev.h + o.spread;
+  const room = o.price - side * MIN_STOP_SPREADS * o.spread;
+  want = side > 0 ? Math.min(want, room) : Math.max(want, room);
+  const has = Number.isFinite(o.stop) && o.stop > 0;
+  if (has && (want - o.stop) * side < o.spread / 2) return null;
+  return want;
+}
+
+/** The last closed 1-minute candle in a list (any order), or null. Pure. */
+export function lastClosedMinute(
+  candles: { t: number; h: number; l: number }[],
+  now: number,
+): { h: number; l: number } | null {
+  const closed = candles.filter((c) => c.t + 60_000 <= now).sort((a, b) => b.t - a.t);
+  return closed[0] ?? null;
+}
+
 /** The trailing stop for a manual trade, or null when it shouldn't move. Pure. */
 export function manualTrailStop(o: {
   direction: "BUY" | "SELL";
@@ -89,11 +148,13 @@ export function isManualPosition(p: Position, botTickets: Set<string>): boolean 
   return (p.comment ?? "").trim() !== "OG B0T";
 }
 
-const directionOf = (p: Position): "BUY" | "SELL" => (/SELL/i.test(String(p.type)) ? "SELL" : "BUY");
+const directionOf = (p: Position): "BUY" | "SELL" =>
+  /SELL/i.test(String(p.type)) ? "SELL" : "BUY";
 
-async function context(admin: Admin) {
+async function context(admin: Admin, gate: "autotrade" | "metaTradeSl" = "autotrade") {
   const mt5 = await import("./mt5-autotrade.server");
-  if (!(await mt5.autotradeOn(admin))) return null;
+  if (gate === "autotrade" ? !(await mt5.autotradeOn(admin)) : !(await metaTradeSlOn(admin)))
+    return null;
   const { loadLinkedAccount } = await import("./mt5-link.server");
   await loadLinkedAccount(admin);
   if (!mt5.metaApiConfigured()) return null;
@@ -127,19 +188,28 @@ async function marketOf(symbol: string | undefined): Promise<string | null> {
  */
 export async function trailManualTrades(admin: Admin): Promise<number> {
   try {
-    const ctx = await context(admin);
+    const ctx = await context(admin, "metaTradeSl");
     if (!ctx || !ctx.manual.length) return 0;
     const spreads = await ctx.mt5.currentSpreads(admin);
+    const { brokerCandles } = await import("./broker-candles.server");
+    const minute = new Map<string, { h: number; l: number } | null>();
     for (const p of ctx.manual) {
       const market = await marketOf(p.symbol);
       const spread = market ? spreads[market] : NaN;
-      const want = manualTrailStop({
+      // Behind the last closed 1-minute candle (the Boss, 2026-12-04); the old half-the-gain trail if
+      // Vantage's candles don't come.
+      const sym = String(p.symbol ?? "");
+      if (sym && !minute.has(sym))
+        minute.set(sym, lastClosedMinute(await brokerCandles(sym, "1m", 3), Date.now()));
+      const prev = minute.get(sym) ?? null;
+      const base = {
         direction: directionOf(p),
         entry: Number(p.openPrice),
         price: Number(p.currentPrice),
         spread: Number(spread),
         stop: Number(p.stopLoss),
-      });
+      };
+      const want = prev ? candleTrailStop({ ...base, prev }) : manualTrailStop(base);
       if (want == null) continue;
       const dp = Math.max(2, String(p.openPrice).split(".")[1]?.length ?? 2);
       await ctx.mt5.metaApi<{ stringCode?: string }>("/trade", {
@@ -199,6 +269,7 @@ export async function reviewManualOnSignal(
   plan: { market: string; direction: "BUY" | "SELL"; entry: number; stop: number },
 ): Promise<string> {
   try {
+    if (!MANUAL_REVIEW_ON) return "off";
     const ctx = await context(admin);
     if (!ctx) return "off";
     const inProfit = ctx.manual.filter((p) => Number(p.profit) >= MANUAL_REVIEW_MIN_USD);
@@ -259,7 +330,9 @@ export async function reviewManualOnSignal(
           comment: MANUAL_COMMENT,
         },
       });
-      out.push(`${banked}, ${open.ok ? `waits to come back at ${at.toFixed(dp)}` : "reorder failed"}`);
+      out.push(
+        `${banked}, ${open.ok ? `waits to come back at ${at.toFixed(dp)}` : "reorder failed"}`,
+      );
     }
     return out.join("; ");
   } catch (e) {

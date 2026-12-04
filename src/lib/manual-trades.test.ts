@@ -185,7 +185,9 @@ describe("only add to winners (2026-12-02)", () => {
     expect(stackBlock(sell(59900), two, 17, 110)).toMatch(/2 BTCUSD sell orders already wait/);
     // The cluster that stopped out together: gold buy limits 3 points apart on a 2.35-point stop.
     expect(stackBlock(buy(4180), [{ status: "pending", entry: 4183 }], 0.47, 2.35)).toBeNull();
-    expect(stackBlock(buy(4182), [{ status: "pending", entry: 4183 }], 0.47, 2.35)).toMatch(/waits/);
+    expect(stackBlock(buy(4182), [{ status: "pending", entry: 4183 }], 0.47, 2.35)).toMatch(
+      /waits/,
+    );
   });
 });
 
@@ -221,7 +223,47 @@ describe("a banked manual trade waits for a pullback (2026-12-03)", () => {
   it("half the banked gain back, at least two spreads", async () => {
     const { manualPullback } = await import("./manual-trades.server");
     expect(manualPullback({ direction: "BUY", entry: 100, price: 110, spread: 1 })).toBe(105);
-    expect(manualPullback({ direction: "SELL", entry: 55000, price: 54000, spread: 17 })).toBe(54500);
+    expect(manualPullback({ direction: "SELL", entry: 55000, price: 54000, spread: 17 })).toBe(
+      54500,
+    );
     expect(manualPullback({ direction: "BUY", entry: 100, price: 100.5, spread: 1 })).toBe(98.5);
+  });
+});
+
+describe("Meta trade SL trails behind the last closed 1-minute candle (2026-12-04)", () => {
+  it("a sell's stop goes a spread above the previous candle's top once it breaks down, never closes", async () => {
+    const { candleTrailStop, lastClosedMinute } = await import("./manual-trades.server");
+    // The Boss's BTC sell at 52,972, his stop at 53,306, price 52,827, spread 17.
+    const base = { direction: "SELL" as const, entry: 52972, spread: 17, stop: 53306 };
+    expect(candleTrailStop({ ...base, price: 52827, prev: { h: 52940, l: 52800 } })).toBe(52957);
+    // Not broken down far enough yet: left alone.
+    expect(candleTrailStop({ ...base, price: 52930, prev: { h: 52990, l: 52900 } })).toBeNull();
+    // Never closer than 4 spreads to the price.
+    expect(candleTrailStop({ ...base, price: 52827, prev: { h: 52830, l: 52800 } })).toBe(52895);
+    // Only forwards: a stop the Boss moved tighter is kept.
+    expect(
+      candleTrailStop({ ...base, stop: 52900, price: 52827, prev: { h: 52940, l: 52800 } }),
+    ).toBeNull();
+    // A buy trails under the candle's bottom.
+    expect(
+      candleTrailStop({
+        direction: "BUY",
+        entry: 100,
+        spread: 0.1,
+        stop: 0,
+        price: 101,
+        prev: { h: 100.9, l: 100.6 },
+      }),
+    ).toBeCloseTo(100.5);
+    const now = 9.5 * 60_000;
+    expect(
+      lastClosedMinute(
+        [
+          { t: 9 * 60_000, h: 5, l: 4 },
+          { t: 8 * 60_000, h: 3, l: 2 },
+        ],
+        now,
+      ),
+    ).toEqual({ t: 8 * 60_000, h: 3, l: 2 });
   });
 });
