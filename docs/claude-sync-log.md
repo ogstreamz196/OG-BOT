@@ -349,6 +349,9 @@ merged work, not open work.
 
 ## Log
 
+### 2026-12-04: Live backup keeps its place (#473)
+The first live runs copied rows but the watcher's deadline cut them off before they saved their place, so they kept recopying the same tables. `backupToHub` now saves its place after every page, checks for changes in every table (empty checks no longer count towards the 12-page limit), starts each run where the last stopped (`state.next`), and skips the sweep when time is short.
+
 ### 2026-12-04: Backup A + C: live copy in the hub, nightly copy in Cloudflare (#471)
 The Boss chose backup options A and C. **A:** every OG B0T table is copied each minute into the hub's new `og_bot_backup` schema (`src/lib/hub-backup.server.ts`, run by the minute watcher). The copies are plain tables with no triggers or foreign keys, so nothing fires there, and nothing is ever deleted. The hub's `og_bot.mt5_trades` also got the two columns it was missing. **C:** the hub function `og-bot-backup-r2` writes the whole copy to the Cloudflare R2 bucket `og-bot-backups` every night at 03:17 UTC, gzipped and kept forever. It waits on the Boss adding the hub secret `CLOUDFLARE_R2_TOKEN`. Notes: `SUB-APPS/hub/backup.md`. Not built yet: switching the site over to the copy if the main database goes down (it goes with leaving Lovable).
 

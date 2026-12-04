@@ -16,6 +16,8 @@ export type BackupState = {
   cursors: Record<string, string>;
   /** The sweep's place: table number and row offset. */
   sweep: { i: number; offset: number };
+  /** The table the next run starts its look for changes at. */
+  next?: number;
   at?: string;
 };
 
