@@ -7,6 +7,8 @@ add to it before merging. See `CLAUDE.md` for the routine.
 
 <!-- One line per open task: who · branch · what · files it touches -->
 
+- Boss's Claude · ccr-1589d76d-iitv31 · OG Signals app redesign (signals board, copy control centre with the Boss's copy bot controls, OG SIGNAL BOT page, code-drawn graphics) · src/components/signals/, src/components/copier/, new src/components/signals-app/
+
 
 - Boss's Claude · (not started) · Leaving Lovable, steps 3–5 (plan and the
   2026-11-18 notes in `docs/lovable-exit-plan.md`). **Taken over from the
