@@ -20,7 +20,7 @@ const PAGE = 500;
 const SWEEP_PAGE = 1000;
 const MAX_PAGES = 12;
 /** Stops this long before the run's deadline, so its place is saved. */
-const MARGIN_MS = 4_000;
+const MARGIN_MS = 6_000;
 
 type Admin = {
   from: (t: string) => any; // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -34,7 +34,12 @@ async function loadState(admin: Admin): Promise<BackupState> {
     .maybeSingle();
   try {
     const s = JSON.parse(String((data as { value?: string } | null)?.value ?? "{}")) as BackupState;
-    return { cursors: s.cursors ?? {}, sweep: s.sweep ?? { i: 0, offset: 0 }, at: s.at };
+    return {
+      cursors: s.cursors ?? {},
+      sweep: s.sweep ?? { i: 0, offset: 0 },
+      next: s.next,
+      at: s.at,
+    };
   } catch {
     return { cursors: {}, sweep: { i: 0, offset: 0 } };
   }
@@ -67,11 +72,14 @@ export async function backupToHub(admin: Admin, deadline = Date.now() + 30_000):
     let copied = 0;
     const failed: string[] = [];
     // Changes since last time, table by table (starting where the last run stopped).
-    const start = Math.abs(Number(state.sweep.i) || 0) % BACKUP_TABLES.length;
-    for (let k = 0; k < BACKUP_TABLES.length && pages < MAX_PAGES - 1; k++) {
+    // Starts where the last run stopped, so every table gets its turn.
+    const start = Math.abs(Number(state.next) || 0) % BACKUP_TABLES.length;
+    let k = 0;
+    for (; k < BACKUP_TABLES.length; k++) {
+      if (Date.now() > stopAt || pages >= MAX_PAGES) break;
       const t: BackupTable = BACKUP_TABLES[(start + k) % BACKUP_TABLES.length];
       for (const col of t.cursors) {
-        if (Date.now() > stopAt || pages >= MAX_PAGES - 1) break;
+        if (Date.now() > stopAt || pages >= MAX_PAGES) break;
         const ck = `${t.name}.${col}`;
         const from = state.cursors[ck] ?? "1970-01-01T00:00:00Z";
         const { data, error } = await admin
@@ -80,13 +88,14 @@ export async function backupToHub(admin: Admin, deadline = Date.now() + 30_000):
           .gt(col, from)
           .order(col, { ascending: true })
           .limit(PAGE);
-        pages++;
         if (error) {
           failed.push(t.name);
           break;
         }
         const rows = (data ?? []) as Record<string, unknown>[];
+        // Only pages with rows count towards the run's limit (an empty check is quick).
         if (!rows.length) continue;
+        pages++;
         try {
           await upsertToHub(t.name, rows);
         } catch {
@@ -96,10 +105,15 @@ export async function backupToHub(admin: Admin, deadline = Date.now() + 30_000):
         copied += rows.length;
         const last = rows[rows.length - 1][col];
         if (typeof last === "string" && last) state.cursors[ck] = last;
+        // Saved after every page: the watcher's deadline can cut the run short at any point.
+        state.next = (start + k) % BACKUP_TABLES.length;
+        await saveState(admin, state);
       }
     }
+    state.next = (start + k) % BACKUP_TABLES.length;
     // The sweep: one page of one table, in turn, so even rows with no timestamp to follow are copied.
-    if (Date.now() < stopAt) {
+    // (Needs a few seconds: skipped when the run is nearly out of time.)
+    if (Date.now() < stopAt - 4_000) {
       const t = BACKUP_TABLES[Math.abs(Number(state.sweep.i) || 0) % BACKUP_TABLES.length];
       const offset = Math.max(0, Number(state.sweep.offset) || 0);
       let q = admin.from(t.name).select("*");
