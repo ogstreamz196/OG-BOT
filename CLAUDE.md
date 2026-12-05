@@ -59,6 +59,10 @@ sync. Follow this every time.
   mirrors `supabase/migrations/` into `drizzle/migrations` itself.
 - "Don't break anything": a missing table or secret makes a feature quietly
   do nothing, never crash. Migrations are idempotent (`IF NOT EXISTS`).
+- **Every sub app and module uses ogbot.co.uk's own theme (the Boss, 2026-12-05).** Same tokens
+  (`bg-card`, `border-primary`, `shadow-card`, `font-display`, `text-coin` for accents), the same
+  buttons and glass cards. Emerald, rose and amber only mean good, bad and careful. Build new
+  screens from `src/components/signals-app/ui.tsx` (already themed) instead of a new look.
 - Brand: **OG B0T** (letter O, zero only in B0T). Never "Supabase" in
   anything users see. No blue text: foreground, muted, emerald, rose, amber.
 - **The paid subscription is OG B0T PRO, never "VIP" in anything users see

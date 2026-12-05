@@ -18,6 +18,15 @@ add to it before merging. See `CLAUDE.md` for the routine.
 
 ## To-do list (handover)
 
+- **OG Signals app (signals.ogbot.co.uk) improvements (the Boss, 2026-12-05: "add all to my to do list").** Done in #479: 2 (guided start) and the simple control room. Remaining, in this order:
+  1. **Every Windows-bot trade gets its stop loss AND take profit at the broker** (CLAUDE.md "Balance first" rule). `tools/mt5-copier/og_copier.py` `open_trade` sets `sl` only when `USE_BROKER_STOP` (config/remote `useBrokerStop`) and never `tp`. Change: always send `sl = stopNow` and `tp` = the signal's first target (check the feed field name in `src/lib/copy-feed.ts`), keep `hiddenStop` trades as they are, keep the bot's own trail/half close via `move_stop`. Ask the Boss yes/no first (asked 2026-12-05, no answer yet). Then fix the README line in `universalReadMe` (copier-starter.ts) that says to keep it running.
+  2. **Live bot health on the Bot page** (`MyCopierPage`): "Running on PC · MT5 account · last check-in Ns ago" and plain problems with the fix next to each (Algo Trading off, MT5 not logged in, days running out). The bot writes `copier_status.json` locally only: send `error` and `trade_allowed` in the feed check-in headers (`fetch()` in og_copier.py), store them on the key (`copier-keys.ts` lastSeen row), show them in `getMyCopier`.
+  3. **App notifications without Telegram (web push)**: the OG Signals web app (manifest `/manifests/og-signals.webmanifest`) asks to notify; switches per member: new signal, trade copied, take profit hit, stop hit, days running out. Needs a service worker push handler, VAPID keys (a secret the Boss enters) and a store for subscriptions (site_content or a new table via migration). These become the Telegram panel's real switches (`SignalsTelegramPanel`).
+  4. **Results page**: win rate, pips, best/worst markets, a running profit line, and the member's own copied trades beside the signals, counting the spread. Reuse `SignalRecordPanel` data and `RingGauge`/`Sparkline` from `signals-app/art.tsx`.
+  5. **Small touches**: next-signal countdown (the signals bot's estimate), market filter on /signals, a share card for winning trades, a Renew button inside the "days running out" warning.
+  6. **Boss decisions still open**: drop the exotic pairs or allow one USD trade at a time; members' lots follow the learned lots (`learnedLotCap`, trade-learning.ts).
+  7. **Check live** after #479: the Get started card ticks off on /signals; Quick controls open first on /admin/signals; the signals pages look like ogbot.co.uk (blue edge, silver accent, no green chrome).
+
 <!-- The Boss's shared to-do list, also called "the handover" (the Boss, 2026-12-01: "I'll call it todo
 list or handover"). When the Boss says "to-do list" or "handover", this is the section. Ideas agreed but
 not built yet; the newest hand-over goes first. Formerly "Planned". -->
@@ -348,6 +357,9 @@ merged work, not open work.
   progress).
 
 ## Log
+
+### 2026-12-05: OG Signals guided start, a simple control room, and ogbot.co.uk's theme everywhere (#479)
+The Boss asked for the signals app ideas on the to-do list (they're under To-do list), then the guided start and a control room with simple buttons, range pickers and on/off switches, all in ogbot.co.uk's theme, a rule for every future sub app and module (now in CLAUDE.md). /signals now has a Get started card (claim, download, connect, running, Telegram) that ticks itself off and hides once done. The control room (/admin/signals) opens on Quick controls: the big switches and range pickers from the Copy page; the old switchboard is below it. The shared signals look now uses ogbot.co.uk's blue edge, glass cards and silver accent; green only means good.
 
 ### 2026-12-05: Claim the OG SIGNAL BOT from the store on both sites; a clearer README (#478)
 The Boss asked whether the README gives clear instructions and for members to claim the bot from the store on ogbot.co.uk or signals.ogbot.co.uk. The zip's README is now a full step-by-step guide with fixes for common problems. signals.ogbot.co.uk has a Store tab showing only the OG SIGNAL BOT (claim free / buy days, the same card and checkout as the main store); ogbot.co.uk/store already had it. After claiming, both point to the Bot page to download and connect. Found, not changed: the Windows bot doesn't put the take profit (and only sometimes the stop) at the broker, unlike the website's MT5 trades; waiting on the Boss.

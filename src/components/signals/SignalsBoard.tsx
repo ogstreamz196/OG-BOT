@@ -1,3 +1,4 @@
+import { StartChecklist } from "@/components/signals-app/StartChecklist";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, Navigate } from "@tanstack/react-router";
 import { useQueries, useQuery } from "@tanstack/react-query";
@@ -155,8 +156,8 @@ export function SignalsBoard() {
                     className={cn(
                       "shrink-0 rounded-full border px-3 py-1 text-xs font-bold transition-colors",
                       group === g
-                        ? "border-emerald-400 bg-emerald-500 text-black"
-                        : "border-border bg-background/60 text-foreground/80 hover:border-emerald-400/60",
+                        ? "border-primary bg-primary text-primary-foreground"
+                        : "border-border bg-background/60 text-foreground/80 hover:border-primary/60",
                     )}
                   >
                     {g}
@@ -185,6 +186,8 @@ export function SignalsBoard() {
           </div>
         )}
       </SignalsHero>
+
+      <StartChecklist />
 
       {overview.data?.open && overview.data.staffOnly && (
         <p className="rounded-xl border border-amber-400/40 bg-amber-400/10 px-3 py-2 text-xs font-semibold text-amber-300">
