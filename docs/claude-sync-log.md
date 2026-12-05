@@ -20,7 +20,7 @@ add to it before merging. See `CLAUDE.md` for the routine.
 
 - **OG Signals app (signals.ogbot.co.uk) improvements (the Boss, 2026-12-05: "add all to my to do list").** Done in #479: 2 (guided start) and the simple control room. Remaining, in this order:
   1. Done in #482. **Every Windows-bot trade gets its stop loss AND take profit at the broker** (CLAUDE.md "Balance first" rule). `tools/mt5-copier/og_copier.py` `open_trade` sets `sl` only when `USE_BROKER_STOP` (config/remote `useBrokerStop`) and never `tp`. Change: always send `sl = stopNow` and `tp` = the signal's first target (check the feed field name in `src/lib/copy-feed.ts`), keep `hiddenStop` trades as they are, keep the bot's own trail/half close via `move_stop`. Ask the Boss yes/no first (asked 2026-12-05, no answer yet). Then fix the README line in `universalReadMe` (copier-starter.ts) that says to keep it running.
-  2. Done in #PR. **Live bot health on the Bot page** (`MyCopierPage`): "Running on PC · MT5 account · last check-in Ns ago" and plain problems with the fix next to each (Algo Trading off, MT5 not logged in, days running out). The bot writes `copier_status.json` locally only: send `error` and `trade_allowed` in the feed check-in headers (`fetch()` in og_copier.py), store them on the key (`copier-keys.ts` lastSeen row), show them in `getMyCopier`.
+  2. Done in #483. **Live bot health on the Bot page** (`MyCopierPage`): "Running on PC · MT5 account · last check-in Ns ago" and plain problems with the fix next to each (Algo Trading off, MT5 not logged in, days running out). The bot writes `copier_status.json` locally only: send `error` and `trade_allowed` in the feed check-in headers (`fetch()` in og_copier.py), store them on the key (`copier-keys.ts` lastSeen row), show them in `getMyCopier`.
   3. **App notifications without Telegram (web push)**: the OG Signals web app (manifest `/manifests/og-signals.webmanifest`) asks to notify; switches per member: new signal, trade copied, take profit hit, stop hit, days running out. Needs a service worker push handler, VAPID keys (a secret the Boss enters) and a store for subscriptions (site_content or a new table via migration). These become the Telegram panel's real switches (`SignalsTelegramPanel`).
   4. **Results page**: win rate, pips, best/worst markets, a running profit line, and the member's own copied trades beside the signals, counting the spread. Reuse `SignalRecordPanel` data and `RingGauge`/`Sparkline` from `signals-app/art.tsx`.
   5. **Small touches**: next-signal countdown (the signals bot's estimate), market filter on /signals, a share card for winning trades, a Renew button inside the "days running out" warning.
@@ -129,7 +129,7 @@ not built yet; the newest hand-over goes first. Formerly "Planned". -->
 
 <!-- Whoever finishes a session updates this so the other Claude can pick up. -->
 
-- **Boss's Claude (2026-12-05):** picked up the handover. OG Signals list: items 1, 6 and 6a were already done by #481/#482 (ticked); item 2, live bot health, done in #PR. Next on that list: 3 (web push notifications: needs VAPID keys from the Boss), 4 (results page), 5 (small touches). This session has no Lovable connector, so publish and live checks are the Boss's Publish → Update.
+- **Boss's Claude (2026-12-05):** picked up the handover. OG Signals list: items 1, 6 and 6a were already done by #481/#482 (ticked); item 2, live bot health, done in #483. Next on that list: 3 (web push notifications: needs VAPID keys from the Boss), 4 (results page), 5 (small touches). This session has no Lovable connector, so publish and live checks are the Boss's Publish → Update.
 
 - **Boss's Claude (2026-12-01, MT5 and signals, handing over to the partner's Claude):** the MetaApi account trades again (#396: the spread scanner was setting off MetaApi's rate limit). The ⚡ button scouts every market (#397); the copy bot chat is tidy with its new keyboard, entries go in at market when price is close, and the trade message shows its live value (#398); HFT carries the flood rules with up to 5 limit orders (#399). Waiting on the Boss's publish and switches. Next steps are the first item under **To-do list (handover)**.
 
@@ -362,7 +362,7 @@ merged work, not open work.
 
 ## Log
 
-### 2026-12-05: Live bot health on the Bot page (#PR)
+### 2026-12-05: Live bot health on the Bot page (#483)
 To-do item 2 of the OG Signals list. The Windows bot now tells the site, on every check-in, whether MT5 is logged in, whether Algo Trading is on, and its latest error; the site keeps them on the member's key and /copier shows "Running on your PC · MT5 <account> · last check-in 5s ago" with each problem and its fix (Algo Trading off, MT5 not logged in, not checking in, never connected, days running out, access off, copy off, the bot's own error). Details in AGENTS.md. Also ticked off to-do items done by #481/#482 (broker SL and TP on the Windows bot, limits on both sides, more crypto). Members need the new download for the health part; the page's other problems work for everyone.
 
 ### 2026-12-05: More crypto, limit orders on both sides, and broker stops with a profit lock on the Windows bot (#482)
