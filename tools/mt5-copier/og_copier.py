@@ -142,6 +142,9 @@ if MT5_PATH and not os.path.isabs(MT5_PATH):
 # Portable MT5 (keeps its login and data in its own folder, e.g. on the stick).
 MT5_PORTABLE = c.getboolean("mt5_portable", False)
 STATUS_FILE = os.path.join(HERE, "copier_status.json")
+# The latest error and MT5 login, sent with each check-in (the member's Bot page shows them).
+LAST_ERROR = None
+LAST_LOGIN = ""
 ACCESS = None
 
 # Dry runs keep their own memory, so pretend trades never reach a live run.
@@ -580,12 +583,26 @@ def fetch():
     # stick and one account, and runs one copy at a time).
     headers["x-copy-stick"] = STICK
     headers["x-copy-instance"] = INSTANCE
+    global LAST_LOGIN
     try:
         info = mt5.account_info()
         if info:
-            headers["x-copy-account"] = str(info.login)
+            LAST_LOGIN = str(info.login)
+    except Exception:
+        info = None
+    # The account it was last logged in to, so a logged-out MT5 still checks in (and the page says why).
+    if LAST_LOGIN:
+        headers["x-copy-account"] = LAST_LOGIN
+    # This PC's health for the member's Bot page: MT5 logged in, Algo Trading on, the latest error.
+    headers["x-copy-logged-in"] = "1" if info else "0"
+    try:
+        term = mt5.terminal_info()
+        if term is not None:
+            headers["x-copy-trade-allowed"] = "1" if term.trade_allowed else "0"
     except Exception:
         pass
+    if LAST_ERROR:
+        headers["x-copy-error"] = "".join(ch for ch in str(LAST_ERROR) if 32 <= ord(ch) < 127)[:150]
     global ACCESS_NOTE, ACCESS
     r = requests.get(FEED_URL, headers=headers, timeout=10)
     if r.status_code == 403:
@@ -754,6 +771,7 @@ def write_status(state, error=None):
 
 
 def main():
+    global LAST_ERROR
     connect()
     if len(TOKEN) < 24:
         link_from_dashboard()
@@ -771,6 +789,7 @@ def main():
         except Exception as e:  # keep going: one bad pass must not stop the copier
             error = str(e)
             log(f"error: {e}")
+        LAST_ERROR = error
         if time.time() - last_status >= 2:
             write_status(state, error)
             last_status = time.time()

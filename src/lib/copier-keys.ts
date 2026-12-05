@@ -48,7 +48,30 @@ export type CopierKey = {
    */
   lotBand?: MemberBand;
   markets?: string[];
+  /**
+   * What the bot last said about the PC it runs on (the Boss's to-do, 2026-12-05: live bot health on the
+   * Bot page): Algo Trading allowed in MT5, MT5 logged in, and its latest error in plain words.
+   */
+  health?: CopierHealth;
 };
+
+export type CopierHealth = { tradeAllowed?: boolean; loggedIn?: boolean; error?: string };
+
+/** A health report from headers or storage, cleaned; undefined when it says nothing. Pure. */
+export function cleanHealth(h: { tradeAllowed?: unknown; loggedIn?: unknown; error?: unknown } | null | undefined): CopierHealth | undefined {
+  if (!h) return undefined;
+  const out: CopierHealth = {};
+  if (typeof h.tradeAllowed === "boolean") out.tradeAllowed = h.tradeAllowed;
+  if (typeof h.loggedIn === "boolean") out.loggedIn = h.loggedIn;
+  const e = clean(h.error, 160);
+  if (e) out.error = e;
+  return Object.keys(out).length ? out : undefined;
+}
+
+const sameHealth = (a?: CopierHealth, b?: CopierHealth) =>
+  (a?.tradeAllowed ?? null) === (b?.tradeAllowed ?? null) &&
+  (a?.loggedIn ?? null) === (b?.loggedIn ?? null) &&
+  (a?.error ?? "") === (b?.error ?? "");
 
 export const MEMBER_BANDS = ["small", "medium", "large"] as const;
 export type MemberBand = (typeof MEMBER_BANDS)[number];
@@ -124,6 +147,7 @@ export function parseKey(value: string | null | undefined): CopierKey | null {
             ),
           }
         : {}),
+      ...(cleanHealth(t.health as CopierHealth | undefined) ? { health: cleanHealth(t.health as CopierHealth) } : {}),
     };
   } catch {
     return null;
@@ -157,6 +181,8 @@ export type CopierHello = {
   account: string;
   instance: string;
   balance?: number | null;
+  /** Bots from 2026-12-05 on also report their PC's health (older ones send nothing). */
+  health?: CopierHealth;
 };
 
 /** The copier's headers, cleaned. Pure. */
@@ -167,8 +193,15 @@ export function helloFrom(h: { get(name: string): string | null }): CopierHello 
     account: clean(h.get("x-copy-account"), 20).replace(/[^0-9]/g, ""),
     instance: clean(h.get("x-copy-instance"), 40),
     balance: h.get("x-copy-balance") != null && Number.isFinite(b) && b >= 0 ? b : null,
+    health: cleanHealth({
+      tradeAllowed: flag(h.get("x-copy-trade-allowed")),
+      loggedIn: flag(h.get("x-copy-logged-in")),
+      error: h.get("x-copy-error"),
+    }),
   };
 }
+
+const flag = (v: string | null) => (v === "1" ? true : v === "0" ? false : undefined);
 
 /**
  * refused: nothing is served (the wrong stick or account, a second copy, or a
@@ -206,7 +239,13 @@ export function checkAccess(k: CopierKey, hello: CopierHello, now: number): Acce
     lastSeen: bound || moved || stale ? new Date(now).toISOString() : k.lastSeen,
     ...(hello.balance != null ? { balance: Math.round(hello.balance * 100) / 100 } : {}),
   };
-  const save = bound || moved || stale;
+  // A bot that reports its health keeps it current (an old bot sends none, so nothing changes).
+  const sick = hello.health !== undefined || "health" in hello ? !sameHealth(k.health, hello.health) : false;
+  if ("health" in hello) {
+    if (hello.health) key.health = hello.health;
+    else delete key.health;
+  }
+  const save = bound || moved || stale || sick;
   if (k.revoked) return { status: "limited", reason: "revoked", key, save };
   if (isExpired(k, now)) return { status: "limited", reason: "expired", key, save };
   return { status: "ok", key, save };
@@ -398,7 +437,63 @@ export type MyCopier = {
   account: string | null;
   balance: number | null;
   lastSeen: string | null;
+  /** Plain problems with the fix next to each, worst first (copierProblems). */
+  problems: CopierProblem[];
 };
+
+export type CopierProblem = { problem: string; fix: string; tone: "rose" | "amber" };
+
+/**
+ * What's wrong with a member's bot right now, each with its fix (the Boss's to-do, 2026-12-05). Pure.
+ * Health only counts while the bot is checking in (a stopped bot's last report is old news).
+ */
+export function copierProblems(k: CopierKey, now: number): CopierProblem[] {
+  const out: CopierProblem[] = [];
+  const running = isRunning(k, now);
+  if (k.revoked)
+    out.push({ problem: "Your access is switched off.", fix: "Message the Boss in the Copy Trader B0T.", tone: "rose" });
+  else if (isExpired(k, now))
+    out.push({ problem: "Your days have run out, so no new trades open.", fix: "Get more days in the Store.", tone: "rose" });
+  if (!k.lastSeen)
+    out.push({
+      problem: "The bot hasn't connected yet.",
+      fix: "Download the OG SIGNAL BOT, start it on your PC, and press Connect when it opens this page.",
+      tone: "amber",
+    });
+  else if (!running)
+    out.push({
+      problem: "The bot isn't checking in.",
+      fix: "Open the OG SIGNAL BOT on your PC (or VPS) with MetaTrader 5 open, and leave it running.",
+      tone: "rose",
+    });
+  if (running && k.health?.loggedIn === false)
+    out.push({
+      problem: "MetaTrader 5 isn't logged in to your account.",
+      fix: "Open MT5 → File → Login to Trade Account, and sign in to your Vantage account.",
+      tone: "rose",
+    });
+  if (running && k.health?.tradeAllowed === false)
+    out.push({
+      problem: "Algo Trading is off in MetaTrader 5, so the bot can't place trades.",
+      fix: "Press the Algo Trading button in MT5's toolbar so it turns green.",
+      tone: "rose",
+    });
+  if (running && k.health?.error)
+    out.push({
+      problem: `The bot says: ${k.health.error}`,
+      fix: "It keeps trying by itself. If this stays, close the bot and start it again.",
+      tone: "amber",
+    });
+  if (!k.revoked && !isExpired(k, now) && daysLeft(k, now) <= 3)
+    out.push({
+      problem: `Only ${daysLeft(k, now)} day${daysLeft(k, now) === 1 ? "" : "s"} of access left.`,
+      fix: "Renew in the Store so copying doesn't stop.",
+      tone: "amber",
+    });
+  if (k.paused)
+    out.push({ problem: "You've turned copy off.", fix: "Turn Copy on to take new trades.", tone: "amber" });
+  return out;
+}
 
 export function myCopier(k: CopierKey, now: number): MyCopier {
   return {
@@ -411,6 +506,7 @@ export function myCopier(k: CopierKey, now: number): MyCopier {
     account: k.account ?? null,
     balance: k.balance ?? null,
     lastSeen: k.lastSeen ?? null,
+    problems: copierProblems(k, now),
   };
 }
 
