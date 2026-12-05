@@ -4,13 +4,37 @@
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { Link } from "@tanstack/react-router";
-import { Bot, Loader2, TrendingDown, TrendingUp, Trophy } from "lucide-react";
+import { Bot, Loader2, Share2, TrendingDown, TrendingUp, Trophy } from "lucide-react";
+import { toast } from "sonner";
 import { RingGauge, Sparkline } from "@/components/signals-app/art";
 import { LiveBadge, Panel, SectionTitle, SignalsHero, StatTile } from "@/components/signals-app/ui";
 import { DashboardShell } from "@/components/dashboard/DashboardShell";
 import { cn } from "@/lib/utils";
 import { getResults } from "@/lib/results-page.functions";
-import { money, signed } from "@/lib/results-page";
+import { money, shareCardLines, signed } from "@/lib/results-page";
+
+async function share(win: Parameters<typeof shareCardLines>[0]) {
+  try {
+    const { shareWinCard } = await import("@/lib/share-card");
+    const done = await shareWinCard(shareCardLines(win));
+    if (done === "saved") toast.success("Saved the picture: share it anywhere.");
+  } catch {
+    toast.error("Couldn't make the picture. Try again.");
+  }
+}
+
+function ShareButton({ onClick }: { onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label="Share this win"
+      className="inline-flex items-center gap-1 rounded-full border border-primary/50 px-2.5 py-1 text-[0.65rem] font-bold uppercase tracking-widest text-foreground hover:bg-primary/10"
+    >
+      <Share2 className="h-3 w-3" /> Share
+    </button>
+  );
+}
 
 const ukDate = (iso: string) =>
   new Intl.DateTimeFormat("en-GB", {
@@ -122,6 +146,35 @@ export function ResultsPage() {
                 </div>
               )}
             </Panel>
+
+            {s.recentWins.length > 0 && (
+              <Panel glow="emerald">
+                <SectionTitle icon={<Share2 className="h-4 w-4 text-coin" />}>Latest wins</SectionTitle>
+                <ul className="divide-y divide-border/60">
+                  {s.recentWins.map((w) => (
+                    <li key={`${w.market}-${w.at}`} className="flex items-center gap-3 py-2 text-sm">
+                      <span className="font-semibold">{w.label}</span>
+                      <span className="text-xs text-muted-foreground">
+                        {ukDate(new Date(w.at).toISOString())}
+                      </span>
+                      <span className="ml-auto font-display font-black tabular-nums text-emerald-400">
+                        {signed(w.pips)} {w.unit}
+                      </span>
+                      <ShareButton
+                        onClick={() =>
+                          share({
+                            label: w.label,
+                            figure: `${signed(w.pips)} ${w.unit}`,
+                            at: w.at,
+                            kind: "signal",
+                          })
+                        }
+                      />
+                    </li>
+                  ))}
+                </ul>
+              </Panel>
+            )}
 
             {s.markets.length > 0 && (
               <Panel>
@@ -253,6 +306,18 @@ export function ResultsPage() {
                             >
                               {money(t.net)}
                             </span>
+                            {t.net > 0 && (
+                              <ShareButton
+                                onClick={() =>
+                                  share({
+                                    label: t.symbol,
+                                    figure: money(t.net),
+                                    at: t.at,
+                                    kind: "copied",
+                                  })
+                                }
+                              />
+                            )}
                           </li>
                         ))}
                       </ul>
