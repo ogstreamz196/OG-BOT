@@ -114,6 +114,13 @@ export const BROKER_SYMBOLS: Record<string, string> = {
   // Crypto trades at the weekend while forex is shut (the Boss, 2026-12-05: "weekend has limited trading
   // pairs ... dont stop trading"). A size that doesn't match Vantage's own is never traded.
   ETHUSD: "ETHUSD",
+  SOLUSD: "SOLUSD",
+  XRPUSD: "XRPUSD",
+  BNBUSD: "BNBUSD",
+  ADAUSD: "ADAUSD",
+  DOTUSD: "DOTUSD",
+  LTCUSD: "LTCUSD",
+  TRXUSD: "TRXUSD",
   EURUSD: "EURUSD",
   GBPUSD: "GBPUSD",
   USOUSD: "USOUSD",
