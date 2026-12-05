@@ -96,3 +96,27 @@ export function readMe(): string {
     "",
   ].join("\r\n");
 }
+
+/** The read-me in the universal zip (no token inside: the bot connects from the dashboard). Pure. */
+export function universalReadMe(): string {
+  return [
+    "OG SIGNAL BOT",
+    "=============",
+    "",
+    "One time:",
+    "  1. Open MetaTrader 5, log in to your account and switch on Algo Trading.",
+    `  2. Double-click "${STARTER_NAME}".`,
+    "     It installs what it needs by itself and starts again with Windows.",
+    "  3. The window shows a code and opens your OG Signals dashboard.",
+    "     Sign in there and press Connect. The bot links itself to your account.",
+    "",
+    "After that:",
+    "  Start and stop trading from the OG Signals app or the Copy Trader B0T in Telegram.",
+    "  Keep MetaTrader 5 open. To stop the program itself, close its window.",
+    '  "Open OG Signals" opens the app: your bot, copy on/off and Telegram.',
+    "",
+    "link.json (made when you connect) is this PC's access: don't share it.",
+    "Trading is risky; nothing here is financial advice.",
+    "",
+  ].join("\r\n");
+}

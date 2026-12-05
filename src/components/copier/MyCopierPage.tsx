@@ -1,12 +1,13 @@
 // A member's own OG SIGNAL BOT (website only): buy 30-day passes right here
 // (as many as they like, each on top of their expiry; claimed free while the
 // pass is free), see whether their copier is running and pause new trades,
-// download the app (the zip the Boss links in the Control Room: unzip, open
-// OGSignalBot.exe, its wizard does the rest), or set the Python copier up with their token
-// and a ready config.ini.
+// download the one universal zip (the same for everyone, no token inside: the bot
+// shows a code and connects itself from this page, ConnectBotPanel), link Telegram,
+// or (advanced) take a token and a ready config.ini instead.
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
+import { useSearch } from "@tanstack/react-router";
 import {
   Bot,
   Copy,
@@ -17,12 +18,13 @@ import {
   Pause,
   Play,
   Plus,
-  Send,
   ShoppingBag,
 } from "lucide-react";
 import { toast } from "sonner";
 import { RingGauge } from "@/components/signals-app/art";
 import { LiveBadge, Panel, PowerOrb, SignalsHero, StatTile } from "@/components/signals-app/ui";
+import { ConnectBotPanel } from "@/components/copier/ConnectBotPanel";
+import { SignalsTelegramPanel } from "@/components/copier/SignalsTelegramPanel";
 import { DashboardShell } from "@/components/dashboard/DashboardShell";
 import { StripeCheckoutDialog } from "@/components/payments/StripeCheckoutDialog";
 import { Button } from "@/components/ui/button";
@@ -39,7 +41,6 @@ import { INVITE_LINK } from "@/lib/vantage-link";
 import { readMe, starterBat, STARTER_NAME, ZIP_FOLDER, ZIP_NAME } from "@/lib/copier-starter";
 import { zipStore } from "@/lib/zip-store";
 
-const FILES = ["og_copier.py", "requirements.txt", "start_og_signal_bot.bat"] as const;
 const MAX_PASSES = 12;
 
 function saveFile(name: string, text: string) {
@@ -84,6 +85,7 @@ const money = (cents: number, currency: string) =>
   );
 
 export function MyCopierPage() {
+  const search = useSearch({ strict: false }) as { link?: string };
   const load = useServerFn(getMyCopier);
   const pause = useServerFn(setMyCopierPause);
   const issue = useServerFn(getMyCopierToken);
@@ -194,7 +196,7 @@ export function MyCopierPage() {
     (c && c.state !== "off") || boss ? (
       <div className="space-y-3">
         <h3 className="flex items-center gap-2 font-semibold text-foreground">
-          <KeyRound className="h-4 w-4 text-emerald-400" /> Your ready zip and token
+          <KeyRound className="h-4 w-4 text-emerald-400" /> A token instead (zip with it inside)
         </h3>
         {made ? (
           <>
@@ -277,31 +279,36 @@ export function MyCopierPage() {
 
   const pythonSetup = (
     <div className="space-y-3 text-sm">
-      {tokenBox}
+      <Button asChild size="lg" className="w-full">
+        <a href={`/api/public/copier-files/${ZIP_NAME}`} download={ZIP_NAME}>
+          <Download className="mr-2 h-4 w-4" /> Download OG SIGNAL BOT (one zip)
+        </a>
+      </Button>
       <ol className="list-decimal space-y-2 pl-5 text-muted-foreground">
         <li>
           Install MetaTrader 5, log in (a demo account first) and turn on <b>Algo Trading</b>.
         </li>
         <li>
-          Or by hand: put these in one folder with your <code>config.ini</code> (the starter
-          installs Python itself):
-          <div className="mt-2 flex flex-wrap gap-2">
-            {FILES.map((f) => (
-              <a
-                key={f}
-                href={`/api/public/copier-files/${f}`}
-                className="inline-flex items-center gap-1 rounded-md border border-border px-2 py-1 text-xs text-foreground hover:bg-muted"
-              >
-                <Download className="h-3 w-3" /> {f}
-              </a>
-            ))}
-          </div>
+          Unzip it (right-click → Extract All) and double-click <b>{STARTER_NAME}</b>. It installs
+          what it needs and starts with Windows.
         </li>
         <li>
-          Double-click <code>start_og_signal_bot.bat</code>. It trades on whichever MT5 account is
-          logged in, starts with Windows, and follows the Copy Trader B0T&apos;s start and stop.
+          It shows a code and opens this page: press <b>Connect this PC</b>. It links itself to your
+          account and binds to that PC and MT5 account. Nothing to copy or paste.
+        </li>
+        <li>
+          Start and stop trading here or in the Copy Trader B0T. <b>Open OG Signals</b> in the
+          folder brings you back to this app.
         </li>
       </ol>
+      {tokenBox && (
+        <details className="rounded-lg border border-border p-3">
+          <summary className="cursor-pointer text-xs font-semibold text-muted-foreground">
+            Advanced: use a token instead
+          </summary>
+          <div className="mt-3">{tokenBox}</div>
+        </details>
+      )}
     </div>
   );
 
@@ -336,6 +343,8 @@ export function MyCopierPage() {
             ) : undefined
           }
         />
+
+        {(search.link || c || boss) && <ConnectBotPanel initialCode={search.link ?? null} />}
 
         {q.isLoading ? (
           <p className="flex items-center gap-2 text-sm text-muted-foreground">
@@ -396,14 +405,6 @@ export function MyCopierPage() {
                   </div>
                 </div>
                 <div className="mt-4 space-y-2">
-                  {q.data?.telegram && (
-                    <Button asChild variant="secondary" className="w-full">
-                      <a href={q.data.telegram} target="_blank" rel="noreferrer">
-                        <Send className="mr-2 h-4 w-4" /> Lot size, pairs and manual trades on
-                        Telegram
-                      </a>
-                    </Button>
-                  )}
                   {toggle.data && !toggle.data.ok && (
                     <p className="text-sm text-rose-400">
                       Couldn&apos;t save that. Try again in a minute.
@@ -411,6 +412,16 @@ export function MyCopierPage() {
                   )}
                 </div>
               </Panel>
+            )}
+
+            {(c || boss) && (
+              <SignalsTelegramPanel
+                canCopy={c?.state === "active"}
+                copyOn={!!c && !c.paused}
+                busy={toggle.isPending}
+                onCopy={(on) => toggle.mutate(!on)}
+                copyBotLink={q.data?.telegram ?? null}
+              />
             )}
 
             {c?.state === "off" ? (
