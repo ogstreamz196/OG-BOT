@@ -86,3 +86,23 @@ export const setMyCopierPause = createServerFn({ method: "POST" })
     );
     return { ok: !!copier, copier };
   });
+
+/** The OG SIGNAL BOT asking to connect (copier-link.ts): what the member sees before pressing Connect. */
+export const getCopierLinkRequest = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .validator((d: unknown) => z.object({ code: z.string().max(20) }).parse(d))
+  .handler(async ({ context, data }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { viewLink } = await import("./copier-link.server");
+    return viewLink(supabaseAdmin, context.userId, data.code);
+  });
+
+/** The member presses Connect: the bot showing this code links to their account. */
+export const approveCopierLinkRequest = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((d: unknown) => z.object({ code: z.string().max(20) }).parse(d))
+  .handler(async ({ context, data }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { approveLink } = await import("./copier-link.server");
+    return approveLink(supabaseAdmin, context.userId, data.code, await isBoss(context.userId));
+  });

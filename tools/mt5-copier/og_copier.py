@@ -26,6 +26,8 @@ import subprocess
 import sys
 import time
 import uuid
+import platform
+import webbrowser
 from datetime import datetime, timezone
 
 import MetaTrader5 as mt5
@@ -87,6 +89,18 @@ if not cfg.read(os.path.join(HERE, "config.ini")):
 c = cfg["copier"]
 FEED_URL = c.get("feed_url", "https://ogbot.co.uk/api/public/copy-feed")
 TOKEN = c.get("token", "").strip()
+# The universal zip has no token: the bot connects itself from the member's
+# dashboard and keeps its access in link.json (see link_from_dashboard).
+LINK_FILE = os.path.join(HERE, "link.json")
+LINK_URL = FEED_URL.replace("copy-feed", "copier-link")
+FROM_LINK = False
+if len(TOKEN) < 24:
+    try:
+        with open(LINK_FILE, encoding="utf-8") as f:
+            TOKEN = str(json.load(f).get("token", "")).strip()
+            FROM_LINK = True
+    except (OSError, ValueError, AttributeError):
+        TOKEN = ""
 # "bot": the same lot the bot's test account takes on each signal; a number:
 # that lot on every trade.
 LOT_SETTING = c.get("lot", "bot").strip().lower()
@@ -126,8 +140,6 @@ ACCESS = None
 # Dry runs keep their own memory, so pretend trades never reach a live run.
 STATE_FILE = os.path.join(HERE, "copier_state_dry.json" if DRY_RUN else "copier_state.json")
 
-if len(TOKEN) < 24:
-    sys.exit("Put the copy feed token (24+ characters) in config.ini.")
 
 
 def log(msg):
@@ -442,7 +454,88 @@ def apply_remote(settings):
     )
 
 
+# ── connecting from the dashboard (no token in config.ini) ──────────────────
+def link_from_dashboard():
+    """Show a code, open the member's OG Signals dashboard and wait until they
+    press Connect there; then keep the access in link.json and carry on."""
+    global TOKEN, FROM_LINK
+    account = ""
+    try:
+        info = mt5.account_info()
+        if info:
+            account = str(info.login)
+    except Exception:
+        pass
+    while True:
+        try:
+            r = requests.post(
+                LINK_URL,
+                json={"action": "start", "stick": STICK, "host": platform.node()[:60], "account": account},
+                timeout=15,
+            )
+            start = r.json()
+        except (requests.RequestException, ValueError):
+            log("Can't reach OG B0T to connect. Trying again in 15s...")
+            time.sleep(15)
+            continue
+        if not start.get("ok"):
+            log("OG B0T is busy. Trying again in 30s...")
+            time.sleep(30)
+            continue
+        code, secret, url = start["code"], start["secret"], start["url"]
+        wait = max(2, int(start.get("pollSeconds") or 3))
+        print("", flush=True)
+        print("  ==============================================", flush=True)
+        print("    CONNECT THIS BOT TO YOUR OG SIGNALS ACCOUNT", flush=True)
+        print(f"    Code:  {code}", flush=True)
+        print("    Your dashboard is opening. Sign in and press Connect.", flush=True)
+        print(f"    Or open: {url}", flush=True)
+        print("  ==============================================", flush=True)
+        print("", flush=True)
+        try:
+            webbrowser.open(url)
+        except Exception:
+            pass
+        while True:
+            time.sleep(wait)
+            try:
+                got = requests.post(
+                    LINK_URL, json={"action": "poll", "code": code, "secret": secret}, timeout=15
+                ).json()
+            except (requests.RequestException, ValueError):
+                continue
+            status = got.get("status")
+            if status == "waiting":
+                continue
+            if status == "linked" and len(str(got.get("token", ""))) >= 24:
+                TOKEN = str(got["token"])
+                FROM_LINK = True
+                tmp = LINK_FILE + ".tmp"
+                with open(tmp, "w", encoding="utf-8") as f:
+                    json.dump({"token": TOKEN, "linked": datetime.now(timezone.utc).isoformat()}, f)
+                os.replace(tmp, LINK_FILE)
+                log("Connected to your OG Signals account. Starting to copy.")
+                return
+            if status == "refused":
+                log(got.get("message") or "That account can't use the OG SIGNAL BOT yet.")
+                time.sleep(30)
+            else:
+                log("The code ran out. Here's a new one.")
+            break
+
+
+def forget_link():
+    global TOKEN
+    TOKEN = ""
+    try:
+        os.remove(LINK_FILE)
+    except OSError:
+        pass
+
+
 def fetch():
+    if len(TOKEN) < 24:
+        link_from_dashboard()
     headers = {"x-copy-token": TOKEN}
     # Tell the server this account's balance, so the signals chat sizes gold
     # by the same balance this copier does.
@@ -465,6 +558,11 @@ def fetch():
         try:
             refused = r.json()
         except ValueError:
+            if FROM_LINK:
+                # The dashboard access was replaced or removed: connect again.
+                log("This bot's access stopped working. Connect it again from your dashboard.")
+                forget_link()
+                return None
             sys.exit("The feed said Forbidden: check the token in config.ini.")
         message = refused.get("message") or "Access refused."
         if refused.get("reason") == "running_elsewhere":
@@ -609,6 +707,8 @@ def write_status(state, error=None):
 
 def main():
     connect()
+    if len(TOKEN) < 24:
+        link_from_dashboard()
     state = load_state()
     size = "the bot's lot for each signal" if LOT_SETTING == "bot" else f"{LOT} lots"
     log(f"Copying {', '.join(MARKETS)} at {size}, every {POLL_SECONDS}s. Ctrl+C to stop.")

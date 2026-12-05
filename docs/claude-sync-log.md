@@ -349,6 +349,9 @@ merged work, not open work.
 
 ## Log
 
+### 2026-12-04: OG SIGNAL BOT in one universal zip; it connects itself from the dashboard (#477)
+The Boss asked for one zip that's the same for everyone and a bot that asks the member's dashboard for access instead of a token. Now /copier has one download (OG-SIGNAL-BOT.zip). On first start the bot shows a code and opens the member's OG Signals dashboard; they check the PC name and MT5 account and press Connect, the bot collects its access by itself, saves it in link.json and binds to that PC and MT5 account on its first check-in. If that access stops working, it shows a new code. The zip has an "Open OG Signals" shortcut (signals.ogbot.co.uk once that address is set up in Lovable Domains, the main site until then). The Bot page also has a Telegram panel: link Telegram to OG B0T, copy on/off, and the Copy Trader B0T. No migration (pending links live in site_content).
+
 ### 2026-12-04: OG Signals app redesigned, with the Boss's copy bot controls (#476)
 The Boss asked for the signals app rebuilt as the best interface, from the copy bot controls to the graphics. All three pages (Signals, Copy, Bot) now share one look (`src/components/signals-app/`): a hero over a code-drawn live chart, a win-rate ring, a stop-to-target ladder on every signal card with the live price moving along it, big power buttons for copy on/off, and tap-sized tiles. On the Copy page the Boss gets every Copy Trader B0T switch, saved through the same code as Telegram and the control room. Members' pages keep the same features in the new look. Also fixed the control room's max-trades buttons, which the server was refusing.
 

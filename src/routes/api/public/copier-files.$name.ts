@@ -1,7 +1,15 @@
 import { createFileRoute } from "@tanstack/react-router";
 import copier from "../../../../tools/mt5-copier/og_copier.py?raw";
 import requirements from "../../../../tools/mt5-copier/requirements.txt?raw";
-import { starterBat } from "@/lib/copier-starter";
+import {
+  STARTER_NAME,
+  ZIP_FOLDER,
+  ZIP_NAME,
+  starterBat,
+  universalReadMe,
+} from "@/lib/copier-starter";
+import { appShortcut, universalConfig } from "@/lib/copier-link";
+import { zipStore } from "@/lib/zip-store";
 
 // The OG SIGNAL BOT copier's files for members who bought a token (their
 // /copier page links here), served straight from tools/mt5-copier so they
@@ -15,10 +23,34 @@ const FILES: Record<string, { body: string; type: string }> = {
   "start_og_signal_bot.bat": { body: starterBat(), type: "application/x-bat; charset=utf-8" },
 };
 
+/**
+ * Everything in one zip, the same for everyone (the Boss, 2026-12-04: "make the download files in 1 zip ...
+ * a universal zip file"): no token inside; the bot connects itself from the member's dashboard
+ * (copier-link.ts).
+ */
+function universalZip(): Uint8Array<ArrayBuffer> {
+  return zipStore([
+    { name: `${ZIP_FOLDER}/${STARTER_NAME}`, text: starterBat() },
+    { name: `${ZIP_FOLDER}/README.txt`, text: universalReadMe() },
+    { name: `${ZIP_FOLDER}/config.ini`, text: universalConfig() },
+    { name: `${ZIP_FOLDER}/og_copier.py`, text: copier },
+    { name: `${ZIP_FOLDER}/requirements.txt`, text: requirements },
+    { name: `${ZIP_FOLDER}/Open OG Signals.url`, text: appShortcut() },
+  ]);
+}
+
 export const Route = createFileRoute("/api/public/copier-files/$name")({
   server: {
     handlers: {
       GET: async ({ params }) => {
+        if (params.name === ZIP_NAME)
+          return new Response(universalZip(), {
+            headers: {
+              "content-type": "application/zip",
+              "content-disposition": `attachment; filename="${ZIP_NAME}"`,
+              "cache-control": "public, max-age=300",
+            },
+          });
         const file = FILES[params.name];
         if (!file) return new Response("Not found", { status: 404 });
         return new Response(file.body, {

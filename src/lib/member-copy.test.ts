@@ -62,11 +62,12 @@ describe("the two ways to copy (paid cloud and free PC)", () => {
     expect(t).toContain("🖥 FREE (on your own Windows PC)");
     expect(t).toContain("your computer can be OFF");
     expect(t).toContain("only copies while your PC is on");
-    expect(t).toContain("start_og_signal_bot.bat");
+    expect(t).toContain("START OG SIGNAL BOT.bat");
+    expect(t).toContain("Connect this PC");
     expect(t).not.toContain("OGSignalBot.exe");
     const z = copyWaysText("https://ogbot.co.uk", true);
     expect(z).toContain("OGSignalBot.exe");
-    expect(z).not.toContain("start_og_signal_bot.bat");
+    expect(z).not.toContain("START OG SIGNAL BOT.bat");
     expect(t.length).toBeLessThan(4000);
     const b = memberCardButtons(publicView(null), "https://ogbot.co.uk");
     expect(b.inline_keyboard.flat().map((x) => ("url" in x ? x.url : ""))).toEqual([
