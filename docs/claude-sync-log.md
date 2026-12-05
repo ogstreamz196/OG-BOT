@@ -25,6 +25,7 @@ add to it before merging. See `CLAUDE.md` for the routine.
   4. **Results page**: win rate, pips, best/worst markets, a running profit line, and the member's own copied trades beside the signals, counting the spread. Reuse `SignalRecordPanel` data and `RingGauge`/`Sparkline` from `signals-app/art.tsx`.
   5. **Small touches**: next-signal countdown (the signals bot's estimate), market filter on /signals, a share card for winning trades, a Renew button inside the "days running out" warning.
   6. **Limits on both sides (the Boss, 2026-12-05: "use both buys and sells to catch movement in all directions").** The waiting-order book now holds at most 2 per market and side (#480), but the signals still only post the trend side. Plan: when a market posts a limit on one side, also place the opposite-side limit at the nearest opposite structure level (a buy limit at support under price, a sell limit at resistance above), each with its own stop and first take profit at the broker, spaced at least one stop apart (stackBlock); one per side per market. Start in `postOnce`/the plan builder (signal-broadcast.server.ts) and `limitBookChoice`.
+  6a. **Weekend pairs (the Boss, 2026-12-05).** ETHUSD added (#481). Next: check which other Vantage crypto (LTCUSD, XRPUSD, SOLUSD…) the signals scan and add them to BROKER_SYMBOLS after a contract-size check; look at the scan log's "build_failed" counts at the weekend (signals.scanlog in site_content).
   6b. **Boss decisions still open**: drop the exotic pairs or allow one USD trade at a time; members' lots follow the learned lots (`learnedLotCap`, trade-learning.ts).
   7. **Check live** after #479: the Get started card ticks off on /signals; Quick controls open first on /admin/signals; the signals pages look like ogbot.co.uk (blue edge, silver accent, no green chrome).
 
@@ -358,6 +359,9 @@ merged work, not open work.
   progress).
 
 ## Log
+
+### 2026-12-05: Weekend trading: ETHUSD added; stuck BTC limits handed back (#481)
+No trades since 04:44 UTC: forex is shut at the weekend and the best setup, ETHUSD at 78%, was refused with "skipped: market" because ETHUSD wasn't on the auto-trader's list (BROKER_SYMBOLS). Added (the contract-size check still guards it). The orphaned BTC sell limit still waiting was marked pending again so #480's trim manages it. New standing rules in CLAUDE.md: clear pending orders any time without asking; never stop trading at the weekend.
 
 ### 2026-12-05: No more piles of limit orders in one place (#480)
 The Boss's screenshot showed about 80 BTC sell limits a few points apart. Cause: the follower marked a waiting order cancelled as soon as it was missing from MetaApi's order list, so the bot forgot it and placed another every two minutes (187 in a day). Now a missing order stays waiting until it expires, and every pass keeps at most two waiting orders per market and side, cancelling the rest at Vantage. The 69 still waiting were put back under the bot's control after publishing so the clean-up cancels the extras. Both-sides limits are on the to-do list.

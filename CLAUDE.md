@@ -132,5 +132,10 @@ sync. Follow this every time.
 - **OG SIGNAL BOT keys: expiry and one bot per key (the Boss, 2026-12-04).** Each member key runs on one
   PC and one MT5 account at a time and stops opening trades when it expires. This is "for now, at the
   current free price": ask the Boss again before changing the price or the device limit.
+- **Pending limit orders may be cleared at any time without asking (the Boss, 2026-12-05: "u have
+  permission to clear pending limit orders at anytime. Even if its open. Dont ask me").** Cancel or
+  hand back to the bot any waiting order, and fix the book, as soon as it's wrong; markets move first.
+- **Never stop trading at the weekend (the Boss, 2026-12-05).** Forex is shut, so trade what's open
+  (crypto) and add pairs Vantage offers when they're the best setups.
 - **Balance first, and every trade carries its stop loss and take profit at the broker (the Boss, 2026-11-30: "change rule").** Protect
   profit before chasing it. Each order goes to Vantage with the bot's stop loss and first take profit, so the trade still has both if the bot disconnects. The bot still manages the trail, the half close and the runner, and closes at market when its own levels are reached. Every result counts the spread (a buy closes on the bid, a sell on the ask).
