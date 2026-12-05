@@ -91,8 +91,29 @@ const ACTIVE = new Set(["pending", "open", "tp1", "tp2"]);
 /** Statuses only reachable after the entry filled. */
 const ENTERED = new Set(["open", "tp1", "tp2", "tp3", "stopped", "breakeven", "expired"]);
 
+/** One won or lost signal, for the Results page's running line. */
+export type SettledSignal = {
+  market: string;
+  label: string;
+  unit: string;
+  pips: number;
+  result: "won" | "lost";
+  /** When it settled (ms). */
+  at: number;
+  /** One pip (or point) in price, so a spread in price can be taken off. */
+  pipSize: number;
+};
+
 /** Counts from rows already loaded (pure, so it can be tested). */
 export function tallyRecord(signals: SignalRow[], since: string | null): SignalRecord {
+  return tallyDetail(signals, since).record;
+}
+
+/** The record plus every won or lost signal, oldest settle first (pure). */
+export function tallyDetail(
+  signals: SignalRow[],
+  since: string | null,
+): { record: SignalRecord; settled: SettledSignal[] } {
   // The same setup sent to several chats is one signal: merge what each copy saw.
   const setups = new Map<
     string,
@@ -157,7 +178,7 @@ export function tallyRecord(signals: SignalRow[], since: string | null): SignalR
   const byMarket = new Map<string, { market: string; label: string; unit: string; pips: number }>();
   // Decided results, kept with their settle time so recent form reads in the
   // order trades actually closed (a trade opened earlier can close later).
-  const decidedForm: { result: "won" | "lost"; at: number }[] = [];
+  const decidedForm: SettledSignal[] = [];
   for (const { row, best, stopped, active, filled, trailed, settledAt } of setups.values()) {
     const size = Number(row.pip) > 0 ? Number(row.pip) : 1;
     // A trailing stop that closed it in profit is a win, its pips locked in.
@@ -174,7 +195,15 @@ export function tallyRecord(signals: SignalRow[], since: string | null): SignalR
     if (result) {
       if (result.outcome === "win") record.wins++;
       else record.losses++;
-      decidedForm.push({ result: result.outcome === "win" ? "won" : "lost", at: settledAt });
+      decidedForm.push({
+        market: row.market,
+        label: row.label,
+        unit: result.unit,
+        pips: Math.round(result.pips * 10) / 10,
+        result: result.outcome === "win" ? "won" : "lost",
+        at: settledAt,
+        pipSize: size,
+      });
       const m = byMarket.get(row.market) ?? {
         market: row.market,
         label: row.label,
@@ -196,11 +225,18 @@ export function tallyRecord(signals: SignalRow[], since: string | null): SignalR
     ...m,
     pips: Math.round(m.pips * 10) / 10,
   }));
-  return record;
+  return { record, settled: decidedForm };
 }
 
 /** The record of every signal since the Boss's last reset, or null when it can't be read. */
 export async function signalRecord(admin: Admin): Promise<SignalRecord | null> {
+  return (await signalRecordDetail(admin))?.record ?? null;
+}
+
+/** The record with each settled signal (the Results page), or null when it can't be read. */
+export async function signalRecordDetail(
+  admin: Admin,
+): Promise<{ record: SignalRecord; settled: SettledSignal[] } | null> {
   try {
     const since = await recordSince(admin);
     const from = since ?? "1970-01-01T00:00:00Z";
@@ -219,7 +255,7 @@ export async function signalRecord(admin: Admin): Promise<SignalRecord | null> {
         .order("created_at", { ascending: true })
         .range(a, b),
     );
-    return tallyRecord(signals, since);
+    return tallyDetail(signals, since);
   } catch (e) {
     console.warn("[signals] record read failed", e);
     return null;

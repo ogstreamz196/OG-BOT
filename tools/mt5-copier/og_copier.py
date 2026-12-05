@@ -28,7 +28,7 @@ import time
 import uuid
 import platform
 import webbrowser
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 import MetaTrader5 as mt5
 import requests
@@ -144,6 +144,9 @@ MT5_PORTABLE = c.getboolean("mt5_portable", False)
 STATUS_FILE = os.path.join(HERE, "copier_status.json")
 # The latest error and MT5 login, sent with each check-in (the member's Bot page shows them).
 LAST_ERROR = None
+# The member's Results page: this copier's closed trades go to the server about once a minute.
+CLOSED_EVERY = 60
+LAST_CLOSED_AT = 0.0
 LAST_LOGIN = ""
 ACCESS = None
 
@@ -601,6 +604,13 @@ def fetch():
             headers["x-copy-trade-allowed"] = "1" if term.trade_allowed else "0"
     except Exception:
         pass
+    # About once a minute: this copier's closed trades, for the member's Results page.
+    global LAST_CLOSED_AT
+    if time.time() - LAST_CLOSED_AT >= CLOSED_EVERY:
+        LAST_CLOSED_AT = time.time()
+        closed = closed_trades()
+        if closed is not None:
+            headers["x-copy-closed"] = closed
     if LAST_ERROR:
         headers["x-copy-error"] = "".join(ch for ch in str(LAST_ERROR) if 32 <= ord(ch) < 127)[:150]
     global ACCESS_NOTE, ACCESS
@@ -731,6 +741,36 @@ def step(state):
                 continue
         del state[sid]
     save_state(state)
+
+
+def closed_trades():
+    """This copier's trades closed in the last week, newest first (at most 20), for the Results page.
+
+    Each is ticket|symbol|B or S|net|close time, net being profit + swap + commission, so the
+    spread is already in it (a buy closes on the bid, a sell on the ask). None when MT5 can't say.
+    """
+    try:
+        end = datetime.now() + timedelta(days=1)
+        deals = mt5.history_deals_get(end - timedelta(days=8), end) or []
+        still_open = {p.ticket for p in (mt5.positions_get() or [])}
+    except Exception:
+        return None
+    trades = {}
+    for d in deals:
+        if d.magic != MAGIC or not d.position_id or d.position_id in still_open:
+            continue
+        t = trades.setdefault(d.position_id, {"net": 0.0, "side": None, "sym": d.symbol, "at": 0, "out": False})
+        t["net"] += d.profit + d.swap + d.commission
+        if d.entry == mt5.DEAL_ENTRY_IN:
+            t["side"] = "B" if d.type == mt5.DEAL_TYPE_BUY else "S"
+        elif d.entry in (mt5.DEAL_ENTRY_OUT, mt5.DEAL_ENTRY_OUT_BY):
+            t["out"] = True
+            t["at"] = max(t["at"], int(d.time))
+            if t["side"] is None:
+                t["side"] = "S" if d.type == mt5.DEAL_TYPE_BUY else "B"
+    done = sorted((p for p in trades.items() if p[1]["out"] and p[1]["side"]), key=lambda p: -p[1]["at"])[:20]
+    clean = lambda v: "".join(ch for ch in str(v) if ch.isalnum() or ch in "._-")[:16]
+    return ";".join(f"{pid}|{clean(t['sym'])}|{t['side']}|{t['net']:.2f}|{t['at']}" for pid, t in done)
 
 
 def today_profit():

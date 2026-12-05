@@ -116,7 +116,11 @@ export function SignalsBoard() {
         }
         side={
           r ? (
-            <div className="flex items-center gap-3 self-center rounded-2xl border border-emerald-500/30 bg-background/60 p-3 backdrop-blur">
+            <Link
+              to="/results"
+              title="See the full results"
+              className="flex items-center gap-3 self-center rounded-2xl border border-emerald-500/30 bg-background/60 p-3 backdrop-blur transition-colors hover:border-emerald-400/70"
+            >
               <RingGauge value={rate} label="win rate" sub={since ? `since ${since}` : undefined} />
               <div className="grid gap-1.5 text-sm">
                 <span className="font-black text-emerald-400">
@@ -127,8 +131,9 @@ export function SignalsBoard() {
                 {r.running ? (
                   <span className="text-xs text-muted-foreground">{r.running} running</span>
                 ) : null}
+                <span className="text-xs font-bold text-coin">Full results →</span>
               </div>
-            </div>
+            </Link>
           ) : undefined
         }
       >
