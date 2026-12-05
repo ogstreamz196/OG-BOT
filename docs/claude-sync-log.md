@@ -360,7 +360,7 @@ merged work, not open work.
 
 ## Log
 
-### 2026-12-05: More crypto, limit orders on both sides, and broker stops with a profit lock on the Windows bot (#PR)
+### 2026-12-05: More crypto, limit orders on both sides, and broker stops with a profit lock on the Windows bot (#482)
 The Boss asked for three things. (1) Crypto Vantage offers that the engine reads: SOL, XRP, BNB, ADA, DOT, LTC, TRX added with Vantage's contract sizes (checked through a temporary read-only hub function, now retired: `tmp-crypto-spec-check` returns 410); crypto trades day and night; win sizes fixed for the new coins. (2) Buy and sell limits on both sides of a market: per-side slots in the limit book, the cross guard allows a waiting order the other way, and in HFT each waiting order gets its mirror on the other side (`mirrorLimit`). (3) Windows bot: SL and TP at the broker on every trade, and above $10 profit the stop locks half the best profit and trails. Tests added. Note for the other Claude: this session no longer has the hub's management token, so hub function calls go through a deployed function.
 
 ### 2026-12-05: Weekend trading: ETHUSD added; stuck BTC limits handed back (#481)
