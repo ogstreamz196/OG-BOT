@@ -349,7 +349,7 @@ merged work, not open work.
 
 ## Log
 
-### 2026-12-04: OG SIGNAL BOT in one universal zip; it connects itself from the dashboard (#PRNUM)
+### 2026-12-04: OG SIGNAL BOT in one universal zip; it connects itself from the dashboard (#477)
 The Boss asked for one zip that's the same for everyone and a bot that asks the member's dashboard for access instead of a token. Now /copier has one download (OG-SIGNAL-BOT.zip). On first start the bot shows a code and opens the member's OG Signals dashboard; they check the PC name and MT5 account and press Connect, the bot collects its access by itself, saves it in link.json and binds to that PC and MT5 account on its first check-in. If that access stops working, it shows a new code. The zip has an "Open OG Signals" shortcut (signals.ogbot.co.uk once that address is set up in Lovable Domains, the main site until then). The Bot page also has a Telegram panel: link Telegram to OG B0T, copy on/off, and the Copy Trader B0T. No migration (pending links live in site_content).
 
 ### 2026-12-04: OG Signals app redesigned, with the Boss's copy bot controls (#476)
