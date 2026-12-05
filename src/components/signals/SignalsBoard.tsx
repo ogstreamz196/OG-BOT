@@ -19,6 +19,25 @@ import {
 import type { SignalSummary } from "@/lib/trade-signal-context.server";
 import { LevelLadder, RingGauge, Sparkline } from "@/components/signals-app/art";
 import { LiveBadge, SignalsHero } from "@/components/signals-app/ui";
+import { MARKET_NAME, nextSignalText } from "@/lib/next-signal";
+
+const MARKET_KEY = "og-signals-market";
+
+/** The ticking "Next signal likely in 12:30" pill, from the signals bot's own estimate. */
+function NextSignalPill({ next }: { next: { lo: string; mid: string; hi: string } | null }) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, []);
+  const text = nextSignalText(next, now);
+  if (!text) return null;
+  return (
+    <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/40 bg-amber-400/10 px-3 py-1 text-xs font-bold tabular-nums text-amber-200">
+      ⏳ {text}
+    </span>
+  );
+}
 
 const GROUPS = ["All", "Metals", "Crypto", "Forex", "Indices"] as const;
 /** Group filters only earn their place with more than a couple of markets. */
@@ -38,6 +57,24 @@ export function SignalsBoard() {
   const [frame, setFrame] = useState<BoardFrame>("1H");
   const [group, setGroup] = useState<Group>("All");
   const [only, setOnly] = useState<"all" | "trades">("all");
+  // One market or all of them, remembered on this browser.
+  const [market, setMarketState] = useState<string>("all");
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem(MARKET_KEY);
+      if (saved && BOARD_MARKETS.some((m) => m.code === saved)) setMarketState(saved);
+    } catch {
+      /* private window: just don't remember */
+    }
+  }, []);
+  const setMarket = (v: string) => {
+    setMarketState(v);
+    try {
+      localStorage.setItem(MARKET_KEY, v);
+    } catch {
+      /* private window */
+    }
+  };
   const fetchOverview = useServerFn(getSignalsOverview);
   const fetchCard = useServerFn(getSignalCard);
   const fetchPrices = useServerFn(getBoardPrices);
@@ -52,7 +89,9 @@ export function SignalsBoard() {
   const open = overview.data?.open === true;
   // Only the markets on screen are fetched, each on its own, so cards fill in
   // as they're ready instead of waiting for the slowest market.
-  const shownMarkets = BOARD_MARKETS.filter((m) => group === "All" || m.group === group);
+  const shownMarkets = BOARD_MARKETS.filter(
+    (m) => (group === "All" || m.group === group) && (market === "all" || m.code === market),
+  );
   const cards = useQueries({
     queries: shownMarkets.map((m) => ({
       queryKey: ["signals-card", frame, m.code],
@@ -150,6 +189,19 @@ export function SignalsBoard() {
             onChange={(v) => setOnly(v === "All" ? "all" : "trades")}
             label="Show"
           />
+          <Segmented
+            value={market === "all" ? "All markets" : (MARKET_NAME[market] ?? market)}
+            options={["All markets", ...BOARD_MARKETS.map((m) => MARKET_NAME[m.code] ?? m.code)]}
+            onChange={(v) =>
+              setMarket(
+                v === "All markets"
+                  ? "all"
+                  : (BOARD_MARKETS.find((m) => (MARKET_NAME[m.code] ?? m.code) === v)?.code ?? "all"),
+              )
+            }
+            label="Market"
+          />
+          {overview.data?.open && <NextSignalPill next={overview.data.next} />}
           {SHOW_GROUPS && (
             <div className="flex gap-1.5 overflow-x-auto [scrollbar-width:none]">
               {GROUPS.filter((g) => g === "All" || BOARD_MARKETS.some((m) => m.group === g)).map(

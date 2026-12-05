@@ -103,28 +103,29 @@ export function etaLine(waitReason: string | undefined, eta: Eta | null): string
 const cache = new Map<string, { at: number; times: number[] }>();
 const CACHE_MS = 5 * 60_000;
 
-/** When the signals bot posted for a market over ETA_DAYS (cached 5 minutes, read only). */
-async function postedTimes(admin: Admin, market: string, now: number): Promise<number[]> {
-  const hit = cache.get(market);
+/** When the signals bot posted for a market (null: any market) over ETA_DAYS (cached 5 minutes, read only). */
+async function postedTimes(admin: Admin, market: string | null, now: number): Promise<number[]> {
+  const slot = market ?? "*";
+  const hit = cache.get(slot);
   if (hit && now - hit.at < CACHE_MS) return hit.times;
-  const { data, error } = await admin
+  let q = admin
     .from("trade_signals")
     .select("created_at")
     .eq("sender_worker", "trade")
-    .eq("market", market)
-    .gte("created_at", new Date(now - ETA_DAYS * 24 * HOUR).toISOString())
-    .limit(3000);
+    .gte("created_at", new Date(now - ETA_DAYS * 24 * HOUR).toISOString());
+  if (market) q = q.eq("market", market);
+  const { data, error } = await q.limit(5000);
   if (error) throw new Error("read");
   const times = ((data ?? []) as { created_at: string }[])
     .map((r) => Date.parse(r.created_at))
     .filter(Number.isFinite);
-  cache.set(market, { at: now, times });
+  cache.set(slot, { at: now, times });
   return times;
 }
 
-/** The estimate for a market and chart, or null. Never throws, and gives up after 2 seconds. */
+/** The estimate for a market (null: the next signal on any market) and chart, or null. Never throws, and gives up after 2 seconds. */
 export async function signalEta(
-  market: string,
+  market: string | null,
   frameMin: number,
   now = Date.now(),
 ): Promise<Eta | null> {

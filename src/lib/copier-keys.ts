@@ -526,7 +526,13 @@ export type MyCopier = {
   problems: CopierProblem[];
 };
 
-export type CopierProblem = { problem: string; fix: string; tone: "rose" | "amber" };
+export type CopierProblem = {
+  problem: string;
+  fix: string;
+  tone: "rose" | "amber";
+  /** A Renew button goes with it (days running out or run out). */
+  renew?: boolean;
+};
 
 /**
  * What's wrong with a member's bot right now, each with its fix (the Boss's to-do, 2026-12-05). Pure.
@@ -538,7 +544,7 @@ export function copierProblems(k: CopierKey, now: number): CopierProblem[] {
   if (k.revoked)
     out.push({ problem: "Your access is switched off.", fix: "Message the Boss in the Copy Trader B0T.", tone: "rose" });
   else if (isExpired(k, now))
-    out.push({ problem: "Your days have run out, so no new trades open.", fix: "Get more days in the Store.", tone: "rose" });
+    out.push({ problem: "Your days have run out, so no new trades open.", fix: "Get more days in the Store.", tone: "rose", renew: true });
   if (!k.lastSeen)
     out.push({
       problem: "The bot hasn't connected yet.",
@@ -572,8 +578,9 @@ export function copierProblems(k: CopierKey, now: number): CopierProblem[] {
   if (!k.revoked && !isExpired(k, now) && daysLeft(k, now) <= 3)
     out.push({
       problem: `Only ${daysLeft(k, now)} day${daysLeft(k, now) === 1 ? "" : "s"} of access left.`,
-      fix: "Renew in the Store so copying doesn't stop.",
+      fix: "Renew now so copying doesn't stop.",
       tone: "amber",
+      renew: true,
     });
   if (k.paused)
     out.push({ problem: "You've turned copy off.", fix: "Turn Copy on to take new trades.", tone: "amber" });
