@@ -44,6 +44,8 @@ export type SignalsView = {
   curve: number[];
   /** The latest run of wins or losses. */
   streak: { result: "won" | "lost"; count: number } | null;
+  /** The latest won signals, newest first (for the share card), pips after the spread. */
+  recentWins: { market: string; label: string; unit: string; pips: number; at: number }[];
 };
 
 export type MyMarketLine = { symbol: string; net: number; trades: number };
@@ -83,6 +85,7 @@ export function signalsView(
   const curve: number[] = [];
   let total = 0;
   let spreadTotal = 0;
+  const wins: SignalsView["recentWins"] = [];
   const ordered = [...settled].sort((a, b) => a.at - b.at);
   for (const s of ordered) {
     const spread = spreadAt(s.market, s.at);
@@ -91,6 +94,8 @@ export function signalsView(
     total += net;
     spreadTotal += cost;
     curve.push(r1(total));
+    if (s.result === "won" && net > 0)
+      wins.push({ market: s.market, label: s.label, unit: s.unit, pips: r1(net), at: s.at });
     const m = byMarket.get(s.market) ?? {
       market: s.market,
       label: s.label,
@@ -129,6 +134,7 @@ export function signalsView(
     worst: markets.length > 1 ? markets[markets.length - 1] : null,
     curve,
     streak,
+    recentWins: wins.slice(-5).reverse(),
   };
 }
 
@@ -187,4 +193,24 @@ export function money(n: number): string {
 /** Plain pips: +12.5, −3. */
 export function signed(n: number): string {
   return `${n >= 0 ? "+" : "−"}${Math.abs(n).toLocaleString("en-GB", { maximumFractionDigits: 1 })}`;
+}
+
+/** What a share card says: a heading, the big figure and the line under it. Pure. */
+export function shareCardLines(win: {
+  label: string;
+  figure: string;
+  at: number | string;
+  kind: "signal" | "copied";
+}): { title: string; figure: string; sub: string } {
+  const date = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Europe/London",
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  }).format(new Date(win.at));
+  return {
+    title: win.kind === "signal" ? `${win.label} signal won` : `${win.label} trade won`,
+    figure: win.figure,
+    sub: `${date} · OG B0T Signals · signals.ogbot.co.uk`,
+  };
 }

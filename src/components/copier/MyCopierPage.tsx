@@ -61,11 +61,16 @@ function BotHealth({
   account,
   lastSeen,
   problems,
+  onRenew,
+  renewing,
 }: {
   running: boolean;
   account: string | null;
   lastSeen: string | null;
-  problems: { problem: string; fix: string; tone: "rose" | "amber" }[];
+  problems: { problem: string; fix: string; tone: "rose" | "amber"; renew?: boolean }[];
+  /** Starts the pass checkout (or the free claim); null when no pass is on sale. */
+  onRenew?: (() => void) | null;
+  renewing?: boolean;
 }) {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
@@ -106,6 +111,12 @@ function BotHealth({
                 {p.problem}
               </p>
               <p className="mt-0.5 text-muted-foreground">Fix: {p.fix}</p>
+              {p.renew && onRenew && (
+                <Button size="sm" className="mt-2" disabled={renewing} onClick={onRenew}>
+                  {renewing && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                  Renew
+                </Button>
+              )}
             </li>
           ))}
         </ul>
@@ -480,6 +491,8 @@ export function MyCopierPage() {
                   account={c.account}
                   lastSeen={c.lastSeen}
                   problems={c.problems ?? []}
+                  onRenew={pass ? () => buy.mutate() : null}
+                  renewing={buy.isPending}
                 />
                 <div className="mt-4 space-y-2">
                   {toggle.data && !toggle.data.ok && (
