@@ -14,9 +14,11 @@ What it does, every 3 seconds:
 | price reaches the bot's stop (original, profit lock or trailing) | closes the rest at market |
 | the signal is over (stopped, TP, time-up, called off) | closes the rest at market |
 
-No stop loss or take profit is put on the broker (the house rule), so it
-must keep running while trades are open. Set `use_broker_stop = true` for a
-safety stop at the broker in case the PC goes off.
+Every trade goes to the broker with its stop loss and take profit, so it's
+protected even if the PC goes off. Once a trade is more than $10 in profit,
+the broker stop moves to lock half the best profit so far ($5 of $10) and
+trails it up from there, never back. (`use_broker_stop` in config.ini is no
+longer used.)
 
 ## Setup
 
