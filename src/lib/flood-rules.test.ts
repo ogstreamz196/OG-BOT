@@ -99,3 +99,41 @@ describe("trimPendingBook (the Boss's 2026-12-05 screenshot: ~70 BTC sell limits
     ).toEqual(["c", "d"]);
   });
 });
+
+describe("both sides of a market (the Boss, 2026-12-05)", () => {
+  it("mirrors a waiting order on the other side of the price, same distances", async () => {
+    const { mirrorLimit } = await import("./flood-rules");
+    const buy = {
+      direction: "BUY" as const,
+      entry: 3597,
+      stop: 3592,
+      targets: [3604, 3604, 3604] as [number, number, number],
+      decimals: 2,
+      feeds: {},
+    };
+    const sell = mirrorLimit(buy, 3600)!;
+    expect(sell).toMatchObject({
+      direction: "SELL",
+      entry: 3603,
+      stop: 3608,
+      targets: [3596, 3596, 3596],
+    });
+    expect(sell.feeds).toMatchObject({ mirror: true });
+    expect(mirrorLimit(buy, 3597)).toBeNull();
+  });
+  it("counts the per-pair slots per side, so buys and sells can both wait", async () => {
+    const { limitBookChoice } = await import("./flood-rules");
+    const book = [
+      { id: "1", market: "EURUSD", confidence: 80, direction: "BUY" },
+      { id: "2", market: "EURUSD", confidence: 80, direction: "BUY" },
+    ];
+    expect(limitBookChoice(book, "EURUSD", 70, Infinity, "SELL")).toEqual({ place: true });
+    expect(limitBookChoice(book, "EURUSD", 70, Infinity, "BUY").place).toBe(false);
+  });
+  it("lets a waiting order go the other way on a pair, never the same way", async () => {
+    const { doublesUp } = await import("./pair-guards");
+    const open = [{ market: "EURAUD", direction: "BUY" as const }];
+    expect(doublesUp({ market: "EURAUD", direction: "SELL" }, open, true)).toBeNull();
+    expect(doublesUp({ market: "EURAUD", direction: "BUY" }, open, true)).not.toBeNull();
+  });
+});

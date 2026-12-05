@@ -39,6 +39,15 @@ export const SIGNAL_MARKETS = [
   "AUDUSD",
   "USDCAD",
   "ETHUSD",
+  // The coins Vantage lists that the engine reads (the Boss, 2026-12-05: "check which other crypto Vantage offers
+  // that the signals scan"), each checked against Vantage's specification. Crypto trades all week.
+  "SOLUSD",
+  "XRPUSD",
+  "BNBUSD",
+  "ADAUSD",
+  "DOTUSD",
+  "LTCUSD",
+  "TRXUSD",
   "US30",
   "NAS100",
   "GER40",

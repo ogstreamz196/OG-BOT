@@ -10,10 +10,10 @@ Bot's signals from ogbot.co.uk (/api/public/copy-feed) and copies them:
   * the signal is over        -> close the rest at market
   * price hits the bot's stop -> close at market straight away
 
-Like the bot itself, it puts no stop loss or take profit on the broker by
-default (USE_BROKER_STOP = False): it closes with market orders. That means
-it must keep running while trades are open. Set USE_BROKER_STOP = True if you
-want a safety stop at the broker in case the PC goes off.
+Every trade goes to the broker with its stop loss and take profit (the Boss,
+2026-12-05), so it's protected even if the PC goes off. Once a trade is more
+than $10 in profit the broker stop locks half the best profit so far and
+trails it up, never back.
 
 Settings live in config.ini next to this file (see config.example.ini).
 """
@@ -111,7 +111,14 @@ LOT_BANDS = {"small": (0.01, 0.05), "medium": (0.05, 0.15), "large": (0.1, 0.5)}
 LOT_BAND = "small"
 
 DRY_RUN = c.getboolean("dry_run", True)
-USE_BROKER_STOP = c.getboolean("use_broker_stop", False)
+# Every trade carries its stop loss and take profit at the broker (the Boss, 2026-12-05: "stop loss and take profit at
+# the broker on every Windows bot trade"), whatever config.ini or the card says.
+USE_BROKER_STOP = True
+# Profit lock (the Boss, 2026-12-05: "move sl into profit when profit hits above 10usd automatically then start
+# trailing"): once a trade is more than LOCK_FROM_USD in profit, the broker stop locks LOCK_SHARE of the best profit
+# seen so far ($5 of $10) and follows it up, never back.
+LOCK_FROM_USD = 10.0
+LOCK_SHARE = 0.5
 POLL_SECONDS = c.getfloat("poll_seconds", 3)
 MAX_LATE_MINUTES = c.getfloat("max_late_minutes", 10)
 MAX_OPEN = c.getint("max_open", 6)
@@ -354,9 +361,12 @@ def open_trade(sig, sym):
         "type_time": mt5.ORDER_TIME_GTC,
         "type_filling": filling(sym),
     }
-    # A manual trade's hidden stop never goes on the broker's order book.
-    if USE_BROKER_STOP and not sig.get("hiddenStop"):
-        req["sl"] = float(sig["stopNow"])
+    # Stop loss and take profit at the broker on every trade (the Boss, 2026-12-05). The take profit is the signal's
+    # last target: on a runner the copier still closes half at TP1 itself.
+    req["sl"] = float(sig["stopNow"])
+    tp = sig.get("tp3") or sig.get("tp1")
+    if tp:
+        req["tp"] = float(tp)
     ok, res = send(req, f"open {sig['direction']} {req['volume']} {sym} at {price}")
     if not ok:
         return None
@@ -394,6 +404,31 @@ def close(ticket, sym, volume, why):
     }
     ok, _ = send(req, f"close {vol} {sym} ({why})")
     return ok
+
+
+def lock_stop(ticket, sym, mine):
+    """The profit lock's stop price for an open position, or None (the Boss, 2026-12-05).
+
+    Above LOCK_FROM_USD in profit, the stop locks LOCK_SHARE of the best profit seen (kept in the state, so it
+    only ever rises). The price comes from the position's own dollars per point, so it works on any symbol.
+    """
+    p = position(ticket)
+    if p is None:
+        return None
+    profit = float(p.profit)
+    mine["peak"] = max(float(mine.get("peak", 0.0)), profit)
+    if mine["peak"] <= LOCK_FROM_USD:
+        return None
+    tick = mt5.symbol_info_tick(sym)
+    buy = p.type == mt5.POSITION_TYPE_BUY
+    close_price = tick.bid if buy else tick.ask
+    side = 1 if buy else -1
+    moved = (close_price - p.price_open) * side
+    if moved <= 0 or profit <= 0:
+        return None
+    per_point = profit / moved  # dollars for one unit of price move on this position
+    keep = mine["peak"] * LOCK_SHARE
+    return p.price_open + side * keep / per_point
 
 
 def move_stop(ticket, sym, stop):
@@ -435,8 +470,7 @@ def apply_remote(settings):
         BASE_MAX_OPEN = settings["maxOpen"]
     if isinstance(settings.get("maxLateMinutes"), (int, float)):
         MAX_LATE_MINUTES = settings["maxLateMinutes"]
-    if isinstance(settings.get("useBrokerStop"), bool):
-        USE_BROKER_STOP = settings["useBrokerStop"]
+    # (useBrokerStop is ignored: the stop and take profit always go on the broker now, 2026-12-05.)
     HFT = settings.get("hft") is True
     # High-frequency mode lifts it to at least 20; turned off, it's back.
     # High-frequency mode: no cap on open trades.
@@ -653,8 +687,22 @@ def step(state):
                 mine["volume"] = round(vol - half, 8)
             else:
                 mine["half"] = True  # too small to split: the whole lot rides the trail
-        if USE_BROKER_STOP and ticket > 0 and not sig.get("hiddenStop"):
-            move_stop(ticket, sym, sig["stopNow"])
+        if ticket > 0:
+            # The signal's stop, or the profit lock when that's better (never loosened).
+            stop = float(sig["stopNow"])
+            locked = lock_stop(ticket, sym, mine)
+            if locked is not None:
+                better = locked > stop if sig["direction"] == "BUY" else locked < stop
+                if better:
+                    stop = locked
+            p = position(ticket)
+            if p is not None and p.sl:
+                # Never move the broker stop backwards.
+                if sig["direction"] == "BUY":
+                    stop = max(stop, p.sl)
+                else:
+                    stop = min(stop, p.sl)
+            move_stop(ticket, sym, round(stop, mt5.symbol_info(sym).digits))
     # Signals that dropped out of the feed (over a day old): close what's left,
     # then forget them.
     for sid in list(state):
