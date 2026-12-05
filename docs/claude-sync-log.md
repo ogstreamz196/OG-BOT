@@ -349,6 +349,9 @@ merged work, not open work.
 
 ## Log
 
+### 2026-12-05: Claim the OG SIGNAL BOT from the store on both sites; a clearer README (#478)
+The Boss asked whether the README gives clear instructions and for members to claim the bot from the store on ogbot.co.uk or signals.ogbot.co.uk. The zip's README is now a full step-by-step guide with fixes for common problems. signals.ogbot.co.uk has a Store tab showing only the OG SIGNAL BOT (claim free / buy days, the same card and checkout as the main store); ogbot.co.uk/store already had it. After claiming, both point to the Bot page to download and connect. Found, not changed: the Windows bot doesn't put the take profit (and only sometimes the stop) at the broker, unlike the website's MT5 trades; waiting on the Boss.
+
 ### 2026-12-04: OG SIGNAL BOT in one universal zip; it connects itself from the dashboard (#477)
 The Boss asked for one zip that's the same for everyone and a bot that asks the member's dashboard for access instead of a token. Now /copier has one download (OG-SIGNAL-BOT.zip). On first start the bot shows a code and opens the member's OG Signals dashboard; they check the PC name and MT5 account and press Connect, the bot collects its access by itself, saves it in link.json and binds to that PC and MT5 account on its first check-in. If that access stops working, it shows a new code. The zip has an "Open OG Signals" shortcut (signals.ogbot.co.uk once that address is set up in Lovable Domains, the main site until then). The Bot page also has a Telegram panel: link Telegram to OG B0T, copy on/off, and the Copy Trader B0T. No migration (pending links live in site_content).
 

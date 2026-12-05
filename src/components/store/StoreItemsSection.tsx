@@ -33,7 +33,16 @@ import {
 
 const ALL_ITEMS = "all";
 
-export function StoreItemsSection() {
+export function StoreItemsSection({
+  only,
+  title = "Unlocks",
+  eyebrow = "Member access & extras",
+}: {
+  /** Show only these items (the OG Signals app's store shows the OG SIGNAL BOT alone). */
+  only?: readonly string[];
+  title?: string;
+  eyebrow?: string;
+} = {}) {
   const queryClient = useQueryClient();
   const getAccessStatus = useServerFn(getSportsGuideAccessStatus);
   const purchaseAccess = useServerFn(purchaseSportsGuideAccess);
@@ -65,9 +74,14 @@ export function StoreItemsSection() {
   const categories = useMemo(
     () =>
       (catalog.data?.categories ?? [])
-        .map((c) => ({ ...c, items: c.items.filter((i) => storeItemAllowed(i.slug, native)) }))
+        .map((c) => ({
+          ...c,
+          items: c.items.filter(
+            (i) => storeItemAllowed(i.slug, native) && (!only || only.includes(i.slug)),
+          ),
+        }))
         .filter((c) => c.items.length > 0),
-    [catalog.data, native],
+    [catalog.data, native, only],
   );
   const allItems = useMemo(() => categories.flatMap((category) => category.items), [categories]);
   useEffect(() => {
@@ -203,12 +217,7 @@ export function StoreItemsSection() {
       id="section-unlocks"
       className="og-store-section"
     >
-      <StoreSectionHead
-        id="store-items-heading"
-        eyebrow="Member access & extras"
-        title="Unlocks"
-        accent="blue"
-      />
+      <StoreSectionHead id="store-items-heading" eyebrow={eyebrow} title={title} accent="blue" />
 
       {catalog.isLoading ? (
         <div className="grid place-items-center rounded-2xl border border-border py-12">

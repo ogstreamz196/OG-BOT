@@ -187,7 +187,9 @@ export async function copierLogin(
 /* ── the copy feed ──────────────────────────────────────────────────────── */
 
 export type CopyAccess =
-  { kind: "master" } | { kind: "user"; access: Access; message?: string } | null;
+  | { kind: "master" }
+  | { kind: "user"; access: Access; message?: string }
+  | null;
 
 /**
  * Who a copy-feed request is from: the Boss's own token (as before), a user's
@@ -739,7 +741,7 @@ export async function claimFreeToken(
   if (!res.ok) return { ok: false, message: "Couldn't set it up. Try again in a minute." };
   return {
     ok: true,
-    message: `${days} days of OG SIGNAL BOT added. Get your token on the next page.`,
+    message: `${days} days of OG SIGNAL BOT added. Download the bot on the next page and press Connect when it opens.`,
   };
 }
 

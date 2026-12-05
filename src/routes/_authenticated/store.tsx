@@ -3,6 +3,8 @@ import { createFileRoute } from "@tanstack/react-router";
 import { Capacitor } from "@capacitor/core";
 import { CoinStore } from "@/components/store/CoinStore";
 import { Paywall } from "@/components/revenuecat/Paywall";
+import { SignalsStore } from "@/components/store/SignalsStore";
+import { useSubApp } from "@/sub-apps/current";
 
 export const Route = createFileRoute("/_authenticated/store")({
   validateSearch: (search: Record<string, unknown>): { edit?: 1 } => ({
@@ -31,6 +33,7 @@ export const Route = createFileRoute("/_authenticated/store")({
 
 function StorePage() {
   const search = Route.useSearch();
+  const app = useSubApp();
   // The phone app must offer subscriptions through Google Play / App Store
   // billing, so the RevenueCat paywall replaces the card plans inside the VIP
   // section there. The website keeps its own card checkout untouched.
@@ -39,5 +42,7 @@ function StorePage() {
     setNative(Capacitor.isNativePlatform());
   }, []);
 
+  // signals.ogbot.co.uk: the OG Signals store (the OG SIGNAL BOT), not the songs and coins store.
+  if (app?.id === "og-signals") return <SignalsStore />;
   return <CoinStore editMode={search.edit} nativePaywall={native ? <Paywall /> : undefined} />;
 }

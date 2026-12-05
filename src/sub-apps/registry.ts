@@ -174,6 +174,7 @@ export const OG_SIGNALS: SubApp = {
     { to: "/signals", label: "Signals", icon: "signals" },
     { to: "/copy", label: "Copy", icon: "copy" },
     { to: "/copier", label: "Bot", icon: "copier" },
+    { to: "/store", label: "Store", icon: "coins" },
     { to: "/profile", label: "Account", icon: "account" },
   ],
   landingCopy: {
