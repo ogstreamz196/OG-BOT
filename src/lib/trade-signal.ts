@@ -111,6 +111,9 @@ const CRYPTO_NAMES: Record<string, string> = {
 /** Vantage's MT5 symbol for each signal market that is read from the broker's own candles. */
 export const BROKER_SYMBOLS: Record<string, string> = {
   XAGUSD: "XAGUSD",
+  // Crypto trades at the weekend while forex is shut (the Boss, 2026-12-05: "weekend has limited trading
+  // pairs ... dont stop trading"). A size that doesn't match Vantage's own is never traded.
+  ETHUSD: "ETHUSD",
   EURUSD: "EURUSD",
   GBPUSD: "GBPUSD",
   USOUSD: "USOUSD",
