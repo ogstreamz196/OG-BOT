@@ -1,5 +1,7 @@
 // OG Signals' building blocks (the Boss, 2026-12-04 redesign): one look across the Signals, Copy and Bot
-// pages. Dark glass panels with an emerald edge, big numbers, and controls sized for a thumb.
+// pages, in ogbot.co.uk's own theme (the Boss, 2026-12-05: every sub app and module matches ogbot.co.uk):
+// its glass cards and primary edge, silver accents, big numbers, controls sized for a thumb. Emerald, rose
+// and amber only mean good, bad and careful.
 import type { ReactNode } from "react";
 import { Loader2, Minus, Plus } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -28,11 +30,11 @@ export function SignalsHero({
   seed?: number;
 }) {
   return (
-    <header className="relative overflow-hidden rounded-3xl border border-emerald-500/40 bg-gradient-to-br from-emerald-950/80 via-background to-background shadow-[0_20px_60px_-25px_rgba(16,185,129,0.55)]">
+    <header className="relative overflow-hidden rounded-3xl border border-primary/40 bg-card shadow-card">
       <ChartArt
         seed={seed}
         tone={tone}
-        className="absolute inset-0 h-full w-full text-emerald-200 opacity-60"
+        className="absolute inset-0 h-full w-full text-primary opacity-50"
       />
       <div
         aria-hidden
@@ -44,7 +46,7 @@ export function SignalsHero({
           <div className="min-w-0">
             {badge}
             <h1 className="mt-1 font-display text-3xl font-black uppercase italic leading-none tracking-tight drop-shadow sm:text-5xl">
-              {title} {accent && <span className="text-emerald-400">{accent}</span>}
+              {title} {accent && <span className="text-coin">{accent}</span>}
             </h1>
             {line && (
               <p className="mt-1.5 text-xs font-semibold text-foreground/85 sm:text-sm">{line}</p>
@@ -61,8 +63,8 @@ export function SignalsHero({
 /** The "● LIVE" pill. */
 export function LiveBadge({ children = "Live" }: { children?: ReactNode }) {
   return (
-    <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500 px-2.5 py-0.5 text-[0.65rem] font-black uppercase tracking-widest text-black shadow">
-      <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-black" /> {children}
+    <span className="inline-flex items-center gap-1.5 rounded-full bg-primary px-2.5 py-0.5 text-[0.65rem] font-black uppercase tracking-widest text-primary-foreground shadow">
+      <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-primary-foreground" /> {children}
     </span>
   );
 }
@@ -87,7 +89,7 @@ export function Panel({
             ? "border-rose-500/50"
             : glow === "amber"
               ? "border-amber-400/50"
-              : "border-border",
+              : "border-primary/30",
         className,
       )}
     >
@@ -182,15 +184,15 @@ export function ToggleTile({
       className={cn(
         "group flex w-full items-start gap-3 rounded-xl border p-3 text-left transition-all disabled:opacity-60",
         on
-          ? "border-emerald-500/60 bg-emerald-500/10 hover:bg-emerald-500/15"
-          : "border-border bg-background/40 hover:border-emerald-500/30",
+          ? "border-primary/70 bg-primary/15 hover:bg-primary/20"
+          : "border-border bg-background/40 hover:border-primary/40",
       )}
     >
       {icon && (
         <span
           className={cn(
             "grid h-9 w-9 shrink-0 place-items-center rounded-lg",
-            on ? "bg-emerald-500 text-black" : "bg-muted text-muted-foreground",
+            on ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground",
           )}
         >
           {icon}
@@ -202,7 +204,7 @@ export function ToggleTile({
           <span
             className={cn(
               "relative h-5 w-9 shrink-0 rounded-full transition-colors",
-              on ? "bg-emerald-500" : "bg-muted-foreground/30",
+              on ? "bg-primary" : "bg-muted-foreground/30",
             )}
           >
             <span
@@ -293,11 +295,11 @@ export function ChoiceCards<T extends string | number>({
             className={cn(
               "rounded-xl border p-3 text-center transition-all disabled:opacity-50",
               on
-                ? "border-emerald-400 bg-emerald-500/15 shadow-[0_0_0_1px_rgba(16,185,129,0.5)]"
-                : "border-border bg-background/40 hover:border-emerald-500/40",
+                ? "border-primary bg-primary/15 shadow-[0_0_0_1px_var(--primary)]"
+                : "border-border bg-background/40 hover:border-primary/40",
             )}
           >
-            <div className={cn("font-display text-lg font-black", on && "text-emerald-300")}>
+            <div className={cn("font-display text-lg font-black", on && "text-foreground")}>
               {o.title}
             </div>
             {o.sub && <div className="mt-0.5 text-[0.65rem] text-muted-foreground">{o.sub}</div>}

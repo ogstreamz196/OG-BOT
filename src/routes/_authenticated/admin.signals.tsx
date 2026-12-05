@@ -10,6 +10,7 @@ import { SignalsPortalPanel } from "@/components/admin/SignalsPortalPanel";
 import { SignalsChatResetPanel } from "@/components/admin/SignalsChatResetPanel";
 import { Mt5Panel } from "@/components/admin/Mt5Panel";
 import { TradingSwitchesPanel } from "@/components/admin/TradingSwitchesPanel";
+import { CopyBotControls } from "@/components/signals-app/CopyBotControls";
 import { HftLabPanel } from "@/components/admin/HftLabPanel";
 import { LossAutopsyPanel } from "@/components/admin/LossAutopsyPanel";
 import { ToolSection } from "@/components/admin/ToolSection";
@@ -60,6 +61,7 @@ const SignalsBacktestPanel = lazy(() =>
 );
 
 type SectionKey =
+  | "quick"
   | "switches"
   | "reset"
   | "mt5"
@@ -77,9 +79,32 @@ type SectionKey =
  * panels only when it's opened. Old tab links still work: they open their section here.
  */
 const SECTIONS: { key: SectionKey; title: string; hint: string; body: () => React.ReactNode }[] = [
-  { key: "switches", title: "Switchboard & live scan", hint: "Turn signals, copying, HFT and the members' switches on and off.", body: () => <TradingSwitchesPanel /> },
-  { key: "reset", title: "Purge & reset", hint: "Clear the signals group and restart the counter, from your real balance.", body: () => <SignalsChatResetPanel /> },
-  { key: "mt5", title: "MT5 account & auto-trading", hint: "Connect demo or live MetaApi, and turn auto-trading on or off.", body: () => <Mt5Panel /> },
+  // Big on/off switches and range pickers, the same as Telegram (the Boss, 2026-12-05: "control room with
+  // super simple buttons with range selection and on off switches").
+  {
+    key: "quick",
+    title: "Quick controls",
+    hint: "Big on/off switches and range pickers for the copy bot and the signals.",
+    body: () => <CopyBotControls />,
+  },
+  {
+    key: "switches",
+    title: "Full switchboard & live scan",
+    hint: "Turn signals, copying, HFT and the members' switches on and off.",
+    body: () => <TradingSwitchesPanel />,
+  },
+  {
+    key: "reset",
+    title: "Purge & reset",
+    hint: "Clear the signals group and restart the counter, from your real balance.",
+    body: () => <SignalsChatResetPanel />,
+  },
+  {
+    key: "mt5",
+    title: "MT5 account & auto-trading",
+    hint: "Connect demo or live MetaApi, and turn auto-trading on or off.",
+    body: () => <Mt5Panel />,
+  },
   {
     key: "bots",
     title: "Copy trader & Telegram bots",
@@ -93,23 +118,56 @@ const SECTIONS: { key: SectionKey; title: string; hint: string; body: () => Reac
       </>
     ),
   },
-  { key: "tokens", title: "OG SIGNAL BOT tokens", hint: "Tokens sold to members to connect their own devices.", body: () => <SignalTokensPanel /> },
-  { key: "record", title: "Record", hint: "The win and loss record every signal counts toward.", body: () => <SignalRecordPanel /> },
-  { key: "members", title: "Members' web page", hint: "Whether members can open the signals board on the website.", body: () => <SignalsPortalPanel /> },
-  { key: "results", title: "Results & HFT lab", hint: "Each strategy's scoreboard, why trades lost, the HFT lab and the deep report.", body: () => <Results /> },
-  { key: "tuning", title: "Tuning", hint: "Every signal knob, strategy and the learning data in one place.", body: () => <TradeTweakerPanel /> },
-  { key: "backtest", title: "Backtest", hint: "Take profit sizes on stored setups, and how signals would have done on past prices.", body: () => <Backtest /> },
+  {
+    key: "tokens",
+    title: "OG SIGNAL BOT tokens",
+    hint: "Tokens sold to members to connect their own devices.",
+    body: () => <SignalTokensPanel />,
+  },
+  {
+    key: "record",
+    title: "Record",
+    hint: "The win and loss record every signal counts toward.",
+    body: () => <SignalRecordPanel />,
+  },
+  {
+    key: "members",
+    title: "Members' web page",
+    hint: "Whether members can open the signals board on the website.",
+    body: () => <SignalsPortalPanel />,
+  },
+  {
+    key: "results",
+    title: "Results & HFT lab",
+    hint: "Each strategy's scoreboard, why trades lost, the HFT lab and the deep report.",
+    body: () => <Results />,
+  },
+  {
+    key: "tuning",
+    title: "Tuning",
+    hint: "Every signal knob, strategy and the learning data in one place.",
+    body: () => <TradeTweakerPanel />,
+  },
+  {
+    key: "backtest",
+    title: "Backtest",
+    hint: "Take profit sizes on stored setups, and how signals would have done on past prices.",
+    body: () => <Backtest />,
+  },
 ];
 
 /** One collapsible page for everything that runs the signals group. `open` opens one section first. */
 function ControlRoom({ open }: { open?: SectionKey }) {
-  const [current, setCurrent] = useState<SectionKey | null>(open ?? "switches");
+  const [current, setCurrent] = useState<SectionKey | null>(open ?? "quick");
   return (
     <div className="space-y-2" aria-label="Signals control room">
       {SECTIONS.map((sec) => {
         const isOpen = current === sec.key;
         return (
-          <section key={sec.key} className={`overflow-hidden rounded-2xl border bg-card/60 ${isOpen ? "border-primary/50" : "border-border"}`}>
+          <section
+            key={sec.key}
+            className={`overflow-hidden rounded-2xl border bg-card/60 ${isOpen ? "border-primary/50" : "border-border"}`}
+          >
             <button
               type="button"
               className="flex w-full items-center gap-3 p-4 text-left"
@@ -120,11 +178,20 @@ function ControlRoom({ open }: { open?: SectionKey }) {
                 <span className="font-bold text-foreground">{sec.title}</span>
                 <span className="text-sm text-muted-foreground">{sec.hint}</span>
               </span>
-              <span aria-hidden="true" className={`text-xl text-muted-foreground transition-transform ${isOpen ? "rotate-90" : ""}`}>›</span>
+              <span
+                aria-hidden="true"
+                className={`text-xl text-muted-foreground transition-transform ${isOpen ? "rotate-90" : ""}`}
+              >
+                ›
+              </span>
             </button>
             {isOpen ? (
               <div className="space-y-4 border-t border-border p-4">
-                <Suspense fallback={<div className="py-8 text-center text-sm text-muted-foreground">Loading…</div>}>
+                <Suspense
+                  fallback={
+                    <div className="py-8 text-center text-sm text-muted-foreground">Loading…</div>
+                  }
+                >
                   {sec.body()}
                 </Suspense>
               </div>
@@ -199,11 +266,46 @@ const SIGNALS_TABS: readonly BossTab[] = [
     hint: "Everything that runs the signals group, on one page.",
     Panel: () => <ControlRoom />,
   },
-  { value: "tweaker", label: "tweaker", Icon: Radio, hint: "Now part of Signals.", Panel: () => <ControlRoom open="tuning" />, hidden: true },
-  { value: "results", label: "results", Icon: Radio, hint: "Now part of Signals.", Panel: () => <ControlRoom open="results" />, hidden: true },
-  { value: "backtest", label: "backtest", Icon: Radio, hint: "Now part of Signals.", Panel: () => <ControlRoom open="backtest" />, hidden: true },
-  { value: "bots", label: "bots", Icon: Radio, hint: "Now part of Signals.", Panel: () => <ControlRoom open="bots" />, hidden: true },
-  { value: "mt5", label: "mt5", Icon: Radio, hint: "Now part of Signals.", Panel: () => <ControlRoom open="mt5" />, hidden: true },
+  {
+    value: "tweaker",
+    label: "tweaker",
+    Icon: Radio,
+    hint: "Now part of Signals.",
+    Panel: () => <ControlRoom open="tuning" />,
+    hidden: true,
+  },
+  {
+    value: "results",
+    label: "results",
+    Icon: Radio,
+    hint: "Now part of Signals.",
+    Panel: () => <ControlRoom open="results" />,
+    hidden: true,
+  },
+  {
+    value: "backtest",
+    label: "backtest",
+    Icon: Radio,
+    hint: "Now part of Signals.",
+    Panel: () => <ControlRoom open="backtest" />,
+    hidden: true,
+  },
+  {
+    value: "bots",
+    label: "bots",
+    Icon: Radio,
+    hint: "Now part of Signals.",
+    Panel: () => <ControlRoom open="bots" />,
+    hidden: true,
+  },
+  {
+    value: "mt5",
+    label: "mt5",
+    Icon: Radio,
+    hint: "Now part of Signals.",
+    Panel: () => <ControlRoom open="mt5" />,
+    hidden: true,
+  },
 ];
 
 function AdminSignalsPage() {
