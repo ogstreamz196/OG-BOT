@@ -2,6 +2,11 @@
 // new crosses: opened in quiet Asian hours, the same bet several times over, wide spreads on the exotics,
 // bigger lots from the Aim low band). Gold and bitcoin aren't affected. Pure and browser-safe.
 
+/** Crypto markets (they trade around the clock). Pure. */
+export function isCrypto(market: string): boolean {
+  return /^(BTC|ETH|SOL|XRP|BNB|ADA|DOT|LTC|TRX)USD$/.test(market.toUpperCase());
+}
+
 /** Markets these guards leave alone. */
 export const GUARD_FREE = new Set(["XAUUSD", "BTCUSD"]);
 
@@ -27,6 +32,8 @@ export function ukHour(now: number): number {
 /** Whether a new trade on this market may open now (crosses: London and New York hours only). Pure. */
 export function crossSessionOpen(market: string, now: number): boolean {
   if (GUARD_FREE.has(market)) return true;
+  // Crypto trades all week, day and night (the Boss, 2026-12-05: never stop trading at the weekend).
+  if (isCrypto(market)) return true;
   const h = ukHour(now);
   return h >= CROSS_OPEN_FROM_UK && h < CROSS_OPEN_UNTIL_UK;
 }
@@ -51,11 +58,15 @@ export function exposure(
 export function doublesUp(
   next: { market: string; direction: "BUY" | "SELL" },
   open: { market: string; direction: "BUY" | "SELL" }[],
-  /** A hedge against the open trade on this pair (the Boss, 2026-12-03): the other way is allowed. */
+  /**
+   * The other way on this pair is allowed: a hedge against the open trade (the Boss, 2026-12-03), or a waiting
+   * limit order on the other side of the market (the Boss, 2026-12-05: "buy and sell limits on both sides").
+   */
   hedge = false,
 ): string | null {
   if (GUARD_FREE.has(next.market)) return null;
-  if (hedge) open = open.filter((o) => !(o.market === next.market && o.direction !== next.direction));
+  if (hedge)
+    open = open.filter((o) => !(o.market === next.market && o.direction !== next.direction));
   if (open.some((o) => o.market === next.market)) return `a ${next.market} trade is already open`;
   const n = exposure(next.market, next.direction);
   if (!n) return null;

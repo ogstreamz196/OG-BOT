@@ -540,6 +540,16 @@ async function postOnce(
       placed = ok
         ? await deps.trade(signal).catch((e) => `failed: ${(e as Error).message}`)
         : "held back";
+      // Both sides of the market in HFT (the Boss, 2026-12-05): the mirror order on the other side of the price.
+      const price = Number(signal.summary?.price);
+      const hftNow = ok
+        ? await import("./copy-mirror.server").then((m) => m.hftOn()).catch(() => false)
+        : false;
+      if (hftNow && Number.isFinite(price)) {
+        const { mirrorLimit } = await import("./flood-rules");
+        const other = mirrorLimit(p as never, price) as typeof p | null;
+        if (other) await deps.trade({ ...signal, plan: other }).catch(() => undefined);
+      }
     }
     deps.note?.({
       market: signal.plan.market,

@@ -40,6 +40,14 @@ export const PAIRS: PairSpec[] = [
   spec("AUDUSD", 100000, PIPS(10)),
   spec("NZDUSD", 100000, PIPS(10)),
   spec("ETHUSD", 1, PER_MILLION),
+  // More crypto (the Boss, 2026-12-05), contract sizes from Vantage's specification.
+  spec("SOLUSD", 10, PER_MILLION),
+  spec("XRPUSD", 10000, PER_MILLION),
+  spec("BNBUSD", 10, PER_MILLION),
+  spec("ADAUSD", 10000, PER_MILLION),
+  spec("DOTUSD", 100, PER_MILLION),
+  spec("LTCUSD", 100, PER_MILLION),
+  spec("TRXUSD", 100000, PER_MILLION),
 
   // The Boss's list (2026-12-01), each contract size read from Vantage's own specification. They pay in
   // another currency, which the sizing turns into dollars (quoteToUsd in risk-sizing.ts).

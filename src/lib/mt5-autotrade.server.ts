@@ -932,7 +932,8 @@ export async function placeAutoTrade(admin: Admin, plan: SignalPlan): Promise<st
       const clash = g.doublesUp(
         { market: plan.market, direction: plan.direction },
         (openRows ?? []) as { market: string; direction: "BUY" | "SELL" }[],
-        isHedge,
+        // A hedge, or a waiting limit order on the other side of the market (both sides, 2026-12-05).
+        isHedge || plan.entryType !== "market",
       );
       if (clash) return `skipped: ${clash}`;
     }
@@ -989,13 +990,14 @@ export async function placeAutoTrade(admin: Admin, plan: SignalPlan): Promise<st
     if (waitingOrder) {
       const { data: pend } = await admin
         .from(MT5_TABLE)
-        .select("id,ticket,market,confidence_pct")
+        .select("id,ticket,market,confidence_pct,direction")
         .eq("status", "pending");
       const book = (pend ?? []) as {
         id: string;
         ticket: string | null;
         market: string;
         confidence_pct: number | null;
+        direction: string | null;
       }[];
       const { limitBookChoice, limitOrdersMax } = await import("./flood-rules");
       const choice = limitBookChoice(
@@ -1003,10 +1005,12 @@ export async function placeAutoTrade(admin: Admin, plan: SignalPlan): Promise<st
           id: o.id,
           market: o.market,
           confidence: Number(o.confidence_pct ?? 0),
+          direction: o.direction ?? undefined,
         })),
         plan.market,
         plan.confidencePct,
         limitOrdersMax(balance),
+        plan.direction,
       );
       if (!choice.place) return `skipped: ${choice.why}`;
       if (choice.replace) replaceOrder = book.find((o) => o.id === choice.replace) ?? null;

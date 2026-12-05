@@ -41,3 +41,22 @@ describe("cross pair guards", () => {
     expect(aimBandLot(0.4, "large")).toBe(0.4);
   });
 });
+
+describe("crypto (the Boss, 2026-12-05)", () => {
+  it("trades day and night, the weekend too", async () => {
+    const { crossSessionOpen, isCrypto } = await import("./pair-guards");
+    const night = Date.parse("2026-12-05T02:00:00Z");
+    expect(crossSessionOpen("ETHUSD", night)).toBe(true);
+    expect(crossSessionOpen("SOLUSD", night)).toBe(true);
+    expect(crossSessionOpen("EURAUD", night)).toBe(false);
+    expect(isCrypto("TRXUSD")).toBe(true);
+    expect(isCrypto("EURUSD")).toBe(false);
+  });
+  it("knows Vantage's coins per lot", async () => {
+    const { usdPerLotMove } = await import("./trade-bias");
+    expect(usdPerLotMove("SOLUSD", 150)).toBe(10);
+    expect(usdPerLotMove("XRPUSD", 0.6)).toBe(10000);
+    expect(usdPerLotMove("TRXUSD", 0.2)).toBe(100000);
+    expect(usdPerLotMove("DOGEUSD", 0.1)).toBeNull();
+  });
+});
