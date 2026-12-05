@@ -24,7 +24,8 @@ add to it before merging. See `CLAUDE.md` for the routine.
   3. **App notifications without Telegram (web push)**: the OG Signals web app (manifest `/manifests/og-signals.webmanifest`) asks to notify; switches per member: new signal, trade copied, take profit hit, stop hit, days running out. Needs a service worker push handler, VAPID keys (a secret the Boss enters) and a store for subscriptions (site_content or a new table via migration). These become the Telegram panel's real switches (`SignalsTelegramPanel`).
   4. **Results page**: win rate, pips, best/worst markets, a running profit line, and the member's own copied trades beside the signals, counting the spread. Reuse `SignalRecordPanel` data and `RingGauge`/`Sparkline` from `signals-app/art.tsx`.
   5. **Small touches**: next-signal countdown (the signals bot's estimate), market filter on /signals, a share card for winning trades, a Renew button inside the "days running out" warning.
-  6. **Boss decisions still open**: drop the exotic pairs or allow one USD trade at a time; members' lots follow the learned lots (`learnedLotCap`, trade-learning.ts).
+  6. **Limits on both sides (the Boss, 2026-12-05: "use both buys and sells to catch movement in all directions").** The waiting-order book now holds at most 2 per market and side (#480), but the signals still only post the trend side. Plan: when a market posts a limit on one side, also place the opposite-side limit at the nearest opposite structure level (a buy limit at support under price, a sell limit at resistance above), each with its own stop and first take profit at the broker, spaced at least one stop apart (stackBlock); one per side per market. Start in `postOnce`/the plan builder (signal-broadcast.server.ts) and `limitBookChoice`.
+  6b. **Boss decisions still open**: drop the exotic pairs or allow one USD trade at a time; members' lots follow the learned lots (`learnedLotCap`, trade-learning.ts).
   7. **Check live** after #479: the Get started card ticks off on /signals; Quick controls open first on /admin/signals; the signals pages look like ogbot.co.uk (blue edge, silver accent, no green chrome).
 
 <!-- The Boss's shared to-do list, also called "the handover" (the Boss, 2026-12-01: "I'll call it todo
@@ -357,6 +358,9 @@ merged work, not open work.
   progress).
 
 ## Log
+
+### 2026-12-05: No more piles of limit orders in one place (#480)
+The Boss's screenshot showed about 80 BTC sell limits a few points apart. Cause: the follower marked a waiting order cancelled as soon as it was missing from MetaApi's order list, so the bot forgot it and placed another every two minutes (187 in a day). Now a missing order stays waiting until it expires, and every pass keeps at most two waiting orders per market and side, cancelling the rest at Vantage. The 69 still waiting were put back under the bot's control after publishing so the clean-up cancels the extras. Both-sides limits are on the to-do list.
 
 ### 2026-12-05: OG Signals guided start, a simple control room, and ogbot.co.uk's theme everywhere (#479)
 The Boss asked for the signals app ideas on the to-do list (they're under To-do list), then the guided start and a control room with simple buttons, range pickers and on/off switches, all in ogbot.co.uk's theme, a rule for every future sub app and module (now in CLAUDE.md). /signals now has a Get started card (claim, download, connect, running, Telegram) that ticks itself off and hides once done. The control room (/admin/signals) opens on Quick controls: the big switches and range pickers from the Copy page; the old switchboard is below it. The shared signals look now uses ogbot.co.uk's blue edge, glass cards and silver accent; green only means good.

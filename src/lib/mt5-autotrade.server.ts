@@ -1546,9 +1546,9 @@ export async function followAutoTrades(admin: Admin, now = Date.now()): Promise<
       .from(MT5_TABLE)
       .select("*")
       .in("status", ["pending", "open"])
-      .limit(50);
+      .limit(300);
     if (error || !data?.length) return 0;
-    const trades = data as Mt5Trade[];
+    let trades = data as Mt5Trade[];
     const [positions, orders] = await Promise.all([
       metaApi<Position[]>("/positions"),
       metaApi<Order[]>("/orders"),
@@ -1562,6 +1562,46 @@ export async function followAutoTrades(admin: Admin, now = Date.now()): Promise<
     )
       return 0;
     const open = new Set(positions.data.map((p) => String(p.id)));
+    // At most PENDING_PER_SIDE waiting on one market and side: the extras are cancelled at the broker (the
+    // Boss, 2026-12-05: about 70 BTC sell limits a few points apart). Strongest, then oldest, stay.
+    {
+      const { trimPendingBook } = await import("./flood-rules");
+      const extra = trimPendingBook(
+        trades
+          .filter((t) => t.status === "pending" && t.ticket && !open.has(t.ticket))
+          .map((t) => ({
+            ...t,
+            confidence: Number(t.confidence_pct ?? 0),
+            createdAt: t.created_at,
+          })),
+      );
+      const gone = new Set<string>();
+      for (const t of extra.slice(0, 40)) {
+        const c = await metaApi<TradeReply>("/trade", {
+          method: "POST",
+          body: { actionType: "ORDER_CANCEL", orderId: t.ticket },
+        });
+        const code = c.data?.stringCode ?? "";
+        // Done, or the broker no longer has it: either way it isn't waiting any more.
+        const done = c.ok && DONE.has(code);
+        const notThere = /INVALID_ORDER|NOT_FOUND|RETCODE_INVALID/i.test(
+          `${code} ${c.data?.message ?? ""}`,
+        );
+        if (!done && !notThere) continue;
+        const iso = new Date(now).toISOString();
+        await admin
+          .from(MT5_TABLE)
+          .update({
+            status: "cancelled",
+            closed_at: iso,
+            updated_at: iso,
+            error: "trimmed: too many waiting on one side",
+          })
+          .eq("id", t.id);
+        gone.add(t.id);
+      }
+      if (gone.size) trades = trades.filter((t) => !gone.has(t.id));
+    }
     // Each open trade's value on its "I have placed…" message, every minute (the Boss, 2026-12-01).
     const value = new Map(
       positions.data.map((p) => [String(p.id), Number(p.profit ?? 0) + Number(p.swap ?? 0)]),
@@ -1605,6 +1645,9 @@ export async function followAutoTrades(admin: Admin, now = Date.now()): Promise<
       if (!deals.ok || !Array.isArray(deals.data)) continue;
       if (!deals.data.length) {
         if (t.status === "pending") {
+          const set = Date.parse(t.expires_at ?? "");
+          const exp = Number.isFinite(set) ? set : Date.parse(t.created_at) + 24 * 3_600_000;
+          if (now < exp + 60_000) continue;
           await admin
             .from(MT5_TABLE)
             .update({ status: "cancelled", closed_at: iso, updated_at: iso })

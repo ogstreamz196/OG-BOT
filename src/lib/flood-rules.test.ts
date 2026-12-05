@@ -73,3 +73,29 @@ describe("the limit order book (2 per pair, no total cap, strongest first)", () 
     });
   });
 });
+
+describe("trimPendingBook (the Boss's 2026-12-05 screenshot: ~70 BTC sell limits)", () => {
+  it("keeps the strongest two per market and side, then the oldest", async () => {
+    const { trimPendingBook } = await import("./flood-rules");
+    const o = (id: string, market: string, direction: string, confidence: number, min: number) => ({
+      id,
+      market,
+      direction,
+      confidence,
+      createdAt: new Date(Date.UTC(2026, 11, 5, 4, min)).toISOString(),
+    });
+    const book = [
+      o("a", "BTCUSD", "SELL", 70, 1),
+      o("b", "BTCUSD", "SELL", 80, 2),
+      o("c", "BTCUSD", "SELL", 70, 3),
+      o("d", "BTCUSD", "SELL", 60, 4),
+      o("e", "BTCUSD", "BUY", 50, 5),
+      o("f", "XAUUSD", "SELL", 50, 6),
+    ];
+    expect(
+      trimPendingBook(book)
+        .map((x) => x.id)
+        .sort(),
+    ).toEqual(["c", "d"]);
+  });
+});

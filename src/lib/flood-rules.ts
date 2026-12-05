@@ -148,3 +148,31 @@ export function stackBlock(
   }
   return null;
 }
+
+/**
+ * The waiting orders to cancel so no market and side holds more than PENDING_PER_SIDE (the Boss's 2026-12-05
+ * screenshot: about 70 BTC sell limits a few points apart). Each side keeps its strongest, then oldest. Pure.
+ */
+export function trimPendingBook<
+  T extends {
+    id: string;
+    market: string;
+    direction: string;
+    confidence: number;
+    createdAt: string;
+  },
+>(pending: T[], perSide = PENDING_PER_SIDE): T[] {
+  const sides = new Map<string, T[]>();
+  for (const o of pending) {
+    const k = `${o.market}|${o.direction}`;
+    sides.set(k, [...(sides.get(k) ?? []), o]);
+  }
+  const extra: T[] = [];
+  for (const list of sides.values()) {
+    const ranked = [...list].sort(
+      (a, b) => b.confidence - a.confidence || Date.parse(a.createdAt) - Date.parse(b.createdAt),
+    );
+    extra.push(...ranked.slice(perSide));
+  }
+  return extra;
+}
