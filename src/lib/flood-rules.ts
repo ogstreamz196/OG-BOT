@@ -77,7 +77,7 @@ export function limitOrdersMax(_balance?: number | null): number {
   return Number.POSITIVE_INFINITY;
 }
 
-export type BookOrder = { id: string; market: string; confidence: number };
+export type BookOrder = { id: string; market: string; confidence: number; direction?: string };
 
 const weakestOf = (orders: BookOrder[]) =>
   [...orders].sort((a, b) => a.confidence - b.confidence)[0];
@@ -92,8 +92,12 @@ export function limitBookChoice(
   market: string,
   confidence: number,
   max = 5,
+  /** The new order's side: the per-pair slots count per side, so a market holds buys and sells at once. */
+  direction?: string,
 ): { place: boolean; replace?: string; why?: string } {
-  const same = book.filter((o) => o.market === market);
+  const same = book.filter(
+    (o) => o.market === market && (!direction || !o.direction || o.direction === direction),
+  );
   const perPair = limitOrdersPerPair(market);
   if (same.length >= perPair) {
     const weakest = weakestOf(same);
@@ -175,4 +179,43 @@ export function trimPendingBook<
     extra.push(...ranked.slice(perSide));
   }
   return extra;
+}
+
+/**
+ * Both sides of a market (the Boss, 2026-12-05: "buy and sell limits on both sides of a market"): the mirror of a
+ * waiting order on the other side of the price, the same distance away, with the same stop and target distances
+ * (a buy limit 3 below gives a sell limit 3 above). Null when the price or the entry is missing. Pure.
+ */
+export function mirrorLimit<
+  P extends {
+    direction: "BUY" | "SELL";
+    entry: number;
+    stop: number;
+    targets: [number, number, number];
+    decimals: number;
+    feeds?: Record<string, unknown>;
+  },
+>(plan: P, price: number): P | null {
+  const dist = Math.abs(plan.entry - price);
+  if (!(dist > 0) || !Number.isFinite(price)) return null;
+  const dp = Math.max(0, Math.min(8, plan.decimals));
+  const r = (n: number) => Number(n.toFixed(dp));
+  const below = plan.entry < price;
+  const entry = r(below ? price + dist : price - dist);
+  const direction = plan.direction === "BUY" ? "SELL" : "BUY";
+  const side = direction === "BUY" ? 1 : -1;
+  const stopDist = Math.abs(plan.entry - plan.stop);
+  const targets = plan.targets.map((t) => r(entry + side * Math.abs(t - plan.entry))) as [
+    number,
+    number,
+    number,
+  ];
+  return {
+    ...plan,
+    direction,
+    entry,
+    stop: r(entry - side * stopDist),
+    targets,
+    feeds: { ...(plan.feeds ?? {}), mirror: true },
+  };
 }

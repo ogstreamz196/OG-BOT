@@ -58,7 +58,10 @@ export function exposure(
 export function doublesUp(
   next: { market: string; direction: "BUY" | "SELL" },
   open: { market: string; direction: "BUY" | "SELL" }[],
-  /** A hedge against the open trade on this pair (the Boss, 2026-12-03): the other way is allowed. */
+  /**
+   * The other way on this pair is allowed: a hedge against the open trade (the Boss, 2026-12-03), or a waiting
+   * limit order on the other side of the market (the Boss, 2026-12-05: "buy and sell limits on both sides").
+   */
   hedge = false,
 ): string | null {
   if (GUARD_FREE.has(next.market)) return null;
