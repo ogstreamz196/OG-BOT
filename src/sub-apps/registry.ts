@@ -206,6 +206,7 @@ export const OG_SIGNALS: SubApp = {
     "/welcome",
     "/signals",
     "/signals/",
+    "/results",
     "/copy",
     "/copier",
     "/admin/signals",
