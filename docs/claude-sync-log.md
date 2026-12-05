@@ -358,7 +358,7 @@ merged work, not open work.
 
 ## Log
 
-### 2026-12-05: OG Signals guided start, a simple control room, and ogbot.co.uk's theme everywhere (#PRNUM)
+### 2026-12-05: OG Signals guided start, a simple control room, and ogbot.co.uk's theme everywhere (#479)
 The Boss asked for the signals app ideas on the to-do list (they're under To-do list), then the guided start and a control room with simple buttons, range pickers and on/off switches, all in ogbot.co.uk's theme, a rule for every future sub app and module (now in CLAUDE.md). /signals now has a Get started card (claim, download, connect, running, Telegram) that ticks itself off and hides once done. The control room (/admin/signals) opens on Quick controls: the big switches and range pickers from the Copy page; the old switchboard is below it. The shared signals look now uses ogbot.co.uk's blue edge, glass cards and silver accent; green only means good.
 
 ### 2026-12-05: Claim the OG SIGNAL BOT from the store on both sites; a clearer README (#478)
