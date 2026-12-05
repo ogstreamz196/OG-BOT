@@ -53,7 +53,75 @@ export type CopierKey = {
    * Bot page): Algo Trading allowed in MT5, MT5 logged in, and its latest error in plain words.
    */
   health?: CopierHealth;
+  /** The member's closed copied trades, newest first, as their bot reports them (the Results page). */
+  trades?: CopiedTrade[];
 };
+
+/**
+ * One trade the member's own bot copied and closed. `net` is profit + swap + commission from MT5, so
+ * the spread is already counted (a buy closes on the bid, a sell on the ask).
+ */
+export type CopiedTrade = { id: string; symbol: string; direction: "BUY" | "SELL"; net: number; at: string };
+/** How many closed trades a key keeps for its Results page (a display list, newest first). */
+export const TRADES_KEPT = 300;
+
+function cleanTrade(t: Record<string, unknown> | null | undefined): CopiedTrade | null {
+  if (!t) return null;
+  const id = String(t.id ?? "").replace(/[^0-9]/g, "").slice(0, 20);
+  const symbol = String(t.symbol ?? "").toUpperCase().replace(/[^A-Z0-9._-]/g, "").slice(0, 16);
+  const net = Number(t.net);
+  const at = String(t.at ?? "");
+  if (!id || !symbol || !Number.isFinite(net) || !Number.isFinite(Date.parse(at))) return null;
+  if (t.direction !== "BUY" && t.direction !== "SELL") return null;
+  return { id, symbol, direction: t.direction, net: Math.round(net * 100) / 100, at };
+}
+
+/**
+ * The bot's x-copy-closed header ("ticket|symbol|B|net|unix seconds;…"), cleaned, or undefined when
+ * the bot didn't send one (older bots, or between its once-a-minute reports). Close times in the
+ * future (MT5 reports its server's clock) are pulled back to now. Pure.
+ */
+export function parseClosedHeader(v: string | null, now: number): CopiedTrade[] | undefined {
+  if (v == null) return undefined;
+  const out: CopiedTrade[] = [];
+  for (const part of v.slice(0, 2000).split(";").slice(0, 20)) {
+    const [id, symbol, side, net, secs] = part.split("|");
+    const ms = Number(secs) * 1000;
+    if (!Number.isFinite(ms) || ms <= 0) continue;
+    const t = cleanTrade({
+      id,
+      symbol,
+      direction: side === "B" ? "BUY" : side === "S" ? "SELL" : "",
+      net,
+      at: new Date(Math.min(ms, now)).toISOString(),
+    });
+    if (t) out.push(t);
+  }
+  return out;
+}
+
+/** The stored trades with newly reported ones added (a ticket only once), newest first. Pure. */
+export function mergeTrades(
+  kept: CopiedTrade[] | undefined,
+  reported: CopiedTrade[] | undefined,
+): { trades: CopiedTrade[]; changed: boolean } {
+  const list = kept ?? [];
+  if (!reported?.length) return { trades: list, changed: false };
+  const byId = new Map(list.map((t) => [t.id, t]));
+  let changed = false;
+  for (const t of reported) {
+    const old = byId.get(t.id);
+    if (!old || old.net !== t.net) {
+      byId.set(t.id, t);
+      changed = true;
+    }
+  }
+  if (!changed) return { trades: list, changed };
+  const trades = [...byId.values()]
+    .sort((a, b) => Date.parse(b.at) - Date.parse(a.at))
+    .slice(0, TRADES_KEPT);
+  return { trades, changed };
+}
 
 export type CopierHealth = { tradeAllowed?: boolean; loggedIn?: boolean; error?: string };
 
@@ -148,6 +216,14 @@ export function parseKey(value: string | null | undefined): CopierKey | null {
           }
         : {}),
       ...(cleanHealth(t.health as CopierHealth | undefined) ? { health: cleanHealth(t.health as CopierHealth) } : {}),
+      ...(Array.isArray(t.trades)
+        ? {
+            trades: (t.trades as Record<string, unknown>[])
+              .map(cleanTrade)
+              .filter((x): x is CopiedTrade => !!x)
+              .slice(0, TRADES_KEPT),
+          }
+        : {}),
     };
   } catch {
     return null;
@@ -183,10 +259,16 @@ export type CopierHello = {
   balance?: number | null;
   /** Bots from 2026-12-05 on also report their PC's health (older ones send nothing). */
   health?: CopierHealth;
+  /** Bots from the Results page on report their closed trades about once a minute. */
+  trades?: CopiedTrade[];
 };
 
 /** The copier's headers, cleaned. Pure. */
-export function helloFrom(h: { get(name: string): string | null }): CopierHello {
+export function helloFrom(
+  h: { get(name: string): string | null },
+  now: number = Date.now(),
+): CopierHello {
+  const trades = parseClosedHeader(h.get("x-copy-closed"), now);
   const b = Number(h.get("x-copy-balance"));
   return {
     stick: clean(h.get("x-copy-stick"), 80),
@@ -198,6 +280,7 @@ export function helloFrom(h: { get(name: string): string | null }): CopierHello 
       loggedIn: flag(h.get("x-copy-logged-in")),
       error: h.get("x-copy-error"),
     }),
+    ...(trades ? { trades } : {}),
   };
 }
 
@@ -245,7 +328,9 @@ export function checkAccess(k: CopierKey, hello: CopierHello, now: number): Acce
     if (hello.health) key.health = hello.health;
     else delete key.health;
   }
-  const save = bound || moved || stale || sick;
+  const merged = mergeTrades(k.trades, hello.trades);
+  if (merged.changed) key.trades = merged.trades;
+  const save = bound || moved || stale || sick || merged.changed;
   if (k.revoked) return { status: "limited", reason: "revoked", key, save };
   if (isExpired(k, now)) return { status: "limited", reason: "expired", key, save };
   return { status: "ok", key, save };

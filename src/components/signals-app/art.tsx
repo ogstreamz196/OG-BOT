@@ -301,21 +301,35 @@ export function LevelLadder({
   );
 }
 
-/** A small rising line for tiles (seeded, decorative). */
+/** A small line for tiles: real figures when `values` is given (a running total), else seeded decoration. */
 export function Sparkline({
   seed = 3,
   className,
   tone = "emerald",
+  values,
 }: {
   seed?: number;
   className?: string;
   tone?: "emerald" | "rose" | "amber";
+  values?: number[];
 }) {
   const ks = useMemo(() => makeCandles(18, seed, tone === "rose" ? -0.012 : 0.012), [seed, tone]);
   const col = { emerald: "#10b981", rose: "#f43f5e", amber: "#f59e0b" }[tone];
-  const d = ks
-    .map((k, i) => `${i ? "L" : "M"}${(i / (ks.length - 1)) * 100},${30 - k.c * 26}`)
-    .join(" ");
+  const d = useMemo(() => {
+    if (values && values.length) {
+      // Starts from nothing, so the first trade's move shows.
+      const pts = [0, ...values];
+      const lo = Math.min(...pts);
+      const hi = Math.max(...pts);
+      const span = hi - lo || 1;
+      return pts
+        .map((v, i) => `${i ? "L" : "M"}${(i / (pts.length - 1)) * 100},${30 - ((v - lo) / span) * 28}`)
+        .join(" ");
+    }
+    return ks
+      .map((k, i) => `${i ? "L" : "M"}${(i / (ks.length - 1)) * 100},${30 - k.c * 26}`)
+      .join(" ");
+  }, [values, ks]);
   return (
     <svg aria-hidden viewBox="0 0 100 32" preserveAspectRatio="none" className={className}>
       <path d={d} fill="none" stroke={col} strokeWidth="2" vectorEffect="non-scaling-stroke" />

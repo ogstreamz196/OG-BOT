@@ -34,6 +34,8 @@ import {
 } from "./copier-keys";
 
 type Admin = any;
+import type { CopiedTrade } from "./copier-keys";
+
 type Stored = { hash: string; key: CopierKey };
 
 async function sha256(text: string): Promise<string> {
@@ -348,6 +350,11 @@ export async function copierKeysTap(
 
 async function keyOfUser(admin: Admin, userId: string): Promise<Stored | null> {
   return (await listKeys(admin)).find((s) => s.key.userId === userId) ?? null;
+}
+
+/** A signed-in user's closed copied trades, as their bot reported them (the Results page). */
+export async function myCopiedTrades(admin: Admin, userId: string): Promise<CopiedTrade[]> {
+  return (await keyOfUser(admin, userId))?.key.trades ?? [];
 }
 
 /** A signed-in user's own copier (website), or null when they have none. */

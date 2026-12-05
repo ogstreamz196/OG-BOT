@@ -19,7 +19,7 @@
  * Room (trading switches, copier tokens, MT5). Each redirects in the apps and
  * links to it are left out there.
  */
-export const NATIVE_HIDDEN_PATHS = ["/signals", "/copier", "/admin/signals"] as const;
+export const NATIVE_HIDDEN_PATHS = ["/signals", "/copier", "/results", "/admin/signals"] as const;
 
 /** Whether a link to this page is shown here (the website shows everything). Pure. */
 export function pathAllowed(to: string | null | undefined, native: boolean): boolean {
