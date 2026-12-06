@@ -362,7 +362,7 @@ merged work, not open work.
 
 ## Log
 
-### 2026-12-06: Purge card names both balances; MetaApi link was frozen since Friday (#PR)
+### 2026-12-06: Purge card names both balances; MetaApi link was frozen since Friday (#509)
 The Boss's screenshots before a purge: the card said "Now: $1,338.51", the group said "Balance: $528.62", MT5 on the phone said 1,058.66. Found: (1) MetaApi (account 36199162, VantageMarkets-Live 4, london) said CONNECTED but its terminal copy was frozen at Friday 4 Dec ~21:00 UTC: balance 528.62, the 4 Dec XAUUSD/BTCUSD positions, 3 orders already gone. Orders still went through (tickets 4120xxxx today), but the next minute the bot saw them missing from the frozen positions and marked them closed at $0. Fixed live by restarting the MetaApi link (provisioning redeploy, nothing at the broker touched); it reconnected and re-downloaded the history. Not the weekend: a closed market freezes prices, not the balance. (2) The purge card's "Now" was the practice tally (signals.paper), not the account. It now shows "💰 Account balance" (the broker's, which the Purge to balance button uses) and "🧪 Practice tally" separately (resetPanel, test in purge-bot.test.ts). Still to do: a watchdog that spots a frozen MetaApi copy (orders filled but never seen in positions) and restarts the link.
 
 ### 2026-12-06: Members → Bots tab for the Boss, with date expiry editing (#508)
