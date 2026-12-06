@@ -362,6 +362,9 @@ merged work, not open work.
 
 ## Log
 
+### 2026-12-06: Fewer killed cron runs: heavy jobs take turns, lighter backup and scan (#PR)
+The Boss: "fix the 502 errors and the CPU limit on the scan". In 6 hours of the cron log: 38 502s and 7 Cloudflare 1102s; the 5-minute jobs were fine, the trade watcher lost ~6% of runs and the scan ~12%. Both route handlers catch their own errors (they answer 500), so the 502s are the host killing the call. Changes (see AGENTS.md): the watcher's heavy studies take turns (cron-turns.ts), the backup every 5 minutes with its full sweep every 30, the scan one main pass per call and HFT's extra round once. Check net._http_response a few hours after the publish: 502/503 should be near zero, and Lovable's egress should drop. Tests: cron-turns.test.ts.
+
 ### 2026-12-06: MetaApi candle reads rationed, so balance and trade checks get through (#498)
 Behind the 528 balance: the hub's MetaApi function logged thousands of candle refusals an hour ("too many concurrent historical requests"), mostly the signals scan reading forex, indices, gold crosses, oil and gas while those markets were shut for the weekend. The balance read and the trade follow-up queued behind them and timed out. Fixed in two places. The hub function `ogstreamz-metaapi` (deployed, version 20, live straight away) keeps each candle answer for a while by timeframe, shares identical reads, runs at most two at once and rests a minute after a 429, answering from a slightly old copy or a local 429 meanwhile; account calls are untouched. On the site, `brokerCandles` skips non-crypto symbols from Friday 22:00 to Sunday 22:00 UTC (`brokerMarketShut`, tested) and stops asking for a minute after a 429, so the candle chain falls through to its next source. Still to check: the MT5 trade records that drifted (XAU/BTC rows still open, XAUJPY recorded closed) once MetaApi answers normally.
 
