@@ -3,6 +3,7 @@
 // gold, Yahoo Finance for forex, indices, oil and stocks); indicators and the
 // trade plan are computed in code (trade-signal.ts) so the bot quotes real
 // numbers instead of guessing.
+import { geminiCandlesUrl, geminiSymbol, parseGeminiCandles } from "./gemini-candles";
 import {
   type CalendarEvent,
   type CryptoFlow,
@@ -130,6 +131,13 @@ async function fromBinanceFutures(
       ...(r[9] != null && Number.isFinite(+String(r[9])) ? { tb: +String(r[9]) } : {}),
     })),
   );
+}
+
+/** Gemini's public candles (no key). Newest first in the reply; parsed oldest first. */
+async function fromGemini(symbol: string, interval: Interval, limit: number): Promise<Candle[]> {
+  const url = geminiCandlesUrl(symbol, interval);
+  if (!url) throw new Error(`Gemini has no ${interval} candles`);
+  return parseGeminiCandles(await getJson(url), limit);
 }
 
 async function fromKraken(pair: string, interval: Interval): Promise<Candle[]> {
@@ -269,10 +277,22 @@ export async function candles(
       () => fromBinance(binance, interval, limit, BINANCE_HOSTS["Binance data"]),
     ]);
   }
+  // Gemini's public data runs beside Binance: no key, its own source name, and its own reliability record.
+  const gemini = geminiSymbol(binance);
+  if (gemini) tries.push(["Gemini", () => fromGemini(gemini, interval, limit)]);
   if (kraken) tries.push(["Kraken", () => fromKraken(kraken, interval)]);
   if (yahoo) tries.push(["Yahoo Finance", () => fromYahoo(yahoo, interval)]);
   const live = tries.filter(([src]) => (sourceDownUntil.get(src) ?? 0) < Date.now());
   const order = live.length ? live : tries;
+
+  // While the signals group's posting switch is on, every live source starts at
+  // once (Binance and Gemini both take action); the preference order still picks
+  // the answer. Off, the sources hedge one after another as before.
+  const posting = await import("@/lib/engine-config.server")
+    .then((m) => m.engineConfig())
+    .then((c) => c.group.posting)
+    .catch(() => false);
+  const hedgeMs = posting ? 0 : HEDGE_MS;
 
   const job = (async () => {
     const results: Promise<Candle[] | null>[] = [];
@@ -296,7 +316,7 @@ export async function candles(
         new Promise<{ done: false }>((r) =>
           setTimeout(
             () => r({ done: false }),
-            i === order.length - 1 ? TIMEOUT_MS + 500 : HEDGE_MS,
+            i === order.length - 1 ? TIMEOUT_MS + 500 : hedgeMs,
           ),
         ),
       ]);
