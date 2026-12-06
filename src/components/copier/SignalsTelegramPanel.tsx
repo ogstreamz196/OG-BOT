@@ -112,7 +112,7 @@ export function SignalsTelegramPanel({
         {copyBotLink && (
           <Button asChild variant="secondary" className="h-auto min-h-12 w-full sm:col-span-2">
             <a href={copyBotLink} target="_blank" rel="noreferrer">
-              <Send className="mr-2 h-4 w-4" /> Copy Trader B0T: lot size, pairs, manual trades
+              <Send className="mr-2 h-4 w-4" /> Copy Trader B0T: live status, settings, manual trades
             </a>
           </Button>
         )}

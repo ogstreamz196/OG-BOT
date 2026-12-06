@@ -106,3 +106,25 @@ export const approveCopierLinkRequest = createServerFn({ method: "POST" })
     const { approveLink } = await import("./copier-link.server");
     return approveLink(supabaseAdmin, context.userId, data.code, await isBoss(context.userId));
   });
+
+/**
+ * The member's own bot settings from the Bot page (lot size, pairs, most trades open): the same settings as
+ * the ⚙️ buttons in the Copy Trader B0T, saved on their key (the Boss, 2026-12-06).
+ */
+export const setMyCopierSetting = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((d: unknown) =>
+    z
+      .union([
+        z.object({ lotSize: z.enum(["small", "medium", "large"]).nullable() }),
+        z.object({ pairs: z.enum(["all", "core"]) }),
+        z.object({ maxOpen: z.union([z.literal(3), z.literal(6), z.literal(10)]).nullable() }),
+      ])
+      .parse(d),
+  )
+  .handler(async ({ context, data }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { setMyCopierSetting: save } = await import("./copier-keys.server");
+    const copier = await save(supabaseAdmin, context.userId, data).catch(() => null);
+    return { ok: !!copier, copier };
+  });
