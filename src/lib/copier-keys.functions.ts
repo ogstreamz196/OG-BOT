@@ -128,3 +128,21 @@ export const setMyCopierSetting = createServerFn({ method: "POST" })
     const copier = await save(supabaseAdmin, context.userId, data).catch(() => null);
     return { ok: !!copier, copier };
   });
+
+/** The member's copy bot code to type into the bot's window (the Boss, 2026-12-06). Made fresh when needed. */
+export const getMyConnectCode = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { myConnectCode } = await import("./copier-link.server");
+    return myConnectCode(supabaseAdmin, context.userId).catch(() => null);
+  });
+
+/** Replace the member's code with a fresh one (the "new code" button). */
+export const refreshMyConnectCode = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { newConnectCode } = await import("./copier-link.server");
+    return newConnectCode(supabaseAdmin, context.userId).catch(() => null);
+  });

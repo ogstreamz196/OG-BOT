@@ -3,17 +3,23 @@
 // members), holding only hashes; the token is made when the bot collects it and is never stored here.
 import { createHash, randomBytes } from "crypto";
 import {
+  CONNECT_PREFIX,
+  CONNECT_TTL_MS,
   LINK_POLL_SECONDS,
   LINK_PREFIX,
   LINK_TTL_MS,
+  MYCODE_PREFIX,
   SIGNALS_APP,
   SIGNALS_APP_FALLBACK,
   cleanLabel,
   codeFromBytes,
   linkExpired,
   linkPageUrl,
+  myCodeUsable,
   normaliseCode,
+  parseConnectRow,
   parseLinkRow,
+  parseMyCodeRow,
   type LinkRow,
 } from "./copier-link";
 
@@ -21,6 +27,8 @@ type Admin = any;
 
 const sha = (s: string) => createHash("sha256").update(s).digest("hex");
 const rowKey = (code: string) => `${LINK_PREFIX}${sha(code)}`;
+const connectKey = (code: string) => `${CONNECT_PREFIX}${sha(code)}`;
+const myCodeKey = (userId: string) => `${MYCODE_PREFIX}${userId}`;
 
 /* ── which address the OG Signals app answers on ───────────────────────── */
 
@@ -257,5 +265,129 @@ export async function pollLink(admin: Admin, input: unknown, secret: unknown): P
   return {
     status: "refused",
     message: "This account has no OG SIGNAL BOT access right now. Get it on the OG Signals app.",
+  };
+}
+
+/* ── connect code: the member's own code, typed into the bot (the Boss, 2026-12-06) ───────────────────── */
+
+/** The member's current connect code, making a fresh one when there's none, it's run out, or it's been used. */
+export async function myConnectCode(
+  admin: Admin,
+  userId: string,
+): Promise<{ code: string; expiresAt: string }> {
+  const { data } = await admin
+    .from("site_content")
+    .select("value")
+    .eq("key", myCodeKey(userId))
+    .maybeSingle();
+  const mine = parseMyCodeRow((data as { value?: string } | null)?.value);
+  if (myCodeUsable(mine)) return { code: mine!.code, expiresAt: mine!.expiresAt };
+  return newConnectCode(admin, userId);
+}
+
+/** Makes a fresh connect code for the member (replacing any old one). */
+export async function newConnectCode(
+  admin: Admin,
+  userId: string,
+): Promise<{ code: string; expiresAt: string }> {
+  const now = Date.now();
+  const code = codeFromBytes(randomBytes(16));
+  const expiresAt = new Date(now + CONNECT_TTL_MS).toISOString();
+  const createdAt = new Date(now).toISOString();
+  await admin.from("site_content").upsert(
+    [
+      {
+        key: connectKey(code),
+        value: JSON.stringify({ userId, createdAt, expiresAt }),
+        updated_at: createdAt,
+      },
+      {
+        key: myCodeKey(userId),
+        value: JSON.stringify({ code, createdAt, expiresAt }),
+        updated_at: createdAt,
+      },
+    ],
+    { onConflict: "key" },
+  );
+  return { code, expiresAt };
+}
+
+export type RedeemResult =
+  | { ok: true; token: string }
+  | { ok: false; reason: "invalid" | "used" | "no_access" | "failed"; message: string };
+
+/** The bot sends the code the member typed; it gets that member's token, bound to this PC and MT5 account. */
+export async function redeemConnectCode(
+  admin: Admin,
+  input: unknown,
+  hello: { stick?: unknown; host?: unknown; account?: unknown },
+): Promise<RedeemResult> {
+  const code = normaliseCode(input);
+  const bad = {
+    ok: false as const,
+    reason: "invalid" as const,
+    message:
+      "That code isn't right. Check it on the OG Signals app (the header, Store card or menu).",
+  };
+  if (!code) return bad;
+  const { data } = await admin
+    .from("site_content")
+    .select("value")
+    .eq("key", connectKey(code))
+    .maybeSingle();
+  const raw = (data as { value?: string } | null)?.value;
+  const row = parseConnectRow(raw);
+  if (!raw || !row) return bad;
+  if (Date.parse(row.expiresAt) < Date.now())
+    return {
+      ok: false,
+      reason: "invalid",
+      message: "That code has run out. Open the OG Signals app for a fresh one.",
+    };
+  if (row.redeemedAt)
+    return {
+      ok: false,
+      reason: "used",
+      message:
+        "That code was already used. Open the OG Signals app and tap the code for a fresh one.",
+    };
+  // Claim it first (single use), so two bots can't both take the same code.
+  const { data: claimed, error } = await admin
+    .from("site_content")
+    .update({
+      value: JSON.stringify({ ...row, redeemedAt: new Date().toISOString() }),
+      updated_at: new Date().toISOString(),
+    })
+    .eq("key", connectKey(code))
+    .eq("value", raw)
+    .select("key");
+  if (error || !Array.isArray(claimed) || claimed.length !== 1)
+    return {
+      ok: false,
+      reason: "failed",
+      message: "Couldn't connect just now. Try again in a minute.",
+    };
+  // Remember the labels the bot sent, so the dashboard can show which PC connected (best effort).
+  void cleanLabel(hello.host); // host/account are bound on the key's first check-in, as the link flow does.
+  // The Boss: his own master token (no expiry, no device limit; the Boss, 2026-12-04).
+  const { data: bossRole } = await admin.rpc("has_role", { _user_id: row.userId, _role: "boss" });
+  if (bossRole === true) {
+    const { COPY_TOKEN_KEY } = await import("./mt5-account.server");
+    const { data: feedRow } = await admin
+      .from("site_content")
+      .select("value")
+      .eq("key", COPY_TOKEN_KEY)
+      .maybeSingle();
+    const feed = String((feedRow as { value?: string } | null)?.value ?? "");
+    if (feed.length >= 24) return { ok: true, token: feed };
+  }
+  const { issueMyToken } = await import("./copier-keys.server");
+  const made = await issueMyToken(admin, row.userId).catch(() => null);
+  if (made) return { ok: true, token: made.token };
+  return {
+    ok: false,
+    reason: "no_access",
+    message:
+      "This account has no OG SIGNAL BOT access right now. Get it on the OG Signals app, then try the code again.",
   };
 }

@@ -84,6 +84,7 @@ import { Route as AuthenticatedBuyCoinsIndexRouteImport } from './routes/_authen
 import { Route as AuthenticatedBuyCoinsReturnRouteImport } from './routes/_authenticated/buy-coins.return'
 import { Route as AuthenticatedLibrarySongIdRouteImport } from './routes/_authenticated/library.$songId'
 import { Route as ApiPublicCopierAppRouteImport } from './routes/api/public/copier-app'
+import { Route as ApiPublicCopierConnectRouteImport } from './routes/api/public/copier-connect'
 import { Route as ApiPublicCopierLinkRouteImport } from './routes/api/public/copier-link'
 import { Route as ApiPublicCopierLoginRouteImport } from './routes/api/public/copier-login'
 import { Route as ApiPublicCopierStatusRouteImport } from './routes/api/public/copier-status'
@@ -506,6 +507,11 @@ const ApiPublicCopierAppRoute = ApiPublicCopierAppRouteImport.update({
   path: '/api/public/copier-app',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicCopierConnectRoute = ApiPublicCopierConnectRouteImport.update({
+  id: '/api/public/copier-connect',
+  path: '/api/public/copier-connect',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicCopierLinkRoute = ApiPublicCopierLinkRouteImport.update({
   id: '/api/public/copier-link',
   path: '/api/public/copier-link',
@@ -707,6 +713,7 @@ export interface FileRoutesByFullPath {
   '/buy-coins/return': typeof AuthenticatedBuyCoinsReturnRoute
   '/library/$songId': typeof AuthenticatedLibrarySongIdRoute
   '/api/public/copier-app': typeof ApiPublicCopierAppRoute
+  '/api/public/copier-connect': typeof ApiPublicCopierConnectRoute
   '/api/public/copier-link': typeof ApiPublicCopierLinkRoute
   '/api/public/copier-login': typeof ApiPublicCopierLoginRoute
   '/api/public/copier-status': typeof ApiPublicCopierStatusRoute
@@ -806,6 +813,7 @@ export interface FileRoutesByTo {
   '/buy-coins/return': typeof AuthenticatedBuyCoinsReturnRoute
   '/library/$songId': typeof AuthenticatedLibrarySongIdRoute
   '/api/public/copier-app': typeof ApiPublicCopierAppRoute
+  '/api/public/copier-connect': typeof ApiPublicCopierConnectRoute
   '/api/public/copier-link': typeof ApiPublicCopierLinkRoute
   '/api/public/copier-login': typeof ApiPublicCopierLoginRoute
   '/api/public/copier-status': typeof ApiPublicCopierStatusRoute
@@ -907,6 +915,7 @@ export interface FileRoutesById {
   '/_authenticated/buy-coins/return': typeof AuthenticatedBuyCoinsReturnRoute
   '/_authenticated/library/$songId': typeof AuthenticatedLibrarySongIdRoute
   '/api/public/copier-app': typeof ApiPublicCopierAppRoute
+  '/api/public/copier-connect': typeof ApiPublicCopierConnectRoute
   '/api/public/copier-link': typeof ApiPublicCopierLinkRoute
   '/api/public/copier-login': typeof ApiPublicCopierLoginRoute
   '/api/public/copier-status': typeof ApiPublicCopierStatusRoute
@@ -1008,6 +1017,7 @@ export interface FileRouteTypes {
     | '/buy-coins/return'
     | '/library/$songId'
     | '/api/public/copier-app'
+    | '/api/public/copier-connect'
     | '/api/public/copier-link'
     | '/api/public/copier-login'
     | '/api/public/copier-status'
@@ -1107,6 +1117,7 @@ export interface FileRouteTypes {
     | '/buy-coins/return'
     | '/library/$songId'
     | '/api/public/copier-app'
+    | '/api/public/copier-connect'
     | '/api/public/copier-link'
     | '/api/public/copier-login'
     | '/api/public/copier-status'
@@ -1207,6 +1218,7 @@ export interface FileRouteTypes {
     | '/_authenticated/buy-coins/return'
     | '/_authenticated/library/$songId'
     | '/api/public/copier-app'
+    | '/api/public/copier-connect'
     | '/api/public/copier-link'
     | '/api/public/copier-login'
     | '/api/public/copier-status'
@@ -1271,6 +1283,7 @@ export interface RootRouteChildren {
   DotlovableOauthConsentRoute: typeof DotlovableOauthConsentRoute
   Char91DotmcpChar93InvokeToolToolRoute: typeof Char91DotmcpChar93InvokeToolToolRoute
   ApiPublicCopierAppRoute: typeof ApiPublicCopierAppRoute
+  ApiPublicCopierConnectRoute: typeof ApiPublicCopierConnectRoute
   ApiPublicCopierLinkRoute: typeof ApiPublicCopierLinkRoute
   ApiPublicCopierLoginRoute: typeof ApiPublicCopierLoginRoute
   ApiPublicCopierStatusRoute: typeof ApiPublicCopierStatusRoute
@@ -1816,6 +1829,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicCopierAppRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/copier-connect': {
+      id: '/api/public/copier-connect'
+      path: '/api/public/copier-connect'
+      fullPath: '/api/public/copier-connect'
+      preLoaderRoute: typeof ApiPublicCopierConnectRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/copier-link': {
       id: '/api/public/copier-link'
       path: '/api/public/copier-link'
@@ -2126,6 +2146,7 @@ const rootRouteChildren: RootRouteChildren = {
   DotlovableOauthConsentRoute: DotlovableOauthConsentRoute,
   Char91DotmcpChar93InvokeToolToolRoute: Char91DotmcpChar93InvokeToolToolRoute,
   ApiPublicCopierAppRoute: ApiPublicCopierAppRoute,
+  ApiPublicCopierConnectRoute: ApiPublicCopierConnectRoute,
   ApiPublicCopierLinkRoute: ApiPublicCopierLinkRoute,
   ApiPublicCopierLoginRoute: ApiPublicCopierLoginRoute,
   ApiPublicCopierStatusRoute: ApiPublicCopierStatusRoute,

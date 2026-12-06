@@ -72,3 +72,22 @@ describe("universal zip files", () => {
     expect(appShortcut()).toContain("URL=https://ogbot.co.uk/api/public/copier-app");
   });
 });
+
+describe("connect code (website → bot, 2026-12-06)", () => {
+  it("parses a connect-code row and rejects junk", async () => {
+    const { parseConnectRow } = await import("./copier-link");
+    expect(parseConnectRow({ userId: "u1", expiresAt: "2026-12-06T12:00:00Z" })?.userId).toBe("u1");
+    expect(parseConnectRow({ expiresAt: "x" })).toBeNull();
+    expect(parseConnectRow("not json")).toBeNull();
+  });
+  it("knows when a member's code is still usable", async () => {
+    const { parseMyCodeRow, myCodeUsable } = await import("./copier-link");
+    const now = Date.parse("2026-12-06T12:00:00Z");
+    const live = { code: "ABCD-EFGH", createdAt: "", expiresAt: "2026-12-06T13:00:00Z" };
+    expect(myCodeUsable(live, now)).toBe(true);
+    expect(myCodeUsable({ ...live, redeemedAt: "x" }, now)).toBe(false);
+    expect(myCodeUsable({ ...live, expiresAt: "2026-12-06T11:00:00Z" }, now)).toBe(false);
+    expect(myCodeUsable(parseMyCodeRow(JSON.stringify(live)), now)).toBe(true);
+    expect(myCodeUsable(null, now)).toBe(false);
+  });
+});
