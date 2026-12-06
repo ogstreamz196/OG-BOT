@@ -58,9 +58,12 @@ export function resetPanel(
     ...(opts.note ? [opts.note, ""] : []),
     opts.confirming ? `🧹 Purge and start again at ${money(balance)}?` : "🧹 PURGE & RESET",
     "",
+    // Both balances, each named (the Boss, 2026-12-06: "Now: $1,338" read as the account's balance, but it
+    // was the practice tally). The account line is the broker's balance; the purge button uses it.
+    ...(opts.realBalance != null ? [`💰 Account balance: ${money(opts.realBalance)}`] : []),
     current
-      ? `Now: ${current.balance != null ? money(current.balance) : "?"} (since ${since})`
-      : "No test account running yet.",
+      ? `🧪 Practice tally: ${current.balance != null ? money(current.balance) : "?"} (since ${since})`
+      : "No practice tally running yet.",
     opts.confirming
       ? "Clears the signals group (last 48 hours), restarts the tally and the results post. Nothing stored is deleted."
       : "Pick where to start again:",
