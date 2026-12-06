@@ -159,6 +159,58 @@ export async function realAccountLine(admin: Admin): Promise<string | null> {
   return b == null ? null : realBalanceLine(b);
 }
 
+/** The last balance MetaApi gave, so a slow answer never shows the practice balance instead. */
+const LAST_BALANCE_KEY = "mt5.balance.last";
+const LAST_BALANCE_MAX_MS = 24 * 3600_000;
+
+/**
+ * The balance line for the signals group (the Boss, 2026-12-06: Telegram showed 528, the practice balance,
+ * while his account held 1,058.66). With an account linked it's always the account's: live from MetaApi,
+ * else the last balance it gave in the past day with its time, else no balance line at all. Never the
+ * practice balance. `linked` false: no account is linked, so the practice balance may be shown. Never throws.
+ */
+export async function accountBalanceLine(
+  admin: Admin,
+): Promise<{ linked: boolean; line: string | null }> {
+  try {
+    await loadLinkedAccount(admin);
+    if (!metaApiConfigured()) return { linked: false, line: null };
+    const live = await realBalance(admin);
+    if (live != null) {
+      const at = new Date().toISOString();
+      await admin
+        .from("site_content")
+        .upsert(
+          { key: LAST_BALANCE_KEY, value: JSON.stringify({ balance: live, at }), updated_at: at },
+          { onConflict: "key" },
+        )
+        .then(
+          () => undefined,
+          () => undefined,
+        );
+      return { linked: true, line: realBalanceLine(live) };
+    }
+    const last = await setting(admin, LAST_BALANCE_KEY);
+    const v = last ? (JSON.parse(last) as { balance?: number; at?: string }) : null;
+    const when = Date.parse(String(v?.at ?? ""));
+    if (
+      typeof v?.balance === "number" &&
+      Number.isFinite(v.balance) &&
+      Date.now() - when < LAST_BALANCE_MAX_MS
+    ) {
+      const time = new Intl.DateTimeFormat("en-GB", {
+        timeZone: "Europe/London",
+        hour: "2-digit",
+        minute: "2-digit",
+      }).format(new Date(when));
+      return { linked: true, line: `${realBalanceLine(v.balance)} (at ${time})` };
+    }
+    return { linked: true, line: null };
+  } catch {
+    return { linked: true, line: null };
+  }
+}
+
 /**
  * The connected real account's balance in dollars, or null when no account is connected or MetaApi
  * can't say. Connecting the account is what counts (the Boss, 2026-11-28): auto-trading needn't be on.
