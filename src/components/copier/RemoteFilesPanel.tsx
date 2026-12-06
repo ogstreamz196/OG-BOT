@@ -1,6 +1,6 @@
 // Remote files (the Boss, 2026-12-06): a proper little file explorer for the member's OWN device, the PC
-// where their OG SIGNAL BOT runs. They switch it on here (off by default), then browse the bot's folder and
-// pull or push files between their phone and that PC. Commands ride the bot's own feed; file bytes move
+// where their OG SIGNAL BOT runs. They switch it on here (off by default), then browse every drive on that
+// PC and pull or push files between their phone and it. Commands ride the bot's own feed; file bytes move
 // through short-lived signed links. Nothing is ever run on the PC. The bot has to be online for this to work.
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -34,7 +34,13 @@ import {
   remoteRename,
   setRemoteEnabled,
 } from "@/lib/remote-fs.functions";
-import { prettySize, sortedEntries, type RfsEntry, type RfsResult } from "@/lib/remote-fs";
+import {
+  pathCrumbs,
+  prettySize,
+  sortedEntries,
+  type RfsEntry,
+  type RfsResult,
+} from "@/lib/remote-fs";
 
 /** Poll for a command's result until it lands or we give up (~30s). The bot answers on its next feed poll. */
 function usePoll() {
@@ -52,11 +58,21 @@ function usePoll() {
   );
 }
 
-const parent = (path: string) => {
-  const parts = path.split("/").filter(Boolean);
-  parts.pop();
-  return parts.join("/");
-};
+/** The folder that holds a path (its parent), keeping the PC's own separator. "" when it has no parent. */
+function parentOf(path: string): string {
+  const crumbs = pathCrumbs(path);
+  if (crumbs.length <= 1) return "";
+  return crumbs[crumbs.length - 2].path;
+}
+
+/** A sibling path with a new last name, for renaming. */
+function siblingPath(path: string, name: string): string {
+  const win = /^[a-zA-Z]:/.test(path) || path.includes("\\");
+  const sep = win ? "\\" : "/";
+  const parent = parentOf(path);
+  if (!parent) return name;
+  return parent.endsWith(sep) ? `${parent}${name}` : `${parent}${sep}${name}`;
+}
 
 export function RemoteFilesPanel() {
   const qc = useQueryClient();
@@ -73,7 +89,7 @@ export function RemoteFilesPanel() {
   const waitFor = usePoll();
 
   const q = useQuery({ queryKey: ["remote-status"], queryFn: () => status(), staleTime: 30_000 });
-  const [path, setPath] = useState("");
+  const [path, setPath] = useState(""); // "" = the list of drives
   const [entries, setEntries] = useState<RfsEntry[] | null>(null);
   const [loading, setLoading] = useState(false);
   const [note, setNote] = useState<string | null>(null);
@@ -83,6 +99,7 @@ export function RemoteFilesPanel() {
   const enabled = q.data?.enabled ?? false;
   const hasKey = q.data?.hasKey ?? false;
   const ready = q.data?.ready ?? false;
+  const atRoot = path === "";
 
   const browse = useCallback(
     async (to: string) => {
@@ -91,7 +108,7 @@ export function RemoteFilesPanel() {
       try {
         const r = await list({ data: { path: to } });
         if (!r.ok) {
-          setNote("Couldn't ask your PC to open that folder.");
+          setNote("Couldn't ask your PC to open that.");
           return;
         }
         const res = await waitFor(r.cmdId);
@@ -103,7 +120,7 @@ export function RemoteFilesPanel() {
           setEntries(sortedEntries(res.entries));
           setPath(to);
         } else {
-          setNote(res.ok ? "That isn't a folder." : res.error || "Couldn't open that folder.");
+          setNote(res.ok ? "That isn't a folder." : res.error || "Couldn't open that.");
         }
       } finally {
         setLoading(false);
@@ -123,7 +140,10 @@ export function RemoteFilesPanel() {
       if (r.ok) {
         qc.setQueryData(["remote-status"], { hasKey, enabled: on, ready });
         if (on) void browse("");
-        else setEntries(null);
+        else {
+          setEntries(null);
+          setPath("");
+        }
       }
     },
   });
@@ -167,26 +187,25 @@ export function RemoteFilesPanel() {
   const onRename = async (e: RfsEntry) => {
     const to = window.prompt("Rename to", e.name);
     if (!to || to === e.name) return;
-    const from = path ? `${path}/${e.name}` : e.name;
-    const toPath = path ? `${path}/${to}` : to;
-    const ok = await runThenRefresh(() => ren({ data: { path: from, to: toPath } }), "rename that");
+    const ok = await runThenRefresh(
+      () => ren({ data: { path: e.path, to: siblingPath(e.path, to) } }),
+      "rename that",
+    );
     if (ok) toast.success("Renamed");
   };
 
   const onDelete = async (e: RfsEntry) => {
     if (!window.confirm(`Delete ${e.dir ? "folder" : "file"} "${e.name}" from your PC?`)) return;
-    const full = path ? `${path}/${e.name}` : e.name;
-    const ok = await runThenRefresh(() => del({ data: { path: full } }), "delete that");
+    const ok = await runThenRefresh(() => del({ data: { path: e.path } }), "delete that");
     if (ok) toast.success("Deleted");
   };
 
   // Pull a file down to the phone: the bot uploads it to a link, then we fetch the link and open it.
   const onDownload = async (e: RfsEntry) => {
-    const full = path ? `${path}/${e.name}` : e.name;
     setBusy(true);
     setNote(null);
     try {
-      const started = await pull({ data: { path: full } });
+      const started = await pull({ data: { path: e.path } });
       if (!started.ok || !started.cmdId) {
         setNote(
           started.reason === "transit"
@@ -274,20 +293,14 @@ export function RemoteFilesPanel() {
         hint="Reach your bot's PC from your phone."
       >
         <p className="text-sm text-muted-foreground">
-          Connect your OG SIGNAL BOT first. Once it's linked to your account, you can browse its
-          folder and move files between your phone and that PC from here.
+          Connect your OG SIGNAL BOT first. Once it's linked to your account, you can browse its PC
+          and move files between your phone and that computer from here.
         </p>
       </SettingsCard>
     );
   }
 
-  const crumbs = [
-    "",
-    ...path
-      .split("/")
-      .filter(Boolean)
-      .map((_, i, a) => a.slice(0, i + 1).join("/")),
-  ];
+  const crumbs = pathCrumbs(path);
 
   return (
     <SettingsCard
@@ -327,15 +340,22 @@ export function RemoteFilesPanel() {
           {/* breadcrumb + actions */}
           <div className="flex flex-wrap items-center gap-2">
             <div className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto text-xs">
-              {crumbs.map((c, i) => (
-                <span key={c || "root"} className="flex items-center gap-1">
-                  {i > 0 && <span className="text-muted-foreground">/</span>}
+              <button
+                type="button"
+                onClick={() => browse("")}
+                className="rounded px-1.5 py-0.5 font-semibold text-foreground hover:bg-white/10"
+              >
+                Drives
+              </button>
+              {crumbs.map((c) => (
+                <span key={c.path} className="flex items-center gap-1">
+                  <span className="text-muted-foreground">/</span>
                   <button
                     type="button"
-                    onClick={() => browse(c)}
+                    onClick={() => browse(c.path)}
                     className="rounded px-1.5 py-0.5 font-semibold text-foreground hover:bg-white/10"
                   >
-                    {i === 0 ? "Home" : c.split("/").pop()}
+                    {c.label}
                   </button>
                 </span>
               ))}
@@ -355,7 +375,7 @@ export function RemoteFilesPanel() {
                 variant="ghost"
                 title="New folder"
                 onClick={onNewFolder}
-                disabled={busy}
+                disabled={busy || atRoot}
               >
                 <FolderPlus className="h-4 w-4" />
               </Button>
@@ -364,7 +384,7 @@ export function RemoteFilesPanel() {
                 variant="ghost"
                 title="Send a file to your PC"
                 onClick={() => fileRef.current?.click()}
-                disabled={busy || !ready}
+                disabled={busy || !ready || atRoot}
               >
                 <Upload className="h-4 w-4" />
               </Button>
@@ -388,13 +408,14 @@ export function RemoteFilesPanel() {
           )}
 
           <div className="overflow-hidden rounded-xl border border-white/10">
-            {path && (
+            {!atRoot && (
               <button
                 type="button"
-                onClick={() => browse(parent(path))}
+                onClick={() => browse(parentOf(path))}
                 className="flex w-full items-center gap-2 border-b border-white/5 bg-background/40 px-3 py-2 text-left text-sm hover:bg-white/5"
               >
-                <ArrowUp className="h-4 w-4 text-muted-foreground" /> Up one folder
+                <ArrowUp className="h-4 w-4 text-muted-foreground" />{" "}
+                {parentOf(path) ? "Up one folder" : "All drives"}
               </button>
             )}
             {loading || busy ? (
@@ -404,16 +425,20 @@ export function RemoteFilesPanel() {
             ) : entries && entries.length ? (
               entries.map((e) => (
                 <div
-                  key={e.name}
+                  key={e.path}
                   className="flex items-center gap-2 border-b border-white/5 px-3 py-2 text-sm last:border-b-0 hover:bg-white/5"
                 >
                   {e.dir ? (
                     <button
                       type="button"
-                      onClick={() => browse(path ? `${path}/${e.name}` : e.name)}
+                      onClick={() => browse(e.path)}
                       className="flex min-w-0 flex-1 items-center gap-2 text-left"
                     >
-                      <Folder className="h-4 w-4 shrink-0 text-coin" />
+                      {atRoot ? (
+                        <HardDrive className="h-4 w-4 shrink-0 text-coin" />
+                      ) : (
+                        <Folder className="h-4 w-4 shrink-0 text-coin" />
+                      )}
                       <span className="truncate font-medium text-foreground">{e.name}</span>
                     </button>
                   ) : (
@@ -425,39 +450,41 @@ export function RemoteFilesPanel() {
                       </span>
                     </div>
                   )}
-                  <div className="flex shrink-0 items-center gap-0.5">
-                    {!e.dir && ready && (
+                  {!atRoot && (
+                    <div className="flex shrink-0 items-center gap-0.5">
+                      {!e.dir && ready && (
+                        <button
+                          type="button"
+                          title="Download to this device"
+                          onClick={() => onDownload(e)}
+                          className="rounded p-1.5 text-muted-foreground hover:bg-white/10 hover:text-foreground"
+                        >
+                          <Download className="h-4 w-4" />
+                        </button>
+                      )}
                       <button
                         type="button"
-                        title="Download to this device"
-                        onClick={() => onDownload(e)}
+                        title="Rename"
+                        onClick={() => onRename(e)}
                         className="rounded p-1.5 text-muted-foreground hover:bg-white/10 hover:text-foreground"
                       >
-                        <Download className="h-4 w-4" />
+                        <Pencil className="h-4 w-4" />
                       </button>
-                    )}
-                    <button
-                      type="button"
-                      title="Rename"
-                      onClick={() => onRename(e)}
-                      className="rounded p-1.5 text-muted-foreground hover:bg-white/10 hover:text-foreground"
-                    >
-                      <Pencil className="h-4 w-4" />
-                    </button>
-                    <button
-                      type="button"
-                      title="Delete"
-                      onClick={() => onDelete(e)}
-                      className="rounded p-1.5 text-muted-foreground hover:bg-rose-500/15 hover:text-rose-300"
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </button>
-                  </div>
+                      <button
+                        type="button"
+                        title="Delete"
+                        onClick={() => onDelete(e)}
+                        className="rounded p-1.5 text-muted-foreground hover:bg-rose-500/15 hover:text-rose-300"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    </div>
+                  )}
                 </div>
               ))
             ) : (
               <div className="px-3 py-6 text-center text-sm text-muted-foreground">
-                This folder is empty.
+                {atRoot ? "No drives found." : "This folder is empty."}
               </div>
             )}
           </div>

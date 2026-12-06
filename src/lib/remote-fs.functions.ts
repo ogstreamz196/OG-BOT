@@ -1,11 +1,13 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { safeName, safeRel, type RfsResult } from "./remote-fs";
+import { cleanPath, safeName, type RfsResult } from "./remote-fs";
 
-// The member's dashboard driving remote files on their OWN bot: switch it on, browse, pull a file to the
-// phone, push one to the PC. Everything is scoped to the member's key; file bytes move through short-lived
-// signed links to the hub's private bucket, never through here. The member's key must exist and be theirs.
+// The member's dashboard driving remote files on their OWN bot: switch it on, browse any drive on their PC,
+// pull a file to the phone, push one to the PC. Everything is scoped to the member's key; file bytes move
+// through short-lived signed links to the hub's private bucket, never through here. The member's key must
+// exist and be theirs. Paths are whole-machine (absolute, or "" for the drive list) — the bot runs on the
+// member's own computer, so there's no base to jail to; we only keep control characters off the wire.
 
 async function idFor(userId: string): Promise<{ admin: unknown; id: string } | null> {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -39,14 +41,14 @@ export const setRemoteEnabled = createServerFn({ method: "POST" })
     return { ok: true as const, enabled: data.on };
   });
 
-/** Ask the bot to list a folder; returns a command id to poll with getRemoteResult. */
+/** Ask the bot to list a folder (or "" for the drive list); returns a command id to poll. */
 export const remoteList = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .validator((d: unknown) => z.object({ path: z.string().max(1024) }).parse(d))
+  .validator((d: unknown) => z.object({ path: z.string().max(4096) }).parse(d))
   .handler(async ({ context, data }) => {
     const ctx = await idFor(context.userId);
     if (!ctx) return { ok: false as const };
-    const path = safeRel(data.path);
+    const path = cleanPath(data.path);
     if (path === null) return { ok: false as const };
     const { enqueue } = await import("./remote-fs.server");
     const id = cmdId();
@@ -67,28 +69,28 @@ export const getRemoteResult = createServerFn({ method: "POST" })
 export const remoteMkdir = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .validator((d: unknown) =>
-    z.object({ path: z.string().max(1024), name: z.string().max(200) }).parse(d),
+    z.object({ path: z.string().max(4096), name: z.string().max(260) }).parse(d),
   )
   .handler(async ({ context, data }) => {
     const ctx = await idFor(context.userId);
     if (!ctx) return { ok: false as const };
-    const base = safeRel(data.path);
+    const base = cleanPath(data.path);
     const name = safeName(data.name);
-    if (base === null || !name) return { ok: false as const };
+    if (!base || !name) return { ok: false as const };
     const { enqueue } = await import("./remote-fs.server");
     const id = cmdId();
-    await enqueue(ctx.admin, ctx.id, { id, op: "mkdir", path: base ? `${base}/${name}` : name });
+    await enqueue(ctx.admin, ctx.id, { id, op: "mkdir", path: base, name });
     return { ok: true as const, cmdId: id };
   });
 
 export const remoteDelete = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .validator((d: unknown) => z.object({ path: z.string().max(1024) }).parse(d))
+  .validator((d: unknown) => z.object({ path: z.string().max(4096) }).parse(d))
   .handler(async ({ context, data }) => {
     const ctx = await idFor(context.userId);
     if (!ctx) return { ok: false as const };
-    const path = safeRel(data.path);
-    if (!path) return { ok: false as const }; // never the base itself
+    const path = cleanPath(data.path);
+    if (!path) return { ok: false as const };
     const { enqueue } = await import("./remote-fs.server");
     const id = cmdId();
     await enqueue(ctx.admin, ctx.id, { id, op: "delete", path });
@@ -98,13 +100,13 @@ export const remoteDelete = createServerFn({ method: "POST" })
 export const remoteRename = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .validator((d: unknown) =>
-    z.object({ path: z.string().max(1024), to: z.string().max(1024) }).parse(d),
+    z.object({ path: z.string().max(4096), to: z.string().max(4096) }).parse(d),
   )
   .handler(async ({ context, data }) => {
     const ctx = await idFor(context.userId);
     if (!ctx) return { ok: false as const };
-    const path = safeRel(data.path);
-    const to = safeRel(data.to);
+    const path = cleanPath(data.path);
+    const to = cleanPath(data.to);
     if (!path || !to) return { ok: false as const };
     const { enqueue } = await import("./remote-fs.server");
     const id = cmdId();
@@ -116,11 +118,11 @@ export const remoteRename = createServerFn({ method: "POST" })
  *  download it. Returns the command id to poll, and the transit token to fetch the link with. */
 export const remotePull = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .validator((d: unknown) => z.object({ path: z.string().max(1024) }).parse(d))
+  .validator((d: unknown) => z.object({ path: z.string().max(4096) }).parse(d))
   .handler(async ({ context, data }) => {
     const ctx = await idFor(context.userId);
     if (!ctx) return { ok: false as const };
-    const path = safeRel(data.path);
+    const path = cleanPath(data.path);
     if (!path) return { ok: false as const };
     const { signedUpload, enqueue, transitToken } = await import("./remote-fs.server");
     const token = transitToken();
@@ -162,19 +164,19 @@ export const remotePushCommit = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .validator((d: unknown) =>
     z
-      .object({ token: z.string().max(60), path: z.string().max(1024), name: z.string().max(200) })
+      .object({ token: z.string().max(60), path: z.string().max(4096), name: z.string().max(260) })
       .parse(d),
   )
   .handler(async ({ context, data }) => {
     const ctx = await idFor(context.userId);
     if (!ctx) return { ok: false as const };
-    const base = safeRel(data.path);
+    const base = cleanPath(data.path);
     const name = safeName(data.name);
-    if (base === null || !name) return { ok: false as const };
+    if (!base || !name) return { ok: false as const };
     const { signedDownload, enqueue } = await import("./remote-fs.server");
     const url = await signedDownload(ctx.id, data.token);
     if (!url) return { ok: false as const, reason: "transit" as const };
     const id = cmdId();
-    await enqueue(ctx.admin, ctx.id, { id, op: "put", path: base ? `${base}/${name}` : name, url });
+    await enqueue(ctx.admin, ctx.id, { id, op: "put", path: base, name, url });
     return { ok: true as const, cmdId: id };
   });
