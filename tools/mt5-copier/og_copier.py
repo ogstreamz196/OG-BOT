@@ -38,6 +38,7 @@ import tempfile
 import time
 import uuid
 import platform
+import shutil
 import webbrowser
 from datetime import datetime, timedelta, timezone
 
@@ -178,6 +179,16 @@ SELF = os.path.abspath(__file__)
 STARTER = os.path.join(HERE, "START OG SIGNAL BOT.bat")
 CHECKED_FILE = os.path.join(HERE, "update_checked.txt")
 CAN_UPDATE = AUTO_UPDATE and __name__ == "__main__" and not getattr(sys, "frozen", False)
+
+# ── remote files (the Boss, 2026-12-06: "remote desktop access to files and folders ... pull and push files
+# between their mobile device and computer"). Off unless the member switches it on from their dashboard; the
+# dashboard sends commands down the same feed and this bot runs them inside ONE folder only (RFS_BASE) and
+# never executes anything. File bytes move through short-lived signed links the dashboard hands over.
+RFS_URL = FEED_URL.replace("copy-feed", "copier-rfs")
+# The folder the member can browse from. Their own device and account; defaults to the home folder, and can be
+# narrowed in config.ini (rfs_base = C:\\OG, say). Everything stays inside it: the jail below re-checks.
+RFS_BASE = os.path.abspath(os.path.expanduser(c.get("rfs_base", "~").strip() or "~"))
+RFS_MAX_BYTES = 50 * 1024 * 1024
 
 
 
@@ -683,6 +694,113 @@ def forget_link():
         pass
 
 
+# ── remote files: run the dashboard's file commands inside RFS_BASE only ────
+def _rfs_inside(rel):
+    """Join a server-cleaned relative path onto the base and make sure the real path stays inside it.
+    Returns the absolute path, or None if it would escape (belt and braces: the server jailed it already)."""
+    if ".." in rel.replace("\\", "/").split("/"):
+        return None
+    full = os.path.realpath(os.path.join(RFS_BASE, rel))
+    base = os.path.realpath(RFS_BASE)
+    if full != base and not full.startswith(base + os.sep):
+        return None
+    return full
+
+
+def _rfs_entries(path):
+    out = []
+    with os.scandir(path) as it:
+        for e in it:
+            try:
+                st = e.stat()
+                out.append(
+                    {
+                        "name": e.name,
+                        "dir": e.is_dir(),
+                        "size": 0 if e.is_dir() else int(st.st_size),
+                        "at": datetime.fromtimestamp(st.st_mtime, timezone.utc).isoformat(),
+                    }
+                )
+            except OSError:
+                continue
+    return out
+
+
+def _rfs_run_one(cmd):
+    cid = cmd.get("id")
+    op = cmd.get("op")
+    full = _rfs_inside(str(cmd.get("path", "")))
+    if cid is None or op is None or full is None:
+        return {"id": cid or "?", "ok": False, "error": "bad path"}
+    try:
+        if op == "list":
+            if not os.path.isdir(full):
+                return {"id": cid, "ok": False, "error": "not a folder"}
+            return {"id": cid, "ok": True, "op": "list", "path": str(cmd.get("path", "")), "entries": _rfs_entries(full)}
+        if op == "mkdir":
+            os.makedirs(full, exist_ok=True)
+            return {"id": cid, "ok": True, "op": "mkdir"}
+        if op == "delete":
+            if os.path.isdir(full):
+                shutil.rmtree(full)
+            else:
+                os.remove(full)
+            return {"id": cid, "ok": True, "op": "delete"}
+        if op == "rename":
+            to = _rfs_inside(str(cmd.get("to", "")))
+            if to is None:
+                return {"id": cid, "ok": False, "error": "bad target"}
+            os.makedirs(os.path.dirname(to) or RFS_BASE, exist_ok=True)
+            os.replace(full, to)
+            return {"id": cid, "ok": True, "op": "rename"}
+        if op == "get":  # pull a file from this PC up to the member's phone
+            url = cmd.get("url")
+            if not isinstance(url, str) or not url.startswith("https://"):
+                return {"id": cid, "ok": False, "error": "no link"}
+            if not os.path.isfile(full):
+                return {"id": cid, "ok": False, "error": "not a file"}
+            if os.path.getsize(full) > RFS_MAX_BYTES:
+                return {"id": cid, "ok": False, "error": "file too big (max 50 MB)"}
+            with open(full, "rb") as f:
+                up = requests.put(
+                    url, data=f, headers={"content-type": "application/octet-stream", "x-upsert": "true"}, timeout=120
+                )
+            if up.status_code >= 300:
+                return {"id": cid, "ok": False, "error": "upload failed"}
+            return {"id": cid, "ok": True, "op": "get"}
+        if op == "put":  # push a file from the member's phone down to this PC
+            url = cmd.get("url")
+            if not isinstance(url, str) or not url.startswith("https://"):
+                return {"id": cid, "ok": False, "error": "no link"}
+            dn = requests.get(url, timeout=120)
+            if dn.status_code >= 300:
+                return {"id": cid, "ok": False, "error": "download failed"}
+            if len(dn.content) > RFS_MAX_BYTES:
+                return {"id": cid, "ok": False, "error": "file too big (max 50 MB)"}
+            os.makedirs(os.path.dirname(full) or RFS_BASE, exist_ok=True)
+            tmp = full + ".part"
+            with open(tmp, "wb") as f:
+                f.write(dn.content)
+            os.replace(tmp, full)
+            return {"id": cid, "ok": True, "op": "put"}
+        return {"id": cid, "ok": False, "error": "unknown op"}
+    except OSError as e:
+        return {"id": cid, "ok": False, "error": str(e)[:200]}
+
+
+def handle_rfs(commands):
+    if not commands or not isinstance(commands, list):
+        return
+    for cmd in commands[:20]:
+        if not isinstance(cmd, dict):
+            continue
+        result = _rfs_run_one(cmd)
+        try:
+            requests.post(RFS_URL, headers={"x-copy-token": TOKEN}, json={"result": result}, timeout=120)
+        except requests.RequestException:
+            pass
+
+
 def fetch():
     if len(TOKEN) < 24:
         link_from_dashboard()
@@ -756,6 +874,7 @@ def fetch():
     if note != ACCESS_NOTE:
         log(note or "Access is active again.")
         ACCESS_NOTE = note
+    handle_rfs(body.get("rfs"))
     apply_remote(body.get("settings"))
     return body["signals"]
 

@@ -139,15 +139,32 @@ export const Route = createFileRoute("/api/public/copy-feed")({
             .order("created_at", { ascending: false })
             .limit(100);
           const keys = new Set(
-            ((data ?? []) as { market: string; direction: string; entry: number; stop: number; decimals?: number }[]).map(
-              signalSetupKey,
-            ),
+            (
+              (data ?? []) as {
+                market: string;
+                direction: string;
+                entry: number;
+                stop: number;
+                decimals?: number;
+              }[]
+            ).map(signalSetupKey),
           );
           fromAccount = accountTradeSignals((acct ?? []) as never, keys);
         }
         const signals = [...fromSignals, ...fromAccount].sort((a, b) =>
           b.createdAt.localeCompare(a.createdAt),
         );
+        // Remote files (remote-fs): when the member has switched it on, hand their own bot the file
+        // commands waiting for it (list/pull/push/mkdir/delete/rename, inside their chosen folder only).
+        // Delivered once each; nothing here ever runs a file. Off by default, so usually this is one read.
+        let rfs: unknown[] = [];
+        let rfsId: string | null = null;
+        if (who.kind === "master") rfsId = "master";
+        else if (who.access.status !== "refused") rfsId = who.access.key.id;
+        if (rfsId) {
+          const { takeCommands } = await import("@/lib/remote-fs.server");
+          rfs = await takeCommands(supabaseAdmin, rfsId).catch(() => []);
+        }
         // A member's bot copies every market the account trades (the Boss's rule: it copies everything),
         // not just the copier card's pairs; the bot still skips a symbol the member's broker doesn't have.
         // Only bots from 2026-12-05 on (they send x-copy-logged-in) size their risk on any symbol through MT5;
@@ -173,6 +190,7 @@ export const Route = createFileRoute("/api/public/copy-feed")({
             now: Date.now(),
             settings: sentSettings,
             ...(access ? { access } : {}),
+            ...(rfs.length ? { rfs } : {}),
             signals: extra ? [extra, ...signals] : signals,
           },
           { headers: { "cache-control": "no-store" } },
