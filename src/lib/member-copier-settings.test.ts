@@ -11,6 +11,7 @@ import {
   newKey,
   parseKey,
   parseMyTap,
+  pickUserKey,
   setPaused,
   statusSignature,
   type CopierKey,
@@ -112,5 +113,17 @@ describe("members' own settings (the Boss, 2026-12-06: give them some settings)"
   it("the 📟 button opens their card", () => {
     expect(isMyCommand(MY_BUTTON)).toBe(true);
     expect(isMyCommand("/copier")).toBe(true);
+  });
+});
+
+describe("a member with two keys (ogbot004, 2026-12-06)", () => {
+  it("the one their bot checks in with is shown, not the unused one", () => {
+    const unused = { hash: "b", key: { ...key(), userId: "u1" } };
+    const used = { hash: "a", key: { ...seenKey(key(), NOW), userId: "u1" } };
+    expect(pickUserKey([unused, used], "u1")?.hash).toBe("a");
+    expect(pickUserKey([used, unused], "u1")?.hash).toBe("a");
+    expect(pickUserKey([unused], "u2")).toBeNull();
+    const off = { hash: "c", key: { ...used.key, revoked: true } };
+    expect(pickUserKey([off, unused], "u1")?.hash).toBe("b");
   });
 });
