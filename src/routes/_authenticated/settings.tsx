@@ -20,6 +20,7 @@ import {
   ShieldCheck,
   Sparkles,
   SlidersHorizontal,
+  HardDrive,
 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -28,6 +29,7 @@ import { useProfile } from "@/hooks/use-profile";
 import { useRole } from "@/hooks/use-role";
 import { useSubApp } from "@/sub-apps/current";
 import { ConnectCodeCard } from "@/components/copier/ConnectCode";
+import { RemoteFilesPanel } from "@/components/copier/RemoteFilesPanel";
 import { DashboardShell } from "@/components/dashboard/DashboardShell";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -317,7 +319,10 @@ function SettingsPage() {
 
         {/* Quick jump to each section — wrapped so every item is visible (the Boss, 2026-12-06). */}
         <nav aria-label="Settings sections" className="-mx-1 flex flex-wrap gap-2 px-1 pb-1">
-          {SECTIONS.filter((x) => x.id !== "boss" || isAdmin).map((x) => (
+          {SECTIONS.filter(
+            (x) =>
+              (x.id !== "boss" || isAdmin) && (x.id !== "remote" || subApp?.id === "og-signals"),
+          ).map((x) => (
             <a
               key={x.id}
               href={`#${x.id}`}
@@ -620,6 +625,12 @@ function SettingsPage() {
           <DeleteMyAccount />
         </Group>
 
+        {subApp?.id === "og-signals" && (
+          <Group section="remote">
+            <RemoteFilesPanel />
+          </Group>
+        )}
+
         {isAdmin && (
           <Group section="boss">
             <BossControls />
@@ -630,7 +641,7 @@ function SettingsPage() {
   );
 }
 
-type SectionId = "profile" | "membership" | "preferences" | "security" | "boss";
+type SectionId = "profile" | "membership" | "preferences" | "remote" | "security" | "boss";
 
 /** The page's sections, in order: jump-bar label, heading, plain explanation. */
 const SECTIONS: {
@@ -664,6 +675,14 @@ const SECTIONS: {
     about: "How OG B0T talks, what it remembers and how the app looks.",
     icon: <SlidersHorizontal className="h-3.5 w-3.5" />,
     chip: "border-orange-400/40 bg-orange-500/15",
+  },
+  {
+    id: "remote",
+    short: "Remote files",
+    title: "Remote files",
+    about: "Reach the PC where your bot runs and move files to and from your phone.",
+    icon: <HardDrive className="h-3.5 w-3.5" />,
+    chip: "border-sky-400/40 bg-sky-500/15",
   },
   {
     id: "security",

@@ -87,6 +87,7 @@ import { Route as ApiPublicCopierAppRouteImport } from './routes/api/public/copi
 import { Route as ApiPublicCopierConnectRouteImport } from './routes/api/public/copier-connect'
 import { Route as ApiPublicCopierLinkRouteImport } from './routes/api/public/copier-link'
 import { Route as ApiPublicCopierLoginRouteImport } from './routes/api/public/copier-login'
+import { Route as ApiPublicCopierRfsRouteImport } from './routes/api/public/copier-rfs'
 import { Route as ApiPublicCopierStatusRouteImport } from './routes/api/public/copier-status'
 import { Route as ApiPublicCopyFeedRouteImport } from './routes/api/public/copy-feed'
 import { Route as ApiPublicNewUserAlertRouteImport } from './routes/api/public/new-user-alert'
@@ -523,6 +524,11 @@ const ApiPublicCopierLoginRoute = ApiPublicCopierLoginRouteImport.update({
   path: '/api/public/copier-login',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicCopierRfsRoute = ApiPublicCopierRfsRouteImport.update({
+  id: '/api/public/copier-rfs',
+  path: '/api/public/copier-rfs',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicCopierStatusRoute = ApiPublicCopierStatusRouteImport.update({
   id: '/api/public/copier-status',
   path: '/api/public/copier-status',
@@ -723,6 +729,7 @@ export interface FileRoutesByFullPath {
   '/api/public/copier-connect': typeof ApiPublicCopierConnectRoute
   '/api/public/copier-link': typeof ApiPublicCopierLinkRoute
   '/api/public/copier-login': typeof ApiPublicCopierLoginRoute
+  '/api/public/copier-rfs': typeof ApiPublicCopierRfsRoute
   '/api/public/copier-status': typeof ApiPublicCopierStatusRoute
   '/api/public/copy-feed': typeof ApiPublicCopyFeedRoute
   '/api/public/new-user-alert': typeof ApiPublicNewUserAlertRoute
@@ -824,6 +831,7 @@ export interface FileRoutesByTo {
   '/api/public/copier-connect': typeof ApiPublicCopierConnectRoute
   '/api/public/copier-link': typeof ApiPublicCopierLinkRoute
   '/api/public/copier-login': typeof ApiPublicCopierLoginRoute
+  '/api/public/copier-rfs': typeof ApiPublicCopierRfsRoute
   '/api/public/copier-status': typeof ApiPublicCopierStatusRoute
   '/api/public/copy-feed': typeof ApiPublicCopyFeedRoute
   '/api/public/new-user-alert': typeof ApiPublicNewUserAlertRoute
@@ -927,6 +935,7 @@ export interface FileRoutesById {
   '/api/public/copier-connect': typeof ApiPublicCopierConnectRoute
   '/api/public/copier-link': typeof ApiPublicCopierLinkRoute
   '/api/public/copier-login': typeof ApiPublicCopierLoginRoute
+  '/api/public/copier-rfs': typeof ApiPublicCopierRfsRoute
   '/api/public/copier-status': typeof ApiPublicCopierStatusRoute
   '/api/public/copy-feed': typeof ApiPublicCopyFeedRoute
   '/api/public/new-user-alert': typeof ApiPublicNewUserAlertRoute
@@ -1030,6 +1039,7 @@ export interface FileRouteTypes {
     | '/api/public/copier-connect'
     | '/api/public/copier-link'
     | '/api/public/copier-login'
+    | '/api/public/copier-rfs'
     | '/api/public/copier-status'
     | '/api/public/copy-feed'
     | '/api/public/new-user-alert'
@@ -1131,6 +1141,7 @@ export interface FileRouteTypes {
     | '/api/public/copier-connect'
     | '/api/public/copier-link'
     | '/api/public/copier-login'
+    | '/api/public/copier-rfs'
     | '/api/public/copier-status'
     | '/api/public/copy-feed'
     | '/api/public/new-user-alert'
@@ -1233,6 +1244,7 @@ export interface FileRouteTypes {
     | '/api/public/copier-connect'
     | '/api/public/copier-link'
     | '/api/public/copier-login'
+    | '/api/public/copier-rfs'
     | '/api/public/copier-status'
     | '/api/public/copy-feed'
     | '/api/public/new-user-alert'
@@ -1299,6 +1311,7 @@ export interface RootRouteChildren {
   ApiPublicCopierConnectRoute: typeof ApiPublicCopierConnectRoute
   ApiPublicCopierLinkRoute: typeof ApiPublicCopierLinkRoute
   ApiPublicCopierLoginRoute: typeof ApiPublicCopierLoginRoute
+  ApiPublicCopierRfsRoute: typeof ApiPublicCopierRfsRoute
   ApiPublicCopierStatusRoute: typeof ApiPublicCopierStatusRoute
   ApiPublicCopyFeedRoute: typeof ApiPublicCopyFeedRoute
   ApiPublicNewUserAlertRoute: typeof ApiPublicNewUserAlertRoute
@@ -1863,6 +1876,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicCopierLoginRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/copier-rfs': {
+      id: '/api/public/copier-rfs'
+      path: '/api/public/copier-rfs'
+      fullPath: '/api/public/copier-rfs'
+      preLoaderRoute: typeof ApiPublicCopierRfsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/copier-status': {
       id: '/api/public/copier-status'
       path: '/api/public/copier-status'
@@ -2171,6 +2191,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicCopierConnectRoute: ApiPublicCopierConnectRoute,
   ApiPublicCopierLinkRoute: ApiPublicCopierLinkRoute,
   ApiPublicCopierLoginRoute: ApiPublicCopierLoginRoute,
+  ApiPublicCopierRfsRoute: ApiPublicCopierRfsRoute,
   ApiPublicCopierStatusRoute: ApiPublicCopierStatusRoute,
   ApiPublicCopyFeedRoute: ApiPublicCopyFeedRoute,
   ApiPublicNewUserAlertRoute: ApiPublicNewUserAlertRoute,
