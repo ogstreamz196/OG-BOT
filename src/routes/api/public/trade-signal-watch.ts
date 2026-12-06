@@ -197,9 +197,8 @@ export const Route = createFileRoute("/api/public/trade-signal-watch")({
                   "failed",
                 )
               : Promise.resolve("busy"),
-            // The live backup: every change copied to the OGSTREAMZ hub (the Boss, 2026-12-04).
-            // Every 5 minutes (was every minute): the same changes, a fifth of the runs and of the copies
-            // of rows that change every minute (2026-12-06).
+            // The backup: each night's changes copied to the OGSTREAMZ hub for the 03:17 R2 copy.
+            // Once a night, 02:00-02:59 UTC (was live; the Boss chose the nightly Cloudflare copy only, 2026-12-06).
             backupDue(startedAt)
               ? job(
                   async () =>
