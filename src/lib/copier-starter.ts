@@ -6,7 +6,8 @@
 //   1. installs Python 3.12 (64-bit) for this user if it isn't there (winget, else python.org's installer),
 //   2. installs the copier's packages,
 //   3. adds itself to Windows start-up (so it runs again after a restart),
-//   4. runs the copier, and starts it again if it ever stops.
+//   4. runs the copier, and starts it again if it ever stops (straight away when it stopped to update itself:
+//      exit code 3, og_copier.py's self-update, the Boss, 2026-12-06).
 // Trading is started and stopped from the Copy Trader B0T in Telegram (the copier follows that switch).
 
 export const STARTER_NAME = "START OG SIGNAL BOT.bat";
@@ -61,6 +62,10 @@ export function starterBat(): string {
     ":run",
     "echo Running. Use the Copy Trader B0T in Telegram to start or stop trading.",
     "%PY% og_copier.py",
+    "if %errorlevel%==3 (",
+    "  echo Updated to the newest version. Starting it now...",
+    "  goto run",
+    ")",
     "echo.",
     "echo The copier stopped. Starting again in 15 seconds (close this window to stop it).",
     "timeout /t 15 /nobreak >nul",
@@ -132,6 +137,9 @@ export function universalReadMe(): string {
     "  - Renew your days on the Bot page or in the Store before they run out.",
     "  - Keep it running while trades are open: it closes them at their levels.",
     "    To stop the program itself, close the black window.",
+    "  - It updates itself: every 30 minutes it checks ogbot.co.uk and installs any",
+    "    new version by itself (open trades stay open). You never need to download",
+    "    it again: just keep your days topped up.",
     "",
     "IF SOMETHING'S WRONG",
     '  - "Turn on Algo Trading": press Algo Trading in MT5 so it\'s green, then start again.',

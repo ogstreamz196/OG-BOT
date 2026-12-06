@@ -16,9 +16,15 @@ than $10 in profit the broker stop locks half the best profit so far and
 trails it up, never back.
 
 Settings live in config.ini next to this file (see config.example.ini).
+
+It keeps itself up to date (the Boss, 2026-12-06): every 30 minutes it asks
+ogbot.co.uk for the current version, and when there's a new one it checks the
+download, installs any new packages, swaps the file and restarts through the
+starter. Set auto_update = false in config.ini to stop that.
 """
 
 import configparser
+import hashlib
 import math
 import json
 import os
@@ -155,6 +161,15 @@ ACCESS = None
 
 # Dry runs keep their own memory, so pretend trades never reach a live run.
 STATE_FILE = os.path.join(HERE, "copier_state_dry.json" if DRY_RUN else "copier_state.json")
+
+# Self-update (the Boss, 2026-12-06: "users only worry about keeping the token active"). Only when this file
+# runs as the program (not inside the stick's app or a built .exe).
+AUTO_UPDATE = c.getboolean("auto_update", True)
+UPDATE_EVERY = 30 * 60
+UPDATE_EXIT = 3  # tells the starter to start the new version straight away
+FILES_URL = FEED_URL.replace("copy-feed", "copier-files")
+SELF = os.path.abspath(__file__)
+CAN_UPDATE = AUTO_UPDATE and __name__ == "__main__" and not getattr(sys, "frozen", False)
 
 
 
@@ -621,6 +636,7 @@ def fetch():
         headers["x-copy-account"] = LAST_LOGIN
     # This PC's health for the member's Bot page: MT5 logged in, Algo Trading on, the latest error.
     headers["x-copy-logged-in"] = "1" if info else "0"
+    headers["x-copy-updates"] = "1" if CAN_UPDATE else "0"
     try:
         term = mt5.terminal_info()
         if term is not None:
@@ -851,6 +867,63 @@ def write_status(state, error=None):
         pass
 
 
+def file_sha(path):
+    try:
+        with open(path, "rb") as f:
+            return hashlib.sha256(f.read()).hexdigest()
+    except OSError:
+        return ""
+
+
+def update_available():
+    """The new og_copier.py (bytes) when the site has a different, checked version; else None. Never raises."""
+    if not CAN_UPDATE:
+        return None
+    try:
+        info = requests.get(f"{FILES_URL}/version.json", timeout=10).json()
+        want = str(info.get("copier") or "")
+        if len(want) != 64 or want == file_sha(SELF):
+            return None
+        body = requests.get(f"{FILES_URL}/og_copier.py", params={"v": want[:12]}, timeout=30).content
+        if hashlib.sha256(body).hexdigest() != want:
+            return None  # a cached or cut-short copy: try again next time
+        compile(body, SELF, "exec")  # never swap in a file that won't run
+        req = str(info.get("requirements") or "")
+        path = os.path.join(HERE, "requirements.txt")
+        if len(req) == 64 and req != file_sha(path):
+            text = requests.get(f"{FILES_URL}/requirements.txt", params={"v": req[:12]}, timeout=30).content
+            if hashlib.sha256(text).hexdigest() != req:
+                return None
+            with open(path + ".new", "wb") as f:
+                f.write(text)
+            done = subprocess.run(
+                [sys.executable, "-m", "pip", "install", "--quiet", "--disable-pip-version-check", "-r", path + ".new"],
+                timeout=600,
+            )
+            if done.returncode != 0:
+                log("update: the new packages wouldn't install, staying on this version for now")
+                return None
+            os.replace(path + ".new", path)
+        return body
+    except Exception as e:  # an update must never stop the copier
+        log(f"update check skipped ({e.__class__.__name__})")
+        return None
+
+
+def apply_update(body):
+    """Keeps the old file as og_copier.py.bak and puts the new one in its place."""
+    tmp = SELF + ".new"
+    with open(tmp, "wb") as f:
+        f.write(body)
+    try:
+        if os.path.exists(SELF + ".bak"):
+            os.remove(SELF + ".bak")
+        os.replace(SELF, SELF + ".bak")
+    except OSError:
+        pass
+    os.replace(tmp, SELF)
+
+
 def main():
     global LAST_ERROR
     connect()
@@ -860,7 +933,17 @@ def main():
     size = "the bot's lot for each signal" if LOT_SETTING == "bot" else f"{LOT} lots"
     log(f"Copying {', '.join(MARKETS)} at {size}, every {POLL_SECONDS}s. Ctrl+C to stop.")
     last_status = 0.0
+    last_update = time.time() - UPDATE_EVERY + 60  # first check a minute after starting
     while True:
+        if time.time() - last_update >= UPDATE_EVERY:
+            last_update = time.time()
+            new = update_available()
+            if new is not None:
+                save_state(state)
+                apply_update(new)
+                log("A new version of the OG SIGNAL BOT is installed. Restarting (open trades stay open)...")
+                mt5.shutdown()
+                sys.exit(UPDATE_EXIT)
         error = None
         try:
             step(state)
