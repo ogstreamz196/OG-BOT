@@ -181,13 +181,11 @@ CHECKED_FILE = os.path.join(HERE, "update_checked.txt")
 CAN_UPDATE = AUTO_UPDATE and __name__ == "__main__" and not getattr(sys, "frozen", False)
 
 # ── remote files (the Boss, 2026-12-06: "remote desktop access to files and folders ... pull and push files
-# between their mobile device and computer"). Off unless the member switches it on from their dashboard; the
-# dashboard sends commands down the same feed and this bot runs them inside ONE folder only (RFS_BASE) and
-# never executes anything. File bytes move through short-lived signed links the dashboard hands over.
+# between their mobile device and computer", and "file explorer should work on all drives"). Off unless the
+# member switches it on from their own dashboard; the dashboard sends commands down the same feed and this
+# bot runs them on the member's own PC (every drive). It only ever lists, reads and writes files and never
+# executes anything. File bytes move through short-lived signed links the dashboard hands over.
 RFS_URL = FEED_URL.replace("copy-feed", "copier-rfs")
-# The folder the member can browse from. Their own device and account; defaults to the home folder, and can be
-# narrowed in config.ini (rfs_base = C:\\OG, say). Everything stays inside it: the jail below re-checks.
-RFS_BASE = os.path.abspath(os.path.expanduser(c.get("rfs_base", "~").strip() or "~"))
 RFS_MAX_BYTES = 50 * 1024 * 1024
 
 
@@ -648,9 +646,12 @@ def link_from_dashboard():
         print("", flush=True)
         print("  ==============================================", flush=True)
         print("    CONNECT THIS BOT TO YOUR OG SIGNALS ACCOUNT", flush=True)
+        print("    Scan this with your phone, sign in and press Connect:", flush=True)
+        print("", flush=True)
+        show_qr(url)
+        print("", flush=True)
+        print(f"    Or open on this PC:  {url}", flush=True)
         print(f"    Code:  {code}", flush=True)
-        print("    Your dashboard is opening. Sign in and press Connect.", flush=True)
-        print(f"    Or open: {url}", flush=True)
         print("  ==============================================", flush=True)
         print("", flush=True)
         try:
@@ -679,6 +680,7 @@ def link_from_dashboard():
                 return
             if status == "refused":
                 log(got.get("message") or "That account can't use the OG SIGNAL BOT yet.")
+                log(f"Don't have the OG SIGNAL BOT yet? Get it here: {STORE_URL}")
                 time.sleep(30)
             else:
                 log("The code ran out. Here's a new one.")
@@ -694,17 +696,28 @@ def forget_link():
         pass
 
 
-# ── remote files: run the dashboard's file commands inside RFS_BASE only ────
-def _rfs_inside(rel):
-    """Join a server-cleaned relative path onto the base and make sure the real path stays inside it.
-    Returns the absolute path, or None if it would escape (belt and braces: the server jailed it already)."""
-    if ".." in rel.replace("\\", "/").split("/"):
+# ── remote files: run the dashboard's file commands on the member's PC (every drive) ────
+def _rfs_clean(p):
+    """A path from the server, already checked for control characters there. "" means the drive list."""
+    if p is None:
+        return ""
+    p = str(p)
+    if "\x00" in p:
         return None
-    full = os.path.realpath(os.path.join(RFS_BASE, rel))
-    base = os.path.realpath(RFS_BASE)
-    if full != base and not full.startswith(base + os.sep):
-        return None
-    return full
+    return p.strip()
+
+
+def _rfs_drive_roots():
+    """Every drive on this PC (the member browses their whole machine on purpose, the Boss 2026-12-06)."""
+    out = []
+    if os.name == "nt":
+        for letter in "ABCDEFGHIJKLMNOPQRSTUVWXYZ":
+            root = f"{letter}:\\"
+            if os.path.exists(root):
+                out.append({"name": f"{letter}:", "dir": True, "size": 0, "at": "", "path": root})
+    else:
+        out.append({"name": "/", "dir": True, "size": 0, "at": "", "path": "/"})
+    return out
 
 
 def _rfs_entries(path):
@@ -712,13 +725,15 @@ def _rfs_entries(path):
     with os.scandir(path) as it:
         for e in it:
             try:
+                is_dir = e.is_dir()
                 st = e.stat()
                 out.append(
                     {
                         "name": e.name,
-                        "dir": e.is_dir(),
-                        "size": 0 if e.is_dir() else int(st.st_size),
+                        "dir": is_dir,
+                        "size": 0 if is_dir else int(st.st_size),
                         "at": datetime.fromtimestamp(st.st_mtime, timezone.utc).isoformat(),
+                        "path": os.path.join(path, e.name),
                     }
                 )
             except OSError:
@@ -727,61 +742,75 @@ def _rfs_entries(path):
 
 
 def _rfs_run_one(cmd):
+    # It's the member's own PC and their own account, and they switched this on themselves, so there is no
+    # base folder to stay inside: the explorer reaches every drive. The bot still only ever lists, reads and
+    # writes files — it never runs anything it is sent.
     cid = cmd.get("id")
     op = cmd.get("op")
-    full = _rfs_inside(str(cmd.get("path", "")))
-    if cid is None or op is None or full is None:
+    path = _rfs_clean(cmd.get("path"))
+    if cid is None or op is None or path is None:
         return {"id": cid or "?", "ok": False, "error": "bad path"}
     try:
         if op == "list":
-            if not os.path.isdir(full):
+            if path == "":
+                return {"id": cid, "ok": True, "op": "list", "path": "", "entries": _rfs_drive_roots()}
+            if not os.path.isdir(path):
                 return {"id": cid, "ok": False, "error": "not a folder"}
-            return {"id": cid, "ok": True, "op": "list", "path": str(cmd.get("path", "")), "entries": _rfs_entries(full)}
+            return {"id": cid, "ok": True, "op": "list", "path": path, "entries": _rfs_entries(path)}
+        if path == "":
+            return {"id": cid, "ok": False, "error": "no target"}
         if op == "mkdir":
-            os.makedirs(full, exist_ok=True)
+            name = _rfs_clean(cmd.get("name"))
+            if not name:
+                return {"id": cid, "ok": False, "error": "no name"}
+            os.makedirs(os.path.join(path, name), exist_ok=True)
             return {"id": cid, "ok": True, "op": "mkdir"}
         if op == "delete":
-            if os.path.isdir(full):
-                shutil.rmtree(full)
+            if os.path.isdir(path):
+                shutil.rmtree(path)
             else:
-                os.remove(full)
+                os.remove(path)
             return {"id": cid, "ok": True, "op": "delete"}
         if op == "rename":
-            to = _rfs_inside(str(cmd.get("to", "")))
-            if to is None:
+            to = _rfs_clean(cmd.get("to"))
+            if not to:
                 return {"id": cid, "ok": False, "error": "bad target"}
-            os.makedirs(os.path.dirname(to) or RFS_BASE, exist_ok=True)
-            os.replace(full, to)
+            parent = os.path.dirname(to)
+            if parent:
+                os.makedirs(parent, exist_ok=True)
+            os.replace(path, to)
             return {"id": cid, "ok": True, "op": "rename"}
         if op == "get":  # pull a file from this PC up to the member's phone
             url = cmd.get("url")
             if not isinstance(url, str) or not url.startswith("https://"):
                 return {"id": cid, "ok": False, "error": "no link"}
-            if not os.path.isfile(full):
+            if not os.path.isfile(path):
                 return {"id": cid, "ok": False, "error": "not a file"}
-            if os.path.getsize(full) > RFS_MAX_BYTES:
+            if os.path.getsize(path) > RFS_MAX_BYTES:
                 return {"id": cid, "ok": False, "error": "file too big (max 50 MB)"}
-            with open(full, "rb") as f:
+            with open(path, "rb") as f:
                 up = requests.put(
                     url, data=f, headers={"content-type": "application/octet-stream", "x-upsert": "true"}, timeout=120
                 )
             if up.status_code >= 300:
                 return {"id": cid, "ok": False, "error": "upload failed"}
             return {"id": cid, "ok": True, "op": "get"}
-        if op == "put":  # push a file from the member's phone down to this PC
+        if op == "put":  # push a file from the member's phone down to this PC, into folder `path`
             url = cmd.get("url")
-            if not isinstance(url, str) or not url.startswith("https://"):
+            name = _rfs_clean(cmd.get("name"))
+            if not isinstance(url, str) or not url.startswith("https://") or not name:
                 return {"id": cid, "ok": False, "error": "no link"}
             dn = requests.get(url, timeout=120)
             if dn.status_code >= 300:
                 return {"id": cid, "ok": False, "error": "download failed"}
             if len(dn.content) > RFS_MAX_BYTES:
                 return {"id": cid, "ok": False, "error": "file too big (max 50 MB)"}
-            os.makedirs(os.path.dirname(full) or RFS_BASE, exist_ok=True)
-            tmp = full + ".part"
+            os.makedirs(path, exist_ok=True)
+            target = os.path.join(path, name)
+            tmp = target + ".part"
             with open(tmp, "wb") as f:
                 f.write(dn.content)
-            os.replace(tmp, full)
+            os.replace(tmp, target)
             return {"id": cid, "ok": True, "op": "put"}
         return {"id": cid, "ok": False, "error": "unknown op"}
     except OSError as e:
@@ -1176,8 +1205,27 @@ def checked_recently(seconds):
 SETUP = __name__ == "__main__" and os.name == "nt" and not getattr(sys, "frozen", False)
 MT5_INSTALLER = "https://www.vantagemarkets.com/files/download-20180830/MT5_Windows/"
 SIGNALS_SHORTCUT = "https://signals.ogbot.co.uk/"
+# Where to send a member who doesn't have the bot yet (the Boss, 2026-12-06: "direct them to store to buy it").
+STORE_URL = "https://signals.ogbot.co.uk/store"
 ALGO_INI = os.path.join(HERE, "og_mt5.ini")
 SETUP_FILE = os.path.join(HERE, "setup_tried.json")
+# One folder on this PC for everything the bot keeps, so a member can delete all bot content in one go
+# (the Boss, 2026-12-06). Created on the drive the bot was started from; the member can move it at first run.
+STORE_FOLDER = "COPY TRADER BOT.files"
+
+
+def show_qr(url):
+    """Print a QR for the link so the member can scan it with their phone (the Boss, 2026-12-06). Quietly
+    does nothing if the qrcode package isn't there yet (the URL is printed too, so they can still open it)."""
+    try:
+        import qrcode
+
+        qr = qrcode.QRCode(border=1)
+        qr.add_data(url)
+        qr.make(fit=True)
+        qr.print_ascii(invert=True)
+    except Exception:
+        pass
 
 
 def setup_tried(what, seconds):
@@ -1227,8 +1275,250 @@ def terminal_running():
         return False
 
 
+def _setup_json():
+    try:
+        with open(SETUP_FILE, encoding="utf-8") as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return {}
+
+
+def _setup_set(key, value):
+    seen = _setup_json()
+    seen[key] = value
+    try:
+        with open(SETUP_FILE, "w", encoding="utf-8") as f:
+            json.dump(seen, f)
+    except OSError:
+        pass
+
+
+def _desktop_dir():
+    """This PC's Desktop folder (never raises)."""
+    try:
+        import ctypes
+
+        buf = ctypes.create_unicode_buffer(260)
+        ctypes.windll.shell32.SHGetFolderPathW(None, 0x10, None, 0, buf)  # CSIDL_DESKTOPDIRECTORY
+        if buf.value and os.path.isdir(buf.value):
+            return buf.value
+    except Exception:
+        pass
+    fallback = os.path.join(os.path.expanduser("~"), "Desktop")
+    return fallback if os.path.isdir(fallback) else os.path.expanduser("~")
+
+
+def _default_store_parent():
+    """Where COPY TRADER BOT.files goes by default: Downloads on the drive the bot was started from."""
+    drive = os.path.splitdrive(os.path.abspath(HERE))[0]
+    home_dl = os.path.join(os.path.expanduser("~"), "Downloads")
+    if drive and os.path.splitdrive(home_dl)[0].upper() == drive.upper() and os.path.isdir(home_dl):
+        return home_dl
+    if drive:
+        return os.path.join(drive + os.sep, "Downloads")
+    return os.path.join(os.path.expanduser("~"), "Downloads")
+
+
+def storage_base():
+    """The COPY TRADER BOT.files folder, remembered once chosen (first run)."""
+    saved = _setup_json().get("_storage")
+    if saved:
+        return saved
+    return os.path.join(_default_store_parent(), STORE_FOLDER)
+
+
+# The folders inside COPY TRADER BOT.files, each with a one-line note for the README, so a member browsing
+# it from their phone understands what's what (the Boss, 2026-12-06: "organise that folder neatly").
+STORE_SUBFOLDERS = {
+    "Installation files": "A copy of your bot's zip, the Vantage MetaTrader installer and the shortcuts, so you can reinstall or copy to a USB stick.",
+    "MetaTrader 5": "MetaTrader's own data for this bot (logins stay in MetaTrader itself).",
+    "From phone": "Files you send here from your phone land in this folder by default.",
+    "To phone": "Put files here that you want to pull down to your phone.",
+    "Cache": "Scratch space the bot uses. Safe to empty.",
+}
+
+
+def scaffold_storage(base):
+    """Create the folder and its neatly-named sub-folders, with a README that explains them. Never raises."""
+    try:
+        os.makedirs(base, exist_ok=True)
+        for name in STORE_SUBFOLDERS:
+            os.makedirs(os.path.join(base, name), exist_ok=True)
+        readme = os.path.join(base, "READ ME.txt")
+        if not os.path.exists(readme):
+            lines = [
+                "COPY TRADER BOT — your files",
+                "",
+                "Everything the OG SIGNAL BOT keeps on this PC lives in this one folder,",
+                "so you can delete the whole folder to remove all of it in one go.",
+                "",
+            ]
+            for name, note in STORE_SUBFOLDERS.items():
+                lines.append(f"  {name}\\  -  {note}")
+            lines += [
+                "",
+                "You can browse and move these files from your phone in the OG Signals app",
+                "(Settings - Remote files), once you switch remote access on there.",
+            ]
+            with open(readme, "w", encoding="utf-8") as f:
+                f.write("\r\n".join(lines) + "\r\n")
+    except OSError:
+        pass
+
+
+def ensure_storage():
+    """Make sure the storage folder exists (default location on first run). Returns its path."""
+    base = storage_base()
+    scaffold_storage(base)
+    if not _setup_json().get("_storage"):
+        _setup_set("_storage", base)
+    return base
+
+
+def keep_a_copy(base):
+    """Keep a fresh zip of this bot in Installation files, so the member can reinstall or copy to a USB."""
+    if setup_tried("keepzip", 7 * 86400):
+        return
+    try:
+        dest = os.path.join(base, "Installation files", "COPY TRADER BOT")
+        # zip HERE (the bot folder) without the throwaway bits.
+        tmp = dest + ".partial"
+        skip = {"__pycache__", ".git"}
+
+        def _filter(names):
+            return [
+                n
+                for n in names
+                if n not in skip and not n.endswith((".bak", ".tmp", ".part", ".partial"))
+            ]
+
+        import zipfile
+
+        with zipfile.ZipFile(tmp + ".zip", "w", zipfile.ZIP_DEFLATED) as z:
+            for root, dirs, files in os.walk(HERE):
+                dirs[:] = _filter(dirs)
+                for name in _filter(files):
+                    full = os.path.join(root, name)
+                    z.write(full, os.path.relpath(full, HERE))
+        os.replace(tmp + ".zip", dest + ".zip")
+    except Exception:
+        pass
+
+
+def remove_metaeditor():
+    """Take MetaTrader's MetaEditor shortcut off the desktop (the Boss, 2026-12-06: "it confuses everyone").
+    Runs each time, so it stays gone even after a MetaTrader update puts it back. Never raises."""
+    try:
+        desks = [_desktop_dir(), os.path.join(os.environ.get("PUBLIC", ""), "Desktop")]
+        for desk in desks:
+            if not desk or not os.path.isdir(desk):
+                continue
+            for name in os.listdir(desk):
+                low = name.lower()
+                if low.startswith("metaeditor") and low.endswith((".lnk", ".url")):
+                    try:
+                        os.remove(os.path.join(desk, name))
+                    except OSError:
+                        pass
+    except Exception:
+        pass
+
+
+def make_shortcuts(base, term):
+    """The two shortcuts the member needs, on the desktop and kept in Installation files to copy anywhere
+    (the Boss, 2026-12-06): the OG Signals control room, and Vantage MetaTrader. Never raises."""
+    inst = os.path.join(base, "Installation files")
+    desk = _desktop_dir()
+    try:
+        os.makedirs(inst, exist_ok=True)
+    except OSError:
+        pass
+    # OG Signals control room (a .url: opens the website).
+    url_body = f"[InternetShortcut]\r\nURL={SIGNALS_SHORTCUT}\r\n"
+    for folder, once in ((inst, "sc_inst_app"), (desk, "sc_desk_app")):
+        link = os.path.join(folder, "OG Signals.url")
+        try:
+            if os.path.isdir(folder) and not os.path.exists(link) and not setup_tried(once, 10 * 365 * 86400):
+                with open(link, "w", encoding="ascii") as f:
+                    f.write(url_body)
+        except OSError:
+            pass
+    # Vantage MetaTrader (a tiny .bat launcher, so no extra packages are needed to make a real shortcut).
+    if term and os.path.isfile(term):
+        bat_body = f'@echo off\r\nstart "" "{term}"\r\n'
+        for folder, once in ((inst, "sc_inst_mt5"), (desk, "sc_desk_mt5")):
+            link = os.path.join(folder, "Open Vantage MetaTrader.bat")
+            try:
+                if os.path.isdir(folder) and not os.path.exists(link) and not setup_tried(once, 10 * 365 * 86400):
+                    with open(link, "w", encoding="ascii") as f:
+                        f.write(bat_body)
+            except OSError:
+                pass
+
+
+def first_run_setup():
+    """Once, on the first Windows run with a console: let the member choose where the storage folder lives,
+    and whether a bot started from a USB stick should run in place or be copied to this PC. Never raises."""
+    if not SETUP or _setup_json().get("_setup_done"):
+        return
+    try:
+        tty = bool(sys.stdin and sys.stdin.isatty())
+    except Exception:
+        tty = False
+    if not tty:
+        return  # no console to ask in: ensure_storage() uses the default location
+    try:
+        drive = os.path.splitdrive(os.path.abspath(HERE))[0] or ""
+        print("", flush=True)
+        print("  ==============================================", flush=True)
+        print("    FIRST-TIME SET-UP", flush=True)
+        print("  ==============================================", flush=True)
+        # USB stick: run in place, or copy everything to this PC first.
+        sys_drive = os.environ.get("SystemDrive", "C:")
+        if drive and drive.upper() != sys_drive.upper():
+            print(f"    You're running from drive {drive}.", flush=True)
+            ans = input("    Run in place here (good for a USB stick) [K], or copy to this PC [C]? ").strip().lower()
+            if ans.startswith("c") and copy_to_local():
+                return  # we relaunched from the local copy; this one exits
+        # Where the storage folder lives.
+        default = os.path.join(_default_store_parent(), STORE_FOLDER)
+        print(f"    Remote storage folder (what your phone sees):", flush=True)
+        print(f"      default: {default}", flush=True)
+        typed = input("    Press Enter to use that, or type a different folder: ").strip()
+        base = os.path.join(typed, STORE_FOLDER) if typed else default
+        _setup_set("_storage", base)
+    except (EOFError, KeyboardInterrupt):
+        pass
+    _setup_set("_setup_done", True)
+
+
+def copy_to_local():
+    """Copy the whole bot folder onto this PC's local Downloads and start it there (the Boss, 2026-12-06:
+    portable bots that the member would rather run locally). Returns True once the local copy is launched."""
+    try:
+        dest = os.path.join(os.path.expanduser("~"), "Downloads", "COPY TRADER BOT")
+        if os.path.abspath(dest) == os.path.abspath(HERE):
+            return False
+        log(f"Copying the bot to {dest} ...")
+        skip = shutil.ignore_patterns("__pycache__", "*.bak", "*.tmp", "*.part", ".git")
+        os.makedirs(os.path.dirname(dest), exist_ok=True)
+        if os.path.isdir(dest):
+            shutil.rmtree(dest, ignore_errors=True)
+        shutil.copytree(HERE, dest, ignore=skip)
+        starter = os.path.join(dest, "START OG SIGNAL BOT.bat")
+        if os.path.isfile(starter):
+            os.startfile(starter)  # noqa: S606 - a local copy of our own starter
+        else:
+            log(f"Copied. Open this folder and run the starter: {dest}")
+        return True
+    except Exception as e:
+        log(f"Couldn't copy to this PC ({e.__class__.__name__}); carrying on from here.")
+        return False
+
+
 def install_mt5():
-    """Downloads Vantage's MetaTrader 5 installer and runs it silently. At most once an hour."""
+    """Downloads Vantage's MetaTrader 5 installer and runs it silently. At most once an hour. Keeps the
+    installer in COPY TRADER BOT.files so the member can reinstall or copy it to a USB stick."""
     if setup_tried("install", 3600):
         return
     log("MetaTrader 5 isn't on this PC. Installing it from Vantage (one time, a few minutes)...")
@@ -1237,7 +1527,12 @@ def install_mt5():
         if body[:2] != b"MZ" or len(body) < 100_000:
             log("The MetaTrader 5 download didn't look right. Trying again later.")
             return
-        exe = os.path.join(tempfile.gettempdir(), "og-vantage-mt5setup.exe")
+        inst = os.path.join(storage_base(), "Installation files")
+        try:
+            os.makedirs(inst, exist_ok=True)
+            exe = os.path.join(inst, "Vantage MetaTrader 5 setup.exe")
+        except OSError:
+            exe = os.path.join(tempfile.gettempdir(), "og-vantage-mt5setup.exe")
         with open(exe, "wb") as f:
             f.write(body)
         subprocess.run([exe, "/auto"], timeout=1800)
@@ -1268,31 +1563,19 @@ def open_mt5(term, restart=False):
         log(f"MetaTrader 5 couldn't be opened ({e.__class__.__name__})")
 
 
-def desktop_shortcut():
-    """An "OG Signals" shortcut on the desktop, made once (if the member deletes it, it stays deleted)."""
-    try:
-        import ctypes
-
-        buf = ctypes.create_unicode_buffer(260)
-        ctypes.windll.shell32.SHGetFolderPathW(None, 0x10, None, 0, buf)  # the desktop folder
-        desk = buf.value or os.path.join(os.path.expanduser("~"), "Desktop")
-        link = os.path.join(desk, "OG Signals.url")
-        if os.path.isdir(desk) and not os.path.exists(link) and not setup_tried("shortcut", 10 * 365 * 86400):
-            with open(link, "w", encoding="ascii") as f:
-                f.write(f"[InternetShortcut]\r\nURL={SIGNALS_SHORTCUT}\r\n")
-    except Exception:
-        pass
-
-
 def prepare_mt5():
-    """Before connecting: MetaTrader 5 installed and open. Never raises."""
+    """Before connecting: the storage folder in place, the two shortcuts made, the MetaEditor shortcut
+    removed, and MetaTrader 5 installed and open. Never raises."""
     if not SETUP:
         return
-    desktop_shortcut()
+    base = ensure_storage()
+    keep_a_copy(base)
+    remove_metaeditor()
     term = find_terminal()
     if not term:
         install_mt5()
         term = find_terminal()
+    make_shortcuts(base, term)
     if term and not terminal_running():
         open_mt5(term)
 
@@ -1310,6 +1593,7 @@ def main():
     global LAST_ERROR
     if not checked_recently(10 * 60):
         update_now()  # also when MT5 isn't ready yet, so a fix can still reach this PC
+    first_run_setup()  # once: where the storage folder lives, and USB-in-place vs copy-to-this-PC
     prepare_mt5()
     connect()
     if len(TOKEN) < 24:
