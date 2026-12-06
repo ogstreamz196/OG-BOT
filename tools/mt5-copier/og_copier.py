@@ -30,6 +30,7 @@ with Algo Trading switched on, and puts an OG Signals shortcut on the desktop.
 import configparser
 import hashlib
 import math
+import io
 import json
 import os
 import subprocess
@@ -830,6 +831,119 @@ def handle_rfs(commands):
             pass
 
 
+# ── remote screen: show this desktop on the member's phone and take their taps/typing (the Boss, 2026-12-06)
+# Only ever runs when the dashboard asks (a frame or an input batch arrives in the feed). It views the screen
+# and moves the pointer/keyboard — it starts nothing. Windows only (Pillow for the grab, user32 for input).
+RDS_MAX_W = 1280  # frames are shrunk to this width before upload, to keep them small and quick
+
+# Virtual-key codes for the keys the dashboard can send (remote-screen.ts SCREEN_KEYS).
+_VK = {
+    "enter": 0x0D, "esc": 0x1B, "tab": 0x09, "backspace": 0x08, "delete": 0x2E,
+    "up": 0x26, "down": 0x28, "left": 0x25, "right": 0x27, "home": 0x24, "end": 0x23,
+    "pageup": 0x21, "pagedown": 0x22, "space": 0x20, "win": 0x5B,
+}
+
+
+def _grab_jpeg():
+    """A JPEG of the desktop, shrunk to RDS_MAX_W wide. Returns bytes, or None if it can't grab."""
+    try:
+        from PIL import ImageGrab
+
+        img = ImageGrab.grab()
+        w, h = img.size
+        if w > RDS_MAX_W:
+            img = img.resize((RDS_MAX_W, max(1, int(h * RDS_MAX_W / w))))
+        buf = io.BytesIO()
+        img.convert("RGB").save(buf, "JPEG", quality=50)
+        return buf.getvalue()
+    except Exception:
+        return None
+
+
+def _send_unicode(ch):
+    """Type one character, whatever it is, via SendInput with KEYEVENTF_UNICODE."""
+    import ctypes
+    from ctypes import wintypes
+
+    class _KI(ctypes.Structure):
+        _fields_ = [
+            ("wVk", wintypes.WORD), ("wScan", wintypes.WORD), ("dwFlags", wintypes.DWORD),
+            ("time", wintypes.DWORD), ("dwExtraInfo", ctypes.POINTER(ctypes.c_ulong)),
+        ]
+
+    class _IN(ctypes.Structure):
+        _fields_ = [("type", wintypes.DWORD), ("ki", _KI)]
+
+    for flags in (0x0004, 0x0004 | 0x0002):  # UNICODE down, then UNICODE|KEYUP
+        inp = _IN(1, _KI(0, ord(ch), flags, 0, None))
+        ctypes.windll.user32.SendInput(1, ctypes.byref(inp), ctypes.sizeof(inp))
+
+
+def _screen_input(events):
+    """Carry out a batch of taps, scrolls and typing on this PC's primary screen. Windows only."""
+    import ctypes
+
+    u = ctypes.windll.user32
+    sw = u.GetSystemMetrics(0) or 1
+    sh = u.GetSystemMetrics(1) or 1
+    btn = {
+        "left": (0x0002, 0x0004),
+        "right": (0x0008, 0x0010),
+        "middle": (0x0020, 0x0040),
+    }
+    for e in events:
+        if not isinstance(e, dict):
+            continue
+        t = e.get("t")
+        try:
+            if t in ("move", "click", "scroll"):
+                u.SetCursorPos(int(float(e.get("x", 0)) * sw), int(float(e.get("y", 0)) * sh))
+            if t == "click":
+                down, up = btn.get(e.get("button", "left"), btn["left"])
+                taps = 2 if e.get("double") else 1
+                for _ in range(taps):
+                    u.mouse_event(down, 0, 0, 0, 0)
+                    u.mouse_event(up, 0, 0, 0, 0)
+            elif t == "scroll":
+                u.mouse_event(0x0800, 0, 0, int(e.get("dy", 0)) * 120, 0)  # MOUSEEVENTF_WHEEL
+            elif t == "text":
+                for ch in str(e.get("s", "")):
+                    _send_unicode(ch)
+            elif t == "key":
+                vk = _VK.get(e.get("k"))
+                if vk:
+                    u.keybd_event(vk, 0, 0, 0)
+                    u.keybd_event(vk, 0, 2, 0)  # KEYEVENTF_KEYUP
+        except Exception:
+            continue
+
+
+def handle_rds(commands):
+    """Screen commands from the member's dashboard: upload a fresh frame, or apply input. Never raises."""
+    if not commands or not isinstance(commands, list):
+        return
+    for cmd in commands[:8]:
+        if not isinstance(cmd, dict):
+            continue
+        try:
+            if cmd.get("op") == "frame":
+                url = cmd.get("url")
+                data = _grab_jpeg() if isinstance(url, str) and url.startswith("https://") else None
+                if data:
+                    requests.put(
+                        url,
+                        data=data,
+                        headers={"content-type": "image/jpeg", "x-upsert": "true"},
+                        timeout=60,
+                    )
+            elif cmd.get("op") == "input":
+                evs = cmd.get("events")
+                if os.name == "nt" and isinstance(evs, list):
+                    _screen_input(evs)
+        except Exception:
+            continue
+
+
 def fetch():
     if len(TOKEN) < 24:
         link_from_dashboard()
@@ -904,6 +1018,7 @@ def fetch():
         log(note or "Access is active again.")
         ACCESS_NOTE = note
     handle_rfs(body.get("rfs"))
+    handle_rds(body.get("rds"))
     apply_remote(body.get("settings"))
     return body["signals"]
 

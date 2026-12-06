@@ -158,12 +158,17 @@ export const Route = createFileRoute("/api/public/copy-feed")({
         // commands waiting for it (list/pull/push/mkdir/delete/rename, inside their chosen folder only).
         // Delivered once each; nothing here ever runs a file. Off by default, so usually this is one read.
         let rfs: unknown[] = [];
+        let rds: unknown[] = [];
         let rfsId: string | null = null;
         if (who.kind === "master") rfsId = "master";
         else if (who.access.status !== "refused") rfsId = who.access.key.id;
         if (rfsId) {
           const { takeCommands } = await import("@/lib/remote-fs.server");
           rfs = await takeCommands(supabaseAdmin, rfsId).catch(() => []);
+          // Remote screen (remote-screen): any frame/input commands the member queued while on the Remote
+          // screen page. No on/off — nothing is queued unless they're looking. Keyed by the same key id.
+          const { takeScreenCommands } = await import("@/lib/remote-screen.server");
+          rds = await takeScreenCommands(supabaseAdmin, rfsId).catch(() => []);
         }
         // A member's bot copies every market the account trades (the Boss's rule: it copies everything),
         // not just the copier card's pairs; the bot still skips a symbol the member's broker doesn't have.
@@ -191,6 +196,7 @@ export const Route = createFileRoute("/api/public/copy-feed")({
             settings: sentSettings,
             ...(access ? { access } : {}),
             ...(rfs.length ? { rfs } : {}),
+            ...(rds.length ? { rds } : {}),
             signals: extra ? [extra, ...signals] : signals,
           },
           { headers: { "cache-control": "no-store" } },
