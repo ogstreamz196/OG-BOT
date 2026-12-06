@@ -362,6 +362,9 @@ merged work, not open work.
 
 ## Log
 
+### 2026-12-06: Members' pinned bot status keeps the balance fresh (#492)
+The Boss: "Balance isnt updating". The member's bot was reporting fine (ogbot004: 102.21 at 04:35, 104.78 at 08:48), but the pinned status in the Copy Trader B0T was only edited when the connection or settings changed. `statusSignature` now has two parts: before "#" what's checked at every check-in (`statusCore`), after it the balance to the dollar and a 5-minute clock while the bot runs, which the minute sweep (`sweepCopierStatus`) checks. So the balance and the "Updated" time stay fresh, with at most one edit a minute. Bots that were already running before #488 never got a card (it was only made when a bot came online): the sweep now posts and pins one, once (`statusOffered`), for any running bot whose member has Telegram linked.
+
 ### 2026-12-06: Windows bot hold time, ⚡ Generate on the Boss's bar only (#491)
 The Boss: "do as much as you can without my input", from the MT5 handover. (1) The Windows bot (og_copier.py, also og_stick.py) now closes a trade at market once it has been open longer than the card's hold time (copy settings holdMin, read from the feed's settings; hold_expired; trades opened before this version have no openedAt and are left to the signal). (2) OG B0T's bottom bar: the ⚡ Generate Signal Now button shows only in the Boss's chat (mainKeys: Boss = ⚡ + Menu + Clear chat; members = Menu + Clear chat; not linked yet = Clear chat + OGBOT.CO.UK). Typing the button's text or "signal" still gets anyone a signal, and the signals group's own button is unchanged. Flow tests updated. Checked: migration 20261130010000 is applied. Not done: 30-minute charts (see the handover note). Checks: typecheck, the full suite, the build.
 
