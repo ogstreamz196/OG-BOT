@@ -167,6 +167,9 @@ Deno.serve(async (req) => {
     );
     const isNasheed = styleTags.some((tag) => /^nasheed$/i.test(tag.trim()));
     const foulMouth = !isNasheed && requestedFoulMouth && foulIntensity > 0;
+    // A sub app's PG style (SUB-APPS, the Boss 2026-12-02: Roast Tracks' PG "still insults but doesn't
+    // swear"). Only for a PG song; OG B0T's own PG stays fully clean.
+    const pgInsults = !foulMouth && !isNasheed && body.pgStyle === "insults";
 
     // Default personal context: weave the user's display_name + artist_bio from
     // their profile so lyrics feel personal without the user having to retype
@@ -342,6 +345,13 @@ Deno.serve(async (req) => {
         foulLexicon +
         intensityRule +
         ` The INTENSITY DIAL overrides all dictionary and brief suggestions — follow it exactly.` +
+        structureRule +
+        bilingualRule +
+        ` Target ${aimLow}–${aimHigh} words (never fewer than ${minWords}, never more than ${aimHigh}). Output ONLY the lyrics, no explanations.`
+      : pgInsults
+      ? `You are a savage diss-track songwriter writing a PG-rated cuss track in ${languagesLabel}: brutal, funny, personal insults with ZERO swearing. ` +
+        `Go hard at the subject the whole way through: burns about their looks, habits, excuses, skills, taste and failures, taken from the brief, with sharp punchlines, comparisons and wordplay in every line. Use cutting non-swear insults (clown, muppet, melt, plonker, wasteman, donut and other clean British slang, or native-language equivalents). ` +
+        `STRICT RULE: absolutely NO profanity or swear words in any language (no f-word, s-word, b-words, c-word or their disguised spellings), no slurs, no sexual content, no threats of real violence, no hate about race, religion, disability, gender or sexuality. Savage, but radio-clean.` +
         structureRule +
         bilingualRule +
         ` Target ${aimLow}–${aimHigh} words (never fewer than ${minWords}, never more than ${aimHigh}). Output ONLY the lyrics, no explanations.`

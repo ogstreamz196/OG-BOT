@@ -14,19 +14,20 @@ const user = { display_name: null, email: null, coin_balance: 0, is_admin: false
 const base = { mode: "og" as const, bossScript: null, bossVoice: null, bossDictionary: null, user };
 
 describe("medium Foul Mouth", () => {
-  it("everyday chat is medium; only cuss battles go full savage", () => {
+  it("Foul Mouth on is full savage everywhere again (the Boss, 2026-12-01)", () => {
     const everyday = buildSystemPrompt({ ...base, foulMouth: true });
-    expect(everyday).toContain("turned to MEDIUM");
-    expect(everyday).not.toContain("filthy British mouth");
-    const battle = buildSystemPrompt({ ...base, foulMouth: true, heat: "battle" });
-    expect(battle).toContain("filthy British mouth");
+    expect(everyday).toContain("filthy British mouth");
+    expect(everyday).not.toContain("turned to MEDIUM");
+    expect(buildSystemPrompt({ ...base, foulMouth: true, level: 0 })).toContain(
+      "filthy British mouth",
+    );
+    expect(buildSystemPrompt({ ...base, foulMouth: false })).not.toContain("filthy British mouth");
   });
 
-  it("the first reply of a conversation is polite", () => {
-    expect(buildSystemPrompt({ ...base, foulMouth: true, firstReply: true })).toContain(
-      "No swearing and no insults in this reply",
+  it("no polite first reply with Foul Mouth on", () => {
+    expect(buildSystemPrompt({ ...base, foulMouth: true, firstReply: true })).not.toContain(
+      "FIRST MESSAGE",
     );
-    expect(buildSystemPrompt({ ...base, foulMouth: true })).not.toContain("FIRST MESSAGE");
   });
 
   it("adds a mild swear only now and then, never to a reply that already has one", () => {
@@ -99,5 +100,29 @@ describe("the signals chat's I'm bored message", () => {
     expect(chatNudgeDue(ago(200), new Date(ago(20)).toISOString(), now)).toBe(false);
     expect(chatNudgeDue(ago(200), new Date(ago(61)).toISOString(), now)).toBe(true);
     expect(chatNudgeDue(NaN, null, now)).toBe(true);
+  });
+});
+
+describe("the dictionary (the Boss, 2026-12-01)", () => {
+  it("always carries OG B0T's own words: PRO not VIP, cuss not roast", async () => {
+    const { OG_DICTIONARY } = await import("./og-persona.server");
+    const p = buildSystemPrompt({ ...base, foulMouth: true });
+    expect(p).toContain(OG_DICTIONARY);
+    expect(OG_DICTIONARY).toContain('never "VIP"');
+  });
+  it("never sends a pasted code dump or the stale June dictionary", async () => {
+    const { usableOverride } = await import("./og-persona.server");
+    expect(usableOverride("OG BOT — CODE BACKUP\n# FILE: src/routes/og-bot.tsx")).toBeNull();
+    expect(
+      usableOverride('import a from "b";\nconst x = 1;\nexport const y = () => {\nreturn 2;'),
+    ).toBeNull();
+    expect(usableOverride("OG = the boss; Sonix = the platform")).toBeNull();
+    expect(usableOverride("Foul-mouthed, confident, warm.")).toBe("Foul-mouthed, confident, warm.");
+    const p = buildSystemPrompt({
+      ...base,
+      foulMouth: true,
+      bossScript: "OG BOT — CODE BACKUP\n# FILE: x",
+    });
+    expect(p).not.toContain("CODE BACKUP");
   });
 });

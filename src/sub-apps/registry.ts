@@ -1,0 +1,243 @@
+// SUB APPS (the Boss, 2026-12-02): standalone apps made from parts of OG B0T, each with its own store
+// listing (Google Play, App Store) and its own web address (<subdomain>.ogbot.co.uk). The native apps,
+// store listings and set-up notes live in SUB-APPS/<id>/ at the top of the repo; this file is the web
+// side's list of them. Each app's SUB-APPS/<id>/app.json must match its entry here
+// (sub-apps.test.ts checks it).
+//
+// How a sub app runs: it's the same website in "sub app mode". The site switches into it when
+//   - the page is opened on the app's own address (roasttracks.ogbot.co.uk), or
+//   - the phone app opens it (its web view adds "OGSubApp/<id>" to the browser's user agent), or
+//   - someone previews it with ?subapp=<id> (remembered for the browser session; ?subapp=off ends it).
+// In sub app mode only the app's own pages open (everything else goes to its home), the OG B0T
+// header, menus and extras are swapped for the app's own, and the app's feature switches apply.
+// ogbot.co.uk itself never changes.
+
+export type SubAppId = "roast-tracks" | "og-signals";
+
+/** A bottom tab (the icon is a key SubAppShell knows). */
+export type SubAppTab = {
+  to: string;
+  label: string;
+  icon: "music" | "coins" | "account" | "signals" | "copier" | "copy" | "results";
+};
+
+export type SubApp = {
+  id: SubAppId;
+  /** The store name (Google Play allows 30 characters). */
+  name: string;
+  /** The home-screen name (12 characters or fewer). */
+  shortName: string;
+  /** Its own web address. */
+  host: string;
+  /** Android package id, and the iOS bundle id (never change either once published). */
+  appId: string;
+  iosBundleId: string;
+  /** The brand colour. */
+  accent: string;
+  /** One line under the name. */
+  tagline: string;
+  /**
+   * Whether it has phone apps (SUB-APPS/<id>/android and ios). false: web only, installed from the
+   * browser (the manifest below), like OG Signals (the Boss, 2026-12-04: "Website + installable web app").
+   */
+  nativeShell: boolean;
+  /** The installable web app's manifest (swapped in on the app's pages), when it has its own. */
+  manifest?: string;
+  /** The signed-in tabs. */
+  tabs: readonly SubAppTab[];
+  /** The signed-out page's words. guestCta: the free guest button (Roast Tracks' free track). */
+  landingCopy: {
+    title: string;
+    line: string;
+    points: readonly {
+      icon: "mic" | "shield" | "share" | "signals" | "copier" | "bell";
+      title: string;
+      text: string;
+    }[];
+    guestCta?: string;
+    note?: string;
+  };
+  /** The wallpaper's side art (SubAppTheme). */
+  art: "music" | "signals";
+  /** Where it starts: signed out, and signed in. */
+  landing: string;
+  home: string;
+  /** Pages it may open (a path, or a prefix ending in "/"). Everything else goes home. */
+  pages: readonly string[];
+  /** What's different from OG B0T. */
+  features: {
+    /** No Nasheed style anywhere. */
+    noNasheed: boolean;
+    /** PG still insults, just never swears ("insults"); OG B0T's PG is fully clean. */
+    pgStyle?: "insults";
+    /** The music player bar (Roast Tracks). */
+    miniPlayer?: boolean;
+    /**
+     * Copy each account into the OGSTREAMZ hub's database as people sign in or join (hub-move.ts), so
+     * members move over by themselves (the Boss, 2026-12-04: "users move over to new database
+     * organically and new users on new database").
+     */
+    hubAccounts?: boolean;
+  };
+  /**
+   * RevenueCat public SDK keys for this app's own store listings (they ship inside the app; not
+   * secrets). Empty until the app is set up in RevenueCat: in-app purchases stay off until then.
+   */
+  revenuecat: { android: string; ios: string };
+};
+
+export const ROAST_TRACKS: SubApp = {
+  id: "roast-tracks",
+  name: "OG B0T Roast Tracks",
+  shortName: "Roast Tracks",
+  host: "roasttracks.ogbot.co.uk",
+  appId: "og.bot.roasttracks",
+  iosBundleId: "uk.co.ogbot.roasttracks",
+  accent: "#ef4444",
+  tagline: "AI diss tracks with real vocals",
+  nativeShell: true,
+  tabs: [
+    { to: "/library", label: "Create", icon: "music" },
+    { to: "/store", label: "Coins", icon: "coins" },
+    { to: "/profile", label: "Account", icon: "account" },
+  ],
+  landingCopy: {
+    title: "Diss them in a song",
+    line: "Type a name, pick a style, and OG B0T cooks a track they'll never live down.",
+    points: [
+      {
+        icon: "mic",
+        title: "Real vocals, full song",
+        text: "Say who it's for and what they did. OG B0T writes the bars and sings the whole track.",
+      },
+      {
+        icon: "shield",
+        title: "PG or 18+",
+        text: "PG still goes for the jugular with savage insults, just no swearing. 18+ has no filter.",
+      },
+      {
+        icon: "share",
+        title: "Cover art and a share link",
+        text: "Every track gets its own artwork and a link to send to the group chat.",
+      },
+    ],
+    guestCta: "Make a track free",
+  },
+  art: "music",
+  landing: "/welcome",
+  home: "/library",
+  pages: [
+    "/welcome",
+    "/library",
+    "/library/",
+    "/track/",
+    "/buy-coins",
+    "/buy-coins/",
+    "/store",
+    "/profile",
+    "/settings",
+    "/change-password",
+    "/purchase-history",
+    "/terms",
+    "/policy",
+    "/delete-account",
+    "/auth",
+    "/auth/",
+    "/login",
+    "/signin",
+    "/sign-in-return",
+    "/reset-password",
+  ],
+  features: { noNasheed: true, pgStyle: "insults", miniPlayer: true },
+  revenuecat: { android: "", ios: "" },
+};
+
+/**
+ * OG Signals (the Boss, 2026-12-04: "clone my og signal app and everything into a new app just like og
+ * roast music app ... all changes and everything comes from my main project"). OG B0T's signals, copy
+ * trading, the OG SIGNAL BOT and PRO on their own address, as a website you can install (no store apps:
+ * trading stays off the phone stores, native-policy.ts). Every change to those pages on OG B0T is here too.
+ */
+export const OG_SIGNALS: SubApp = {
+  id: "og-signals",
+  name: "OG B0T Signals",
+  shortName: "OG Signals",
+  host: "signals.ogbot.co.uk",
+  // Web only: kept for the day it gets store apps (never reuse them for anything else).
+  appId: "og.bot.signals",
+  iosBundleId: "uk.co.ogbot.signals",
+  accent: "#10b981",
+  tagline: "Live gold, forex and Bitcoin signals",
+  nativeShell: false,
+  manifest: "/manifests/og-signals.webmanifest",
+  tabs: [
+    // One place for the bot (the Boss, 2026-12-06: "simple and straightforward"): the Bot tab is its remote;
+    // the cloud copier (/copy) is linked from there, so it no longer needs a tab of its own.
+    { to: "/signals", label: "Signals", icon: "signals" },
+    { to: "/copier", label: "Bot", icon: "copier" },
+    { to: "/results", label: "Results", icon: "results" },
+    { to: "/store", label: "Store", icon: "coins" },
+    { to: "/profile", label: "Account", icon: "account" },
+  ],
+  landingCopy: {
+    title: "Trade with the signals",
+    line: "Every signal with its entry, stop loss and take profit, and a bot that copies them to your MetaTrader 5.",
+    points: [
+      {
+        icon: "signals",
+        title: "Live signals",
+        text: "Gold, forex and Bitcoin, each with its entry, stop loss and take profit, and the results counted honestly.",
+      },
+      {
+        icon: "copier",
+        title: "OG SIGNAL BOT",
+        text: "Download it once and it copies every signal to your MT5 account. Start and stop it from Telegram.",
+      },
+      {
+        icon: "bell",
+        title: "Telegram alerts",
+        text: "Signals, fills and closes straight to your phone with the Copy Trader B0T.",
+      },
+    ],
+    note: "Trading is risky and you can lose money. Nothing here is financial advice.",
+  },
+  art: "signals",
+  landing: "/welcome",
+  home: "/signals",
+  pages: [
+    "/welcome",
+    "/signals",
+    "/signals/",
+    "/results",
+    "/copy",
+    "/copier",
+    "/admin/signals",
+    "/store",
+    "/buy-coins",
+    "/buy-coins/",
+    "/profile",
+    "/settings",
+    "/change-password",
+    "/purchase-history",
+    "/tg",
+    "/tg-connect",
+    "/app-return",
+    "/terms",
+    "/policy",
+    "/delete-account",
+    "/auth",
+    "/auth/",
+    "/login",
+    "/signin",
+    "/sign-in-return",
+    "/reset-password",
+  ],
+  features: { noNasheed: true, hubAccounts: true },
+  revenuecat: { android: "", ios: "" },
+};
+
+export const SUB_APPS: readonly SubApp[] = [ROAST_TRACKS, OG_SIGNALS];
+
+export function subAppById(id: string | null | undefined): SubApp | null {
+  return SUB_APPS.find((a) => a.id === id) ?? null;
+}

@@ -1,6 +1,11 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { type StripeEnv, createStripeClient, getStripeErrorMessage } from "@/lib/stripe.server";
+import {
+  type StripeEnv,
+  bossFreeCheckout,
+  createStripeClient,
+  getStripeErrorMessage,
+} from "@/lib/stripe.server";
 import {
   findCoinPackByPriceId,
   findCoinPackByBundleId,
@@ -130,7 +135,10 @@ export const createCoinCheckoutSession = createServerFn({ method: "POST" })
           }
         : { price: stripePrice.id, quantity: 1 };
 
+      // The Boss goes through the real checkout at £0 (stripe.server.ts bossFreeCheckout).
+      const bossFree = await bossFreeCheckout(stripe, userId);
       const session = await stripe.checkout.sessions.create({
+        ...bossFree,
         line_items: [lineItem],
         mode: "payment",
         ui_mode: "embedded_page",
@@ -204,13 +212,17 @@ export const createVipCheckoutSession = createServerFn({ method: "POST" })
 
       const customerId = await resolveOrCreateCustomer(stripe, { email, userId });
 
+      // The Boss goes through the real checkout at £0 (stripe.server.ts bossFreeCheckout).
+      const bossFree = await bossFreeCheckout(stripe, userId);
       const session = await stripe.checkout.sessions.create({
+        ...bossFree,
         line_items: [{ price: stripePrice.id, quantity: 1 }],
         mode: "subscription",
         ui_mode: "embedded_page",
         return_url: data.returnUrl,
         customer: customerId,
-        allow_promotion_codes: true,
+        // Stripe takes promotion codes or a set discount, not both.
+        ...(bossFree.discounts ? {} : { allow_promotion_codes: true }),
         metadata: {
           app: "og_bot",
           userId,
@@ -271,7 +283,10 @@ export const createCustomCoinCheckoutSession = createServerFn({ method: "POST" }
       const customerId = await resolveOrCreateCustomer(stripe, { email, userId });
 
       const description = `${coins} OG Coins (Custom)`;
+      // The Boss goes through the real checkout at £0 (stripe.server.ts bossFreeCheckout).
+      const bossFree = await bossFreeCheckout(stripe, userId);
       const session = await stripe.checkout.sessions.create({
+        ...bossFree,
         line_items: [
           {
             // Use quantity = units so Stripe Checkout shows the line as
@@ -471,7 +486,10 @@ export const createTrackUnlockCheckoutSession = createServerFn({ method: "POST" 
       const customerId = await resolveOrCreateCustomer(stripe, { email, userId });
       const description = `Full track unlock — ${song.title || "OG B0T track"}`;
 
+      // The Boss goes through the real checkout at £0 (stripe.server.ts bossFreeCheckout).
+      const bossFree = await bossFreeCheckout(stripe, userId);
       const session = await stripe.checkout.sessions.create({
+        ...bossFree,
         line_items: [
           {
             price_data: {

@@ -1,0 +1,38 @@
+{
+  "name": "OG B0T Signals",
+  "short_name": "OG Signals",
+  "description": "Live gold, forex and Bitcoin signals with entry, stop loss and take profit, the OG SIGNAL BOT copier for MetaTrader 5, and Telegram alerts. Trading is risky.",
+  "start_url": "/signals",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0a0a0a",
+  "theme_color": "#0a0a0a",
+  "icons": [
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-maskable-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "id": "/signals?app=og-signals"
+}

@@ -125,7 +125,7 @@ describe("OG Trade Bot results (announced by OG B0T)", () => {
     const r = tallyRecord([sig("tp1", { best_target: 1 }), sig("stopped"), sig("stopped")], null);
     expect(currentStreak(r)).toEqual({ result: "lost", count: 2 });
     expect(resultsAnnouncement(r, "💰 Balance: $982.70", { BTCUSD: -17.3, XAUUSD: 0 })).toBe(
-      "📣 OG TRADE BOT RESULTS\n🥶 2 losses on the bounce. He'll bounce back, he always does.\n✅🛑🛑\n🏆 33% win rate · ✅ 1 · 🛑 2 · every signal\n₿ Bitcoin −$17.30\n🥇 Gold +$0\n💰 Balance: $982.70",
+      "💰 Balance: $982.70\n🏆 33% win rate · ✅ 1 · 🛑 2 · every signal\n📣 OG TRADE BOT RESULTS\n🥶 2 losses on the bounce. He'll bounce back, he always does.\n✅🛑🛑\n₿ Bitcoin −$17.30\n🥇 Gold +$0",
     );
     // Gold is back: its line shows in the tally.
     const none = resultsAnnouncement(tallyRecord([], null));

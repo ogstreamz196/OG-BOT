@@ -110,6 +110,7 @@ function MarketBlock({
       <Table title="By confidence" rows={m.byBand} unit={m.unit} />
       <Table title="By session (UK time)" rows={m.bySession} unit={m.unit} />
       <Table title="By what the AI desk said" rows={m.byDesk} unit={m.unit} />
+      <Table title="By strategy" rows={m.byStrategy ?? []} unit={m.unit} />
       <Table title="By setup" rows={m.bySetup} unit={m.unit} />
       <Table title="By chart" rows={m.byTimeframe} unit={m.unit} />
       {m.byRelaxed.length > 0 && (

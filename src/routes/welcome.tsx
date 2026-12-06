@@ -34,6 +34,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { ogBotLogo } from "@/assets/ogbot-logo";
 import { modeArt } from "@/assets/mode-art";
+import { FamilyAppCards } from "@/components/home/FamilyAppCards";
 import masterLogo from "@/assets/og-bot-master-logo.webp";
 import { ModeCard } from "@/components/welcome/ModeCard";
 import { OgPowers } from "@/components/welcome/OgPowers";
@@ -59,6 +60,9 @@ import { GUEST_PENDING_SONG_KEY } from "@/lib/guest-pending-song";
 import { useSignalsPortal } from "@/hooks/use-signals-portal";
 import { useCarromLink } from "@/hooks/use-carrom-link";
 import { useSettings } from "@/hooks/use-settings";
+import { currentSubApp, useSubApp } from "@/sub-apps/current";
+import { SubAppLanding } from "@/sub-apps/SubAppLanding";
+import { moveToHub, shouldMoveToHub } from "@/sub-apps/hub-move";
 
 // The song wizard is a pop-up: it loads once the page is idle (or on first
 // open), not before the landing page can paint.
@@ -172,8 +176,10 @@ function useRedirectIfSignedIn() {
     const go = () => {
       // Signed in: straight to the Music hub with its red Create button (the
       // Boss, 2026-11-24), unless a page asked for somewhere else.
-      const target = safeRelativeNext() ?? "/library";
-      if (target === "/library") navigate({ to: "/library", replace: true });
+      // A sub app goes to its own start page instead (OG Signals: /signals).
+      const home = currentSubApp()?.home ?? "/library";
+      const target = safeRelativeNext() ?? home;
+      if (target === home) navigate({ to: home, replace: true });
       else window.location.replace(target);
     };
     // Guest (anonymous) sessions belong on this page, so they don't redirect.
@@ -239,7 +245,7 @@ function useOAuthSignIn() {
         }
         if (result.redirected) return;
         if (next) window.location.replace(next);
-        else navigate({ to: "/library", replace: true });
+        else navigate({ to: currentSubApp()?.home ?? "/library", replace: true });
       } catch (e) {
         const raw = (e instanceof Error ? e.message : "").toLowerCase();
         const transient =
@@ -404,6 +410,8 @@ function EmailAuthPanel({
   const [forgotOpen, setForgotOpen] = useState(false);
   const signInByName = useServerFn(signInWithIdentifier);
   const signInDev = useServerFn(devPinSignIn);
+  // OG Signals copies each login into the hub's database as people sign in or join (hub-move.ts).
+  const subApp = useSubApp();
   // A mistyped sign-in password must never carry over into a new account.
   useEffect(() => {
     setPassword("");
@@ -415,6 +423,9 @@ function EmailAuthPanel({
     e.preventDefault();
     const handle = email.trim();
     const isEmail = handle.includes("@");
+    const toHub = () => {
+      if (shouldMoveToHub(subApp, handle, password)) moveToHub(handle, password);
+    };
     const usernameOff = native
       ? "Username sign-in is unavailable right now. Please try again shortly."
       : "Username sign-in is switched off right now — use Google, or try again shortly.";
@@ -451,6 +462,7 @@ function EmailAuthPanel({
           password,
         });
         if (!direct.error) {
+          toHub();
           toast.success("Welcome back!");
           return;
         }
@@ -470,6 +482,7 @@ function EmailAuthPanel({
               refresh_token: res.refresh_token,
             });
             if (error) throw error;
+            toHub();
             toast.success("Welcome back!");
             return;
           }
@@ -503,7 +516,10 @@ function EmailAuthPanel({
       return;
     }
     const contactEmail = contact.trim();
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contactEmail) || contactEmail.toLowerCase().endsWith(`@${USERNAME_DOMAIN}`)) {
+    if (
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contactEmail) ||
+      contactEmail.toLowerCase().endsWith(`@${USERNAME_DOMAIN}`)
+    ) {
       toast.error("Enter your email address");
       return;
     }
@@ -564,13 +580,18 @@ function EmailAuthPanel({
         taken();
         return;
       }
+      toHub();
       // Attach the real email: Supabase emails a confirmation link to it.
       const added = signUp.data.session
-        ? await supabase.auth.updateUser({ email: contactEmail }, { emailRedirectTo: `${window.location.origin}/` })
+        ? await supabase.auth.updateUser(
+            { email: contactEmail },
+            { emailRedirectTo: `${window.location.origin}/` },
+          )
         : { error: new Error("no session") };
       if (added.error) {
         toast.success("Account created — welcome to OG Streamz!", {
-          description: "We couldn't add your email just now. We'll ask for it again next time you sign in.",
+          description:
+            "We couldn't add your email just now. We'll ask for it again next time you sign in.",
         });
       } else {
         toast.success("Account created — welcome to OG Streamz!", {
@@ -610,7 +631,10 @@ function EmailAuthPanel({
         </div>
         {tab === "signup" && (
           <div className="space-y-1">
-            <Label htmlFor="wc-contact" className="block text-left text-sm font-semibold text-foreground">
+            <Label
+              htmlFor="wc-contact"
+              className="block text-left text-sm font-semibold text-foreground"
+            >
               Your email
             </Label>
             <Input
@@ -626,7 +650,9 @@ function EmailAuthPanel({
               disabled={busy || disabled}
               required
             />
-            <p className="text-left text-xs text-muted-foreground">For password resets and important account messages. You sign in with your username.</p>
+            <p className="text-left text-xs text-muted-foreground">
+              For password resets and important account messages. You sign in with your username.
+            </p>
           </div>
         )}
         <div className="space-y-1">
@@ -908,19 +934,27 @@ function AuthModal() {
 function WelcomePage() {
   // Single session check for the whole page.
   useRedirectIfSignedIn();
+  // A sub app (SUB-APPS, e.g. Roast Tracks) shows its own landing; sign-in and the guest track stay.
+  const subApp = useSubApp();
   return (
     <AdminEditModeProvider>
       <main
         suppressHydrationWarning
         className="safe-top safe-bottom safe-x relative min-h-dvh overflow-x-hidden text-foreground"
       >
-        <WelcomeBackdrop />
-        <TopNav />
-        <Hero />
-        <Superpowers />
-        <CommunityShowcase />
-        <ClosingCta />
-        <Footer />
+        {subApp ? (
+          <SubAppLanding app={subApp} />
+        ) : (
+          <>
+            <WelcomeBackdrop />
+            <TopNav />
+            <Hero />
+            <Superpowers />
+            <CommunityShowcase />
+            <ClosingCta />
+            <Footer />
+          </>
+        )}
         <AuthModal />
         <GuestWizard />
         <GuestStudio
@@ -944,7 +978,7 @@ function WelcomePage() {
             openSongAuth(track.title);
           }}
         />
-        <BattleModal />
+        {subApp ? null : <BattleModal />}
 
         <div className="fixed bottom-4 right-4 z-50">
           <AdminEditModeToggle />
@@ -1173,11 +1207,12 @@ function Hero() {
             cta="Play OG Carrom"
             onClick={() => void carrom.open()}
           />
+          <FamilyAppCards delay={signalsPortal.enabled ? 0.5 : 0.4} />
           {/* Teaser: OG KEYS, the coming password and API key vault. */}
           <ModeCard
             tone="silver"
             className="og-rise"
-            style={{ animationDelay: signalsPortal.enabled ? "0.5s" : "0.4s" }}
+            style={{ animationDelay: signalsPortal.enabled ? "0.7s" : "0.6s" }}
             image={modeArt.ogKeys}
             imageAlt="OG KEYS coming soon badge"
             eyebrow="Coming soon"

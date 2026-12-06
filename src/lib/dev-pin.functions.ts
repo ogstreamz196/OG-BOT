@@ -26,8 +26,7 @@ async function hubRpc(fn: "dev_pin_check" | "dev_pin_unlock", body: Record<strin
 }
 
 export type DevPinSignIn =
-  | { ok: true; access_token: string; refresh_token: string }
-  | { ok: false; message: string };
+  { ok: true; access_token: string; refresh_token: string } | { ok: false; message: string };
 
 /**
  * dev.b055 + the dev PIN: checked by the hub (one PIN and one lockout for every

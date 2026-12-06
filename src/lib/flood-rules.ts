@@ -1,0 +1,221 @@
+// Flood mode's rules (the Boss, 2026-12-01: "opens 10 trades at a time and replaces any closed trades
+// with open trades and all trades have much tighter tp and sl. Always analyse current 1minute or shorter
+// time frame when generating flood signals. Merge this feature into HFT mode. So hft does its current
+// rules and the remaining slots out of 10 get filled with flood rules."). Pure.
+
+/** Flood signals read the 1-minute chart (the shortest the engine has). */
+export const FLOOD_FRAME = "1m" as const;
+/** A flood trade's stop is this share of the engine's stop distance (never under two spreads at Vantage). */
+export const FLOOD_STOP_SHARE = 0.5;
+/** A flood trade takes profit at this many dollars after the spread (the quick scalp). */
+export const FLOOD_TP_USD = 2;
+/** The confidence a flood signal needs (the same floor as every trade on the account). */
+export const FLOOD_MIN_CONFIDENCE = 70;
+
+type Plan = {
+  direction: "BUY" | "SELL";
+  entry: number;
+  stop: number;
+  targets: number[];
+  confidencePct: number;
+};
+
+/** How many flood slots are free: the room left under the cap after the trades already open or waiting. */
+export function floodSlots(open: number, max: number): number {
+  return Math.max(0, max - Math.max(0, open));
+}
+
+/** The plan with flood's tighter levels: half the stop, targets at 1R, 2R and 3R of that stop. */
+export function floodLevels<T extends Plan>(plan: T, dp: number): T {
+  const r = Math.abs(plan.entry - plan.stop) * FLOOD_STOP_SHARE;
+  const sign = plan.direction === "BUY" ? 1 : -1;
+  const at = (k: number) => Number((plan.entry + sign * k * r).toFixed(dp));
+  return { ...plan, stop: at(-1), targets: [at(1), at(2), at(3)] };
+}
+
+/** The card with flood's levels: the stop and take profit lines replaced, the timeframe line marked 🌊. */
+export function floodCard(reply: string, plan: Plan, dp: number): string {
+  return reply
+    .split("\n")
+    .map((l) => {
+      if (l.startsWith("🛑")) return `🛑 My stop loss will be ${plan.stop.toFixed(dp)}`;
+      if (l.startsWith("🎯")) return `🎯 I'll take profit at ${plan.targets[0].toFixed(dp)}`;
+      if (l.startsWith("⏱")) return `${l} · 🌊 Flood`;
+      return l;
+    })
+    .join("\n");
+}
+
+/** The strongest signals first, real trades only, at or over the floor. */
+export function floodPicks<S extends { plan?: Plan & { feeds?: Record<string, unknown> } }>(
+  built: (S | null)[],
+): S[] {
+  return built
+    .filter((s): s is S =>
+      Boolean(s?.plan && !s.plan.feeds?.bias && s.plan.confidencePct >= FLOOD_MIN_CONFIDENCE),
+    )
+    .sort((a, b) => b.plan!.confidencePct - a.plan!.confidencePct);
+}
+
+/**
+ * Limit orders waiting at the broker, on top of the open trades. First rule (the Boss, 2026-12-01):
+ * "upto additional 5 limit orders". Then 5 per pair with a total by balance (5/10/20). Now (the Boss,
+ * 2026-12-02): "2 for each pair max and no max for total positions allowed to be placed. So it could
+ * potentially be 2 for each pair from the ones I got on my list." So: LIMIT_ORDERS_PER_PAIR per
+ * market and no total cap (limitOrdersMax is unlimited).
+ */
+export const LIMIT_ORDERS_PER_PAIR = 2;
+/** Markets with no per-pair cap (the Boss, 2026-12-02: "remove limit of 2 for BTC and gold"). */
+export const UNCAPPED_MARKETS = new Set(["BTCUSD", "XAUUSD"]);
+/** How many limit orders one market may have waiting. Pure. */
+export function limitOrdersPerPair(market: string): number {
+  return UNCAPPED_MARKETS.has(market) ? Number.POSITIVE_INFINITY : LIMIT_ORDERS_PER_PAIR;
+}
+
+/** How many limit orders may wait at once in all: no cap since 2026-12-02 (only 2 per pair). Pure. */
+export function limitOrdersMax(_balance?: number | null): number {
+  return Number.POSITIVE_INFINITY;
+}
+
+export type BookOrder = { id: string; market: string; confidence: number; direction?: string };
+
+const weakestOf = (orders: BookOrder[]) =>
+  [...orders].sort((a, b) => a.confidence - b.confidence)[0];
+
+/**
+ * Whether a new limit order goes in the book: at most LIMIT_ORDERS_PER_PAIR on one market and `max`
+ * in all (limitOrdersMax of the balance). When either is full, a stronger signal takes the place of
+ * the weakest one (that market's when the pair is full, else the weakest in the book). Pure.
+ */
+export function limitBookChoice(
+  book: BookOrder[],
+  market: string,
+  confidence: number,
+  max = 5,
+  /** The new order's side: the per-pair slots count per side, so a market holds buys and sells at once. */
+  direction?: string,
+): { place: boolean; replace?: string; why?: string } {
+  const same = book.filter(
+    (o) => o.market === market && (!direction || !o.direction || o.direction === direction),
+  );
+  const perPair = limitOrdersPerPair(market);
+  if (same.length >= perPair) {
+    const weakest = weakestOf(same);
+    return confidence > weakest.confidence
+      ? { place: true, replace: weakest.id }
+      : {
+          place: false,
+          why: `${perPair} limit orders already waiting on ${market}, all as strong or stronger`,
+        };
+  }
+  if (book.length < max) return { place: true };
+  const weakest = weakestOf(book);
+  return confidence > weakest.confidence
+    ? { place: true, replace: weakest.id }
+    : {
+        place: false,
+        why: `${max} limit orders already waiting, all as strong or stronger`,
+      };
+}
+
+/** Limit orders on one market and side keep at least this share of the stop distance apart. */
+export const STACK_GAP_OF_STOP = 1;
+/**
+ * At most this many limit orders wait on one market and side (the Boss's 2026-12-03 screenshots: about ten
+ * gold buy limits a few points apart filled together and all stopped out, twice in an hour).
+ */
+export const PENDING_PER_SIDE = 2;
+
+/**
+ * Only add to a market when what's already there is winning (the Boss, 2026-12-02: "tweak according to u",
+ * after nine gold buys stopped out together for -$45 and BTC sells added at worse prices for -$25). A new
+ * trade on a market and side must sit at least one spread better than every trade already open there
+ * (sells lower, buys higher), no closer than STACK_GAP_OF_STOP of its stop (a whole stop, was a quarter,
+ * the Boss, 2026-12-03) to a limit order already waiting there, and at most PENDING_PER_SIDE wait at once. Pure. Null when it may go in, otherwise why not.
+ */
+export function stackBlock(
+  next: { market: string; direction: "BUY" | "SELL"; entry: number },
+  same: { status: string; entry: number }[],
+  spread: number,
+  stopDistance: number,
+): string | null {
+  const side = next.direction === "BUY" ? 1 : -1;
+  const label = `${next.market} ${next.direction === "BUY" ? "buys" : "sells"}`;
+  if (same.filter((t) => t.status === "pending").length >= PENDING_PER_SIDE)
+    return `${PENDING_PER_SIDE} ${label.slice(0, -1)} orders already wait`;
+  for (const t of same) {
+    if (!(t.entry > 0)) continue;
+    if (t.status === "open" && side * (next.entry - t.entry) < spread)
+      return `the open ${label} aren't in profit at this price (no adding to a losing trade)`;
+    if (t.status === "pending" && Math.abs(next.entry - t.entry) < STACK_GAP_OF_STOP * stopDistance)
+      return `a ${label.slice(0, -1)} order already waits near this price`;
+  }
+  return null;
+}
+
+/**
+ * The waiting orders to cancel so no market and side holds more than PENDING_PER_SIDE (the Boss's 2026-12-05
+ * screenshot: about 70 BTC sell limits a few points apart). Each side keeps its strongest, then oldest. Pure.
+ */
+export function trimPendingBook<
+  T extends {
+    id: string;
+    market: string;
+    direction: string;
+    confidence: number;
+    createdAt: string;
+  },
+>(pending: T[], perSide = PENDING_PER_SIDE): T[] {
+  const sides = new Map<string, T[]>();
+  for (const o of pending) {
+    const k = `${o.market}|${o.direction}`;
+    sides.set(k, [...(sides.get(k) ?? []), o]);
+  }
+  const extra: T[] = [];
+  for (const list of sides.values()) {
+    const ranked = [...list].sort(
+      (a, b) => b.confidence - a.confidence || Date.parse(a.createdAt) - Date.parse(b.createdAt),
+    );
+    extra.push(...ranked.slice(perSide));
+  }
+  return extra;
+}
+
+/**
+ * Both sides of a market (the Boss, 2026-12-05: "buy and sell limits on both sides of a market"): the mirror of a
+ * waiting order on the other side of the price, the same distance away, with the same stop and target distances
+ * (a buy limit 3 below gives a sell limit 3 above). Null when the price or the entry is missing. Pure.
+ */
+export function mirrorLimit<
+  P extends {
+    direction: "BUY" | "SELL";
+    entry: number;
+    stop: number;
+    targets: [number, number, number];
+    decimals: number;
+    feeds?: Record<string, unknown>;
+  },
+>(plan: P, price: number): P | null {
+  const dist = Math.abs(plan.entry - price);
+  if (!(dist > 0) || !Number.isFinite(price)) return null;
+  const dp = Math.max(0, Math.min(8, plan.decimals));
+  const r = (n: number) => Number(n.toFixed(dp));
+  const below = plan.entry < price;
+  const entry = r(below ? price + dist : price - dist);
+  const direction = plan.direction === "BUY" ? "SELL" : "BUY";
+  const side = direction === "BUY" ? 1 : -1;
+  const stopDist = Math.abs(plan.entry - plan.stop);
+  const targets = plan.targets.map((t) => r(entry + side * Math.abs(t - plan.entry))) as [
+    number,
+    number,
+    number,
+  ];
+  return {
+    ...plan,
+    direction,
+    entry,
+    stop: r(entry - side * stopDist),
+    targets,
+    feeds: { ...(plan.feeds ?? {}), mirror: true },
+  };
+}

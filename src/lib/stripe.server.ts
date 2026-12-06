@@ -89,7 +89,10 @@ export function getStripeErrorMessage(error: unknown): string {
  * repeats: the managed one for that environment first, then
  * STRIPE_WEBHOOK_SECRET. Never throws; empty when none is set.
  */
-export function webhookSecrets(env: StripeEnv, e: Record<string, string | undefined> = process.env): string[] {
+export function webhookSecrets(
+  env: StripeEnv,
+  e: Record<string, string | undefined> = process.env,
+): string[] {
   const names =
     env === "sandbox"
       ? ["PAYMENTS_SANDBOX_WEBHOOK_SECRET", "STRIPE_WEBHOOK_SECRET_TEST", "STRIPE_WEBHOOK_SECRET"]
@@ -149,4 +152,38 @@ export async function verifyWebhook(
   if (!matched) throw new Error("Invalid webhook signature");
 
   return JSON.parse(body);
+}
+
+/** The Boss's 100%-off coupon's id (made once per Stripe account). */
+export const BOSS_FREE_COUPON = "OG_BOSS_FREE";
+
+/**
+ * The Boss buys everything free (the Boss, 2026-12-04: "make me buy everything but for free so I can see the
+ * flow for myself without spending"): his checkouts carry a 100%-off coupon, so he goes through the real
+ * Stripe checkout and the real fulfilment at £0. Everyone else: nothing added. Never throws (a failure just
+ * leaves the normal price).
+ */
+export async function bossFreeCheckout(
+  stripe: Stripe,
+  userId: string | undefined,
+): Promise<{ discounts?: { coupon: string }[] }> {
+  if (!userId) return {};
+  try {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: boss } = await supabaseAdmin.rpc("has_role", { _user_id: userId, _role: "boss" });
+    if (boss !== true) return {};
+    try {
+      await stripe.coupons.retrieve(BOSS_FREE_COUPON);
+    } catch {
+      await stripe.coupons.create({
+        id: BOSS_FREE_COUPON,
+        percent_off: 100,
+        duration: "forever",
+        name: "OG B0T Boss: free",
+      });
+    }
+    return { discounts: [{ coupon: BOSS_FREE_COUPON }] };
+  } catch {
+    return {};
+  }
 }

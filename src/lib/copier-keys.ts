@@ -48,11 +48,120 @@ export type CopierKey = {
    */
   lotBand?: MemberBand;
   markets?: string[];
+  /**
+   * The member's own settings since 2026-12-06 (the Boss: "give them some settings"). New names, so a lot range
+   * or pair choice saved before the 2026-11-28 on/off-only rule never comes back by itself. Unset: the Boss's.
+   */
+  lotSize?: MemberBand;
+  pairs?: MemberPairs;
+  maxOpen?: MemberMaxOpen;
+  /** The member's pinned status message in the Copy Trader B0T, edited whenever what it says changes. */
+  statusMsg?: { chat: number; id: number };
+  /** What that message last said, in short (statusSignature), so it's only edited when something changed. */
+  statusSig?: string;
+  /**
+   * What the bot last said about the PC it runs on (the Boss's to-do, 2026-12-05: live bot health on the
+   * Bot page): Algo Trading allowed in MT5, MT5 logged in, and its latest error in plain words.
+   */
+  health?: CopierHealth;
+  /** The member's closed copied trades, newest first, as their bot reports them (the Results page). */
+  trades?: CopiedTrade[];
+  /** The days warning already pushed for this expiry ("<expiresAt>" at 3 days, "<expiresAt>:0" once run out). */
+  daysWarned?: string;
 };
+
+/**
+ * One trade the member's own bot copied and closed. `net` is profit + swap + commission from MT5, so
+ * the spread is already counted (a buy closes on the bid, a sell on the ask).
+ */
+export type CopiedTrade = { id: string; symbol: string; direction: "BUY" | "SELL"; net: number; at: string };
+/** How many closed trades a key keeps for its Results page (a display list, newest first). */
+export const TRADES_KEPT = 300;
+
+function cleanTrade(t: Record<string, unknown> | null | undefined): CopiedTrade | null {
+  if (!t) return null;
+  const id = String(t.id ?? "").replace(/[^0-9]/g, "").slice(0, 20);
+  const symbol = String(t.symbol ?? "").toUpperCase().replace(/[^A-Z0-9._-]/g, "").slice(0, 16);
+  const net = Number(t.net);
+  const at = String(t.at ?? "");
+  if (!id || !symbol || !Number.isFinite(net) || !Number.isFinite(Date.parse(at))) return null;
+  if (t.direction !== "BUY" && t.direction !== "SELL") return null;
+  return { id, symbol, direction: t.direction, net: Math.round(net * 100) / 100, at };
+}
+
+/**
+ * The bot's x-copy-closed header ("ticket|symbol|B|net|unix seconds;…"), cleaned, or undefined when
+ * the bot didn't send one (older bots, or between its once-a-minute reports). Close times in the
+ * future (MT5 reports its server's clock) are pulled back to now. Pure.
+ */
+export function parseClosedHeader(v: string | null, now: number): CopiedTrade[] | undefined {
+  if (v == null) return undefined;
+  const out: CopiedTrade[] = [];
+  for (const part of v.slice(0, 2000).split(";").slice(0, 20)) {
+    const [id, symbol, side, net, secs] = part.split("|");
+    const ms = Number(secs) * 1000;
+    if (!Number.isFinite(ms) || ms <= 0) continue;
+    const t = cleanTrade({
+      id,
+      symbol,
+      direction: side === "B" ? "BUY" : side === "S" ? "SELL" : "",
+      net,
+      at: new Date(Math.min(ms, now)).toISOString(),
+    });
+    if (t) out.push(t);
+  }
+  return out;
+}
+
+/** The stored trades with newly reported ones added (a ticket only once), newest first. Pure. */
+export function mergeTrades(
+  kept: CopiedTrade[] | undefined,
+  reported: CopiedTrade[] | undefined,
+): { trades: CopiedTrade[]; changed: boolean } {
+  const list = kept ?? [];
+  if (!reported?.length) return { trades: list, changed: false };
+  const byId = new Map(list.map((t) => [t.id, t]));
+  let changed = false;
+  for (const t of reported) {
+    const old = byId.get(t.id);
+    if (!old || old.net !== t.net) {
+      byId.set(t.id, t);
+      changed = true;
+    }
+  }
+  if (!changed) return { trades: list, changed };
+  const trades = [...byId.values()]
+    .sort((a, b) => Date.parse(b.at) - Date.parse(a.at))
+    .slice(0, TRADES_KEPT);
+  return { trades, changed };
+}
+
+export type CopierHealth = { tradeAllowed?: boolean; loggedIn?: boolean; error?: string };
+
+/** A health report from headers or storage, cleaned; undefined when it says nothing. Pure. */
+export function cleanHealth(h: { tradeAllowed?: unknown; loggedIn?: unknown; error?: unknown } | null | undefined): CopierHealth | undefined {
+  if (!h) return undefined;
+  const out: CopierHealth = {};
+  if (typeof h.tradeAllowed === "boolean") out.tradeAllowed = h.tradeAllowed;
+  if (typeof h.loggedIn === "boolean") out.loggedIn = h.loggedIn;
+  const e = clean(h.error, 160);
+  if (e) out.error = e;
+  return Object.keys(out).length ? out : undefined;
+}
+
+const sameHealth = (a?: CopierHealth, b?: CopierHealth) =>
+  (a?.tradeAllowed ?? null) === (b?.tradeAllowed ?? null) &&
+  (a?.loggedIn ?? null) === (b?.loggedIn ?? null) &&
+  (a?.error ?? "") === (b?.error ?? "");
 
 export const MEMBER_BANDS = ["small", "medium", "large"] as const;
 export type MemberBand = (typeof MEMBER_BANDS)[number];
 export const MEMBER_MARKETS = ["XAUUSD", "BTCUSD"] as const;
+/** all: every market OG B0T trades (the default). core: gold and bitcoin only. */
+export const MEMBER_PAIRS = ["all", "core"] as const;
+export type MemberPairs = (typeof MEMBER_PAIRS)[number];
+export const MEMBER_MAX_OPEN = [3, 6, 10] as const;
+export type MemberMaxOpen = (typeof MEMBER_MAX_OPEN)[number];
 
 /** The ogbot username a name stands for, or "" when it isn't shaped like one. Pure. */
 export function userHandle(name: string): string {
@@ -74,10 +183,26 @@ export function keyForLogin<T extends { key: CopierKey }>(
 ): T | null {
   const h = userHandle(handle);
   return (
-    keys.find((s) => s.key.userId === userId) ??
+    pickUserKey(keys, userId) ??
     (h ? keys.find((s) => !s.key.userId && s.key.user === h) : undefined) ??
     null
   );
+}
+
+/**
+ * A member's key when their account has more than one (a store purchase and a free claim can each make
+ * one): the one switched on, then the one their bot last checked in with, then the longest. Pure.
+ */
+export function pickUserKey<T extends { key: CopierKey }>(keys: T[], userId: string): T | null {
+  const mine = keys.filter((s) => s.key.userId === userId);
+  if (mine.length < 2) return mine[0] ?? null;
+  const seen = (k: CopierKey) => (k.lastSeen ? Date.parse(k.lastSeen) : 0);
+  return mine.slice().sort(
+    (a, b) =>
+      Number(!!a.key.revoked) - Number(!!b.key.revoked) ||
+      seen(b.key) - seen(a.key) ||
+      Date.parse(b.key.expiresAt) - Date.parse(a.key.expiresAt),
+  )[0];
 }
 
 export const keyRow = (hash: string) => `${KEY_ROW_PREFIX}${hash}`;
@@ -88,6 +213,13 @@ const clean = (v: unknown, max: number) =>
     .replace(/[^\x20-\x7e]/g, "")
     .trim()
     .slice(0, max);
+
+function statusRef(v: unknown): { chat: number; id: number } | null {
+  const o = v as { chat?: unknown; id?: unknown } | null;
+  const chat = Number(o?.chat);
+  const id = Number(o?.id);
+  return Number.isSafeInteger(chat) && chat !== 0 && Number.isSafeInteger(id) && id > 0 ? { chat, id } : null;
+}
 
 /** A stored key from its row value, or null when it isn't one. Pure. */
 export function parseKey(value: string | null | undefined): CopierKey | null {
@@ -124,6 +256,25 @@ export function parseKey(value: string | null | undefined): CopierKey | null {
             ),
           }
         : {}),
+      ...((MEMBER_BANDS as readonly string[]).includes(String(t.lotSize))
+        ? { lotSize: t.lotSize as MemberBand }
+        : {}),
+      ...((MEMBER_PAIRS as readonly string[]).includes(String(t.pairs)) ? { pairs: t.pairs as MemberPairs } : {}),
+      ...((MEMBER_MAX_OPEN as readonly number[]).includes(Number(t.maxOpen))
+        ? { maxOpen: Number(t.maxOpen) as MemberMaxOpen }
+        : {}),
+      ...(statusRef(t.statusMsg) ? { statusMsg: statusRef(t.statusMsg)! } : {}),
+      ...(typeof t.statusSig === "string" && t.statusSig.length <= 200 ? { statusSig: t.statusSig } : {}),
+      ...(cleanHealth(t.health as CopierHealth | undefined) ? { health: cleanHealth(t.health as CopierHealth) } : {}),
+      ...(typeof t.daysWarned === "string" && t.daysWarned.length <= 40 ? { daysWarned: t.daysWarned } : {}),
+      ...(Array.isArray(t.trades)
+        ? {
+            trades: (t.trades as Record<string, unknown>[])
+              .map(cleanTrade)
+              .filter((x): x is CopiedTrade => !!x)
+              .slice(0, TRADES_KEPT),
+          }
+        : {}),
     };
   } catch {
     return null;
@@ -157,18 +308,34 @@ export type CopierHello = {
   account: string;
   instance: string;
   balance?: number | null;
+  /** Bots from 2026-12-05 on also report their PC's health (older ones send nothing). */
+  health?: CopierHealth;
+  /** Bots from the Results page on report their closed trades about once a minute. */
+  trades?: CopiedTrade[];
 };
 
 /** The copier's headers, cleaned. Pure. */
-export function helloFrom(h: { get(name: string): string | null }): CopierHello {
+export function helloFrom(
+  h: { get(name: string): string | null },
+  now: number = Date.now(),
+): CopierHello {
+  const trades = parseClosedHeader(h.get("x-copy-closed"), now);
   const b = Number(h.get("x-copy-balance"));
   return {
     stick: clean(h.get("x-copy-stick"), 80),
     account: clean(h.get("x-copy-account"), 20).replace(/[^0-9]/g, ""),
     instance: clean(h.get("x-copy-instance"), 40),
     balance: h.get("x-copy-balance") != null && Number.isFinite(b) && b >= 0 ? b : null,
+    health: cleanHealth({
+      tradeAllowed: flag(h.get("x-copy-trade-allowed")),
+      loggedIn: flag(h.get("x-copy-logged-in")),
+      error: h.get("x-copy-error"),
+    }),
+    ...(trades ? { trades } : {}),
   };
 }
+
+const flag = (v: string | null) => (v === "1" ? true : v === "0" ? false : undefined);
 
 /**
  * refused: nothing is served (the wrong stick or account, a second copy, or a
@@ -206,7 +373,15 @@ export function checkAccess(k: CopierKey, hello: CopierHello, now: number): Acce
     lastSeen: bound || moved || stale ? new Date(now).toISOString() : k.lastSeen,
     ...(hello.balance != null ? { balance: Math.round(hello.balance * 100) / 100 } : {}),
   };
-  const save = bound || moved || stale;
+  // A bot that reports its health keeps it current (an old bot sends none, so nothing changes).
+  const sick = hello.health !== undefined || "health" in hello ? !sameHealth(k.health, hello.health) : false;
+  if ("health" in hello) {
+    if (hello.health) key.health = hello.health;
+    else delete key.health;
+  }
+  const merged = mergeTrades(k.trades, hello.trades);
+  if (merged.changed) key.trades = merged.trades;
+  const save = bound || moved || stale || sick || merged.changed;
   if (k.revoked) return { status: "limited", reason: "revoked", key, save };
   if (isExpired(k, now)) return { status: "limited", reason: "expired", key, save };
   return { status: "ok", key, save };
@@ -245,7 +420,7 @@ export function resetLock(k: CopierKey): CopierKey {
 /* ── the Boss's card in the Copy Trader B0T ─────────────────────────────── */
 
 export const USERS_BUTTON = "👥 Copier users";
-type Button = { text: string; callback_data: string };
+type Button = { text: string; callback_data?: string; url?: string };
 export type KeysPanel = { text: string; reply_markup: { inline_keyboard: Button[][] } };
 
 const state = (k: CopierKey, now: number) =>
@@ -398,7 +573,86 @@ export type MyCopier = {
   account: string | null;
   balance: number | null;
   lastSeen: string | null;
+  /** Plain problems with the fix next to each, worst first (copierProblems). */
+  problems: CopierProblem[];
+  /** The member's own settings (unset: the bot's). */
+  settings: { lotSize: MemberBand | null; pairs: MemberPairs; maxOpen: MemberMaxOpen | null };
+  /** Whether the Copy Trader B0T keeps a pinned status message for them. */
+  telegramStatus: boolean;
 };
+
+export type CopierProblem = {
+  problem: string;
+  fix: string;
+  tone: "rose" | "amber";
+  /** A Renew button goes with it (days running out or run out). */
+  renew?: boolean;
+};
+
+/**
+ * What's wrong with a member's bot right now, each with its fix (the Boss's to-do, 2026-12-05). Pure.
+ * Health only counts while the bot is checking in (a stopped bot's last report is old news).
+ */
+export function copierProblems(k: CopierKey, now: number): CopierProblem[] {
+  const out: CopierProblem[] = [];
+  const running = isRunning(k, now);
+  if (k.revoked)
+    out.push({ problem: "Your access is switched off.", fix: "Message the Boss in the Copy Trader B0T.", tone: "rose" });
+  else if (isExpired(k, now))
+    out.push({ problem: "Your days have run out, so no new trades open.", fix: "Get more days in the Store.", tone: "rose", renew: true });
+  if (!k.lastSeen)
+    out.push({
+      problem: "The bot hasn't connected yet.",
+      fix: "Download the OG SIGNAL BOT, start it on your PC, and press Connect when it opens this page.",
+      tone: "amber",
+    });
+  else if (!running)
+    out.push({
+      problem: "The bot isn't checking in.",
+      fix: "Open the OG SIGNAL BOT on your PC (or VPS) with MetaTrader 5 open, and leave it running.",
+      tone: "rose",
+    });
+  if (running && k.health?.loggedIn === false)
+    out.push({
+      problem: "MetaTrader 5 isn't logged in to your account.",
+      fix: "Open MT5 → File → Login to Trade Account, and sign in to your Vantage account.",
+      tone: "rose",
+    });
+  if (running && k.health?.tradeAllowed === false)
+    out.push({
+      problem: "Algo Trading is off in MetaTrader 5, so the bot can't place trades.",
+      fix: "Press the Algo Trading button in MT5's toolbar so it turns green.",
+      tone: "rose",
+    });
+  if (running && k.health?.error)
+    out.push({
+      problem: `The bot says: ${k.health.error}`,
+      fix: "It keeps trying by itself. If this stays, close the bot and start it again.",
+      tone: "amber",
+    });
+  if (!k.revoked && !isExpired(k, now) && daysLeft(k, now) <= 3)
+    out.push({
+      problem: `Only ${daysLeft(k, now)} day${daysLeft(k, now) === 1 ? "" : "s"} of access left.`,
+      fix: "Renew now so copying doesn't stop.",
+      tone: "amber",
+      renew: true,
+    });
+  if (k.paused)
+    out.push({ problem: "You've turned copy off.", fix: "Turn Copy on to take new trades.", tone: "amber" });
+  return out;
+}
+
+/**
+ * The days warning to push now, or null: once at 3 days or fewer, once more when it runs out, never for a
+ * switched-off key or the Boss's own. Pure.
+ */
+export function daysWarning(k: CopierKey, now: number): { days: number; mark: string } | null {
+  if (k.revoked || !k.userId) return null;
+  const days = isExpired(k, now) ? 0 : daysLeft(k, now);
+  if (days > 3) return null;
+  const mark = days === 0 ? `${k.expiresAt}:0` : k.expiresAt;
+  return k.daysWarned === mark ? null : { days, mark };
+}
 
 export function myCopier(k: CopierKey, now: number): MyCopier {
   return {
@@ -411,6 +665,9 @@ export function myCopier(k: CopierKey, now: number): MyCopier {
     account: k.account ?? null,
     balance: k.balance ?? null,
     lastSeen: k.lastSeen ?? null,
+    problems: copierProblems(k, now),
+    settings: { lotSize: k.lotSize ?? null, pairs: k.pairs ?? "all", maxOpen: k.maxOpen ?? null },
+    telegramStatus: !!k.statusMsg,
   };
 }
 
@@ -420,57 +677,161 @@ export function setPaused(k: CopierKey, paused: boolean): CopierKey {
 }
 
 /** The members' reply keyboard in the Copy Trader B0T. */
-export const MY_BUTTON = "📟 My copier";
+export const MY_BUTTON = "🖥 My PC copier";
+/** The old label, still on some members' keyboards. */
+const OLD_MY_BUTTON = "📟 My copier";
+/** The Copy Trader B0T's extra member options (the Boss, 2026-12-06: "add some options here including site version"). */
+export const SITE_BUTTON = "🌐 Site version";
+export const RESULTS_BUTTON = "📊 Results";
+export const ALERTS_BUTTON = "🔔 App alerts";
+export const UNLINK_BUTTON = "🔓 Unlink Telegram";
+const OPTION_ROWS = [
+  [{ text: SITE_BUTTON }, { text: RESULTS_BUTTON }],
+  [{ text: ALERTS_BUTTON }, { text: UNLINK_BUTTON }],
+];
 export const MEMBER_KEYBOARD = {
-  keyboard: [[{ text: MY_BUTTON }, { text: "✋ Manual trade" }]],
+  keyboard: [
+    [{ text: "📈 Copy trading" }],
+    [{ text: MY_BUTTON }, { text: "✋ Manual trade" }],
+    ...OPTION_ROWS,
+  ],
   is_persistent: true,
   resize_keyboard: true,
-  input_field_placeholder: "Tap 📟 for your copier",
+  input_field_placeholder: "Tap 📈 Copy trading to start",
 };
+/** Members without a PC copier token: copy trading and the options. */
+export const COPY_ONLY_KEYBOARD = {
+  keyboard: [[{ text: "📈 Copy trading" }], ...OPTION_ROWS],
+  is_persistent: true,
+  resize_keyboard: true,
+  input_field_placeholder: "Tap 📈 Copy trading to start",
+};
+
+/**
+ * The reply to one of the option buttons, or null when it isn't one. Pure. Links open the website (the
+ * signals app), so the bot and the site stay one product.
+ */
+export function memberOptionReply(
+  text: string,
+): { text: string; reply_markup: { inline_keyboard: { text: string; url?: string; callback_data?: string }[][] } } | null {
+  const t = text.trim();
+  const SIGNALS = "https://signals.ogbot.co.uk";
+  if (t === SITE_BUTTON || /^\/site(?:@\w+)?$/i.test(t))
+    return {
+      text: "🌐 OG B0T Signals on the web: live signals, your bot, results and settings, on your phone or computer.",
+      reply_markup: { inline_keyboard: [[{ text: "🌐 Open signals.ogbot.co.uk", url: `${SIGNALS}/signals` }]] },
+    };
+  if (t === RESULTS_BUTTON || /^\/results(?:@\w+)?$/i.test(t))
+    return {
+      text: "📊 Win rate, pips after the spread, best and worst markets, and your own copied trades.",
+      reply_markup: { inline_keyboard: [[{ text: "📊 Open results", url: `${SIGNALS}/results` }]] },
+    };
+  if (t === ALERTS_BUTTON)
+    return {
+      text: "🔔 Get signals, take profits, stops and your own closes as phone notifications, even without Telegram. Open the Bot page and tap Turn on notifications.",
+      reply_markup: { inline_keyboard: [[{ text: "🔔 Turn on app alerts", url: `${SIGNALS}/copier` }]] },
+    };
+  if (t === UNLINK_BUTTON || /^\/unlink(?:@\w+)?$/i.test(t))
+    return {
+      text: "🔓 Unlink Telegram? This Telegram stops being linked to your OG B0T account. Nothing else changes, and you can link this or another account any time from Settings on ogbot.co.uk.",
+      reply_markup: {
+        inline_keyboard: [
+          [{ text: "✅ Yes, unlink", callback_data: "mc:unlinkyes" }],
+          [{ text: "⬅️ Keep it", callback_data: "mc:unlinkno" }],
+        ],
+      },
+    };
+  return null;
+}
 
 /** "/mycopier", "/copier" or the 📟 button in the Copy Trader B0T. Pure. */
 export const isMyCommand = (text: string) =>
-  text.trim() === MY_BUTTON || /^\/(?:my)?copier(?:@\w+)?$/i.test(text.trim());
+  text.trim() === MY_BUTTON ||
+  text.trim() === OLD_MY_BUTTON ||
+  /^\/(?:my)?copier(?:@\w+)?$/i.test(text.trim());
 
 const BAND_LABEL: Record<MemberBand, string> = {
   small: "Small 0.01–0.05",
-  medium: "Medium 0.02–0.1",
+  medium: "Medium 0.05–0.15",
   large: "Large 0.1–0.5",
 };
-const MARKET_NAME: Record<string, string> = { XAUUSD: "Gold", BTCUSD: "Bitcoin" };
+const PAIRS_LABEL: Record<MemberPairs, string> = { all: "Every market", core: "Gold & Bitcoin only" };
+const CORE_MARKETS = [...MEMBER_MARKETS] as string[];
 
-/**
- * The copy settings a member's copier gets: the Boss's settings with the
- * member's own lot range and pairs on top (a pair the Boss has switched off
- * stays off). Pure.
- */
-export function memberSettings<S extends { lotBand?: string; lot?: unknown; markets?: string[] }>(
-  shared: S,
-  k: Pick<CopierKey, "lotBand" | "markets"> | null,
-): S {
-  if (!k) return shared;
-  const out: S = { ...shared };
-  if (k.lotBand) {
-    out.lotBand = k.lotBand;
-    delete out.lot;
-  }
-  if (k.markets) {
-    const boss = shared.markets ?? [...MEMBER_MARKETS];
-    out.markets = k.markets.filter((m) => boss.includes(m));
-  }
-  return out;
+/** The member's own settings in words, for the card and the website. Pure. */
+export function memberSettingLines(k: Pick<CopierKey, "lotSize" | "pairs" | "maxOpen">): string[] {
+  return [
+    `📏 Lot size: ${k.lotSize ? BAND_LABEL[k.lotSize] : "Auto (the bot's lot)"}`,
+    `🧭 Pairs: ${PAIRS_LABEL[k.pairs ?? "all"]}`,
+    `📚 Most trades open: ${k.maxOpen ?? "the bot's"}`,
+  ];
 }
 
-/** The user's own card in Telegram. Pure. */
+/**
+ * The copy settings a member's copier gets: the Boss's settings with the member's own copy switch (never the
+ * Boss's), and since 2026-12-06 their own lot size, pairs and most trades open (the Boss: "give them some
+ * settings"). Every lot is still capped so one stop risks 2% of their balance at most. A lot range or pair
+ * choice saved under the old names (lotBand, markets) is ignored. Pure.
+ */
+export function memberSettings<S extends { paused?: boolean; lotBand?: string; markets?: string[]; maxOpen?: number }>(
+  shared: S,
+  k: Pick<CopierKey, "lotSize" | "pairs" | "maxOpen"> | null,
+): S {
+  if (!k) return shared;
+  return {
+    ...shared,
+    paused: false,
+    ...(k.lotSize ? { lotBand: k.lotSize } : {}),
+    ...(k.pairs === "core" ? { markets: CORE_MARKETS.slice() } : {}),
+    ...(k.maxOpen ? { maxOpen: k.maxOpen } : {}),
+  };
+}
+
+/** Whether the member's bot should copy every market the feed carries (pairs "all", the default). Pure. */
+export const copiesEveryMarket = (k: Pick<CopierKey, "pairs"> | null) => !k || k.pairs !== "core";
+
+const ago = (iso: string, now: number) => {
+  const s = Math.max(0, Math.round((now - Date.parse(iso)) / 1000));
+  if (s < 90) return `${s}s ago`;
+  const m = Math.round(s / 60);
+  if (m < 90) return `${m} min ago`;
+  const h = Math.round(m / 60);
+  return h < 48 ? `${h}h ago` : `${Math.round(h / 24)} days ago`;
+};
+
+/**
+ * What the member's status card says, in short: it's edited only when this changes (connected or not,
+ * MT5 logged in, Algo Trading, an error, paused, access, days left, settings). Balance and "seen ago" don't
+ * count, so a running bot doesn't edit it every few seconds. Pure.
+ */
+export function statusSignature(k: CopierKey, now: number): string {
+  const v = myCopier(k, now);
+  return [
+    v.state,
+    v.running ? "run" : k.lastSeen ? "stop" : "new",
+    v.paused ? "p" : "",
+    k.health?.loggedIn === false ? "nolog" : "",
+    k.health?.tradeAllowed === false ? "noalgo" : "",
+    k.health?.error ? "err" : "",
+    v.daysLeft <= 3 ? `d${v.daysLeft}` : "",
+    k.account ?? "",
+    k.lotSize ?? "",
+    k.pairs ?? "",
+    k.maxOpen ?? "",
+  ].join("|");
+}
+
+/** The user's own card in Telegram: a status that stays pinned, the copy switch and their settings. Pure. */
 export function myPanel(k: CopierKey | null, now: number, note?: string): KeysPanel {
   if (!k)
     return {
       text: [
         ...(note ? [note, ""] : []),
-        "📟 MY COPIER",
+        "🖥 MY PC COPIER",
         "There's no copier access on your account yet.",
+        "Get the OG SIGNAL BOT on the Bot page at ogbot.co.uk (it's free for now).",
       ].join("\n"),
-      reply_markup: { inline_keyboard: [] },
+      reply_markup: { inline_keyboard: [[{ text: "🌐 Open the Bot page", url: "https://signals.ogbot.co.uk/copier" }]] },
     };
   const v = myCopier(k, now);
   const access =
@@ -478,20 +839,31 @@ export function myPanel(k: CopierKey | null, now: number, note?: string): KeysPa
       ? "⛔ Your access is switched off."
       : v.state === "expired"
         ? "⌛ Your access has run out."
-        : `✅ ${v.daysLeft} day${v.daysLeft === 1 ? "" : "s"} of access left (until ${v.expiresAt.slice(0, 10)})`;
+        : `🗓 ${v.daysLeft} day${v.daysLeft === 1 ? "" : "s"} of access left (until ${v.expiresAt.slice(0, 10)})`;
+  const connection = v.running
+    ? "🟢 CONNECTED: your bot is running and checking in"
+    : v.lastSeen
+      ? `🔴 NOT CONNECTED: last check-in ${ago(v.lastSeen, now)}`
+      : "⚪️ NOT CONNECTED YET: start the OG SIGNAL BOT on your PC";
+  const problems = v.problems.filter((p) => !/turned copy off/.test(p.problem));
   return {
     text: [
       ...(note ? [note, ""] : []),
-      "📟 MY COPIER",
-      access,
-      v.running ? "🟢 Running on your PC now" : "⚪️ Not running right now",
-      ...(v.paused ? ["⏸ Paused by you: nothing new opens until you resume."] : []),
+      "📟 MY OG SIGNAL BOT · STATUS",
+      connection,
       ...(v.account ? [`🏦 MT5 account ${v.account}`] : []),
-      ...(v.balance != null ? [`💰 Balance last seen: ${v.balance.toFixed(2)}`] : []),
-      `📏 Lot size: ${k.lotBand ? BAND_LABEL[k.lotBand] : "the Boss's setting"} (capped so a stop risks 2% at most)`,
-      `📊 Pairs: ${k.markets ? (k.markets.length ? k.markets.map((m) => MARKET_NAME[m]).join(", ") : "none") : "Gold, Bitcoin"}`,
+      ...(v.balance != null ? [`💰 Balance: ${v.balance.toFixed(2)}`] : []),
+      access,
+      v.paused ? "⏸ COPY: OFF · nothing new is copied" : "✅ COPY: ON · your bot copies every trade",
       "",
-      "Start and stop it from the OG SIGNAL BOT app. Pausing here stops new trades; open ones are still managed while the app runs.",
+      ...memberSettingLines(k),
+      ...(problems.length
+        ? ["", "⚠️ TO FIX", ...problems.slice(0, 4).map((p) => `• ${p.problem} ${p.fix}`)]
+        : v.running && !v.paused && v.state === "active"
+          ? ["", "👍 All good. New trades copy by themselves."]
+          : []),
+      "",
+      `🕒 Updated ${new Date(now).toISOString().slice(11, 16)} UTC. This message stays pinned and updates itself.`,
     ].join("\n"),
     reply_markup: {
       inline_keyboard: [
@@ -499,63 +871,101 @@ export function myPanel(k: CopierKey | null, now: number, note?: string): KeysPa
           ? [
               [
                 v.paused
-                  ? { text: "▶️ Resume new trades", callback_data: "ck:me:resume" }
-                  : { text: "⏸ Pause new trades", callback_data: "ck:me:pause" },
+                  ? { text: "🤖 COPY: OFF · tap to start", callback_data: "ck:me:resume" }
+                  : { text: "🤖 COPY: ON · tap to stop", callback_data: "ck:me:pause" },
               ],
             ]
           : []),
-        ...(v.state === "active"
-          ? [
-              MEMBER_BANDS.map((b) => ({
-                text: `${k.lotBand === b ? "✅ " : ""}${b[0].toUpperCase()}${b.slice(1)}`,
-                callback_data: `ck:me:band:${b}`,
-              })),
-              MEMBER_MARKETS.map((m) => {
-                const on = (k.markets ?? MEMBER_MARKETS).includes(m);
-                return {
-                  text: `${on ? "✅" : "❌"} ${MARKET_NAME[m]}`,
-                  callback_data: `ck:me:mk:${m}`,
-                };
-              }),
-            ]
+        [
+          { text: "⚙️ Settings", callback_data: "ck:me:set" },
+          { text: "🔄 Refresh", callback_data: "ck:me:refresh" },
+        ],
+        ...(problems.some((p) => p.renew)
+          ? [[{ text: "🛒 Renew", url: "https://signals.ogbot.co.uk/copier" }]]
           : []),
-        [{ text: "🔄 Refresh", callback_data: "ck:me:refresh" }],
       ],
     },
   };
 }
 
-export type MyTap =
-  | "pause"
-  | "resume"
-  | "refresh"
-  | { band: MemberBand }
-  | { market: (typeof MEMBER_MARKETS)[number] };
+/** The member's settings card (⚙️ on their status card). Pure. */
+export function mySettingsPanel(k: CopierKey): KeysPanel {
+  const tick = (on: boolean, label: string) => (on ? `✅ ${label}` : label);
+  return {
+    text: [
+      "⚙️ MY BOT SETTINGS",
+      ...memberSettingLines(k),
+      "",
+      "📏 Lot size: Auto takes the bot's own lot. Small, Medium and Large pick within that range, bigger the surer the signal. Every lot is capped so one stop risks at most 2% of your balance.",
+      "🧭 Pairs: every market OG B0T trades, or gold and bitcoin only.",
+      "📚 Most trades open: your bot opens nothing new while this many are open.",
+    ].join("\n"),
+    reply_markup: {
+      inline_keyboard: [
+        [
+          { text: tick(!k.lotSize, "Auto"), callback_data: "ck:me:size:auto" },
+          ...MEMBER_BANDS.map((b) => ({
+            text: tick(k.lotSize === b, b[0].toUpperCase() + b.slice(1)),
+            callback_data: `ck:me:size:${b}`,
+          })),
+        ],
+        MEMBER_PAIRS.map((p) => ({
+          text: tick((k.pairs ?? "all") === p, PAIRS_LABEL[p]),
+          callback_data: `ck:me:pairs:${p}`,
+        })),
+        [
+          ...MEMBER_MAX_OPEN.map((n) => ({
+            text: tick(k.maxOpen === n, `${n} open`),
+            callback_data: `ck:me:max:${n}`,
+          })),
+          { text: tick(!k.maxOpen, "Bot's"), callback_data: "ck:me:max:auto" },
+        ],
+        [{ text: "⬅️ Back to status", callback_data: "ck:me:refresh" }],
+      ],
+    },
+  };
+}
+
+export type MySetting =
+  | { lotSize: MemberBand | null }
+  | { pairs: MemberPairs }
+  | { maxOpen: MemberMaxOpen | null };
+
+export type MyTap = "pause" | "resume" | "refresh" | "settings" | MySetting;
 
 export function parseMyTap(data: string): MyTap | null {
   const m = /^ck:me:(pause|resume|refresh)$/.exec(data);
   if (m) return m[1] as "pause" | "resume" | "refresh";
-  const b = /^ck:me:band:(small|medium|large)$/.exec(data);
-  if (b) return { band: b[1] as MemberBand };
-  const k = /^ck:me:mk:(XAUUSD|BTCUSD)$/.exec(data);
-  if (k) return { market: k[1] as "XAUUSD" | "BTCUSD" };
+  if (data === "ck:me:set") return "settings";
+  const size = /^ck:me:size:(auto|small|medium|large)$/.exec(data);
+  if (size) return { lotSize: size[1] === "auto" ? null : (size[1] as MemberBand) };
+  const pairs = /^ck:me:pairs:(all|core)$/.exec(data);
+  if (pairs) return { pairs: pairs[1] as MemberPairs };
+  const max = /^ck:me:max:(auto|3|6|10)$/.exec(data);
+  if (max) return { maxOpen: max[1] === "auto" ? null : (Number(max[1]) as MemberMaxOpen) };
+  // Cards from before 2026-11-28 had lot and pair buttons under other names: they just refresh.
+  if (/^ck:me:(band|mk):/.test(data)) return "refresh";
   return null;
 }
 
-/** A member's settings tap applied to their key. Pure. */
-export function applySettingTap(
-  k: CopierKey,
-  tap: { band: MemberBand } | { market: "XAUUSD" | "BTCUSD" },
-): { key: CopierKey; toast: string } {
-  if ("band" in tap)
-    return { key: { ...k, lotBand: tap.band }, toast: `📏 ${BAND_LABEL[tap.band]}` };
-  const now = k.markets ?? [...MEMBER_MARKETS];
-  const on = now.includes(tap.market);
-  const markets = on ? now.filter((m) => m !== tap.market) : [...now, tap.market];
-  return {
-    key: { ...k, markets: MEMBER_MARKETS.filter((m) => markets.includes(m)) },
-    toast: `${MARKET_NAME[tap.market]}: ${on ? "off" : "on"}`,
-  };
+/** A member's setting applied to their key (Telegram or the website). Pure. */
+export function applySettingTap(k: CopierKey, tap: MySetting): { key: CopierKey; toast: string } {
+  const next: CopierKey = { ...k };
+  let toast: string;
+  if ("lotSize" in tap) {
+    if (tap.lotSize) next.lotSize = tap.lotSize;
+    else delete next.lotSize;
+    toast = `📏 Lot size: ${tap.lotSize ? BAND_LABEL[tap.lotSize] : "Auto"}`;
+  } else if ("pairs" in tap) {
+    if (tap.pairs === "core") next.pairs = "core";
+    else delete next.pairs;
+    toast = `🧭 ${PAIRS_LABEL[tap.pairs]}`;
+  } else {
+    if (tap.maxOpen) next.maxOpen = tap.maxOpen;
+    else delete next.maxOpen;
+    toast = `📚 Most trades open: ${tap.maxOpen ?? "the bot's"}`;
+  }
+  return { key: next, toast };
 }
 
 /* ── OG SIGNAL BOT TOKEN (bought in the store) ──────────────────────────── */

@@ -257,6 +257,17 @@ export async function candles(
   const limit = interval === "1d" ? 365 : interval === "1h" ? 1000 : 500;
   const tries: [string, () => Promise<Candle[]>][] = [];
   const { binance, kraken, yahoo, futures } = inst;
+  // Vantage's own candles first when the instrument names its MT5 symbol (silver): the broker's price.
+  if (inst.broker) {
+    const broker = inst.broker;
+    tries.push([
+      "Vantage",
+      async () => {
+        const { brokerCandles } = await import("./broker-candles.server");
+        return clean(await brokerCandles(broker, interval, limit));
+      },
+    ]);
+  }
   // The real market's perpetual first (gold), then the proxy token.
   if (futures) tries.push([FUTURES_SOURCE, () => fromBinanceFutures(futures, interval, limit)]);
   if (binance) {
@@ -595,8 +606,16 @@ function timeLimitFeeds(entryLabel: string, t: { holdFor: number; fillWithin: nu
 }
 
 export type SignalFeeds = {
+  /** Bitcoin's 5-minute re-check: the start of the last 5-minute candle judged (the Boss, 2026-12-02). */
+  rebiasAt?: number;
+  /** The signals chat shows this trade's simple card (entry, TP, SL) (the Boss, 2026-12-01). */
+  simple?: boolean;
   /** Who closed it by hand: "boss" for the Copy Trader B0T's "close all in profit". */
   closedBy?: string;
+  /** Rebate mode armed this trade's trailing stop once it was in profit. */
+  rebate?: boolean;
+  /** A long hold (the scan's hold step): open take profit, trailing stop, up to HOLD_HOURS. */
+  hold?: boolean;
   /** The test account's lot on this alert, and once it's over what it made (paper-account.server.ts). */
   paper?: { lots: number; pnl?: number; balance?: number; why?: string };
   /** Older signals: the learned breakeven, stop to entry once this many risks in profit. */
@@ -619,6 +638,8 @@ export type SignalFeeds = {
     gainKeep?: number;
     /** A take profit that turned into a trailing stop (tpTrailArm): its moves aren't announced. */
     quiet?: boolean;
+    /** The take profit follows the stop, one TP distance ahead (followingTp; the Boss, 2026-12-01). */
+    follow?: boolean;
     armedAt?: string;
   };
   /** Each take profit move, oldest first. */
@@ -809,11 +830,18 @@ export async function buildTradeSignalContext(userText: string): Promise<string>
  * cached, so building the winner again costs nothing.
  */
 export async function bestMarketAsk(userText: string): Promise<string> {
-  const { SIGNAL_MARKETS } = await import("./signal-markets");
-  const asks = SIGNAL_MARKETS.map((code) => `${code} signal ${userText}`);
+  const { SIGNAL_MARKETS, rotating } = await import("./signal-markets");
+  // Gold and bitcoin, plus a few of the other pairs in turn (there are many: MetaApi's rate limit).
+  const extras = SIGNAL_MARKETS.filter((m) => m !== "XAUUSD" && m !== "BTCUSD");
+  const codes = ["XAUUSD", "BTCUSD", ...rotating(extras, Math.floor(Date.now() / 60_000))].filter(
+    (m) => (SIGNAL_MARKETS as readonly string[]).includes(m),
+  );
+  const asks = codes.map((code) => `${code} signal ${userText}`);
   if (asks.length === 1) return asks[0];
   const built = await Promise.all(asks.map((ask) => buildTradeSignal(ask).catch(() => null)));
-  const strength = (s: TradeSignalResult | null) => s?.plan?.confidencePct ?? -1;
+  // A real trade beats a bias read (no entry), then the higher confidence wins.
+  const strength = (s: TradeSignalResult | null) =>
+    s?.plan ? s.plan.confidencePct - (s.plan.feeds?.bias ? 100 : 0) : -1000;
   let best = 0;
   built.forEach((s, i) => {
     if (strength(s) > strength(built[best])) best = i;
@@ -1133,14 +1161,24 @@ export async function buildTradeSignal(userText: string): Promise<TradeSignalRes
           .sort((x, y) => y.confidencePct - x.confidencePct)[0]
       : undefined;
     const built = hit ? hedgePlan(plan, hit, live) : null;
-    plan = built
-      ? {
-          ...built,
-          hedge: false,
-          reversal: true,
-          entryNote: `Reversal (${SETUP_NAMES[hit!.id]})`,
-        }
-      : { ...plan, verdict: "wait", waitReason: "No reversal showing" };
+    // The wick sniper (the Boss, 2026-12-01): on the 1-minute chart, the candle still forming. A
+    // spike past the last 15 minutes' high or low that snapped back goes in on that same candle,
+    // when it's surer than the closed-candle reversal (wick-sniper.ts).
+    const { formingWickReversal, wickSniperPlan } = await import("./wick-sniper");
+    const forming = entryCandles.find((c) => c.t + FRAME_MS[entryIv] > Date.now());
+    const wick = open && entryIv === "1m" ? formingWickReversal(closed, forming, live) : null;
+    const dp = Math.max(0, Math.min(8, Number((plan as { decimals?: number }).decimals ?? 5)));
+    plan =
+      wick && (!built || wick.confidencePct > built.confidencePct)
+        ? wickSniperPlan(plan, wick, dp)
+        : built
+          ? {
+              ...built,
+              hedge: false,
+              reversal: true,
+              entryNote: `Reversal (${SETUP_NAMES[hit!.id]})`,
+            }
+          : { ...plan, verdict: "wait", waitReason: "No reversal showing" };
   } else if (holdAsk) {
     // A long hold (high-frequency mode): the engine's trade as it is, but only
     // going with the bigger timeframe's trend; it trails (open take profit)

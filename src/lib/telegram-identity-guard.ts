@@ -47,7 +47,8 @@ export const SNOOP_CUSSES = [
 export function pickSnoopCusses(n = 3, rand: () => number = Math.random): string[] {
   const pool = [...SNOOP_CUSSES];
   const out: string[] = [];
-  while (out.length < n && pool.length) out.push(pool.splice(Math.floor(rand() * pool.length), 1)[0]);
+  while (out.length < n && pool.length)
+    out.push(pool.splice(Math.floor(rand() * pool.length), 1)[0]);
   return out;
 }
 

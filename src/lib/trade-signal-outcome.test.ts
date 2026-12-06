@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { advanceSignal, trackRecordText, type TrackedSignal } from "./trade-signal-outcome";
+import {
+  advanceSignal,
+  closedCardsDue,
+  followingTp,
+  trackRecordText,
+  type TrackedSignal,
+} from "./trade-signal-outcome";
 
 const bar = (t: number, l: number, h: number) => ({ t, o: l, h, l, c: h });
 const buy: TrackedSignal = {
@@ -132,5 +138,52 @@ describe("oldSignalMessages", () => {
     expect(oldSignalMessages({ tracked: [1, 2, 3], active: [], finished: [], keep: [3] })).toEqual([
       1, 2,
     ]);
+  });
+});
+
+describe("closedCardsDue (tidy the signals chat)", () => {
+  const now = Date.parse("2026-12-01T15:00:00Z");
+  const row = (status: string, closedMinsAgo: number | null, message_id: number | null = 1) => ({
+    status,
+    message_id,
+    closed_at: closedMinsAgo == null ? null : new Date(now - closedMinsAgo * 60_000).toISOString(),
+  });
+  it("takes closed and expired cards straight away", () => {
+    const due = closedCardsDue([row("stopped", 6), row("tp3", 10), row("expired", 0)], now);
+    expect(due.map((r) => r.status)).toEqual(["stopped", "tp3", "expired"]);
+  });
+  it("can still wait a grace period", () => {
+    const due = closedCardsDue([row("stopped", 6), row("breakeven", 2)], now, 5 * 60_000);
+    expect(due.map((r) => r.status)).toEqual(["stopped"]);
+  });
+  it("never takes a trade still in play, or one with no card or close time", () => {
+    const due = closedCardsDue(
+      [
+        row("open", 60),
+        row("tp1", 60),
+        row("pending", 60),
+        row("expired", 60, null),
+        row("unfilled", null),
+      ],
+      now,
+    );
+    expect(due).toEqual([]);
+  });
+});
+
+describe("followingTp (the take profit follows the trailing stop)", () => {
+  it("stays one TP distance ahead of the stop", () => {
+    // Sell at 3609.57, TP 3604.11 (5.46 away): stop at 3607.00 puts the TP at 3601.54.
+    expect(
+      followingTp({ direction: "SELL", entry: 3609.57, tp0: 3604.11, stop: 3607 }),
+    ).toBeCloseTo(3601.54, 6);
+    expect(followingTp({ direction: "BUY", entry: 100, tp0: 110, stop: 104 })).toBe(114);
+  });
+  it("never moves back, never past the far cap", () => {
+    expect(followingTp({ direction: "BUY", entry: 100, tp0: 110, stop: 103, current: 114 })).toBe(
+      114,
+    );
+    expect(followingTp({ direction: "BUY", entry: 100, tp0: 110, stop: 125 })).toBe(130);
+    expect(followingTp({ direction: "BUY", entry: 100, tp0: 90, stop: 104 })).toBeNull();
   });
 });

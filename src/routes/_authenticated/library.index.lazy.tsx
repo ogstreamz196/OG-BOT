@@ -148,6 +148,7 @@ import {
 } from "@/components/ui/dialog";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { useSubApp } from "@/sub-apps/current";
 
 const MIN_TRACK_MINUTES = 3;
 
@@ -178,6 +179,8 @@ function LibraryRoute() {
 }
 
 function LibraryPage() {
+  // A sub app (Roast Tracks) has its own PG lyric style.
+  const subApp = useSubApp();
   const playlist = usePlaylist();
   const { user } = useAuth();
   const dev = useDevMode();
@@ -505,6 +508,9 @@ function LibraryPage() {
           targetDurationSec,
           foulMouth,
           foulIntensity,
+          ...(subApp?.features.pgStyle && !foulIntensity
+            ? { pgStyle: subApp.features.pgStyle }
+            : {}),
           personalDetails: personalDetails.trim() || undefined,
           extraContext: combinedExtra || undefined,
           subjectName: subjectName.trim() || undefined,

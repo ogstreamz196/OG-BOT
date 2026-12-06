@@ -9,8 +9,9 @@ sync. Follow this every time.
 1. `git fetch origin` and look at what's new on `lovable-sync` since you last
    worked: `git log --oneline -30 origin/lovable-sync`. Read the commit
    messages and, for anything touching what you're about to change, the diff.
-2. Read `docs/claude-sync-log.md`: the newest entries, and the **In progress**
-   list at the top.
+2. Read `docs/claude-sync-log.md`: the newest entries, the **In progress**
+   list at the top, and the **To-do list (handover)** under it. When the Boss
+   says "to-do list" or "handover", that's the section he means.
 3. Check open pull requests and branches pushed in the last day. If another
    Claude's open work touches the same files as your task, don't edit them in
    parallel: say so to the person you're working for and wait, or build on
@@ -58,6 +59,10 @@ sync. Follow this every time.
   mirrors `supabase/migrations/` into `drizzle/migrations` itself.
 - "Don't break anything": a missing table or secret makes a feature quietly
   do nothing, never crash. Migrations are idempotent (`IF NOT EXISTS`).
+- **Every sub app and module uses ogbot.co.uk's own theme (the Boss, 2026-12-05).** Same tokens
+  (`bg-card`, `border-primary`, `shadow-card`, `font-display`, `text-coin` for accents), the same
+  buttons and glass cards. Emerald, rose and amber only mean good, bad and careful. Build new
+  screens from `src/components/signals-app/ui.tsx` (already themed) instead of a new look.
 - Brand: **OG B0T** (letter O, zero only in B0T). Never "Supabase" in
   anything users see. No blue text: foreground, muted, emerald, rose, amber.
 - **The paid subscription is OG B0T PRO, never "VIP" in anything users see
@@ -83,6 +88,8 @@ sync. Follow this every time.
   for the AI to keep learning. Reads limit themselves to the window they
   need instead of anything being deleted.
 - The Boss trades on Vantage, Standard STP (no commission, spread only).
+- **Never say "real account" in Telegram (the Boss, 2026-11-28: "no need at
+  all ever").** Say the balance, "your account" or "account balance".
 - **Lovable credits are limited (the Boss's standing rule, for every
   project).** Do all the work yourself: code, checks, merging, publishing
   with the Lovable connector, and read-only checks. Never send the Boss a
@@ -118,12 +125,20 @@ sync. Follow this every time.
   `src/lib/native-policy.ts`. New features like these are website-only from
   the start. Never break the website to do it, and keep the Android project
   building in Android Studio.
-- **Balance first, and no stop or take profit on the order book.** Protect
-  profit before chasing it (the 70/30 profit lock, the trailing stop as a
-  take profit is about to hit). When the real trading bot is built, orders
-  carry no stop loss or take profit at the broker: the bot closes with market
-  orders when its own levels are reached, and every result counts the
-  spread (a buy closes on the bid, a sell on the ask).
+- **The Boss has no limits, anywhere (the Boss, 2026-12-04).** His own access never expires and has no
+  device, usage or count limit in any product (the copier uses his master token `copy.feedToken`; build
+  every new limit with a Boss bypass). Every checkout he starts goes through the real Stripe flow at £0
+  (`bossFreeCheckout`, the 100%-off coupon `OG_BOSS_FREE`) so he can see it without spending.
+- **OG SIGNAL BOT keys: expiry and one bot per key (the Boss, 2026-12-04).** Each member key runs on one
+  PC and one MT5 account at a time and stops opening trades when it expires. This is "for now, at the
+  current free price": ask the Boss again before changing the price or the device limit.
+- **Pending limit orders may be cleared at any time without asking (the Boss, 2026-12-05: "u have
+  permission to clear pending limit orders at anytime. Even if its open. Dont ask me").** Cancel or
+  hand back to the bot any waiting order, and fix the book, as soon as it's wrong; markets move first.
+- **Never stop trading at the weekend (the Boss, 2026-12-05).** Forex is shut, so trade what's open
+  (crypto) and add pairs Vantage offers when they're the best setups.
+- **Balance first, and every trade carries its stop loss and take profit at the broker (the Boss, 2026-11-30: "change rule").** Protect
+  profit before chasing it. Each order goes to Vantage with the bot's stop loss and first take profit, so the trade still has both if the bot disconnects. The bot still manages the trail, the half close and the runner, and closes at market when its own levels are reached. Every result counts the spread (a buy closes on the bid, a sell on the ask).
 
 ## Meshy AI and LTX video on the OGSTREAMZ hub (owner's standing rule, 2026-11-29: every repo on the hub, now and in future)
 

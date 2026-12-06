@@ -3,9 +3,11 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Loader2, Minus, Plus, SlidersHorizontal } from "lucide-react";
 import { toast } from "sonner";
 import { Switch } from "@/components/ui/switch";
-import { LOT_BAND_ORDER, lotBandLabel } from "@/lib/copy-feed";
+import { RISK_STEPS } from "@/lib/risk-sizing";
 import {
+  getRiskSetting,
   getTradingSwitches,
+  setRiskSetting,
   setTradingSwitch,
   type TradingSwitches,
 } from "@/lib/trading-switches.functions";
@@ -21,26 +23,48 @@ type Row = {
   action: (next: boolean) => string;
 };
 
-/** The signals group's switchboard: what the signals bot posts at all. */
+/**
+ * The two switches (the Boss, 2026-11-28): Signals on/off is the only thing
+ * that starts or stops the signals; Copy is the Boss's own account (MT5
+ * auto-trading and his copier), never anyone else's.
+ */
 const GROUP: Row[] = [
   {
-    label: "Signals group posting",
-    hint: "Off stops every post to the signals group (and so every copied trade).",
+    label: "Signals",
+    hint: "The one switch that starts and stops the signals bot posting to the group. Nothing else stops it.",
     on: (s) => s.board?.group.posting ?? true,
     action: (v) => `eg:posting:${v ? "on" : "off"}`,
   },
   {
+    label: "Copy (your account)",
+    hint: "On: your account trades every signal and the group's results show your account. Off: no new trades on your account, and the results show the demo account. Members switch their own copy.",
+    on: (s) => !s.settings.paused,
+    action: (v) => (v ? "cs:resume" : "cs:pause"),
+  },
+];
+
+const MARKETS: Row[] = [
+  {
     label: "Gold signals",
-    hint: "Post gold alerts to the group.",
+    hint: "Gold alerts go to the group. Off: gold is followed silently.",
     on: (s) => s.board?.group.gold ?? true,
     action: (v) => `eg:gold:${v ? "on" : "off"}`,
   },
   {
     label: "Bitcoin signals",
-    hint: "Post bitcoin alerts to the group.",
+    hint: "Bitcoin alerts go to the group. Off: bitcoin is followed silently.",
     on: (s) => s.board?.group.bitcoin ?? true,
     action: (v) => `eg:bitcoin:${v ? "on" : "off"}`,
   },
+  {
+    label: "All other pairs",
+    hint: "Every other pair (silver, oil, forex and the rest). Off: they are followed silently.",
+    on: (s) => s.board?.group.pairs ?? true,
+    action: (v) => `eg:pairs:${v ? "on" : "off"}`,
+  },
+];
+
+const DESK: Row[] = [
   {
     label: "AI desk double-check",
     hint: "Engine alerts wait for the AI desk to agree (10-20 seconds). Skipped while high-frequency is on. The confidence floor never changes.",
@@ -50,12 +74,6 @@ const GROUP: Row[] = [
 ];
 
 const COPYING: Row[] = [
-  {
-    label: "Copying new trades",
-    hint: "Off pauses the copiers: no new trades, open ones are still managed and closed.",
-    on: (s) => !s.settings.paused,
-    action: (v) => (v ? "cs:resume" : "cs:pause"),
-  },
   {
     label: "Gold (XAUUSD)",
     hint: "Copy gold signals.",
@@ -69,17 +87,17 @@ const COPYING: Row[] = [
     action: () => "cs:mk:BTCUSD",
   },
   {
-    label: "Safety stop at the broker",
-    hint: "Puts a stop loss on the broker in case the PC goes off. Off: the copier closes trades itself.",
-    on: (s) => !!s.settings.useBrokerStop,
-    action: (v) => `cs:stop:${v ? "on" : "off"}`,
+    label: "Rebate mode",
+    hint: "On: a trade in profit after the spread trails its stop at once (more wins), and new trades open on the 1-minute reversal, for the broker's rebate. Off: normal exits.",
+    on: (s) => s.settings.useBrokerStop === false,
+    action: (v) => `cs:stop:${v ? "off" : "on"}`,
   },
 ];
 
 const STRATEGIES: Row[] = [
   {
     label: "High-frequency (HFT)",
-    hint: "Faster checks, at least 10 trades running with no cap, lots at the top of your range (gold only above $400).",
+    hint: "Faster checks, and flood rules built in: keeps 10 trades open from the 1-minute charts (tight stops, $2 targets, 2 per market, strongest first), plus limit orders waiting at the broker (up to 2 per pair, no total cap).",
     on: (s) => !!s.settings.hft,
     action: (v) => `cs:hft:${v ? "on" : "off"}`,
   },
@@ -107,6 +125,12 @@ const STRATEGIES: Row[] = [
     on: (s) => s.strategies.patternsAlongside,
     action: (v) => `es:patternsAlongside:${v ? "on" : "off"}`,
   },
+  {
+    label: "Trend follow (tight stop)",
+    hint: "Only trades going with the bigger trend, stop at half the usual distance, one target at 1.5x. On by default.",
+    on: (s) => s.strategies.trendTight,
+    action: (v) => `es:trendTight:${v ? "on" : "off"}`,
+  },
 ];
 
 /**
@@ -119,6 +143,17 @@ export function TradingSwitchesPanel() {
   const get = useServerFn(getTradingSwitches);
   const set = useServerFn(setTradingSwitch);
   const q = useQuery({ queryKey: KEY, queryFn: () => get() });
+  const getRisk = useServerFn(getRiskSetting);
+  const setRisk = useServerFn(setRiskSetting);
+  const riskQ = useQuery({ queryKey: ["mt5-risk"], queryFn: () => getRisk() });
+  const saveRisk = useMutation({
+    mutationFn: (riskPct: number) => setRisk({ data: { riskPct } }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["mt5-risk"] });
+      toast.success("Account risk saved");
+    },
+    onError: () => toast.error("Couldn't save that. Try again."),
+  });
   const flip = useMutation({
     mutationFn: (action: string) => set({ data: { action } }),
     onSuccess: (r) => {
@@ -178,7 +213,7 @@ export function TradingSwitchesPanel() {
         <div className="space-y-5">
           <div>
             <h3 className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
-              Signals group
+              Your two switches
             </h3>
             {s.board?.status.length ? (
               <ul className="mt-1 space-y-0.5 rounded-lg border border-border bg-card/60 p-2 text-xs">
@@ -193,33 +228,33 @@ export function TradingSwitchesPanel() {
               </ul>
             ) : null}
             {rows(GROUP)}
+            {rows(MARKETS)}
           </div>
 
           <div>
             <h3 className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
-              Copying
+              Copier settings (lots and pairs for every copier)
             </h3>
             {rows(COPYING)}
           </div>
 
           <div>
             <h3 className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
-              Lot size range
+              Account risk
             </h3>
             <p className="mb-2 text-xs text-muted-foreground">
-              {s.settings.lotBand
-                ? "Bigger lots when the signal's surer; high-frequency uses the top of the range."
-                : "No range picked yet: copiers use the bot's own lot. Pick one to set yours."}
+              Share of your whole balance risked across every open trade together. Each step up in
+              risk also grows TP1 by 50%. Lots are worked out from your live balance.
             </p>
             <div className="flex flex-wrap gap-2">
-              {LOT_BAND_ORDER.map((b) => {
-                const on = typeof s.settings.lot !== "number" && s.settings.lotBand === b;
+              {RISK_STEPS.map((pct) => {
+                const on = riskQ.data?.riskPct === pct;
                 return (
                   <button
-                    key={b}
+                    key={pct}
                     type="button"
-                    disabled={busy}
-                    onClick={() => flip.mutate(`cs:band:${b}`)}
+                    disabled={saveRisk.isPending || riskQ.isLoading}
+                    onClick={() => saveRisk.mutate(pct)}
                     aria-pressed={on}
                     className={`rounded-lg border px-3 py-1.5 text-sm font-semibold transition disabled:opacity-60 ${
                       on
@@ -227,17 +262,11 @@ export function TradingSwitchesPanel() {
                         : "border-border bg-card/60 text-muted-foreground hover:text-foreground"
                     }`}
                   >
-                    {lotBandLabel(b)}
+                    {pct}%
                   </button>
                 );
               })}
             </div>
-            {typeof s.settings.lot === "number" && (
-              <p className="mt-2 text-xs text-amber-300">
-                A fixed lot of {s.settings.lot} is set (typed in Telegram). Picking a range replaces
-                it.
-              </p>
-            )}
           </div>
 
           <div>
@@ -251,7 +280,7 @@ export function TradingSwitchesPanel() {
                 <button
                   type="button"
                   disabled={busy}
-                  onClick={() => flip.mutate("cs:open:-1")}
+                  onClick={() => flip.mutate("cs:open:-5")}
                   aria-label="One fewer trade"
                   className="grid h-8 w-8 place-items-center rounded-lg border border-border hover:bg-muted disabled:opacity-60"
                 >
@@ -263,7 +292,7 @@ export function TradingSwitchesPanel() {
                 <button
                   type="button"
                   disabled={busy}
-                  onClick={() => flip.mutate("cs:open:1")}
+                  onClick={() => flip.mutate("cs:open:5")}
                   aria-label="One more trade"
                   className="grid h-8 w-8 place-items-center rounded-lg border border-border hover:bg-muted disabled:opacity-60"
                 >
@@ -278,6 +307,7 @@ export function TradingSwitchesPanel() {
               Strategies (several can run at once)
             </h3>
             {rows(STRATEGIES)}
+            {rows(DESK)}
           </div>
         </div>
       )}

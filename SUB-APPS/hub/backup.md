@@ -1,0 +1,47 @@
+# OG B0T's backup (A + C)
+
+The Boss, 2026-12-04, chose two backups: **A**, a live copy in the OGSTREAMZ hub, and **C**, a nightly
+full copy in Cloudflare R2. Nothing in either is ever deleted.
+
+## A: the live copy (hub, schema `og_bot_backup`)
+
+- **What:** every OG B0T table (`src/lib/hub-backup.ts` lists them; a test fails if a table is missing),
+  copied into plain tables in the hub's `og_bot_backup` schema. They have no foreign keys and no
+  triggers, so nothing fires there: no coin bonuses, no alerts. The hub's own `og_bot` schema is left
+  alone.
+- **How:** OG B0T's minute watcher (`trade-signal-watch`) runs `backupToHub` (`src/lib/hub-backup.server.ts`)
+  as one of its side jobs, so it costs no extra server runs. Each minute:
+  - it reads the rows changed since the last copy, using each table's own timestamps (up to 12 pages of
+    500 rows);
+  - it sends them to the hub's `og_bot_backup_upsert`, which makes the table the first time and adds any
+    new column OG B0T adds later;
+  - a sweep re-copies one page of 1,000 rows of one table, in turn, to catch changes a table has no
+    timestamp for.
+  - Its place is saved in `site_content` `backup.hub.state`.
+- **How fresh:** most changes arrive within a minute or two. Everything is re-swept every few hours.
+  The first full copy took a couple of hours, mostly `signal_shadows`.
+- **Check it:** in the hub, `select * from og_bot_backup._status order by last_copied_at desc`.
+  The watcher's answer also has `backup: "copied N"`.
+- **Needs:** `OG_HUB_SERVICE_KEY` on OG B0T (already set). Without it, or with the hub down, the copy
+  does nothing and carries on from the same place once the hub is back.
+
+## C: nightly copy to Cloudflare R2 (bucket `og-bot-backups`)
+
+- **What:** at 03:17 UTC the hub's cron job `og-bot-backup-r2` starts the edge function of the same name
+  (`supabase/hub/functions/og-bot-backup-r2/index.ts`). It writes each backup table as
+  `og-bot/<YYYY-MM-DD>/<table>.ndjson.gz` (one JSON row per line, gzipped) and a `manifest.json`, then
+  hands over to a fresh run if it gets near the time limit. Old days are kept (no clean-up).
+- **Needs:** the Boss's Cloudflare API key as a hub Edge Function secret, entered by the Boss. It is read as `CLOUDFLARE_API_TOKEN` (also `CLOUDFLARE_R2_TOKEN`, `CF_API_TOKEN` or `CODUB_CLOUDFLARE_API_TOKEN`). Set by the Boss on 2026-12-04 as `CLOUDFLARE_API_TOKEN`; the first test run wrote all tables. It must be a
+  Cloudflare API token with Account → **Workers R2 Storage → Edit**: an R2 "Object Read & Write" token
+  doesn't work with this API. `CLOUDFLARE_ACCOUNT_ID` is optional (otherwise the token's first account
+  is used). Without the token the run records "no Cloudflare key set" in `_status` row `_r2` and
+  stops.
+- **Check it:** `_status` row `_r2` (`last_error` null = the last night worked), or the bucket in
+  Cloudflare.
+
+## If the main database goes down
+
+The live copy has everything up to the last minute or so. Switching the site over to it (the hub
+taking writes, and replaying them back once the main database is up) is a later step. It goes with
+leaving Lovable (`docs/lovable-exit-plan.md`). Until then the copy is for restoring, not for running
+the site.

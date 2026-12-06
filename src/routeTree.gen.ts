@@ -40,12 +40,14 @@ import { Route as AuthenticatedIndexRouteImport } from './routes/_authenticated/
 import { Route as AuthenticatedChangePasswordRouteImport } from './routes/_authenticated/change-password'
 import { Route as AuthenticatedCommunityRouteImport } from './routes/_authenticated/community'
 import { Route as AuthenticatedCopierRouteImport } from './routes/_authenticated/copier'
+import { Route as AuthenticatedCopyRouteImport } from './routes/_authenticated/copy'
 import { Route as AuthenticatedDeveloperRouteImport } from './routes/_authenticated/developer'
 import { Route as AuthenticatedMessengerRouteImport } from './routes/_authenticated/messenger'
 import { Route as AuthenticatedPortalsRouteImport } from './routes/_authenticated/portals'
 import { Route as AuthenticatedProfileRouteImport } from './routes/_authenticated/profile'
 import { Route as AuthenticatedPurchaseHistoryRouteImport } from './routes/_authenticated/purchase-history'
 import { Route as AuthenticatedReferralsRouteImport } from './routes/_authenticated/referrals'
+import { Route as AuthenticatedResultsRouteImport } from './routes/_authenticated/results'
 import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticated/settings'
 import { Route as AuthenticatedSignalsRouteImport } from './routes/_authenticated/signals'
 import { Route as AuthenticatedSportsRouteImport } from './routes/_authenticated/sports'
@@ -81,6 +83,8 @@ import { Route as AuthenticatedAdminWebhooksRouteImport } from './routes/_authen
 import { Route as AuthenticatedBuyCoinsIndexRouteImport } from './routes/_authenticated/buy-coins.index'
 import { Route as AuthenticatedBuyCoinsReturnRouteImport } from './routes/_authenticated/buy-coins.return'
 import { Route as AuthenticatedLibrarySongIdRouteImport } from './routes/_authenticated/library.$songId'
+import { Route as ApiPublicCopierAppRouteImport } from './routes/api/public/copier-app'
+import { Route as ApiPublicCopierLinkRouteImport } from './routes/api/public/copier-link'
 import { Route as ApiPublicCopierLoginRouteImport } from './routes/api/public/copier-login'
 import { Route as ApiPublicCopierStatusRouteImport } from './routes/api/public/copier-status'
 import { Route as ApiPublicCopyFeedRouteImport } from './routes/api/public/copy-feed'
@@ -256,6 +260,11 @@ const AuthenticatedCopierRoute = AuthenticatedCopierRouteImport.update({
   path: '/copier',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedCopyRoute = AuthenticatedCopyRouteImport.update({
+  id: '/copy',
+  path: '/copy',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedDeveloperRoute = AuthenticatedDeveloperRouteImport.update({
   id: '/developer',
   path: '/developer',
@@ -285,6 +294,11 @@ const AuthenticatedPurchaseHistoryRoute =
 const AuthenticatedReferralsRoute = AuthenticatedReferralsRouteImport.update({
   id: '/referrals',
   path: '/referrals',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedResultsRoute = AuthenticatedResultsRouteImport.update({
+  id: '/results',
+  path: '/results',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedSettingsRoute = AuthenticatedSettingsRouteImport.update({
@@ -487,6 +501,16 @@ const AuthenticatedLibrarySongIdRoute =
     path: '/library/$songId',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const ApiPublicCopierAppRoute = ApiPublicCopierAppRouteImport.update({
+  id: '/api/public/copier-app',
+  path: '/api/public/copier-app',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicCopierLinkRoute = ApiPublicCopierLinkRouteImport.update({
+  id: '/api/public/copier-link',
+  path: '/api/public/copier-link',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicCopierLoginRoute = ApiPublicCopierLoginRouteImport.update({
   id: '/api/public/copier-login',
   path: '/api/public/copier-login',
@@ -641,12 +665,14 @@ export interface FileRoutesByFullPath {
   '/change-password': typeof AuthenticatedChangePasswordRoute
   '/community': typeof AuthenticatedCommunityRoute
   '/copier': typeof AuthenticatedCopierRoute
+  '/copy': typeof AuthenticatedCopyRoute
   '/developer': typeof AuthenticatedDeveloperRoute
   '/messenger': typeof AuthenticatedMessengerRoute
   '/portals': typeof AuthenticatedPortalsRoute
   '/profile': typeof AuthenticatedProfileRoute
   '/purchase-history': typeof AuthenticatedPurchaseHistoryRoute
   '/referrals': typeof AuthenticatedReferralsRoute
+  '/results': typeof AuthenticatedResultsRoute
   '/settings': typeof AuthenticatedSettingsRoute
   '/signals': typeof AuthenticatedSignalsRoute
   '/sports': typeof AuthenticatedSportsRoute
@@ -680,6 +706,8 @@ export interface FileRoutesByFullPath {
   '/admin/webhooks': typeof AuthenticatedAdminWebhooksRoute
   '/buy-coins/return': typeof AuthenticatedBuyCoinsReturnRoute
   '/library/$songId': typeof AuthenticatedLibrarySongIdRoute
+  '/api/public/copier-app': typeof ApiPublicCopierAppRoute
+  '/api/public/copier-link': typeof ApiPublicCopierLinkRoute
   '/api/public/copier-login': typeof ApiPublicCopierLoginRoute
   '/api/public/copier-status': typeof ApiPublicCopierStatusRoute
   '/api/public/copy-feed': typeof ApiPublicCopyFeedRoute
@@ -735,12 +763,14 @@ export interface FileRoutesByTo {
   '/change-password': typeof AuthenticatedChangePasswordRoute
   '/community': typeof AuthenticatedCommunityRoute
   '/copier': typeof AuthenticatedCopierRoute
+  '/copy': typeof AuthenticatedCopyRoute
   '/developer': typeof AuthenticatedDeveloperRoute
   '/messenger': typeof AuthenticatedMessengerRoute
   '/portals': typeof AuthenticatedPortalsRoute
   '/profile': typeof AuthenticatedProfileRoute
   '/purchase-history': typeof AuthenticatedPurchaseHistoryRoute
   '/referrals': typeof AuthenticatedReferralsRoute
+  '/results': typeof AuthenticatedResultsRoute
   '/settings': typeof AuthenticatedSettingsRoute
   '/signals': typeof AuthenticatedSignalsRoute
   '/sports': typeof AuthenticatedSportsRoute
@@ -775,6 +805,8 @@ export interface FileRoutesByTo {
   '/admin/webhooks': typeof AuthenticatedAdminWebhooksRoute
   '/buy-coins/return': typeof AuthenticatedBuyCoinsReturnRoute
   '/library/$songId': typeof AuthenticatedLibrarySongIdRoute
+  '/api/public/copier-app': typeof ApiPublicCopierAppRoute
+  '/api/public/copier-link': typeof ApiPublicCopierLinkRoute
   '/api/public/copier-login': typeof ApiPublicCopierLoginRoute
   '/api/public/copier-status': typeof ApiPublicCopierStatusRoute
   '/api/public/copy-feed': typeof ApiPublicCopyFeedRoute
@@ -832,12 +864,14 @@ export interface FileRoutesById {
   '/_authenticated/change-password': typeof AuthenticatedChangePasswordRoute
   '/_authenticated/community': typeof AuthenticatedCommunityRoute
   '/_authenticated/copier': typeof AuthenticatedCopierRoute
+  '/_authenticated/copy': typeof AuthenticatedCopyRoute
   '/_authenticated/developer': typeof AuthenticatedDeveloperRoute
   '/_authenticated/messenger': typeof AuthenticatedMessengerRoute
   '/_authenticated/portals': typeof AuthenticatedPortalsRoute
   '/_authenticated/profile': typeof AuthenticatedProfileRoute
   '/_authenticated/purchase-history': typeof AuthenticatedPurchaseHistoryRoute
   '/_authenticated/referrals': typeof AuthenticatedReferralsRoute
+  '/_authenticated/results': typeof AuthenticatedResultsRoute
   '/_authenticated/settings': typeof AuthenticatedSettingsRoute
   '/_authenticated/signals': typeof AuthenticatedSignalsRoute
   '/_authenticated/sports': typeof AuthenticatedSportsRoute
@@ -872,6 +906,8 @@ export interface FileRoutesById {
   '/_authenticated/admin/webhooks': typeof AuthenticatedAdminWebhooksRoute
   '/_authenticated/buy-coins/return': typeof AuthenticatedBuyCoinsReturnRoute
   '/_authenticated/library/$songId': typeof AuthenticatedLibrarySongIdRoute
+  '/api/public/copier-app': typeof ApiPublicCopierAppRoute
+  '/api/public/copier-link': typeof ApiPublicCopierLinkRoute
   '/api/public/copier-login': typeof ApiPublicCopierLoginRoute
   '/api/public/copier-status': typeof ApiPublicCopierStatusRoute
   '/api/public/copy-feed': typeof ApiPublicCopyFeedRoute
@@ -930,12 +966,14 @@ export interface FileRouteTypes {
     | '/change-password'
     | '/community'
     | '/copier'
+    | '/copy'
     | '/developer'
     | '/messenger'
     | '/portals'
     | '/profile'
     | '/purchase-history'
     | '/referrals'
+    | '/results'
     | '/settings'
     | '/signals'
     | '/sports'
@@ -969,6 +1007,8 @@ export interface FileRouteTypes {
     | '/admin/webhooks'
     | '/buy-coins/return'
     | '/library/$songId'
+    | '/api/public/copier-app'
+    | '/api/public/copier-link'
     | '/api/public/copier-login'
     | '/api/public/copier-status'
     | '/api/public/copy-feed'
@@ -1024,12 +1064,14 @@ export interface FileRouteTypes {
     | '/change-password'
     | '/community'
     | '/copier'
+    | '/copy'
     | '/developer'
     | '/messenger'
     | '/portals'
     | '/profile'
     | '/purchase-history'
     | '/referrals'
+    | '/results'
     | '/settings'
     | '/signals'
     | '/sports'
@@ -1064,6 +1106,8 @@ export interface FileRouteTypes {
     | '/admin/webhooks'
     | '/buy-coins/return'
     | '/library/$songId'
+    | '/api/public/copier-app'
+    | '/api/public/copier-link'
     | '/api/public/copier-login'
     | '/api/public/copier-status'
     | '/api/public/copy-feed'
@@ -1120,12 +1164,14 @@ export interface FileRouteTypes {
     | '/_authenticated/change-password'
     | '/_authenticated/community'
     | '/_authenticated/copier'
+    | '/_authenticated/copy'
     | '/_authenticated/developer'
     | '/_authenticated/messenger'
     | '/_authenticated/portals'
     | '/_authenticated/profile'
     | '/_authenticated/purchase-history'
     | '/_authenticated/referrals'
+    | '/_authenticated/results'
     | '/_authenticated/settings'
     | '/_authenticated/signals'
     | '/_authenticated/sports'
@@ -1160,6 +1206,8 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/webhooks'
     | '/_authenticated/buy-coins/return'
     | '/_authenticated/library/$songId'
+    | '/api/public/copier-app'
+    | '/api/public/copier-link'
     | '/api/public/copier-login'
     | '/api/public/copier-status'
     | '/api/public/copy-feed'
@@ -1222,6 +1270,8 @@ export interface RootRouteChildren {
   TrackSongIdRoute: typeof TrackSongIdRoute
   DotlovableOauthConsentRoute: typeof DotlovableOauthConsentRoute
   Char91DotmcpChar93InvokeToolToolRoute: typeof Char91DotmcpChar93InvokeToolToolRoute
+  ApiPublicCopierAppRoute: typeof ApiPublicCopierAppRoute
+  ApiPublicCopierLinkRoute: typeof ApiPublicCopierLinkRoute
   ApiPublicCopierLoginRoute: typeof ApiPublicCopierLoginRoute
   ApiPublicCopierStatusRoute: typeof ApiPublicCopierStatusRoute
   ApiPublicCopyFeedRoute: typeof ApiPublicCopyFeedRoute
@@ -1451,6 +1501,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedCopierRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/copy': {
+      id: '/_authenticated/copy'
+      path: '/copy'
+      fullPath: '/copy'
+      preLoaderRoute: typeof AuthenticatedCopyRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/developer': {
       id: '/_authenticated/developer'
       path: '/developer'
@@ -1491,6 +1548,13 @@ declare module '@tanstack/react-router' {
       path: '/referrals'
       fullPath: '/referrals'
       preLoaderRoute: typeof AuthenticatedReferralsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/results': {
+      id: '/_authenticated/results'
+      path: '/results'
+      fullPath: '/results'
+      preLoaderRoute: typeof AuthenticatedResultsRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/settings': {
@@ -1745,6 +1809,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedLibrarySongIdRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/api/public/copier-app': {
+      id: '/api/public/copier-app'
+      path: '/api/public/copier-app'
+      fullPath: '/api/public/copier-app'
+      preLoaderRoute: typeof ApiPublicCopierAppRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/copier-link': {
+      id: '/api/public/copier-link'
+      path: '/api/public/copier-link'
+      fullPath: '/api/public/copier-link'
+      preLoaderRoute: typeof ApiPublicCopierLinkRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/copier-login': {
       id: '/api/public/copier-login'
       path: '/api/public/copier-login'
@@ -1927,12 +2005,14 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedChangePasswordRoute: typeof AuthenticatedChangePasswordRoute
   AuthenticatedCommunityRoute: typeof AuthenticatedCommunityRoute
   AuthenticatedCopierRoute: typeof AuthenticatedCopierRoute
+  AuthenticatedCopyRoute: typeof AuthenticatedCopyRoute
   AuthenticatedDeveloperRoute: typeof AuthenticatedDeveloperRoute
   AuthenticatedMessengerRoute: typeof AuthenticatedMessengerRoute
   AuthenticatedPortalsRoute: typeof AuthenticatedPortalsRoute
   AuthenticatedProfileRoute: typeof AuthenticatedProfileRoute
   AuthenticatedPurchaseHistoryRoute: typeof AuthenticatedPurchaseHistoryRoute
   AuthenticatedReferralsRoute: typeof AuthenticatedReferralsRoute
+  AuthenticatedResultsRoute: typeof AuthenticatedResultsRoute
   AuthenticatedSettingsRoute: typeof AuthenticatedSettingsRoute
   AuthenticatedSignalsRoute: typeof AuthenticatedSignalsRoute
   AuthenticatedSportsRoute: typeof AuthenticatedSportsRoute
@@ -1968,12 +2048,14 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedChangePasswordRoute: AuthenticatedChangePasswordRoute,
   AuthenticatedCommunityRoute: AuthenticatedCommunityRoute,
   AuthenticatedCopierRoute: AuthenticatedCopierRoute,
+  AuthenticatedCopyRoute: AuthenticatedCopyRoute,
   AuthenticatedDeveloperRoute: AuthenticatedDeveloperRoute,
   AuthenticatedMessengerRoute: AuthenticatedMessengerRoute,
   AuthenticatedPortalsRoute: AuthenticatedPortalsRoute,
   AuthenticatedProfileRoute: AuthenticatedProfileRoute,
   AuthenticatedPurchaseHistoryRoute: AuthenticatedPurchaseHistoryRoute,
   AuthenticatedReferralsRoute: AuthenticatedReferralsRoute,
+  AuthenticatedResultsRoute: AuthenticatedResultsRoute,
   AuthenticatedSettingsRoute: AuthenticatedSettingsRoute,
   AuthenticatedSignalsRoute: AuthenticatedSignalsRoute,
   AuthenticatedSportsRoute: AuthenticatedSportsRoute,
@@ -2043,6 +2125,8 @@ const rootRouteChildren: RootRouteChildren = {
   TrackSongIdRoute: TrackSongIdRoute,
   DotlovableOauthConsentRoute: DotlovableOauthConsentRoute,
   Char91DotmcpChar93InvokeToolToolRoute: Char91DotmcpChar93InvokeToolToolRoute,
+  ApiPublicCopierAppRoute: ApiPublicCopierAppRoute,
+  ApiPublicCopierLinkRoute: ApiPublicCopierLinkRoute,
   ApiPublicCopierLoginRoute: ApiPublicCopierLoginRoute,
   ApiPublicCopierStatusRoute: ApiPublicCopierStatusRoute,
   ApiPublicCopyFeedRoute: ApiPublicCopyFeedRoute,

@@ -14,6 +14,15 @@
 //   site_content HALF_KEY and the copy feed marks those trades halfClosed.
 //   The test account isn't split (it shows the full trade).
 //
+// - Close ALL (the Boss, 2026-11-28: "close all profitable trades and also
+//   all trades with the click of a button"): every running trade closes at
+//   the live price, winners as locked-in wins, the rest as called off
+//   (status "cancelled", out at the bid/ask). Ids in CLOSE_ALL_KEY.
+//
+// Both closes also close the Boss's own Vantage positions straight away
+// (closeMt5Positions: the bot's trades only, never one he opened by hand),
+// so his account doesn't wait for the tracker.
+//
 // Requests are kept apart from the trades' own feeds so a tracker pass running
 // at the same moment can't overwrite them. Boss only.
 
@@ -21,6 +30,8 @@ type Admin = any;
 
 export const CLOSE_ASK_KEY = "signals.closeAsk";
 export const HALF_KEY = "signals.halfClose";
+export const CLOSE_ALL_KEY = "signals.closeAll";
+export type CloseMode = "profit" | "half" | "all";
 export const CLOSE_BUTTON = "💰 Close trades";
 /** A close request older than this is dropped (the trade moved on). */
 export const CLOSE_ASK_MAX_AGE_MS = 5 * 60_000;
@@ -56,19 +67,31 @@ const money = (n: number) =>
 /** The card: what's running, what's in profit, and the two choices. Pure. */
 export function closePanel(
   trades: OpenTrade[],
-  opts: { confirming?: "profit" | "half"; note?: string } = {},
+  opts: {
+    confirming?: CloseMode;
+    note?: string;
+    /** The Boss's open Vantage positions from the bot (all, and in profit). */
+    mt5?: { open: number; inProfit: number };
+  } = {},
 ): ClosePanel {
   const winners = trades.filter(inProfit);
   const winSum = winners.reduce((a, t) => a + (openPnl(t) ?? 0), 0);
+  const allSum = trades.reduce((a, t) => a + (openPnl(t) ?? 0), 0);
+  const mt5 = opts.mt5 ?? { open: 0, inProfit: 0 };
+  const anyProfit = winners.length > 0 || mt5.inProfit > 0;
+  const anyOpen = trades.length > 0 || mt5.open > 0;
   const text = [
     ...(opts.note ? [opts.note, ""] : []),
     opts.confirming === "profit"
       ? "💰 CLOSE ALL IN PROFIT: SURE?"
       : opts.confirming === "half"
         ? "✂️ CLOSE HALF: SURE?"
-        : "💰 CLOSE TRADES",
+        : opts.confirming === "all"
+          ? "🛑 CLOSE ALL TRADES: SURE?"
+          : "💰 CLOSE TRADES",
     "",
     `Running now: ${trades.length} · in profit: ${winners.length}${winners.length ? ` (${money(winSum)} on the test account)` : ""}`,
+    ...(mt5.open ? [`🏦 Your Vantage account: ${mt5.open} open · ${mt5.inProfit} in profit`] : []),
     ...winners
       .slice(0, 8)
       .map(
@@ -77,10 +100,12 @@ export function closePanel(
       ),
     "",
     opts.confirming === "profit"
-      ? "Every trade in profit closes at the price then, in the signals group, on the test account and on every copier. Losing trades keep running."
+      ? "Every trade in profit closes at the price then: your Vantage account at once, then the signals group, the test account and every copier. Losing trades keep running."
       : opts.confirming === "half"
         ? "Every copier banks half of each trade in profit; the other half keeps running with its stop. (The test account shows the full trade.)"
-        : "Close every trade that's in profit, or bank half of each on the copiers.",
+        : opts.confirming === "all"
+          ? `Every trade closes at the price then, winners and losers (${money(allSum)} on the test account): your Vantage account at once, then the signals group, the test account and every copier. Trades you opened yourself in MT5 aren't touched.`
+          : "Close every trade that's in profit, every trade, or bank half of each on the copiers.",
   ].join("\n");
   if (opts.confirming)
     return {
@@ -91,8 +116,10 @@ export function closePanel(
             {
               text:
                 opts.confirming === "profit"
-                  ? `✅ Yes, close ${winners.length} in profit`
-                  : `✅ Yes, close half of ${winners.length}`,
+                  ? `✅ Yes, close all in profit`
+                  : opts.confirming === "all"
+                    ? `✅ Yes, close ALL trades`
+                    : `✅ Yes, close half of ${winners.length}`,
               callback_data: `ct:go:${opts.confirming}`,
             },
           ],
@@ -104,16 +131,28 @@ export function closePanel(
     text,
     reply_markup: {
       inline_keyboard: [
-        ...(winners.length
+        ...(anyProfit
           ? [
               [
                 {
-                  text: `💰 Close all in profit (${winners.length})`,
+                  text: `💰 Close all in profit (${Math.max(winners.length, mt5.inProfit)})`,
                   callback_data: "ct:ask:profit",
                 },
               ],
-              [{ text: `✂️ Close half of each (${winners.length})`, callback_data: "ct:ask:half" }],
             ]
+          : []),
+        ...(anyOpen
+          ? [
+              [
+                {
+                  text: `🛑 Close ALL trades (${Math.max(trades.length, mt5.open)})`,
+                  callback_data: "ct:ask:all",
+                },
+              ],
+            ]
+          : []),
+        ...(winners.length
+          ? [[{ text: `✂️ Close half of each (${winners.length})`, callback_data: "ct:ask:half" }]]
           : []),
         [
           { text: "🔄 Refresh", callback_data: "ct:back" },
@@ -129,16 +168,16 @@ export function parseCloseTap(
   data: string,
 ):
   | { show: "card" }
-  | { show: "confirm"; mode: "profit" | "half" }
-  | { run: "profit" | "half" }
+  | { show: "confirm"; mode: CloseMode }
+  | { run: CloseMode }
   | { show: "closed" }
   | null {
   if (data === "ct:back") return { show: "card" };
   if (data === "ct:close") return { show: "closed" };
-  const ask = /^ct:ask:(profit|half)$/.exec(data);
-  if (ask) return { show: "confirm", mode: ask[1] as "profit" | "half" };
-  const go = /^ct:go:(profit|half)$/.exec(data);
-  if (go) return { run: go[1] as "profit" | "half" };
+  const ask = /^ct:ask:(profit|half|all)$/.exec(data);
+  if (ask) return { show: "confirm", mode: ask[1] as CloseMode };
+  const go = /^ct:go:(profit|half|all)$/.exec(data);
+  if (go) return { run: go[1] as CloseMode };
   return null;
 }
 
@@ -217,6 +256,22 @@ export async function closeAskIds(admin: Admin, now = Date.now()): Promise<Set<s
   return dueCloseIds(await setting(admin, CLOSE_ASK_KEY), now);
 }
 
+/** The ids the tracker closes on this pass whatever their result (a fresh "close ALL"). */
+export async function closeAllIds(admin: Admin, now = Date.now()): Promise<Set<string>> {
+  return dueCloseIds(await setting(admin, CLOSE_ALL_KEY), now);
+}
+
+/** The Boss's open Vantage positions from the bot, for the card. Never throws. */
+async function mt5Counts(admin: Admin): Promise<{ open: number; inProfit: number }> {
+  try {
+    const { openMt5Positions } = await import("./mt5-autotrade.server");
+    const list = await openMt5Positions(admin);
+    return { open: list.length, inProfit: list.filter((p) => p.profit > 0).length };
+  } catch {
+    return { open: 0, inProfit: 0 };
+  }
+}
+
 async function boss(admin: Admin, chatId: number) {
   const { isBossChat } = await import("./copy-settings-bot.server");
   return isBossChat(admin, chatId).catch(() => ({ ok: false }) as { ok: boolean; userId?: string });
@@ -231,7 +286,7 @@ export async function closeTradesReply(
   const t = text.trim();
   if (t !== CLOSE_BUTTON && !/^\/close(?:@\w+)?$/i.test(t)) return null;
   if (!(await boss(admin, chatId)).ok) return null;
-  return closePanel(await openGroupTrades(admin));
+  return closePanel(await openGroupTrades(admin), { mt5: await mt5Counts(admin) });
 }
 
 /** A tap on the card ("ct:…"), Boss only. */
@@ -250,44 +305,95 @@ export async function closeTradesTap(
       panel: { text: "💰 Close trades: nothing changed.", reply_markup: { inline_keyboard: [] } },
     };
   const trades = await openGroupTrades(admin);
+  const mt5 = await mt5Counts(admin);
   if ("show" in tap)
     return tap.show === "confirm"
-      ? { toast: "Check it, then tap Yes", panel: closePanel(trades, { confirming: tap.mode }) }
-      : { toast: "Up to date", panel: closePanel(trades) };
+      ? {
+          toast: "Check it, then tap Yes",
+          panel: closePanel(trades, { confirming: tap.mode, mt5 }),
+        }
+      : { toast: "Up to date", panel: closePanel(trades, { mt5 }) };
+  const now = Date.now();
+  if (tap.run === "all" || tap.run === "profit") {
+    const ids = (tap.run === "all" ? trades : trades.filter(inProfit)).map((t) => t.id);
+    // The Boss's own Vantage positions first, straight away.
+    const { closeMt5Positions } = await import("./mt5-autotrade.server");
+    const closedMt5 = await closeMt5Positions(admin, tap.run).catch(() => 0);
+    if (!ids.length && !closedMt5)
+      return {
+        toast: tap.run === "all" ? "Nothing open right now" : "Nothing in profit right now",
+        panel: closePanel(trades, {
+          note:
+            tap.run === "all" ? "Nothing is open right now." : "Nothing is in profit right now.",
+          mt5,
+        }),
+      };
+    if (ids.length)
+      await save(admin, tap.run === "all" ? CLOSE_ALL_KEY : CLOSE_ASK_KEY, { ids, at: now });
+    await audit(
+      admin,
+      who.userId,
+      tap.run === "all" ? "close_all" : "close_in_profit",
+      ids,
+      closedMt5,
+    );
+    const what = tap.run === "all" ? "" : " in profit";
+    return {
+      toast: tap.run === "all" ? "🛑 Closing everything…" : "💰 Closing…",
+      panel: closePanel(trades, {
+        note: [
+          closedMt5
+            ? `✅ ${closedMt5} Vantage position${closedMt5 === 1 ? "" : "s"}${what} closed at market.`
+            : "",
+          ids.length
+            ? `✅ Closing ${ids.length} signal${ids.length === 1 ? "" : "s"}${what}: the tracker closes them within seconds and every copier follows.`
+            : "",
+        ]
+          .filter(Boolean)
+          .join("\n"),
+        mt5: await mt5Counts(admin),
+      }),
+    };
+  }
   const winners = trades.filter(inProfit).map((t) => t.id);
   if (!winners.length)
     return {
       toast: "Nothing in profit right now",
-      panel: closePanel(trades, { note: "Nothing is in profit right now." }),
+      panel: closePanel(trades, { note: "Nothing is in profit right now.", mt5 }),
     };
-  const now = Date.now();
-  if (tap.run === "profit") {
-    await save(admin, CLOSE_ASK_KEY, { ids: winners, at: now });
-  } else {
+  {
     const kept = parseIds(await setting(admin, HALF_KEY));
     const fresh = now - kept.at > HALF_KEEP_MS ? [] : kept.ids;
     await save(admin, HALF_KEY, { ids: [...new Set([...fresh, ...winners])], at: now });
   }
+  await audit(admin, who.userId, "close_half", winners, 0);
+  return {
+    toast: "✂️ Half closing…",
+    panel: closePanel(trades, {
+      note: `✅ Every copier banks half of ${winners.length} trade${winners.length === 1 ? "" : "s"} on its next check.`,
+      mt5,
+    }),
+  };
+}
+
+async function audit(
+  admin: Admin,
+  actor: string | undefined,
+  action: string,
+  ids: string[],
+  vantage: number,
+) {
   await admin
     .from("boss_audit_log")
     .insert({
-      actor_id: who.userId,
-      action: tap.run === "profit" ? "close_in_profit" : "close_half",
+      actor_id: actor,
+      action,
       category: "signals",
-      target_key: `${winners.length} trades`,
-      metadata: { ids: winners },
+      target_key: `${ids.length} trades`,
+      metadata: { ids, vantageClosed: vantage },
     })
     .then(
       () => undefined,
       () => undefined,
     );
-  return {
-    toast: tap.run === "profit" ? "💰 Closing…" : "✂️ Half closing…",
-    panel: closePanel(trades, {
-      note:
-        tap.run === "profit"
-          ? `✅ Closing ${winners.length} trade${winners.length === 1 ? "" : "s"} in profit: the tracker closes them within seconds and every copier follows.`
-          : `✅ Every copier banks half of ${winners.length} trade${winners.length === 1 ? "" : "s"} on its next check.`,
-    }),
-  };
 }

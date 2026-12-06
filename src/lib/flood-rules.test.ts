@@ -1,0 +1,139 @@
+import { describe, expect, it } from "vitest";
+import { floodCard, floodLevels, floodPicks, floodSlots } from "./flood-rules";
+
+const plan = {
+  direction: "BUY" as const,
+  entry: 4000,
+  stop: 3996,
+  targets: [4004, 4008, 4012],
+  confidencePct: 80,
+};
+
+describe("flood mode (the Boss, 2026-12-01)", () => {
+  it("fills the slots left of 10 after the HFT trades", () => {
+    expect(floodSlots(0, 10)).toBe(10);
+    expect(floodSlots(7, 10)).toBe(3);
+    expect(floodSlots(12, 10)).toBe(0);
+  });
+  it("halves the stop and puts the targets at 1R, 2R, 3R of it", () => {
+    expect(floodLevels(plan, 2)).toMatchObject({ stop: 3998, targets: [4002, 4004, 4006] });
+    expect(floodLevels({ ...plan, direction: "SELL", stop: 4004 }, 2)).toMatchObject({
+      stop: 4002,
+      targets: [3998, 3996, 3994],
+    });
+  });
+  it("shows the flood levels on the card", () => {
+    const card = [
+      "🟢 I'm gonna buy 🥇 XAU/USD now at 4000.00",
+      "🛑 My stop loss will be 3996.00",
+      "🎯 Open take profit",
+      "⏱ 1M · 💪 80%",
+    ].join("\n");
+    expect(floodCard(card, floodLevels(plan, 2), 2).split("\n").slice(1)).toEqual([
+      "🛑 My stop loss will be 3998.00",
+      "🎯 I'll take profit at 4002.00",
+      "⏱ 1M · 💪 80% · 🌊 Flood",
+    ]);
+  });
+  it("picks real trades at 70% or more, strongest first", () => {
+    const s = (c: number, bias = false) => ({
+      plan: { ...plan, confidencePct: c, feeds: bias ? { bias: true } : {} },
+    });
+    expect(
+      floodPicks([s(72), null, s(90, true), s(65), s(88)]).map((x) => x.plan.confidencePct),
+    ).toEqual([88, 72]);
+  });
+});
+
+describe("the limit order book (2 per pair, no total cap, strongest first)", () => {
+  it("no total cap: only 2 per pair", async () => {
+    const { limitOrdersMax, limitBookChoice } = await import("./flood-rules");
+    expect(limitOrdersMax(150)).toBe(Number.POSITIVE_INFINITY);
+    // 2 on each of 8 pairs already waiting: a 9th pair still goes in.
+    const pairs = ["XAUUSD", "BTCUSD", "EURUSD", "GBPUSD", "XAGUSD", "USOUSD", "USDJPY", "AUDUSD"];
+    const book = pairs.flatMap((m, i) => [
+      { id: m + "a", market: m, confidence: 80 },
+      { id: m + "b", market: m, confidence: 75 + i },
+    ]);
+    expect(limitBookChoice(book, "NZDUSD", 71, limitOrdersMax(150))).toEqual({ place: true });
+  });
+  it("a third on one pair only goes in by replacing that pair's weakest", async () => {
+    const { limitBookChoice, limitOrdersMax } = await import("./flood-rules");
+    const pair = [
+      { id: "g1", market: "EURUSD", confidence: 80 },
+      { id: "g2", market: "EURUSD", confidence: 72 },
+    ];
+    expect(limitBookChoice(pair.slice(0, 1), "EURUSD", 60, limitOrdersMax())).toEqual({
+      place: true,
+    });
+    expect(limitBookChoice(pair, "EURUSD", 71, limitOrdersMax()).place).toBe(false);
+    expect(limitBookChoice(pair, "EURUSD", 76, limitOrdersMax())).toEqual({
+      place: true,
+      replace: "g2",
+    });
+  });
+});
+
+describe("trimPendingBook (the Boss's 2026-12-05 screenshot: ~70 BTC sell limits)", () => {
+  it("keeps the strongest two per market and side, then the oldest", async () => {
+    const { trimPendingBook } = await import("./flood-rules");
+    const o = (id: string, market: string, direction: string, confidence: number, min: number) => ({
+      id,
+      market,
+      direction,
+      confidence,
+      createdAt: new Date(Date.UTC(2026, 11, 5, 4, min)).toISOString(),
+    });
+    const book = [
+      o("a", "BTCUSD", "SELL", 70, 1),
+      o("b", "BTCUSD", "SELL", 80, 2),
+      o("c", "BTCUSD", "SELL", 70, 3),
+      o("d", "BTCUSD", "SELL", 60, 4),
+      o("e", "BTCUSD", "BUY", 50, 5),
+      o("f", "XAUUSD", "SELL", 50, 6),
+    ];
+    expect(
+      trimPendingBook(book)
+        .map((x) => x.id)
+        .sort(),
+    ).toEqual(["c", "d"]);
+  });
+});
+
+describe("both sides of a market (the Boss, 2026-12-05)", () => {
+  it("mirrors a waiting order on the other side of the price, same distances", async () => {
+    const { mirrorLimit } = await import("./flood-rules");
+    const buy = {
+      direction: "BUY" as const,
+      entry: 3597,
+      stop: 3592,
+      targets: [3604, 3604, 3604] as [number, number, number],
+      decimals: 2,
+      feeds: {},
+    };
+    const sell = mirrorLimit(buy, 3600)!;
+    expect(sell).toMatchObject({
+      direction: "SELL",
+      entry: 3603,
+      stop: 3608,
+      targets: [3596, 3596, 3596],
+    });
+    expect(sell.feeds).toMatchObject({ mirror: true });
+    expect(mirrorLimit(buy, 3597)).toBeNull();
+  });
+  it("counts the per-pair slots per side, so buys and sells can both wait", async () => {
+    const { limitBookChoice } = await import("./flood-rules");
+    const book = [
+      { id: "1", market: "EURUSD", confidence: 80, direction: "BUY" },
+      { id: "2", market: "EURUSD", confidence: 80, direction: "BUY" },
+    ];
+    expect(limitBookChoice(book, "EURUSD", 70, Infinity, "SELL")).toEqual({ place: true });
+    expect(limitBookChoice(book, "EURUSD", 70, Infinity, "BUY").place).toBe(false);
+  });
+  it("lets a waiting order go the other way on a pair, never the same way", async () => {
+    const { doublesUp } = await import("./pair-guards");
+    const open = [{ market: "EURAUD", direction: "BUY" as const }];
+    expect(doublesUp({ market: "EURAUD", direction: "SELL" }, open, true)).toBeNull();
+    expect(doublesUp({ market: "EURAUD", direction: "BUY" }, open, true)).not.toBeNull();
+  });
+});

@@ -37,15 +37,39 @@ export const getLedgerlySettings = createServerFn({ method: "POST" })
 export const saveLedgerlySettings = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .validator((d: { enabled: boolean; apiKey?: string; removeKey?: boolean }) => {
-    if (d.apiKey && (d.apiKey.length > 300 || !/^\S+$/.test(d.apiKey.trim()))) throw new Error("Invalid key");
-    return { enabled: !!d.enabled, apiKey: d.apiKey?.trim() || undefined, removeKey: !!d.removeKey };
+    if (d.apiKey && (d.apiKey.length > 300 || !/^\S+$/.test(d.apiKey.trim())))
+      throw new Error("Invalid key");
+    return {
+      enabled: !!d.enabled,
+      apiKey: d.apiKey?.trim() || undefined,
+      removeKey: !!d.removeKey,
+    };
   })
   .handler(async ({ data, context }) => {
     const db = await assertBoss(context);
-    const patch: Record<string, unknown> = { enabled: data.enabled, updated_at: new Date().toISOString() };
-    if (data.removeKey) Object.assign(patch, { api_key: null, enabled: false, key_name: null, last_test_ok: null, last_error: null });
-    else if (data.apiKey) Object.assign(patch, { api_key: data.apiKey, key_name: null, last_test_ok: null, last_error: null });
-    const { error } = await db.from("ledgerly_settings").update(patch as never).eq("id", 1);
+    const patch: Record<string, unknown> = {
+      enabled: data.enabled,
+      updated_at: new Date().toISOString(),
+    };
+    if (data.removeKey)
+      Object.assign(patch, {
+        api_key: null,
+        enabled: false,
+        key_name: null,
+        last_test_ok: null,
+        last_error: null,
+      });
+    else if (data.apiKey)
+      Object.assign(patch, {
+        api_key: data.apiKey,
+        key_name: null,
+        last_test_ok: null,
+        last_error: null,
+      });
+    const { error } = await db
+      .from("ledgerly_settings")
+      .update(patch as never)
+      .eq("id", 1);
     if (error) throw new Error(error.message);
     return { ok: true };
   });
@@ -68,14 +92,20 @@ export const testLedgerlyConnection = createServerFn({ method: "POST" })
         keyName = r.body.key_name ?? null;
         message = `Connected to Ledgerly as ${keyName ?? "this key"}`;
       } else if (r.status === 401) message = "Invalid or revoked API key";
-      else if (r.status === 403) message = r.body.error ?? r.body.message ?? "Plan/feature not enabled";
+      else if (r.status === 403)
+        message = r.body.error ?? r.body.message ?? "Plan/feature not enabled";
       else message = `HTTP ${r.status}: ${r.body.error ?? r.body.message ?? "unexpected response"}`;
     } catch (e) {
       message = e instanceof Error ? e.message : "Network error";
     }
     await db
       .from("ledgerly_settings")
-      .update({ last_test_ok: ok, last_test_at: new Date().toISOString(), last_error: ok ? null : message, ...(ok ? { key_name: keyName } : {}) })
+      .update({
+        last_test_ok: ok,
+        last_test_at: new Date().toISOString(),
+        last_error: ok ? null : message,
+        ...(ok ? { key_name: keyName } : {}),
+      })
       .eq("id", 1);
     return { ok, message };
   });

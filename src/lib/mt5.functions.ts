@@ -62,8 +62,21 @@ export const getMt5Status = createServerFn({ method: "GET" })
         },
       ]),
     );
+    // How often trades open on the Boss's account, with flood mode on and off (the Boss, 2026-11-30).
+    const { frequencyByFlood } = await import("./trade-frequency");
+    const recent = await (supabaseAdmin as any)
+      .from(m.MT5_TABLE)
+      .select("flood, created_at")
+      .gte("created_at", new Date(Date.now() - 7 * 86_400_000).toISOString())
+      .limit(5000);
+    const frequency = frequencyByFlood(
+      (recent.data ?? []) as { flood?: boolean | null; created_at: string }[],
+      Date.now(),
+      7,
+    );
     return {
       configured,
+      frequency,
       autotrade,
       copyLink: link,
       commissionPerLot: Number((commission.data as { value?: string } | null)?.value) || 0,
@@ -188,8 +201,21 @@ export const saveMt5Settings = createServerFn({ method: "POST" })
     const db = supabaseAdmin as any;
     const at = new Date().toISOString();
     const rows: { key: string; value: string }[] = [];
-    if (data.autotrade !== undefined)
+    if (data.autotrade !== undefined) {
       rows.push({ key: AUTOTRADE_KEY, value: data.autotrade ? "on" : "off" });
+      // One copy switch: the Boss's copier follows it too (copy.settings.paused).
+      const { data: cur } = await db
+        .from("site_content")
+        .select("value")
+        .eq("key", "copy.settings")
+        .maybeSingle();
+      const { copySettings } = await import("./copy-feed");
+      const settings = copySettings((cur as { value?: string } | null)?.value);
+      rows.push({
+        key: "copy.settings",
+        value: JSON.stringify({ ...settings, paused: !data.autotrade }),
+      });
+    }
     if (data.copyLink !== undefined) rows.push({ key: COPY_LINK_KEY, value: data.copyLink });
     if (data.commissionPerLot !== undefined) {
       const { COMMISSION_KEY } = await import("./broker-quotes.server");

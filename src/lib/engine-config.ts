@@ -40,6 +40,11 @@ export type StrategyToggles = {
   rangeHedge: boolean;
   /** Run the proven patterns alongside the engine, not only when it says wait. */
   patternsAlongside: boolean;
+  /**
+   * Trend follow with a tight stop (the Boss, 2026-12-02: "signals which follow trending with tight sl",
+   * on by default): the engine's trade only when it goes with the bigger trend, stop at half its risk.
+   */
+  trendTight: boolean;
 };
 /**
  * The signals group's switchboard (the Boss, 2026-11-15: "make the copy trade
@@ -55,6 +60,8 @@ export type GroupSwitches = {
   gold: boolean;
   /** Bitcoin alerts. */
   bitcoin: boolean;
+  /** Every other pair: silver, oil, the forex pairs and the rest of the universe (pair-universe.ts). */
+  pairs: boolean;
   /**
    * Engine alerts wait for the AI desk to back them. High-frequency mode skips
    * the wait either way (it takes 10-20 seconds). The confidence floor and the
@@ -67,28 +74,86 @@ export type EngineConfig = {
   concurrency: ConcurrencyConfig;
   strategies: StrategyToggles;
   group: GroupSwitches;
+  /** The largest chart the scanner reads, in minutes (1, 5, 15 or 60). The Boss's time frames, 1m to 60m. */
+  frameMax: number;
 };
+
+/** The chart steps the card offers, in minutes. 60 is the hourly chart (1h). */
+export const FRAME_STEPS = [1, 5, 15, 60] as const;
+const FRAME_NAME: Record<number, "1m" | "5m" | "15m" | "1h"> = {
+  1: "1m",
+  5: "5m",
+  15: "15m",
+  60: "1h",
+};
+
+/** The scanner's chart list for a largest chart: every step up to it. Pure. */
+export function framesUpTo(maxMin: number): ("1m" | "5m" | "15m" | "1h")[] {
+  return FRAME_STEPS.filter((m) => m <= maxMin).map((m) => FRAME_NAME[m]);
+}
+
+/** One − or + tap on the time frames ("ef:-1" / "ef:1"): the new config and the toast, or next null. Pure. */
+export function applyFrameTap(
+  current: EngineConfig,
+  data: string,
+): { next: EngineConfig | null; toast: string } {
+  const step = Number(data.split(":")[1]);
+  if (step !== -1 && step !== 1) return { next: null, toast: "" };
+  const i = (FRAME_STEPS as readonly number[]).indexOf(current.frameMax);
+  const at = i < 0 ? FRAME_STEPS.length - 1 : i;
+  const j = Math.min(FRAME_STEPS.length - 1, Math.max(0, at + step));
+  if (j === at)
+    return {
+      next: null,
+      toast: step > 0 ? "Already at the top (60m)" : "Already at the bottom (1m)",
+    };
+  const next = cleanEngineConfig({ ...current, frameMax: FRAME_STEPS[j] });
+  return { next, toast: `⏱ Charts up to ${FRAME_STEPS[j]}m` };
+}
 
 /** The group switches in the order the card shows them. */
 export const GROUP_KEYS: readonly (keyof GroupSwitches)[] = [
   "posting",
   "gold",
   "bitcoin",
+  "pairs",
   "deskCheck",
 ];
 export const GROUP_LABEL: Record<keyof GroupSwitches, string> = {
   posting: "📡 Signals group posting",
   gold: "🥇 Gold signals",
   bitcoin: "₿ Bitcoin signals",
+  pairs: "🌐 All other pairs",
   deskCheck: "🧠 AI desk double-check",
 };
 
+/**
+ * Rebate mode focus (the Boss, 2026-11-30: "turns off all other modes and focuses on maximum entries"):
+ * the four strategy switches and the AI desk wait go off, so every alert that passes the confidence floor
+ * can enter. The caller turns high-frequency on with the copier settings. Pure.
+ */
+export function rebateFocus(cfg: EngineConfig): EngineConfig {
+  return {
+    ...cfg,
+    strategies: {
+      ...cfg.strategies,
+      sniper: false,
+      hedges: false,
+      rangeHedge: false,
+      patternsAlongside: false,
+    },
+    group: { ...cfg.group, deskCheck: false },
+  };
+}
+
 /** Whether the group switches let an alert for this market out now. Pure. */
 export function groupAllows(g: GroupSwitches, market: string): boolean {
+  // The posting switch is the master: off, nothing is posted. Under it, each market has its own
+  // switch (the Boss, 2026-11-30: "a toggle that enables all pairs or just btc or gold as it is").
   if (!g.posting) return false;
-  if (market.startsWith("XAU")) return g.gold;
+  if (market === "XAUUSD") return g.gold;
   if (market.startsWith("BTC")) return g.bitcoin;
-  return true;
+  return g.pairs;
 }
 
 /**
@@ -117,6 +182,7 @@ export const STRATEGY_KEYS: readonly (keyof StrategyToggles)[] = [
 
 /** Defaults = the current code constants. Changing these changes live defaults. */
 export const DEFAULT_ENGINE_CONFIG: EngineConfig = {
+  frameMax: 60,
   gate: {
     minConfidence: 65,
     minRecord: 8,
@@ -140,9 +206,12 @@ export const DEFAULT_ENGINE_CONFIG: EngineConfig = {
     hedges: false,
     rangeHedge: false,
     patternsAlongside: false,
+    // On by default (the Boss, 2026-12-02).
+    trendTight: true,
   },
   // All on: the group posts as it always has until the Boss flips one.
-  group: { posting: true, gold: true, bitcoin: true, deskCheck: true },
+  // Other pairs start off: the Boss turns them on (2026-11-30), so nothing new posts by itself.
+  group: { posting: true, gold: true, bitcoin: true, pairs: false, deskCheck: true },
 };
 
 /**
@@ -179,12 +248,13 @@ export const hedgingOn = (strategySwitch: boolean | undefined, hft: boolean) =>
 /**
  * How often the hedge, range, alongside and reversal steps may read a
  * market's chart: every minute, every 10 seconds in high-frequency mode (was
- * 20; the scan route runs them at 10, 20, 30 and 40 seconds in, HFT_STEP_MS).
+ * 20; the scan route runs them at 10, 20 and 30 seconds in, HFT_STEP_MS).
  */
 export const stepEveryMs = (hft: boolean) => (hft ? 10_000 : 60_000);
 /** The scan route's extra HFT passes: every HFT_STEP_MS, the last starting by HFT_LAST_STEP_MS. */
 export const HFT_STEP_MS = 10_000;
-export const HFT_LAST_STEP_MS = 40_000;
+// The last at 30s (was 40), so the scan run ends inside the 50 seconds pg_net waits.
+export const HFT_LAST_STEP_MS = 30_000;
 
 type Range = readonly [number, number];
 export const ENGINE_BOUNDS: {
@@ -234,7 +304,9 @@ export function cleanEngineConfig(input: unknown): EngineConfig {
   const d = DEFAULT_ENGINE_CONFIG;
   const gb = ENGINE_BOUNDS.gate;
   const cb = ENGINE_BOUNDS.concurrency;
+  const fm = Number((src as { frameMax?: unknown }).frameMax);
   return {
+    frameMax: (FRAME_STEPS as readonly number[]).includes(fm) ? fm : d.frameMax,
     gate: {
       minConfidence: Math.round(clamp(g.minConfidence, gb.minConfidence, d.gate.minConfidence)),
       minRecord: Math.round(clamp(g.minRecord, gb.minRecord, d.gate.minRecord)),
@@ -261,11 +333,13 @@ export function cleanEngineConfig(input: unknown): EngineConfig {
       hedges: bool(st.hedges, d.strategies.hedges),
       rangeHedge: bool(st.rangeHedge, d.strategies.rangeHedge),
       patternsAlongside: bool(st.patternsAlongside, d.strategies.patternsAlongside),
+      trendTight: bool(st.trendTight, d.strategies.trendTight),
     },
     group: {
       posting: bool(gr.posting, d.group.posting),
       gold: bool(gr.gold, d.group.gold),
       bitcoin: bool(gr.bitcoin, d.group.bitcoin),
+      pairs: bool(gr.pairs, d.group.pairs),
       deskCheck: bool(gr.deskCheck, d.group.deskCheck),
     },
   };

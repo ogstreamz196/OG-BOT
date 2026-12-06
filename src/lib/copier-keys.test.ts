@@ -149,7 +149,7 @@ describe("the Boss's users cards", () => {
       ...userPanel(revokeKey(fresh()), now, undefined, true).reply_markup.inline_keyboard,
     ]
       .flat()
-      .map((b) => b.callback_data);
+      .map((b) => b.callback_data ?? "");
     for (const d of datas) {
       expect(new TextEncoder().encode(d).length).toBeLessThanOrEqual(64);
       expect(parseKeyTap(d)).not.toBeNull();
@@ -162,9 +162,9 @@ describe("the Boss's users cards", () => {
 
   it("removing takes two taps", () => {
     const first = userPanel(fresh(), now).reply_markup.inline_keyboard.flat();
-    expect(first.some((b) => b.callback_data.startsWith("ck:dy:"))).toBe(false);
+    expect(first.some((b) => (b.callback_data ?? "").startsWith("ck:dy:"))).toBe(false);
     const second = userPanel(fresh(), now, undefined, true).reply_markup.inline_keyboard.flat();
-    expect(second.some((b) => b.callback_data.startsWith("ck:dy:"))).toBe(true);
+    expect(second.some((b) => (b.callback_data ?? "").startsWith("ck:dy:"))).toBe(true);
   });
 
   it("understands /users and /adduser", () => {
@@ -235,20 +235,12 @@ describe("the user's own view", () => {
       myPanel(k, at)
         .reply_markup.inline_keyboard.flat()
         .map((b) => b.callback_data);
-    // While active: pause or resume, the lot range and pairs, refresh.
-    const settings = [
-      "ck:me:band:small",
-      "ck:me:band:medium",
-      "ck:me:band:large",
-      "ck:me:mk:XAUUSD",
-      "ck:me:mk:BTCUSD",
-    ];
-    expect(taps(bound)).toEqual(["ck:me:pause", ...settings, "ck:me:refresh"]);
-    expect(taps(setPaused(bound, true))).toEqual(["ck:me:resume", ...settings, "ck:me:refresh"]);
-    expect(taps(revokeKey(bound))).toEqual(["ck:me:refresh"]);
-    expect(taps(null)).toEqual([]);
+    // While active: the copy switch, settings and refresh.
+    expect(taps(bound)).toEqual(["ck:me:pause", "ck:me:set", "ck:me:refresh"]);
+    expect(taps(setPaused(bound, true))).toEqual(["ck:me:resume", "ck:me:set", "ck:me:refresh"]);
+    expect(taps(revokeKey(bound))).toEqual(["ck:me:set", "ck:me:refresh"]);
     expect(myPanel(null, now).text).toContain("no copier access");
-    for (const d of taps(bound)) expect(parseMyTap(d)).not.toBeNull();
+    for (const d of taps(bound)) expect(parseMyTap(d!)).not.toBeNull();
     // The Boss's taps and the user's never cross.
     expect(parseMyTap("ck:off:ab12cd34ef")).toBeNull();
     expect(parseKeyTap("ck:me:pause")).toBeNull();

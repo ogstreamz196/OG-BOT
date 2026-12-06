@@ -278,7 +278,7 @@ export function StoreItemCard({
           href="/copier"
           className="mt-3 block text-center text-xs font-semibold text-emerald-400 hover:underline"
         >
-          {freeToken ? "Already claimed?" : "Already bought?"} Get your token and set up your bot →
+          {freeToken ? "Already claimed?" : "Already bought?"} Download your bot and connect it →
         </a>
       )}
       {ownsVipPass && vipPass?.username ? (

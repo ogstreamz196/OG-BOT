@@ -10,10 +10,10 @@ Bot's signals from ogbot.co.uk (/api/public/copy-feed) and copies them:
   * the signal is over        -> close the rest at market
   * price hits the bot's stop -> close at market straight away
 
-Like the bot itself, it puts no stop loss or take profit on the broker by
-default (USE_BROKER_STOP = False): it closes with market orders. That means
-it must keep running while trades are open. Set USE_BROKER_STOP = True if you
-want a safety stop at the broker in case the PC goes off.
+Every trade goes to the broker with its stop loss and take profit (the Boss,
+2026-12-05), so it's protected even if the PC goes off. Once a trade is more
+than $10 in profit the broker stop locks half the best profit so far and
+trails it up, never back.
 
 Settings live in config.ini next to this file (see config.example.ini).
 """
@@ -26,7 +26,9 @@ import subprocess
 import sys
 import time
 import uuid
-from datetime import datetime, timezone
+import platform
+import webbrowser
+from datetime import datetime, timedelta, timezone
 
 import MetaTrader5 as mt5
 import requests
@@ -87,17 +89,36 @@ if not cfg.read(os.path.join(HERE, "config.ini")):
 c = cfg["copier"]
 FEED_URL = c.get("feed_url", "https://ogbot.co.uk/api/public/copy-feed")
 TOKEN = c.get("token", "").strip()
+# The universal zip has no token: the bot connects itself from the member's
+# dashboard and keeps its access in link.json (see link_from_dashboard).
+LINK_FILE = os.path.join(HERE, "link.json")
+LINK_URL = FEED_URL.replace("copy-feed", "copier-link")
+FROM_LINK = False
+if len(TOKEN) < 24:
+    try:
+        with open(LINK_FILE, encoding="utf-8") as f:
+            TOKEN = str(json.load(f).get("token", "")).strip()
+            FROM_LINK = True
+    except (OSError, ValueError, AttributeError):
+        TOKEN = ""
 # "bot": the same lot the bot's test account takes on each signal; a number:
 # that lot on every trade.
 LOT_SETTING = c.get("lot", "bot").strip().lower()
 LOT = 0.02 if LOT_SETTING == "bot" else float(LOT_SETTING)
 # Lot-size bands (set remotely): the copier takes a lot inside the band, bigger
 # the surer the signal. The band replaces the old lot + multiplier controls.
-LOT_BANDS = {"small": (0.01, 0.05), "medium": (0.02, 0.1), "large": (0.1, 0.5)}
+LOT_BANDS = {"small": (0.01, 0.05), "medium": (0.05, 0.15), "large": (0.1, 0.5)}
 LOT_BAND = "small"
 
 DRY_RUN = c.getboolean("dry_run", True)
-USE_BROKER_STOP = c.getboolean("use_broker_stop", False)
+# Every trade carries its stop loss and take profit at the broker (the Boss, 2026-12-05: "stop loss and take profit at
+# the broker on every Windows bot trade"), whatever config.ini or the card says.
+USE_BROKER_STOP = True
+# Profit lock (the Boss, 2026-12-05: "move sl into profit when profit hits above 10usd automatically then start
+# trailing"): once a trade is more than LOCK_FROM_USD in profit, the broker stop locks LOCK_SHARE of the best profit
+# seen so far ($5 of $10) and follows it up, never back.
+LOCK_FROM_USD = 10.0
+LOCK_SHARE = 0.5
 POLL_SECONDS = c.getfloat("poll_seconds", 3)
 MAX_LATE_MINUTES = c.getfloat("max_late_minutes", 10)
 MAX_OPEN = c.getint("max_open", 6)
@@ -121,13 +142,17 @@ if MT5_PATH and not os.path.isabs(MT5_PATH):
 # Portable MT5 (keeps its login and data in its own folder, e.g. on the stick).
 MT5_PORTABLE = c.getboolean("mt5_portable", False)
 STATUS_FILE = os.path.join(HERE, "copier_status.json")
+# The latest error and MT5 login, sent with each check-in (the member's Bot page shows them).
+LAST_ERROR = None
+# The member's Results page: this copier's closed trades go to the server about once a minute.
+CLOSED_EVERY = 60
+LAST_CLOSED_AT = 0.0
+LAST_LOGIN = ""
 ACCESS = None
 
 # Dry runs keep their own memory, so pretend trades never reach a live run.
 STATE_FILE = os.path.join(HERE, "copier_state_dry.json" if DRY_RUN else "copier_state.json")
 
-if len(TOKEN) < 24:
-    sys.exit("Put the copy feed token (24+ characters) in config.ini.")
 
 
 def log(msg):
@@ -258,16 +283,33 @@ UNITS_PER_LOT = {"XAUUSD": 100.0, "BTCUSD": 1.0}
 def risk_cap(sig):
     """The biggest lot whose stop loses at most RISK_PCT of the balance, or None
     when the stop or balance isn't known. Never under 0.01."""
-    units = UNITS_PER_LOT.get(sig.get("market"))
     try:
-        dist = abs(float(sig["entry"]) - float(sig["stopNow"]))
+        entry = float(sig["entry"])
+        stop = float(sig["stopNow"])
     except (KeyError, TypeError, ValueError):
         return None
+    dist = abs(entry - stop)
     bal = account_balance()
-    if not units or dist <= 0 or not bal or bal <= 0:
+    if dist <= 0 or not bal or bal <= 0:
         return None
+    # What 1.0 lot loses at the stop, in the account's money: MT5 works it out for any symbol (crypto,
+    # forex, metals), else the built-in contract sizes.
+    loss = None
+    try:
+        sym = SYMBOLS.get(sig.get("market"), sig.get("market"))
+        kind = mt5.ORDER_TYPE_BUY if sig.get("direction") == "BUY" else mt5.ORDER_TYPE_SELL
+        p = mt5.order_calc_profit(kind, sym, 1.0, entry, stop)
+        if p is not None and p < 0:
+            loss = -float(p)
+    except Exception:
+        loss = None
+    if loss is None:
+        units = UNITS_PER_LOT.get(sig.get("market"))
+        if not units:
+            return None
+        loss = dist * units
     pct = RISK_PCT_HFT if HFT else RISK_PCT
-    return max(0.01, math.floor(bal * pct / 100 / (dist * units) * 100 + 1e-9) / 100)
+    return max(0.01, math.floor(bal * pct / 100 / loss * 100 + 1e-9) / 100)
 
 
 def lot_for(sig):
@@ -342,9 +384,12 @@ def open_trade(sig, sym):
         "type_time": mt5.ORDER_TIME_GTC,
         "type_filling": filling(sym),
     }
-    # A manual trade's hidden stop never goes on the broker's order book.
-    if USE_BROKER_STOP and not sig.get("hiddenStop"):
-        req["sl"] = float(sig["stopNow"])
+    # Stop loss and take profit at the broker on every trade (the Boss, 2026-12-05). The take profit is the signal's
+    # last target: on a runner the copier still closes half at TP1 itself.
+    req["sl"] = float(sig["stopNow"])
+    tp = sig.get("tp3") or sig.get("tp1")
+    if tp:
+        req["tp"] = float(tp)
     ok, res = send(req, f"open {sig['direction']} {req['volume']} {sym} at {price}")
     if not ok:
         return None
@@ -382,6 +427,31 @@ def close(ticket, sym, volume, why):
     }
     ok, _ = send(req, f"close {vol} {sym} ({why})")
     return ok
+
+
+def lock_stop(ticket, sym, mine):
+    """The profit lock's stop price for an open position, or None (the Boss, 2026-12-05).
+
+    Above LOCK_FROM_USD in profit, the stop locks LOCK_SHARE of the best profit seen (kept in the state, so it
+    only ever rises). The price comes from the position's own dollars per point, so it works on any symbol.
+    """
+    p = position(ticket)
+    if p is None:
+        return None
+    profit = float(p.profit)
+    mine["peak"] = max(float(mine.get("peak", 0.0)), profit)
+    if mine["peak"] <= LOCK_FROM_USD:
+        return None
+    tick = mt5.symbol_info_tick(sym)
+    buy = p.type == mt5.POSITION_TYPE_BUY
+    close_price = tick.bid if buy else tick.ask
+    side = 1 if buy else -1
+    moved = (close_price - p.price_open) * side
+    if moved <= 0 or profit <= 0:
+        return None
+    per_point = profit / moved  # dollars for one unit of price move on this position
+    keep = mine["peak"] * LOCK_SHARE
+    return p.price_open + side * keep / per_point
 
 
 def move_stop(ticket, sym, stop):
@@ -423,8 +493,7 @@ def apply_remote(settings):
         BASE_MAX_OPEN = settings["maxOpen"]
     if isinstance(settings.get("maxLateMinutes"), (int, float)):
         MAX_LATE_MINUTES = settings["maxLateMinutes"]
-    if isinstance(settings.get("useBrokerStop"), bool):
-        USE_BROKER_STOP = settings["useBrokerStop"]
+    # (useBrokerStop is ignored: the stop and take profit always go on the broker now, 2026-12-05.)
     HFT = settings.get("hft") is True
     # High-frequency mode lifts it to at least 20; turned off, it's back.
     # High-frequency mode: no cap on open trades.
@@ -442,7 +511,88 @@ def apply_remote(settings):
     )
 
 
+# ── connecting from the dashboard (no token in config.ini) ──────────────────
+def link_from_dashboard():
+    """Show a code, open the member's OG Signals dashboard and wait until they
+    press Connect there; then keep the access in link.json and carry on."""
+    global TOKEN, FROM_LINK
+    account = ""
+    try:
+        info = mt5.account_info()
+        if info:
+            account = str(info.login)
+    except Exception:
+        pass
+    while True:
+        try:
+            r = requests.post(
+                LINK_URL,
+                json={"action": "start", "stick": STICK, "host": platform.node()[:60], "account": account},
+                timeout=15,
+            )
+            start = r.json()
+        except (requests.RequestException, ValueError):
+            log("Can't reach OG B0T to connect. Trying again in 15s...")
+            time.sleep(15)
+            continue
+        if not start.get("ok"):
+            log("OG B0T is busy. Trying again in 30s...")
+            time.sleep(30)
+            continue
+        code, secret, url = start["code"], start["secret"], start["url"]
+        wait = max(2, int(start.get("pollSeconds") or 3))
+        print("", flush=True)
+        print("  ==============================================", flush=True)
+        print("    CONNECT THIS BOT TO YOUR OG SIGNALS ACCOUNT", flush=True)
+        print(f"    Code:  {code}", flush=True)
+        print("    Your dashboard is opening. Sign in and press Connect.", flush=True)
+        print(f"    Or open: {url}", flush=True)
+        print("  ==============================================", flush=True)
+        print("", flush=True)
+        try:
+            webbrowser.open(url)
+        except Exception:
+            pass
+        while True:
+            time.sleep(wait)
+            try:
+                got = requests.post(
+                    LINK_URL, json={"action": "poll", "code": code, "secret": secret}, timeout=15
+                ).json()
+            except (requests.RequestException, ValueError):
+                continue
+            status = got.get("status")
+            if status == "waiting":
+                continue
+            if status == "linked" and len(str(got.get("token", ""))) >= 24:
+                TOKEN = str(got["token"])
+                FROM_LINK = True
+                tmp = LINK_FILE + ".tmp"
+                with open(tmp, "w", encoding="utf-8") as f:
+                    json.dump({"token": TOKEN, "linked": datetime.now(timezone.utc).isoformat()}, f)
+                os.replace(tmp, LINK_FILE)
+                log("Connected to your OG Signals account. Starting to copy.")
+                return
+            if status == "refused":
+                log(got.get("message") or "That account can't use the OG SIGNAL BOT yet.")
+                time.sleep(30)
+            else:
+                log("The code ran out. Here's a new one.")
+            break
+
+
+def forget_link():
+    global TOKEN
+    TOKEN = ""
+    try:
+        os.remove(LINK_FILE)
+    except OSError:
+        pass
+
+
 def fetch():
+    if len(TOKEN) < 24:
+        link_from_dashboard()
     headers = {"x-copy-token": TOKEN}
     # Tell the server this account's balance, so the signals chat sizes gold
     # by the same balance this copier does.
@@ -453,18 +603,44 @@ def fetch():
     # stick and one account, and runs one copy at a time).
     headers["x-copy-stick"] = STICK
     headers["x-copy-instance"] = INSTANCE
+    global LAST_LOGIN
     try:
         info = mt5.account_info()
         if info:
-            headers["x-copy-account"] = str(info.login)
+            LAST_LOGIN = str(info.login)
+    except Exception:
+        info = None
+    # The account it was last logged in to, so a logged-out MT5 still checks in (and the page says why).
+    if LAST_LOGIN:
+        headers["x-copy-account"] = LAST_LOGIN
+    # This PC's health for the member's Bot page: MT5 logged in, Algo Trading on, the latest error.
+    headers["x-copy-logged-in"] = "1" if info else "0"
+    try:
+        term = mt5.terminal_info()
+        if term is not None:
+            headers["x-copy-trade-allowed"] = "1" if term.trade_allowed else "0"
     except Exception:
         pass
+    # About once a minute: this copier's closed trades, for the member's Results page.
+    global LAST_CLOSED_AT
+    if time.time() - LAST_CLOSED_AT >= CLOSED_EVERY:
+        LAST_CLOSED_AT = time.time()
+        closed = closed_trades()
+        if closed is not None:
+            headers["x-copy-closed"] = closed
+    if LAST_ERROR:
+        headers["x-copy-error"] = "".join(ch for ch in str(LAST_ERROR) if 32 <= ord(ch) < 127)[:150]
     global ACCESS_NOTE, ACCESS
     r = requests.get(FEED_URL, headers=headers, timeout=10)
     if r.status_code == 403:
         try:
             refused = r.json()
         except ValueError:
+            if FROM_LINK:
+                # The dashboard access was replaced or removed: connect again.
+                log("This bot's access stopped working. Connect it again from your dashboard.")
+                forget_link()
+                return None
             sys.exit("The feed said Forbidden: check the token in config.ini.")
         message = refused.get("message") or "Access refused."
         if refused.get("reason") == "running_elsewhere":
@@ -555,8 +731,22 @@ def step(state):
                 mine["volume"] = round(vol - half, 8)
             else:
                 mine["half"] = True  # too small to split: the whole lot rides the trail
-        if USE_BROKER_STOP and ticket > 0 and not sig.get("hiddenStop"):
-            move_stop(ticket, sym, sig["stopNow"])
+        if ticket > 0:
+            # The signal's stop, or the profit lock when that's better (never loosened).
+            stop = float(sig["stopNow"])
+            locked = lock_stop(ticket, sym, mine)
+            if locked is not None:
+                better = locked > stop if sig["direction"] == "BUY" else locked < stop
+                if better:
+                    stop = locked
+            p = position(ticket)
+            if p is not None and p.sl:
+                # Never move the broker stop backwards.
+                if sig["direction"] == "BUY":
+                    stop = max(stop, p.sl)
+                else:
+                    stop = min(stop, p.sl)
+            move_stop(ticket, sym, round(stop, mt5.symbol_info(sym).digits))
     # Signals that dropped out of the feed (over a day old): close what's left,
     # then forget them.
     for sid in list(state):
@@ -568,6 +758,36 @@ def step(state):
                 continue
         del state[sid]
     save_state(state)
+
+
+def closed_trades():
+    """This copier's trades closed in the last week, newest first (at most 20), for the Results page.
+
+    Each is ticket|symbol|B or S|net|close time, net being profit + swap + commission, so the
+    spread is already in it (a buy closes on the bid, a sell on the ask). None when MT5 can't say.
+    """
+    try:
+        end = datetime.now() + timedelta(days=1)
+        deals = mt5.history_deals_get(end - timedelta(days=8), end) or []
+        still_open = {p.ticket for p in (mt5.positions_get() or [])}
+    except Exception:
+        return None
+    trades = {}
+    for d in deals:
+        if d.magic != MAGIC or not d.position_id or d.position_id in still_open:
+            continue
+        t = trades.setdefault(d.position_id, {"net": 0.0, "side": None, "sym": d.symbol, "at": 0, "out": False})
+        t["net"] += d.profit + d.swap + d.commission
+        if d.entry == mt5.DEAL_ENTRY_IN:
+            t["side"] = "B" if d.type == mt5.DEAL_TYPE_BUY else "S"
+        elif d.entry in (mt5.DEAL_ENTRY_OUT, mt5.DEAL_ENTRY_OUT_BY):
+            t["out"] = True
+            t["at"] = max(t["at"], int(d.time))
+            if t["side"] is None:
+                t["side"] = "S" if d.type == mt5.DEAL_TYPE_BUY else "B"
+    done = sorted((p for p in trades.items() if p[1]["out"] and p[1]["side"]), key=lambda p: -p[1]["at"])[:20]
+    clean = lambda v: "".join(ch for ch in str(v) if ch.isalnum() or ch in "._-")[:16]
+    return ";".join(f"{pid}|{clean(t['sym'])}|{t['side']}|{t['net']:.2f}|{t['at']}" for pid, t in done)
 
 
 def today_profit():
@@ -608,7 +828,10 @@ def write_status(state, error=None):
 
 
 def main():
+    global LAST_ERROR
     connect()
+    if len(TOKEN) < 24:
+        link_from_dashboard()
     state = load_state()
     size = "the bot's lot for each signal" if LOT_SETTING == "bot" else f"{LOT} lots"
     log(f"Copying {', '.join(MARKETS)} at {size}, every {POLL_SECONDS}s. Ctrl+C to stop.")
@@ -623,6 +846,7 @@ def main():
         except Exception as e:  # keep going: one bad pass must not stop the copier
             error = str(e)
             log(f"error: {e}")
+        LAST_ERROR = error
         if time.time() - last_status >= 2:
             write_status(state, error)
             last_status = time.time()

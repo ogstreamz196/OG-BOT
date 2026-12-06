@@ -270,12 +270,14 @@ describe("the Copy Trader B0T's live tally", () => {
       { BTCUSD: 9.3 },
       { copying: ["📋 ₿ BTC SELL 0.1 lot · +$2.53 so far"] },
     );
-    expect(text.split("\n").slice(0, 3)).toEqual([
+    // Balance first, then the tally, then the rest (the Boss, 2026-11-30).
+    expect(text.split("\n").slice(0, 5)).toEqual([
+      "💰 Balance: $1,009.30",
+      "🏆 67% win rate · ✅ 2 · 🛑 1 · every signal",
       "📋 COPY TRADER B0T",
       "📋 ₿ BTC SELL 0.1 lot · +$2.53 so far",
       "🔥 2 wins in a row",
     ]);
-    expect(text).toMatch(/💰 Balance: \$1,009\.30$/);
     expect(text).not.toMatch(/OG TRADE BOT|My boy/);
   });
 });

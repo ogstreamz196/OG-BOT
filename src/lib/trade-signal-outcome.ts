@@ -502,3 +502,77 @@ export function trackRecordText(rows: ClosedSignal[], days: number): string | nu
   const tail = other > 0 ? `, ${other} ended early or ran out of time` : "";
   return `last ${days} days, ${filled.length} signals filled: TP1 hit on ${tp1} (${pct}%), stopped out before TP1 on ${stopped}${tail}. Past results don't promise future ones.`;
 }
+
+/**
+ * The Boss (2026-12-01): "delete the trades that have closed, keep chat tidy",
+ * then "remove closed trades as soon as they are done or expired": a finished
+ * trade's card leaves the signals chat straight away.
+ */
+export const CLOSED_CARD_GRACE_MS = 0;
+
+/** Which finished cards are due to leave the chat now (closed long enough ago). */
+export function closedCardsDue<
+  T extends { status: string; message_id: number | null; closed_at: string | null },
+>(rows: T[], now: number, graceMs = CLOSED_CARD_GRACE_MS): T[] {
+  return rows.filter(
+    (r) =>
+      !!r.message_id &&
+      !ACTIVE_STATUSES.includes(r.status as SignalStatus) &&
+      !!r.closed_at &&
+      Date.parse(r.closed_at) + graceMs <= now,
+  );
+}
+
+/**
+ * The take profit that follows the trailing stop (the Boss, 2026-12-01: "I want tp to keep moving up as sl
+ * follows"): one original take-profit distance (entry to the first TP) ahead of the stop, never pulled back
+ * and never past the far cap. Pure.
+ */
+export function followingTp(o: {
+  direction: "BUY" | "SELL";
+  entry: number;
+  /** The take profit the trade was sent with. */
+  tp0: number;
+  /** Where the trailing stop is now. */
+  stop: number;
+  /** Where the take profit is now (it never moves back). */
+  current?: number;
+}): number | null {
+  const side = o.direction === "BUY" ? 1 : -1;
+  const d = (o.tp0 - o.entry) * side;
+  if (!(d > 0) || !Number.isFinite(o.stop)) return null;
+  const cap = o.entry + side * d * TP_TRAIL.CAP;
+  let tp = o.stop + side * d;
+  if ((tp - cap) * side > 0) tp = cap;
+  if (o.current != null && Number.isFinite(o.current) && (o.current - tp) * side > 0)
+    tp = o.current;
+  return tp;
+}
+
+/**
+ * Bitcoin's 5-minute re-check (the Boss, 2026-12-02: "when 5m is up, re-evaluate the trade and close if bias
+ * has changed"): the start of the newest finished 5-minute candle to judge, or null when none is due (the trade
+ * hasn't been in for a full 5 minutes yet, or that candle was already judged). Pure.
+ */
+export const REBIAS_MS = 5 * 60_000;
+export function rebiasDue(o: {
+  enteredAt: number | null;
+  checkedAt: number | null;
+  now: number;
+}): number | null {
+  if (o.enteredAt == null || !Number.isFinite(o.enteredAt)) return null;
+  const last = Math.floor(o.now / REBIAS_MS) * REBIAS_MS - REBIAS_MS; // the newest finished candle's start
+  if (last + REBIAS_MS < o.enteredAt + REBIAS_MS) return null; // not a full 5 minutes in the trade yet
+  if (o.checkedAt != null && o.checkedAt >= last) return null;
+  return last;
+}
+
+/** Whether the 5-minute bias now points against the trade. Ranging isn't a flip. Pure. */
+export function biasFlipped(
+  direction: "BUY" | "SELL",
+  bias: "bullish" | "bearish" | "ranging" | null,
+): boolean {
+  return (
+    (direction === "BUY" && bias === "bearish") || (direction === "SELL" && bias === "bullish")
+  );
+}

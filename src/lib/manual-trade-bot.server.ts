@@ -13,6 +13,7 @@ import {
   buildManualTrade,
   clampSl,
   clampTp,
+  CONTRACT_VALUE,
   MANUAL_DEFAULTS,
   MARKET_LABEL,
   type Market,
@@ -22,6 +23,18 @@ export const DRAFT_KEY = "copy.manualDraft";
 export const MANUAL_BUTTON = "✋ Manual trade";
 export const MANUAL_LOTS = [0.01, 0.05, 0.1, 0.5];
 export const MANUAL_RISKS = [0.5, 1, 2];
+
+/**
+ * One − or + on the manual lot (the Boss, 2026-12-01): 0.02 steps up to 1.0, then 0.1 steps, never below
+ * 0.02 or above 10. Pure.
+ */
+export function nextManualLot(lot: number, dir: 1 | -1): number {
+  const cur = Number.isFinite(lot) && lot > 0 ? lot : 0.02;
+  const step = dir > 0 ? (cur < 0.999 ? 0.02 : 0.1) : cur > 1.001 ? 0.1 : 0.02;
+  let next = cur + dir * step;
+  if (dir < 0 && cur > 1.001 && next < 1) next = 1; // coming down from above 1.0, stop at 1.0
+  return Math.min(10, Math.max(0.02, Math.round(next * 100) / 100));
+}
 
 export type Draft = {
   market: Market;
@@ -46,7 +59,7 @@ export type TradeScope = "group" | "own";
 export const DEFAULT_DRAFT: Draft = {
   market: "XAUUSD",
   direction: "BUY",
-  lot: 0.05,
+  lot: 0.02,
   riskPct: null,
   sl: MANUAL_DEFAULTS.XAUUSD.sl,
   tp: MANUAL_DEFAULTS.XAUUSD.tp,
@@ -58,12 +71,13 @@ export function parseDraft(value: string | null | undefined): Draft {
   try {
     const d = JSON.parse(value ?? "") as Partial<Draft>;
     const market: Market = d.market === "BTCUSD" ? "BTCUSD" : "XAUUSD";
-    const lot = MANUAL_LOTS.includes(Number(d.lot)) ? Number(d.lot) : null;
+    const n = Number(d.lot);
+    const lot = Number.isFinite(n) && n >= 0.02 && n <= 10 ? Math.round(n * 100) / 100 : null;
     const riskPct = MANUAL_RISKS.includes(Number(d.riskPct)) ? Number(d.riskPct) : null;
     return {
       market,
       direction: d.direction === "SELL" ? "SELL" : "BUY",
-      lot: lot ?? (riskPct ? null : 0.05),
+      lot: lot ?? (riskPct ? null : 0.02),
       riskPct: lot ? null : riskPct,
       sl: clampSl(market, Number(d.sl) || MANUAL_DEFAULTS[market].sl),
       tp: clampTp(market, Number(d.tp) || MANUAL_DEFAULTS[market].tp),
@@ -77,6 +91,16 @@ export function parseDraft(value: string | null | undefined): Draft {
 
 const money = (n: number) =>
   `$${n.toLocaleString("en-GB", { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
+
+/**
+ * Dollars a price move is worth on the draft's lot (the Boss, 2026-12-01: show the stop and target as money made
+ * or lost, with the price move second). Null when the lot is set by a risk % instead. Pure.
+ */
+export function moveUsd(d: Pick<Draft, "market" | "lot">, distance: number): number | null {
+  if (!d.lot) return null;
+  return Math.round(distance * CONTRACT_VALUE[d.market] * d.lot * 100) / 100;
+}
+const cash = (n: number) => `$${n.toFixed(2)}`;
 
 /** The size line: the fixed lot, or the risk % with the lot it works out to now. Pure. */
 export function sizeLine(d: Draft, balance: number | null, account = "the test account"): string {
@@ -125,7 +149,14 @@ export function manualText(
     "",
     `${d.direction === "BUY" ? "🟢 BUY" : "🔴 SELL"} ${name} at the price when you place it`,
     sizeLine(d, balance, scope === "own" ? "your balance" : "the test account"),
-    `🛑 Stop: ${money(d.sl)} away · 🎯 Target: ${money(d.tp)} away (1:${rr})`,
+    // In dollars of profit or loss on this lot (the Boss, 2026-12-01), not the asset's price move.
+    moveUsd(d, d.sl) != null
+      ? `🛑 Stop: lose ${cash(moveUsd(d, d.sl)!)} if it goes against you`
+      : `🛑 Stop: price moves ${money(d.sl)} against you (pick a lot to see dollars)`,
+    moveUsd(d, d.tp) != null
+      ? `🎯 Target: make ${cash(moveUsd(d, d.tp)!)} profit · reward 1:${rr}`
+      : `🎯 Target: price moves ${money(d.tp)} your way · reward 1:${rr}`,
+    "The spread comes off both, so the real figures are a little lower.",
     trailLine(d),
     "",
     d.confirming
@@ -159,23 +190,37 @@ export function manualKeyboard(d: Draft): { inline_keyboard: Button[][] } {
         { text: tick(d.direction === "BUY", "🟢 BUY"), callback_data: "mt:dir:BUY" },
         { text: tick(d.direction === "SELL", "🔴 SELL"), callback_data: "mt:dir:SELL" },
       ],
-      MANUAL_LOTS.map((n) => ({
-        text: tick(d.lot === n, `${n} lot`),
-        callback_data: `mt:lot:${n}`,
-      })),
+      // Lot size: − and + (0.02 steps up to 1.0, then 0.1 steps).
+      [
+        { text: "➖", callback_data: "mt:lot:-1" },
+        { text: `📏 ${d.lot ?? "risk"} lot`, callback_data: "mt:noop" },
+        { text: "➕", callback_data: "mt:lot:1" },
+      ],
       MANUAL_RISKS.map((n) => ({
         text: tick(!d.lot && d.riskPct === n, `Risk ${n}%`),
         callback_data: `mt:risk:${n}`,
       })),
       [
-        { text: "➖", callback_data: `mt:sl:-${step}` },
-        { text: `🛑 Stop ${money(d.sl)}`, callback_data: "mt:noop" },
-        { text: "➕", callback_data: `mt:sl:${step}` },
+        { text: "➖", callback_data: d.lot ? "mt:slusd:-1" : `mt:sl:-${step}` },
+        {
+          text:
+            moveUsd(d, d.sl) != null
+              ? `🛑 Lose ${cash(moveUsd(d, d.sl)!)}`
+              : `🛑 Move ${money(d.sl)}`,
+          callback_data: "mt:noop",
+        },
+        { text: "➕", callback_data: d.lot ? "mt:slusd:1" : `mt:sl:${step}` },
       ],
       [
-        { text: "➖", callback_data: `mt:tp:-${step}` },
-        { text: `🎯 Target ${money(d.tp)}`, callback_data: "mt:noop" },
-        { text: "➕", callback_data: `mt:tp:${step}` },
+        { text: "➖", callback_data: d.lot ? "mt:tpusd:-1" : `mt:tp:-${step}` },
+        {
+          text:
+            moveUsd(d, d.tp) != null
+              ? `🎯 Make ${cash(moveUsd(d, d.tp)!)}`
+              : `🎯 Move ${money(d.tp)}`,
+          callback_data: "mt:noop",
+        },
+        { text: "➕", callback_data: d.lot ? "mt:tpusd:1" : `mt:tp:${step}` },
       ],
       [
         {
@@ -215,8 +260,33 @@ export function applyManualTap(
         val === "SELL" ? "SELL" : "BUY",
       );
     case "lot": {
-      const n = Number(val);
-      return MANUAL_LOTS.includes(n) ? keep({ ...d, lot: n, riskPct: null }, `${n} lot`) : keep(d);
+      const dir = Number(val) < 0 ? -1 : 1;
+      const old = d.lot ?? 0.02;
+      const n = nextManualLot(old, dir);
+      // The stop and target keep the same dollars when the lot changes (the Boss, 2026-12-01).
+      const k = old / n;
+      const r2 = (x: number) => Math.round(x * 100) / 100;
+      return keep(
+        {
+          ...d,
+          lot: n,
+          riskPct: null,
+          sl: clampSl(d.market, r2(d.sl * k)),
+          tp: clampTp(d.market, r2(d.tp * k)),
+        },
+        `${n} lot`,
+      );
+    }
+    case "slusd":
+    case "tpusd": {
+      // $1 of profit or loss per tap, at the current lot (the Boss, 2026-12-01: "show it in 3usd profit").
+      if (!d.lot) return keep(d);
+      const per = 1 / (CONTRACT_VALUE[d.market] * d.lot);
+      const move = (Number(val) < 0 ? -1 : 1) * per;
+      const r2 = (x: number) => Math.round(x * 100) / 100;
+      return kind === "slusd"
+        ? keep({ ...d, sl: clampSl(d.market, r2(d.sl + move)) })
+        : keep({ ...d, tp: clampTp(d.market, r2(d.tp + move)) });
     }
     case "risk": {
       const n = Number(val);

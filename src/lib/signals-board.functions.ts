@@ -17,8 +17,7 @@ export type BoardFrame = "1H" | "15M";
 export type BoardMarket = (typeof BOARD_MARKETS)[number]["code"];
 
 export type BoardRow =
-  | { code: BoardMarket; ok: true; signal: SignalSummary }
-  | { code: BoardMarket; ok: false };
+  { code: BoardMarket; ok: true; signal: SignalSummary } | { code: BoardMarket; ok: false };
 
 export type SignalsBoard =
   | { open: false }
@@ -126,7 +125,16 @@ async function readPrices(): Promise<BoardPrices> {
 
 export type SignalsOverview =
   | { open: false }
-  | { open: true; staffOnly: boolean; record: SignalRecord | null };
+  | {
+      open: true;
+      staffOnly: boolean;
+      record: SignalRecord | null;
+      /**
+       * When the next signal on any market is likely (the signals bot's own estimate from when it has
+       * really posted over the last week), as times: soonest, middle and latest. Null with too little history.
+       */
+      next: { lo: string; mid: string; hi: string } | null;
+    };
 
 /**
  * Whether the page is open for this member, and the signal record (the same
@@ -141,10 +149,15 @@ export const getSignalsOverview = createServerFn({ method: "GET" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { cached } = await import("./server-cache");
     const { signalRecord } = await import("./signal-record.server");
-    const record = await cached("signal-record", 60_000, () => signalRecord(supabaseAdmin)).catch(
-      () => null,
-    );
-    return { open: true, staffOnly: gate.staffOnly, record };
+    const { signalEta } = await import("./signal-eta.server");
+    const now = Date.now();
+    const [record, eta] = await Promise.all([
+      cached("signal-record", 60_000, () => signalRecord(supabaseAdmin)).catch(() => null),
+      signalEta(null, 15, now),
+    ]);
+    const at = (m: number) => new Date(now + m * 60_000).toISOString();
+    const next = eta ? { lo: at(eta.lo), mid: at(eta.mid), hi: at(eta.hi) } : null;
+    return { open: true, staffOnly: gate.staffOnly, record, next };
   });
 
 /**

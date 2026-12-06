@@ -4,18 +4,20 @@
 // timeframe trend turns against it or time runs out, keeps a live price line
 // on the signal card, and builds the honest track record shown on new
 // signals. Outcome rules live in trade-signal-outcome.ts.
-import type { Instrument } from "./trade-signal";
+import { BROKER_SYMBOLS, type Instrument } from "./trade-signal";
 import type { SignalFeeds, SignalPlan } from "./trade-signal-context.server";
 import { backtestKey, parseSavedBacktest, type SavedBacktest } from "./trade-signal-backtest";
 import { shiftCandles, spotOffset } from "./trade-signal-extras";
 import { usdPerLotMove } from "./trade-bias";
 import {
+  followingTp,
   ACTIVE_STATUSES,
   advanceTimed,
   brokerLevels,
   limitsFrom,
   isActive,
   profitLock,
+  GAIN_LOCK,
   targetsReached,
   tpTrailArm,
   trackRecordText,
@@ -23,8 +25,40 @@ import {
   type OutcomeEvent,
   type SignalStatus,
   type TpMove,
+  REBIAS_MS,
+  biasFlipped,
+  rebiasDue,
 } from "./trade-signal-outcome";
 import { cached } from "./server-cache";
+
+
+/** Setups whose take profit or stop was already pushed (the same setup goes to several chats). */
+const pushedOutcomes = new Map<string, number>();
+
+/** App notifications (push.ts): a signal reached a target or its stop. Never waits, never throws. */
+function pushOutcome(
+  row: { market: string; label?: string | null; direction: "BUY" | "SELL"; entry: number | string },
+  status: string,
+) {
+  const key = `${row.market}|${row.direction}|${Number(row.entry)}|${status}`;
+  const now = Date.now();
+  for (const [k, at] of pushedOutcomes) if (now - at > 6 * 3600_000) pushedOutcomes.delete(k);
+  if (pushedOutcomes.has(key)) return;
+  pushedOutcomes.set(key, now);
+  void import("./push")
+    .then(async ({ outcomePush }) => {
+      const m = outcomePush({
+        id: `${row.market}-${row.direction}-${Number(row.entry)}`,
+        label: row.label ?? row.market,
+        direction: row.direction,
+        status,
+      });
+      if (!m) return;
+      const { pushSend } = await import("./push.server");
+      await pushSend(m);
+    })
+    .catch(() => undefined);
+}
 
 const TABLE = "trade_signals" as never;
 const RECORD_DAYS = 30;
@@ -259,6 +293,46 @@ export function chatLiveLine(row: Row, price: number, now: number, _lots?: numbe
   return row.status === "pending"
     ? `📍 ${fmt(price)} · waiting for entry · ${when}`
     : `📍 ${fmt(price)} · ${when}`;
+}
+
+/**
+ * The signals chat's card while a trade is live (the Boss, 2026-12-01: "make
+ * the pending order display entry price, tp and sl. Nice n simple clutter
+ * free"): side and pair, entry, take profit, stop loss (where the stop is now,
+ * once it has trailed), and one line with the price now.
+ */
+export function simpleChatCard(
+  row: Pick<
+    Row,
+    "direction" | "label" | "timeframe" | "entry" | "stop" | "tp1" | "decimals" | "feeds"
+  > & { tp3?: number },
+  status: SignalStatus,
+  price: number | null,
+  now: number,
+): string {
+  const fmt = (n: number) => Number(n).toFixed(row.decimals);
+  const buy = row.direction === "BUY";
+  const sl = trailOf(row) ?? Number(row.stop);
+  const when = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Europe/London",
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(new Date(now));
+  return [
+    `${buy ? "🟢 BUY" : "🔴 SELL"} ${row.label}${row.timeframe ? ` · ${row.timeframe.toUpperCase()}` : ""}`,
+    `📍 Entry ${fmt(Number(row.entry))}`,
+    // Once the take profit follows the trailing stop, the one it's heading for now.
+    `🎯 TP ${fmt(Number(row.feeds?.trail?.follow && row.tp3 != null ? row.tp3 : row.tp1))}`,
+    `🛑 SL ${fmt(sl)}`,
+    ...(price != null && Number.isFinite(price)
+      ? [
+          "",
+          `${status === "pending" ? "⏳ Pending" : "✅ In the trade"} · now ${fmt(price)} · ${when}`,
+        ]
+      : status === "pending"
+        ? ["", "⏳ Pending"]
+        : []),
+  ].join("\n");
 }
 
 /** The signals chat's line when the take profit becomes a trailing stop. */
@@ -613,6 +687,8 @@ function instrumentFor(row: Row): Instrument {
     yahoo: row.feeds.yahoo,
     pip: row.pip ?? undefined,
     ...(row.feeds.spot ? { spot: row.feeds.spot } : {}),
+    // Vantage's own candles for the broker-priced markets (silver, EUR/USD, GBP/USD, WTI oil).
+    ...(BROKER_SYMBOLS[row.market] ? { broker: BROKER_SYMBOLS[row.market] } : {}),
   };
 }
 
@@ -661,6 +737,16 @@ export async function watchSignals(now = Date.now()): Promise<{ active: number; 
   const closeIds = await import("./close-trades.server")
     .then((m) => m.closeAskIds(admin, now))
     .catch(() => new Set<string>());
+  // Quick-profit mode (safety stop off): every filled trade banks as soon as
+  // it's in profit after the spread.
+  const mirror = await import("./copy-mirror.server");
+  const rebate = await mirror.quickProfitOn().catch(() => false);
+  // Gold joins rebate mode only above the balance floor (more margin).
+  const rebateBal = rebate ? await mirror.rebateBalance(admin).catch(() => null) : null;
+  // The Boss's "close ALL": every listed trade closes now, win or lose.
+  const closeAll = await import("./close-trades.server")
+    .then((m) => m.closeAllIds(admin, now))
+    .catch(() => new Set<string>());
 
   let eventCount = 0;
   for (const group of byMarket.values()) {
@@ -669,6 +755,9 @@ export async function watchSignals(now = Date.now()): Promise<{ active: number; 
     // Only finished minutes, so a bar is never judged half-formed.
     const closedRaw = raw.filter((c) => c.t + MINUTE <= now);
     const trendCache = new Map<string, Promise<string | null>>();
+    // Bitcoin's 5-minute re-check reads the 5-minute chart once per pass (only when a re-check is due).
+    let fiveMin:
+      Promise<{ t: number; o: number; h: number; l: number; c: number; v?: number }[]> | undefined;
     // Proxy charts (gold): the live spot quote, to re-check the gap each pass.
     // (Gold and bitcoin follow Vantage's own price when MetaApi's set up.)
     const brokered = ctx.BROKER_MARKETS.has(inst.code);
@@ -792,6 +881,8 @@ export async function watchSignals(now = Date.now()): Promise<{ active: number; 
         // trade's stop follows it. Members hear about it once per extra risk
         // locked in (the first time at the entry), not every minute.
         const trailedTo = [...result.events].reverse().find((e) => e.kind === "trailed")?.price;
+        // The take profit that followed the stop this pass (saved with the update below).
+        let followedTp: number | null = null;
         const trailSaid = Number(row.feeds?.trail?.said ?? -1);
         let trailStep = trailSaid;
         if (trailedTo != null && row.feeds?.trail) {
@@ -805,9 +896,39 @@ export async function watchSignals(now = Date.now()): Promise<{ active: number; 
             ...row.feeds,
             trail: { ...row.feeds.trail, stop: trailedTo, said: trailStep },
           };
+          // Armed at half way to the take profit: the take profit follows the stop up (followingTp).
+          const tp0 = Number(row.feeds.tp0 ?? row.tp1);
+          const follow = row.feeds.trail?.follow
+            ? followingTp({
+                direction: row.direction,
+                entry: Number(row.entry),
+                tp0,
+                stop: trailedTo,
+                current: Number(row.tp3),
+              })
+            : null;
+          if (follow != null) {
+            const dp = Math.max(0, Math.min(8, Number(row.decimals) || 2));
+            const tpNow = Number(follow.toFixed(dp));
+            if (tpNow !== Number(row.tp3)) {
+              row.tp2 = row.tp3 = tpNow;
+              followedTp = tpNow;
+            }
+          }
           if (row.sender_worker === "trade") {
-            const { moveStopToEntry } = await import("./mt5-autotrade.server");
-            await moveStopToEntry(admin, row, trailedTo).catch(() => undefined);
+            const mt5 = await import("./mt5-autotrade.server");
+            if (follow != null)
+              // Both levels at Vantage, moved once the stop has gone a tenth of the TP distance further.
+              await mt5
+                .trailAtBroker(
+                  admin,
+                  row,
+                  trailedTo,
+                  Number(row.tp3),
+                  Math.abs(tp0 - Number(row.entry)) * 0.1,
+                )
+                .catch(() => undefined);
+            else await mt5.moveStopToEntry(admin, row, trailedTo).catch(() => undefined);
           }
         }
         // A trailing trade's stop is the trail's (moved above), never pulled back to the lock.
@@ -854,32 +975,145 @@ export async function watchSignals(now = Date.now()): Promise<{ active: number; 
         // Before TP1, a flip in the higher-timeframe trend calls the setup off.
         // Not for a market-bias call: it can lean against that trend on purpose.
         const update: Record<string, unknown> = { last_checked_at: new Date(now).toISOString() };
+        if (followedTp != null) update.tp2 = update.tp3 = followedTp;
         // The Boss's "close all in profit": still in profit at the live price,
         // it closes there as a locked-in exit (status breakeven with the trail
         // stop at the exit), so it counts as a win, the test account books it
         // on the spread, and every copier closes because it's no longer active.
         let bossClosed = false;
-        if (
-          closeIds.has(row.id) &&
-          (status === "open" || status === "tp1" || status === "tp2") &&
+        const inProfitNow =
           Number.isFinite(lastPrice) &&
-          (lastPrice - Number(row.entry)) * (row.direction === "BUY" ? 1 : -1) > 0
+          (lastPrice - Number(row.entry)) * (row.direction === "BUY" ? 1 : -1) > 0;
+        const running = status === "open" || status === "tp1" || status === "tp2";
+        // Bitcoin's 5-minute re-check (the Boss, 2026-12-02): each time a 5-minute candle closes on a running
+        // 1- or 5-minute bitcoin trade, its 5-minute bias is read again; turned against the trade, it closes
+        // at the live price (in profit as a locked-in win, else called off), the same way as the Boss's close.
+        let rebiasClose = false;
+        if (
+          running &&
+          row.market.startsWith("BTC") &&
+          (row.timeframe === "5M" || row.timeframe === "1M") &&
+          Number.isFinite(lastPrice)
+        ) {
+          const due = rebiasDue({
+            enteredAt: row.entered_at ? Date.parse(row.entered_at) : null,
+            checkedAt: Number(row.feeds?.rebiasAt) || null,
+            now,
+          });
+          if (due != null) {
+            fiveMin ??= ctx
+              .candles(inst, "5m")
+              .then((r) => r.data.filter((c) => c.t + REBIAS_MS <= now))
+              .catch(() => []);
+            const bars = await fiveMin;
+            const { readFrame } = await import("./trade-signal");
+            const bias = bars.length ? (readFrame("5M", bars)?.bias ?? null) : null;
+            row.feeds = { ...row.feeds, rebiasAt: due };
+            update.feeds = { ...row.feeds };
+            rebiasClose = biasFlipped(row.direction, bias);
+          }
+        }
+        // "Close ALL" on a trade that isn't in profit: called off at the live
+        // price (status cancelled: out at the bid/ask on the test account,
+        // and every copier closes because it's no longer active).
+        if (
+          (closeAll.has(row.id) || rebiasClose) &&
+          running &&
+          Number.isFinite(lastPrice) &&
+          !inProfitNow
         ) {
           const dp = Math.max(0, Math.min(8, Number(row.decimals) || 2));
           const exit = Number(lastPrice.toFixed(dp));
+          const by = closeAll.has(row.id) ? "boss" : "rebias";
+          row.feeds = { ...row.feeds, closedBy: by };
+          update.feeds = { ...row.feeds };
+          status = "cancelled";
+          bossClosed = true;
+          const at = exit.toLocaleString("en-GB", {
+            minimumFractionDigits: dp,
+            maximumFractionDigits: dp,
+          });
+          lines.push(
+            by === "boss"
+              ? `🛑 Closed by the Boss at ${at}`
+              : `🔁 The 5-minute bias turned against it, so I've closed it at ${at}`,
+          );
+        }
+        // Rebate mode: in profit after the spread, the stop goes past the
+        // entry at once and trails the price (gain trail), so more trades
+        // end as wins. Once per trade (not when it's already trailing).
+        // Every trade, not only rebate mode (the Boss, 2026-12-01: "try not to close in a loss.
+        // Close it before that happens"): once it's far enough in profit to cover the spread, the
+        // stop goes past the entry at the broker, so a turn closes it green.
+        const rebateHere = rebate && mirror.rebateAllowed(row.market, rebateBal);
+        if (
+          !row.feeds?.bias &&
+          !!row.entered_at &&
+          running &&
+          // Not in the pass a target is hit (that news goes first; the lock follows next pass).
+          // After TP1 the profit lock already guards it; this covers the stretch before it.
+          (rebateHere || (status === row.status && status === "open")) &&
+          row.feeds?.trail?.stop == null
+        ) {
+          const holdRisk = Math.abs(Number(row.entry) - Number(row.stop));
+          const holdGain = (lastPrice - Number(row.entry)) * (row.direction === "BUY" ? 1 : -1);
+          // A long hold locks only once it's half its stop distance in profit (room to run).
+          const start =
+            row.feeds?.hold && !(holdGain >= 0.5 * holdRisk)
+              ? null
+              : mirror.rebateTrailStart(row.direction, Number(row.entry), lastPrice, half);
+          if (start != null) {
+            const dp = Math.max(0, Math.min(8, Number(row.decimals) || 2));
+            const stopAt = Number(start.toFixed(dp));
+            row.feeds = {
+              ...row.feeds,
+              trail: {
+                risk:
+                  Math.abs(Number(row.entry) - Number(row.stop)) ||
+                  Math.abs(stopAt - Number(row.entry)),
+                stop: stopAt,
+                gainKeep: GAIN_LOCK.keep,
+              },
+              ...(rebateHere ? { rebate: true } : { locked: true }),
+            };
+            update.feeds = { ...row.feeds };
+            const at = stopAt.toLocaleString("en-GB", {
+              minimumFractionDigits: dp,
+              maximumFractionDigits: dp,
+            });
+            // The group never hears "rebate mode" (the Boss, 2026-12-02): one wording for both.
+            lines.push(`🔒 In profit: stop to ${at}, past the entry, and trailing`);
+            const { moveStopToEntry } = await import("./mt5-autotrade.server");
+            await moveStopToEntry(admin, row, stopAt).catch(() => undefined);
+          }
+        }
+        if (
+          (closeIds.has(row.id) || closeAll.has(row.id) || rebiasClose) &&
+          running &&
+          inProfitNow
+        ) {
+          const dp = Math.max(0, Math.min(8, Number(row.decimals) || 2));
+          const exit = Number(lastPrice.toFixed(dp));
+          const by = closeIds.has(row.id) || closeAll.has(row.id) ? "boss" : "rebias";
           row.feeds = {
             ...row.feeds,
             trail: {
               ...(row.feeds?.trail ?? { risk: Math.abs(Number(row.entry) - Number(row.stop)) }),
               stop: exit,
             },
-            closedBy: "boss",
+            closedBy: by,
           };
           update.feeds = { ...row.feeds };
           status = "breakeven";
           bossClosed = true;
+          const at = exit.toLocaleString("en-GB", {
+            minimumFractionDigits: dp,
+            maximumFractionDigits: dp,
+          });
           lines.push(
-            `🔒 Closed in profit by the Boss at ${exit.toLocaleString("en-GB", { minimumFractionDigits: dp, maximumFractionDigits: dp })}`,
+            by === "boss"
+              ? `🔒 Closed in profit by the Boss at ${at}`
+              : `🔁 The 5-minute bias turned, so I've banked it at ${at}`,
           );
         }
         // A trailing stop that moved is saved even when nothing's announced.
@@ -952,8 +1186,14 @@ export async function watchSignals(now = Date.now()): Promise<{ active: number; 
           if (arm) {
             armed = true;
             const dp = Math.max(0, Math.min(8, Number(row.decimals) || 2));
-            const cap = Number(arm.cap.toFixed(dp));
             const stop = Number(arm.stop.toFixed(dp));
+            // The take profit follows the trailing stop from here, one TP distance ahead (followingTp).
+            const cap = Number(
+              (
+                followingTp({ direction: row.direction, entry: Number(row.entry), tp0, stop }) ??
+                arm.cap
+              ).toFixed(dp),
+            );
             update.tp2 = update.tp3 = cap;
             row.tp2 = row.tp3 = cap;
             row.feeds = {
@@ -964,15 +1204,16 @@ export async function watchSignals(now = Date.now()): Promise<{ active: number; 
                 stop,
                 ...(arm.gainKeep != null ? { gainKeep: arm.gainKeep } : {}),
                 quiet: true,
+                follow: true,
                 armedAt: new Date(now).toISOString(),
               },
             };
             update.feeds = { ...row.feeds };
             lines.push(inChat ? chatTrailArmLine(row, stop) : trailArmLine(row, stop));
             if (row.sender_worker === "trade") {
+              // The stop and the take profit both move at Vantage too, in one change.
               const mt5 = await import("./mt5-autotrade.server");
-              await mt5.moveStopToEntry(admin, row, stop).catch(() => undefined);
-              await mt5.moveTakeProfit(admin, row, cap).catch(() => undefined);
+              await mt5.trailAtBroker(admin, row, stop, cap, 0).catch(() => undefined);
             }
           }
         }
@@ -1024,6 +1265,8 @@ export async function watchSignals(now = Date.now()): Promise<{ active: number; 
         if (lastJudged !== null) update.last_candle_at = new Date(lastJudged).toISOString();
         if (Number.isFinite(lastPrice)) update.last_price = lastPrice;
         if (status !== row.status) update.status = status;
+        if (status !== row.status && row.sender_worker === "trade" && !row.feeds?.bias)
+          pushOutcome(row, status);
         if (best !== row.best_target) update.best_target = best;
         const filled = result.events.find((e) => e.kind === "filled");
         if (filled) update.entered_at = new Date(filled.at).toISOString();
@@ -1110,22 +1353,34 @@ export async function watchSignals(now = Date.now()): Promise<{ active: number; 
             (live &&
               lastPrice !== Number(row.last_price) &&
               now - (row.last_edit_at ? Date.parse(row.last_edit_at) : 0) >= LIVE_EDIT_MS));
+        // The signals chat: every live card switches to the simple layout once.
+        if (inChat && isActive(status) && !row.feeds?.simple) {
+          row.feeds = { ...row.feeds, simple: true };
+          update.feeds = {
+            ...((update.feeds as SignalFeeds | undefined) ?? row.feeds),
+            simple: true,
+          };
+          reshaped = true;
+        }
         let merged = false;
-        if (editDue) {
+        if (editDue || (inChat && reshaped && row.chat_id && row.message_id && isActive(status))) {
           const shown = inChat ? chatJournal(row.card!, log) : { card: row.card!, log };
           const edited = await senderCall(row, "editMessageText", {
             chat_id: row.chat_id,
             message_id: row.message_id,
-            text: journalCard(
-              shown.card,
-              shown.log,
-              live
-                ? inChat
-                  ? chatLiveLine({ ...row, status }, lastPrice, now, chatLots)
-                  : liveLine({ ...row, status }, lastPrice, now)
-                : null,
-              !!(row.entered_at || update.entered_at),
-            ),
+            text:
+              inChat && isActive(status)
+                ? simpleChatCard(row, status, Number.isFinite(lastPrice) ? lastPrice : null, now)
+                : journalCard(
+                    shown.card,
+                    shown.log,
+                    live
+                      ? inChat
+                        ? chatLiveLine({ ...row, status }, lastPrice, now, chatLots)
+                        : liveLine({ ...row, status }, lastPrice, now)
+                      : null,
+                    !!(row.entered_at || update.entered_at),
+                  ),
             disable_web_page_preview: true,
           });
           merged = edited !== null;
@@ -1176,4 +1431,103 @@ export async function watchSignals(now = Date.now()): Promise<{ active: number; 
     );
   }
   return { active: rows.length, events: eventCount };
+}
+
+/**
+ * Keeps the signals chat tidy (the Boss, 2026-12-01): a trade that has
+ * closed has its card (and any "not reached" notice) deleted from the chat
+ * CLOSED_CARD_GRACE_MS after it closed, and once a pair has nothing in play
+ * its leftover update messages go too. Nothing stored is deleted: the trade
+ * only stops pointing at the chat (chat_id cleared), the same as when a new
+ * signal tidies older ones, so it stays in the track record and learning.
+ * Never throws; says how many cards went.
+ */
+export async function tidyClosedCards(now = Date.now()): Promise<number> {
+  try {
+    const sc = await import("./signal-chat.server");
+    const chatId = await sc.signalsChatId();
+    if (chatId == null) return 0;
+    const admin = await db();
+    const { data, error } = await admin
+      .from(TABLE)
+      .select("*")
+      .eq("chat_id" as never, chatId)
+      .not("status" as never, "in", `(${ACTIVE_STATUSES.join(",")})`)
+      .not("message_id" as never, "is", null)
+      .order("closed_at" as never, { ascending: true })
+      .limit(30);
+    if (error) return 0;
+    const { closedCardsDue } = await import("./trade-signal-outcome");
+    const due = closedCardsDue(
+      (data ?? []) as unknown as (Row & { closed_at: string | null })[],
+      now,
+    );
+    for (const row of due) {
+      // Members' copies of it close too (their broker's stop or take profit usually got there first).
+      const { closeMemberCopies } = await import("./member-copy.server");
+      await closeMemberCopies(admin, {
+        ...row,
+        entry: Number(row.entry),
+        stop: Number(row.stop),
+        tp1: Number(row.tp1),
+        tp2: Number(row.tp2),
+        tp3: Number(row.tp3),
+      }).catch(() => 0);
+      const ids = [row.message_id, Number(row.feeds?.notice) || null].filter(
+        (id): id is number => !!id,
+      );
+      const gone = { chat_id: chatId, message_ids: ids };
+      // Posted by whichever bot sent it; the others try too (any admin bot may delete).
+      await senderCall(row, "deleteMessages", gone);
+      const { telegramApi } = await import("./telegram-api.server");
+      const { workerApi } = await import("./telegram-worker.server");
+      await Promise.all([
+        telegramApi("deleteMessages", gone).catch(() => null),
+        workerApi("deleteMessages", gone).catch(() => null),
+      ]);
+      await admin
+        .from(TABLE)
+        .update({ chat_id: null } as never)
+        .eq("id" as never, row.id);
+      await admin
+        .from("signal_chat_messages" as never)
+        .delete()
+        .eq("chat_id" as never, chatId)
+        .in("message_id" as never, ids as never);
+    }
+    // A pair with nothing left in play: its old update messages go as well.
+    for (const market of new Set(due.map((r) => r.market))) {
+      const { count } = await admin
+        .from(TABLE)
+        .select("id", { count: "exact", head: true })
+        .eq("chat_id" as never, chatId)
+        .eq("market" as never, market)
+        .in("status" as never, ACTIVE_STATUSES);
+      if (count) continue;
+      const { data: ups } = await admin
+        .from("signal_chat_messages" as never)
+        .select("message_id")
+        .eq("chat_id" as never, chatId)
+        .eq("market" as never, market)
+        .eq("kind" as never, "update")
+        .limit(100);
+      const ids = ((ups ?? []) as { message_id: number }[]).map((u) => Number(u.message_id));
+      if (!ids.length) continue;
+      const { telegramApi } = await import("./telegram-api.server");
+      const { workerApi } = await import("./telegram-worker.server");
+      await Promise.all([
+        telegramApi("deleteMessages", { chat_id: chatId, message_ids: ids }).catch(() => null),
+        workerApi("deleteMessages", { chat_id: chatId, message_ids: ids }).catch(() => null),
+      ]);
+      await admin
+        .from("signal_chat_messages" as never)
+        .delete()
+        .eq("chat_id" as never, chatId)
+        .in("message_id" as never, ids as never);
+    }
+    return due.length;
+  } catch (e) {
+    console.warn("[signals] tidying closed cards failed", (e as Error).message);
+    return 0;
+  }
 }

@@ -19,6 +19,7 @@
  * new signal goes the other way. Needs the SIGNALS_BOT_TOKEN and
  * SIGNALS_CHANNEL_ID secrets; without them the scan does nothing.
  */
+import { priorityRotating } from "./signal-markets";
 import { signalRequest, type SignalPair, type SignalTimeframe } from "@/lib/telegram-signals";
 import type { CalendarEvent } from "./trade-signal-extras";
 import { DEFAULT_ENGINE_CONFIG, type ConcurrencyConfig } from "./engine-config";
@@ -31,6 +32,26 @@ export const BROADCAST_MIN_CONFIDENCE = 65;
 const TOP_CONFIDENCE = 90;
 /** Gold and Bitcoin (the Boss brought gold back, 2026-11-07). */
 export const BROADCAST_MARKETS: SignalPair[] = ["XAU", "BTC"];
+
+/**
+ * The other signal markets the scan reads when the "All other pairs" switch is on (silver, EURUSD,
+ * GBPUSD, US oil: SIGNAL_MARKETS past gold and bitcoin). They were never scanned before, so the switch
+ * posted nothing (the Boss, 2026-12-01: "havnt seen any other pairs"). Pure.
+ */
+export function extraScanAsks(
+  markets: readonly string[],
+  frame: SignalTimeframe,
+  pairsOn: boolean,
+  slot?: number,
+): string[] {
+  if (!pairsOn) return [];
+  const extras = markets.filter((m) => m !== "XAUUSD" && m !== "BTCUSD");
+  // Many pairs (the Boss's list, 2026-12-01): a few each pass, in turn, commodities first (the best rebate,
+  // the Boss 2026-12-03; priorityRotating, signal-markets.ts).
+  return (slot == null ? extras : priorityRotating(extras, slot)).map(
+    (m) => `${m} signal ${frame}`,
+  );
+}
 const POSTS = "signal_broadcasts";
 
 type Built = {
@@ -83,6 +104,22 @@ type PostDeps = {
   /** Keeps a silent shadow of a setup that isn't sent (signal-shadows.server.ts). */
   shadow?: (signal: Built, reason: ShadowReason) => Promise<void>;
   follow?: (signal: Built, messageId: number, card: string) => Promise<void>;
+  /**
+   * Places the Boss's MT5 trade for the alert (mt5-autotrade.server.ts). It
+   * starts with the post, not after it (the Boss, 2026-11-28: "place trades
+   * instantly and announce simultaneously in the signal group; a super fast
+   * scalp takes priority"): a 1- or 5-minute scalp's order goes first and the
+   * post follows the moment it's sent; anything slower goes at the same time
+   * as the post. follow still calls it as a backstop (the setup can only be
+   * traded once).
+   */
+  trade?: (signal: Built) => Promise<unknown>;
+  /**
+   * The trading strategy's filter (trade-strategy.ts strategyBlocks): why an
+   * alert for this market, chart and setup isn't posted, or null. The live
+   * scan always passes it (buildScanDeps).
+   */
+  strategyBlocks?: (market: string, frame: string, setup?: unknown) => string | null;
   now: () => number;
   /**
    * After this time the AI desk isn't asked in this run (it would overrun the
@@ -125,6 +162,11 @@ export function compactCard(reply: string): string {
 }
 
 /** The scanner's chart for a card's timeframe label ("1M", "5M", "15M", "1H"); 5m otherwise. */
+/** A super fast scalp (1- or 5-minute): its trade goes before its post. Pure. */
+export function isFastScalp(frame: SignalTimeframe): boolean {
+  return frame === "1m" || frame === "5m";
+}
+
 export function frameOf(label: string | undefined): SignalTimeframe {
   const f = (label ?? "").toLowerCase() as SignalTimeframe;
   return (["1m", "5m", "15m", "1h"] as SignalTimeframe[]).includes(f) ? f : "5m";
@@ -142,13 +184,40 @@ export async function scanAndBroadcast(
   const posted: string[] = [];
   let checked = 0;
   const scanMarkets = deps.markets ?? BROADCAST_MARKETS;
-  const scans = (deps.frames ?? ["5m"]).flatMap((frame) =>
-    scanMarkets.map((pair) => ({ pair, frame })),
-  );
-  for (const { pair, frame } of scans) {
+  // The other pairs join the full scan only (not a one-market send), and only while their switch is on.
+  let pairsOn = false;
+  if (!deps.markets) {
+    try {
+      const { engineConfig } = await import("./engine-config.server");
+      pairsOn = Boolean((await engineConfig()).group.pairs);
+    } catch {
+      pairsOn = false;
+    }
+  }
+  const { SIGNAL_MARKETS } = await import("./signal-markets");
+  const scans = (deps.frames ?? ["5m"])
+    .flatMap((frame) => [
+      ...scanMarkets.map((pair) => ({
+        pair: pair as string,
+        frame,
+        ask: signalRequest(pair, frame),
+      })),
+      ...extraScanAsks(SIGNAL_MARKETS, frame, pairsOn, Math.floor(Date.now() / 60_000)).map(
+        (ask) => ({
+          pair: ask.split(" ")[0],
+          frame,
+          ask,
+        }),
+      ),
+    ])
+    .filter(
+      // No 1-minute bitcoin trades (the Boss, 2026-12-02: "do 5min trades for btc"): its 5-minute chart only.
+      (s) => !(s.frame === "1m" && /^BTC/.test(s.pair)),
+    );
+  for (const { pair, frame, ask } of scans) {
     let signal: Built;
     try {
-      signal = await deps.build(signalRequest(pair, frame));
+      signal = await deps.build(ask);
     } catch (e) {
       console.warn(`[signals] scan of ${pair} ${frame} failed`, e);
       deps.note?.({ market: pair, frame, outcome: "build_failed" });
@@ -326,16 +395,174 @@ async function roomForAnother(
  * running ones (roomForAnother), then follows it and logs it in
  * signal_broadcasts. True if it went.
  */
+/**
+ * A signal ready to announce: as it is when it's a market entry; a waiting entry moved to a market entry
+ * at Vantage's live price (the side it fills on) once price is close (signal-entry.ts), else null.
+ */
+async function enterAtMarket(signal: Built): Promise<Built | null> {
+  const plan = signal.plan as
+    | (NonNullable<Built["plan"]> & {
+        entryType?: "market" | "limit" | "stop";
+        stop: number;
+        targets?: number[];
+        decimals?: number;
+      })
+    | undefined;
+  if (!plan) return null;
+  if (!plan.entryType || plan.entryType === "market") return signal;
+  const { nearEntry, shiftLevels, marketCard } = await import("./signal-entry");
+  const { brokerQuote } = await import("./broker-quotes.server");
+  const q = await brokerQuote(plan.market).catch(() => null);
+  const price = q ? (plan.direction === "BUY" ? q.ask : q.bid) : Number(signal.summary?.price);
+  if (!nearEntry(plan, price)) return null;
+  const dp = plan.decimals ?? signal.summary?.decimals ?? 2;
+  const px = Number(price.toFixed(dp));
+  const moved = shiftLevels(plan, px);
+  return {
+    ...signal,
+    reply: marketCard(signal.reply, plan.entry, px, dp),
+    plan: {
+      ...moved,
+      feeds: { ...plan.feeds, enteredAtMarket: { from: plan.entry, type: plan.entryType } },
+    },
+    ...(signal.summary ? { summary: shiftLevels(signal.summary, px) } : {}),
+  };
+}
+
+/** The Boss's recently closed trades, newest first: one read a minute at most, shared by every pick. */
+let closedCache: {
+  at: number;
+  rows: { market: string; direction: string; profit: number | null; closedAt: number }[];
+} | null = null;
+async function recentClosed(admin: Admin, now: number) {
+  if (closedCache && now - closedCache.at < 60_000) return closedCache.rows;
+  const { data } = await admin
+    .from("mt5_trades")
+    .select("market, direction, profit, closed_at")
+    .eq("status", "closed")
+    .gte("closed_at", new Date(now - 3 * 3_600_000).toISOString())
+    .order("closed_at", { ascending: false })
+    .limit(80);
+  const rows = (
+    (data ?? []) as {
+      market: string;
+      direction: string;
+      profit: number | null;
+      closed_at: string;
+    }[]
+  ).map((r) => ({
+    market: r.market,
+    direction: r.direction,
+    profit: r.profit == null ? null : Number(r.profit),
+    closedAt: Date.parse(r.closed_at),
+  }));
+  closedCache = { at: now, rows };
+  return rows;
+}
+
+/**
+ * Win rate without fewer trades (entry-quality.ts, the Boss, 2026-12-03): a signal against both the
+ * 1-hour and the 15-minute trend, or on a side that just lost LOSS_STREAK in a row, isn't dropped; it waits
+ * as a limit order half a stop further on (sells higher, buys lower). Never throws.
+ */
+async function waitForBetterPrice(admin: Admin, signal: Built, now: number): Promise<Built> {
+  const plan = signal.plan as
+    | (NonNullable<Built["plan"]> & {
+        entryType?: "market" | "limit" | "stop";
+        stop: number;
+        targets?: number[];
+      })
+    | undefined;
+  if (!plan || !(Number(plan.stop) > 0)) return signal;
+  try {
+    const q = await import("./entry-quality");
+    // After LOSS_STREAK losses in a row on this market and side, that side places nothing until
+    // STREAK_PAUSE_MS after the last one (the Boss's 2026-12-03 screenshots: waiting deeper wasn't enough).
+    if (q.onLosingStreak(await recentClosed(admin, now), plan.market, plan.direction, now))
+      return { ...signal, plan: undefined } as Built;
+    // Bitcoin never trades against its 1-hour trend (the Boss, 2026-12-03: OK'd after 105 sells, no buys),
+    // except a hedge of an open trade (the Boss, 2026-12-04: "btc yes hedge").
+    if (q.blockedByTrend(plan.market, plan.direction, signal.summary?.trends, !!plan.feeds?.hedge))
+      return { ...signal, plan: undefined } as Built;
+    if (!q.againstTrend(plan.direction, signal.summary?.trends)) return signal;
+    const deeper = q.deeperLimit(plan);
+    return {
+      ...signal,
+      plan: {
+        ...deeper,
+        feeds: { ...(plan.feeds ?? {}), betterPrice: "against_trend" },
+      },
+      ...(signal.summary ? { summary: q.deeperLimit(signal.summary) } : {}),
+    };
+  } catch {
+    return signal;
+  }
+}
+
 async function postOnce(
   admin: Admin,
   deps: PostDeps,
   found: Built,
   card: (s: Built) => string,
   askDesk = false,
+  /**
+   * HFT's own signals (flood fill, reversals): with HFT on they trade silently and aren't posted in the group
+   * (the Boss, 2026-12-02: "when in flood hft mode, don't announce them signals in the group. Only show the
+   * signals from all other strats").
+   */
+  silentInHft = false,
 ) {
-  let signal = found;
-  const plan = signal.plan;
-  if (!plan) return false;
+  let signal = await waitForBetterPrice(admin, found, deps.now());
+  if (!signal.plan) return false;
+  // A waiting (pullback or breakout) entry isn't announced: it goes out as a market entry once price is
+  // close, else it waits silently for the next minute's scan (the Boss, 2026-12-01).
+  const entered = await enterAtMarket(signal);
+  if (!entered) {
+    // A clear signal still away from its entry goes in MetaTrader's limit order book, silently (2 per pair,
+    // strongest first: placeAutoTrade), HFT on or off (the Boss, 2026-12-02: "don't just announce, place the
+    // actual trades as limit orders"). The copy bot announces it when it fills.
+    let placed: unknown;
+    if (deps.trade) {
+      // Only what could be posted: the market switched on, not a blocked setup, not held back by the gate.
+      const cfg = await import("./engine-config.server")
+        .then((m) => m.engineConfig())
+        .catch(() => DEFAULT_ENGINE_CONFIG);
+      const { groupAllows } = await import("./engine-config");
+      const p = signal.plan;
+      const ok =
+        groupAllows(cfg.group, p.market) &&
+        !deps.strategyBlocks?.(
+          p.market,
+          frameOf(signal.summary?.timeframe),
+          (p.feeds as { setup?: unknown } | undefined)?.setup,
+        ) &&
+        !(deps.gate ? await deps.gate(signal).catch(() => null) : null);
+      placed = ok
+        ? await deps.trade(signal).catch((e) => `failed: ${(e as Error).message}`)
+        : "held back";
+      // Both sides of the market in HFT (the Boss, 2026-12-05): the mirror order on the other side of the price.
+      const price = Number(signal.summary?.price);
+      const hftNow = ok
+        ? await import("./copy-mirror.server").then((m) => m.hftOn()).catch(() => false)
+        : false;
+      if (hftNow && Number.isFinite(price)) {
+        const { mirrorLimit } = await import("./flood-rules");
+        const other = mirrorLimit(p as never, price) as typeof p | null;
+        if (other) await deps.trade({ ...signal, plan: other }).catch(() => undefined);
+      }
+    }
+    deps.note?.({
+      market: signal.plan.market,
+      frame: frameOf(signal.summary?.timeframe),
+      outcome: "waiting_entry",
+      confidence: signal.plan.confidencePct,
+      // What the account did with it (a limit order placed, or why not), so the scan log shows it.
+      ...(typeof placed === "string" ? { detail: placed.slice(0, 120) } : {}),
+    });
+    return false;
+  }
+  signal = entered;
+  const plan = signal.plan!;
   const note = (outcome: import("./signal-scan-log").ScanOutcome, detail?: string) =>
     deps.note?.({
       market: plan.market,
@@ -353,6 +580,38 @@ async function postOnce(
   if (!groupAllows(engineCfg.group, plan.market)) {
     note("switched_off");
     return false;
+  }
+  // The strategy (trade-strategy.ts): bitcoin never posts its losing setup; still followed silently.
+  const blocked =
+    deps.strategyBlocks?.(
+      plan.market,
+      frameOf(signal.summary?.timeframe),
+      (plan.feeds as { setup?: unknown } | undefined)?.setup,
+    ) ?? null;
+  if (blocked) {
+    await deps.shadow?.(signal, "spread").catch(() => undefined);
+    note("strategy_off", blocked);
+    return false;
+  }
+  // Learned from the Boss's trades (trade-learning.ts, 2026-12-04): a stop closer than the bot's minimum (5
+  // spreads on gold, 4 elsewhere) gets widened at the broker and mostly lost (gold 28% won). Kept as a
+  // practice trade instead, so the learning still sees how it would have done.
+  {
+    const [{ currentSpreads }, risk, { stopTooTight }] = await Promise.all([
+      import("./mt5-autotrade.server"),
+      import("./risk-sizing"),
+      import("./trade-learning"),
+    ]);
+    const spread = (await currentSpreads(admin).catch(() => ({}) as Record<string, number>))[
+      plan.market
+    ];
+    const min = risk.minStopSpreads(plan.market);
+    const stop = Number((plan as { stop?: unknown }).stop);
+    if (Number.isFinite(stop) && stopTooTight(Math.abs(plan.entry - stop), spread, min)) {
+      await deps.shadow?.(signal, "spread").catch(() => undefined);
+      note("strategy_off", `stop under ${min} spreads`);
+      return false;
+    }
   }
   const nowIso = new Date(deps.now()).toISOString();
   // Alerts from before the Boss's last purge of the chat don't count any more.
@@ -419,13 +678,50 @@ async function postOnce(
     signal = backed;
   }
   if (deps.paper) signal = await deps.paper(signal).catch(() => signal);
-  const text = card(signal);
+  if (silentInHft && hft) {
+    // Traded on the Boss's account (and members' copies), never announced in the group.
+    if (deps.trade) await deps.trade(signal).catch(() => undefined);
+    note("hft_silent");
+    return true;
+  }
+  // Only active trades are shown (the Boss, 2026-12-02: "don't mention entries before you enter, only show
+  // active trades, not limit orders"): the order goes in first, and the card is posted, already in the done
+  // tense, only once it filled. A limit order, or a setup the account turned down, stays out of the group.
+  const result = deps.trade
+    ? await deps.trade(signal).catch(() => "failed: the order call threw")
+    : undefined;
+  const shown = groupShows(result);
+  if (shown === "no") {
+    note("not_active", typeof result === "string" ? result : undefined);
+    return false;
+  }
+  const { journalCard } = await import("./trade-signal-tracker.server");
+  const text = shown === "entered" ? journalCard(card(signal), [], null, true) : card(signal);
   const messageId = await deps.post(text);
   if (messageId === null) {
     note("not_sent");
     return false;
   }
   note("posted");
+  // App notifications without Telegram (push.ts): every member who wants new signals. Never waits on it.
+  void import("./push")
+    .then(async ({ signalPush }) => {
+      const p = signal.plan;
+      const sum = signal.summary;
+      if (!p || !sum) return;
+      const { pushSend } = await import("./push.server");
+      await pushSend(
+        signalPush({
+          id: `${p.market}-${messageId}`,
+          label: p.label ?? p.market,
+          direction: p.direction,
+          entry: sum.entry,
+          stop: sum.stop,
+          tp1: sum.targets?.[0] ?? sum.entry,
+        }),
+      );
+    })
+    .catch(() => undefined);
   await deps.follow?.(signal, messageId, text);
   await admin.from(POSTS).insert({
     market: plan.market,
@@ -439,6 +735,74 @@ async function postOnce(
     created_at: new Date(deps.now()).toISOString(),
   });
   return true;
+}
+
+/**
+ * Whether the group sees a card, from the account's answer (placeAutoTrade): "entered" once the trade is
+ * open; "as_signal" when the account isn't trading at all (switched off, MetaApi not set up, or a
+ * market-bias call that's never traded), so the group still gets its calls; "no" for a limit order or a
+ * setup the account turned down. Pure.
+ */
+export function groupShows(result: unknown): "entered" | "as_signal" | "no" {
+  if (result === "opened") return "entered";
+  if (result === undefined || result === null) return "as_signal";
+  if (typeof result !== "string") return "no";
+  return /^skipped: (switched off|MetaApi not set up|bias call)/.test(result) ? "as_signal" : "no";
+}
+
+/**
+ * Flood mode (flood-rules.ts, the Boss, 2026-12-01): after the scan and the HFT steps have had their
+ * turn, the slots left of FLOOD_MAX_OPEN are filled from every allowed market's 1-minute chart, strongest
+ * first, with flood's tighter stop and take profit. Runs every minute, so a closed trade's slot is
+ * refilled at the next scan. Each pick still goes through postOnce (not the same setup twice, the gate,
+ * a waiting entry only once price is close) and the account's own checks. Never throws.
+ */
+export async function maybeFloodFill(admin: Admin, deps: ScanDeps): Promise<string> {
+  try {
+    const mt5 = await import("./mt5-autotrade.server");
+    if (!(await mt5.floodOn(admin))) return "off";
+    const { FLOOD_MAX_OPEN } = await import("./copy-feed");
+    const rules = await import("./flood-rules");
+    const slots = rules.floodSlots(await mt5.openCount(admin, ["open"]), FLOOD_MAX_OPEN);
+    if (!slots) return "full";
+    const cfg = await import("./engine-config.server")
+      .then((m) => m.engineConfig())
+      .catch(() => DEFAULT_ENGINE_CONFIG);
+    const { groupAllows } = await import("./engine-config");
+    const { SIGNAL_MARKETS } = await import("./signal-markets");
+    const markets = SIGNAL_MARKETS.filter((m) => groupAllows(cfg.group, m));
+    const built = await Promise.all(
+      // Bitcoin from the 5-minute chart, never the 1-minute (the Boss, 2026-12-02).
+      markets.map((m) =>
+        deps
+          .build(`${m} signal ${m.startsWith("BTC") ? "5m" : rules.FLOOD_FRAME}`)
+          .catch(() => null),
+      ),
+    );
+    type FloodPlan = NonNullable<Built["plan"]> & {
+      stop: number;
+      targets: number[];
+      decimals?: number;
+    };
+    let placed = 0;
+    for (const s of rules.floodPicks(built as (Built & { plan?: FloodPlan })[])) {
+      if (placed >= slots) break;
+      const p = s.plan as FloodPlan;
+      const dp = p.decimals ?? s.summary?.decimals ?? 2;
+      const tight = rules.floodLevels(p, dp);
+      const flood: Built = {
+        ...s,
+        reply: rules.floodCard(s.reply, tight, dp),
+        plan: { ...tight, feeds: { ...p.feeds, flood: true } },
+      };
+      // Flood fill is HFT's own: silent in the group while HFT is on.
+      if (await postOnce(admin, deps, flood, (x) => channelCard(x.reply), false, true)) placed++;
+    }
+    return placed ? `filled ${placed}` : "nothing ready";
+  } catch (e) {
+    console.warn("[signals] flood fill failed", e instanceof Error ? e.message : "error");
+    return "failed";
+  }
 }
 
 /** After the desk turns an alert down, that side of that market isn't re-asked for this long. */
@@ -835,6 +1199,22 @@ export function hedgeSideFor(
   return buys ? "SELL" : "BUY";
 }
 
+/**
+ * The Boss's open MetaTrader trades on one market as hedgeSideFor's rows (the Boss, 2026-12-03: "if there is
+ * open trade in any pair, look for hedge trades in opposite direction"): the side with more trades is the
+ * trend, the other side's trades count as its hedges; level, they're all hedged (all marked hedges). Pure.
+ */
+export function mt5HedgeRows(
+  open: { market: string; direction: "BUY" | "SELL" }[],
+  market: string,
+): { direction: "BUY" | "SELL"; hedge: boolean }[] {
+  const mine = open.filter((t) => t.market === market);
+  const buys = mine.filter((t) => t.direction === "BUY").length;
+  const sells = mine.length - buys;
+  const trend = buys > sells ? "BUY" : sells > buys ? "SELL" : null;
+  return mine.map((t) => ({ direction: t.direction, hedge: t.direction !== trend }));
+}
+
 /** The hedge's line on its card. Pure. */
 export function tagHedge(card: string): string {
   return `${card}\n🛡 Hedge: against the running trade, one 1R target, stop to my entry at 0.5R`;
@@ -880,13 +1260,30 @@ export async function maybeHedgeSignal(
     )
       // Quick reversals aren't hedged (they're short 1R trades already).
       .filter((r) => !r.feeds?.bias && !r.feeds?.reversal);
+    // The Boss's open MetaTrader trades, every pair (silent HFT trades included, which have no signal
+    // here): a market with an open trade looks for a hedge the other way (the Boss, 2026-12-03).
+    const { data: mt5Rows } = await admin
+      .from("mt5_trades")
+      .select("market, direction")
+      .eq("status", "open")
+      .limit(100);
+    const mt5Open = (mt5Rows ?? []) as { market: string; direction: "BUY" | "SELL" }[];
+    const { SIGNAL_MARKETS } = await import("./signal-markets");
+    const markets = [
+      ...new Set([
+        ...BROADCAST_MARKETS.map((p) => (p === "XAU" ? "XAUUSD" : "BTCUSD")),
+        ...mt5Open.map((t) => t.market),
+      ]),
+    ].filter((m) => (SIGNAL_MARKETS as readonly string[]).includes(m));
     const out: string[] = [];
-    for (const pair of BROADCAST_MARKETS) {
-      const market = pair === "XAU" ? "XAUUSD" : "BTCUSD";
+    for (const market of markets) {
+      const onAccount = mt5Open.some((t) => t.market === market);
       const side = hedgeSideFor(
-        rows
-          .filter((r) => r.market === market)
-          .map((r) => ({ direction: r.direction, hedge: !!r.feeds?.hedge })),
+        onAccount
+          ? mt5HedgeRows(mt5Open, market)
+          : rows
+              .filter((r) => r.market === market)
+              .map((r) => ({ direction: r.direction, hedge: !!r.feeds?.hedge })),
         hedgesPerMarket(hft),
         hft,
       );
@@ -907,7 +1304,7 @@ export async function maybeHedgeSignal(
         },
         { onConflict: "key" },
       );
-      const signal = await deps.build(`${signalRequest(pair, "5m")} hedge:${side}`);
+      const signal = await deps.build(`${market} signal 5m hedge:${side}`);
       const plan = signal.plan;
       if (!plan?.feeds?.hedge || plan.direction !== side) {
         out.push(`${market} ${side}: no hedge setup`);
@@ -1093,6 +1490,200 @@ export async function maybeAlongside(
   }
 }
 
+/* ── At least one signal an hour (any mode) ──────────────────────────────── */
+
+const hourlyTryKey = "signals.hourly.lastTry";
+/** Set by the quiet-chat nudge: the next scan posts a signal straight after it. */
+export const HOURLY_FORCE_KEY = "signals.hourly.force";
+/** The longest the group goes without a signal (the Boss, 2026-12-02: "minimum 1 signal per hour on any mode"). */
+export const HOURLY_MAX_GAP_MS = 60 * 60_000;
+/** How often the hourly pick is tried once it's due (charts are read each try). */
+export const HOURLY_TRY_EVERY_MS = 5 * 60_000;
+
+/** Whether the group is due its hourly signal: nothing posted for an hour (since the last purge). Pure. */
+export function hourlyDue(
+  lastPostAt: number | null,
+  purgedAt: number | null,
+  now: number,
+): boolean {
+  const since = Math.max(lastPostAt ?? 0, purgedAt ?? 0);
+  return now - since >= HOURLY_MAX_GAP_MS;
+}
+
+/** The strongest real trade among the reads (never a bias call), or null. Pure. */
+export function strongestPlan<
+  T extends { plan?: { confidencePct: number; feeds?: { bias?: boolean } } },
+>(reads: (T | null)[]): T | null {
+  let best: T | null = null;
+  for (const r of reads) {
+    if (!r?.plan || r.plan.feeds?.bias) continue;
+    if (!best || r.plan.confidencePct > best.plan!.confidencePct) best = r;
+  }
+  return best;
+}
+
+/**
+ * The hourly signal (the Boss, 2026-12-02: HFT on runs every strategy; off, only high-confidence trades; "it
+ * should still at least do minimum 1 signal per hour on any mode"). When nothing has gone to the group for an
+ * hour, gold's and bitcoin's 5- and 15-minute charts are read and the strongest trade is posted, even under the
+ * usual confidence bar, through postOnce without the AI desk or the losing-record gate (the switchboard, the
+ * strategy rules and "not the same setup twice" still apply). Tried at most every HOURLY_TRY_EVERY_MS. Never
+ * throws.
+ */
+export async function maybeHourlySignal(
+  admin: Admin,
+  deps: PostDeps & { build: (ask: string) => Promise<Built> },
+): Promise<string> {
+  try {
+    const now = deps.now();
+    const { chatPurgedAt } = await import("./signal-chat.server");
+    const purgedAt = await chatPurgedAt().catch(() => null);
+    const { data: last } = await admin
+      .from(POSTS)
+      .select("created_at")
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    const lastAt = Date.parse((last as { created_at?: string } | null)?.created_at ?? "");
+    const purgedMs = purgedAt == null ? null : new Date(purgedAt).getTime() || null;
+    // The quiet-chat nudge just went out: a signal straight after it (og-idle-nudge.server.ts), once.
+    const { data: force } = await admin
+      .from("site_content")
+      .select("value")
+      .eq("key", HOURLY_FORCE_KEY)
+      .maybeSingle();
+    const forcedAt = Date.parse((force as { value?: string } | null)?.value ?? "");
+    const forced =
+      Number.isFinite(forcedAt) &&
+      now - forcedAt < 30 * 60_000 &&
+      !(Number.isFinite(lastAt) && lastAt > forcedAt);
+    if (forced) await admin.from("site_content").delete().eq("key", HOURLY_FORCE_KEY);
+    if (!forced) {
+      if (!hourlyDue(Number.isFinite(lastAt) ? lastAt : null, purgedMs, now)) return "not due";
+      const { data: tried } = await admin
+        .from("site_content")
+        .select("value")
+        .eq("key", hourlyTryKey)
+        .maybeSingle();
+      const triedAt = Date.parse((tried as { value?: string } | null)?.value ?? "");
+      if (Number.isFinite(triedAt) && now - triedAt < HOURLY_TRY_EVERY_MS) return "tried recently";
+    }
+    const at = new Date(now).toISOString();
+    await admin
+      .from("site_content")
+      .upsert({ key: hourlyTryKey, value: at, updated_at: at }, { onConflict: "key" });
+    const asks = BROADCAST_MARKETS.flatMap((pair) =>
+      (["5m", "15m"] as SignalTimeframe[]).map((frame) => signalRequest(pair, frame)),
+    );
+    const reads = await Promise.all(asks.map((a) => deps.build(a).catch(() => null)));
+    const best = strongestPlan(reads as (Built | null)[]);
+    if (!best?.plan) return "no trade on the charts";
+    // No AI desk and no losing-record gate: the point is that one goes out.
+    const posted = await postOnce(admin, { ...deps, gate: undefined }, best, (s) =>
+      tagHourly(channelCard(s.reply)),
+    );
+    return `${best.plan.market} ${best.plan.direction} ${best.plan.confidencePct}%: ${posted ? "posted" : "not posted"}`;
+  } catch (e) {
+    console.warn("[signals] hourly step failed", e instanceof Error ? e.message : "error");
+    return "failed: error";
+  }
+}
+
+/** The hourly signal's card line. Pure. */
+export function tagHourly(card: string): string {
+  return `${card}\n⏰ Hourly pick: the strongest setup on the charts right now`;
+}
+
+/* ── Trend follow with a tight stop (on by default) ─────────────────────────── */
+
+const trendTryKey = (market: string) => `signals.trendTight.lastTry.${market}`;
+
+/**
+ * Trend follow (the Boss, 2026-12-02: "signals which follow trending with tight sl", on by default, Boss
+ * switch "trendTight"). For gold and bitcoin, at most every TREND_TIGHT_EVERY_MS and one at a time per
+ * market, it asks the 5-minute chart for the engine's trade and keeps it only when it goes with the bigger
+ * trend (higherTrend); the stop moves to half its risk and one target sits at 1.5x (tightenToTrend). Posted
+ * through postOnce, so the gate, the repeat checks and the switchboard apply. Never throws.
+ */
+export async function maybeTrendTight(
+  admin: Admin,
+  deps: PostDeps & { build: (ask: string) => Promise<Built> },
+): Promise<string> {
+  try {
+    const { engineConfig } = await import("./engine-config.server");
+    const cfg = await engineConfig().catch(() => null);
+    if (cfg && cfg.strategies?.trendTight === false) return "off";
+    const tt = await import("./trend-tight");
+    const now = deps.now();
+    const { data } = await admin
+      .from("trade_signals")
+      .select("market, feeds")
+      .eq("sender_worker", "trade")
+      .in("status", ["pending", "open", "tp1", "tp2"])
+      .gte("created_at", new Date(now - 12 * 3600_000).toISOString())
+      .limit(200);
+    const rows = (data ?? []) as { market: string; feeds: { trendTight?: boolean } | null }[];
+    const out: string[] = [];
+    for (const pair of BROADCAST_MARKETS) {
+      const market = pair === "XAU" ? "XAUUSD" : "BTCUSD";
+      if (
+        !tt.trendTightRoom(
+          rows
+            .filter((r) => r.market === market)
+            .map((r) => ({ trendTight: !!r.feeds?.trendTight })),
+        )
+      )
+        continue;
+      const { data: last } = await admin
+        .from("site_content")
+        .select("value")
+        .eq("key", trendTryKey(market))
+        .maybeSingle();
+      const lastAt = Date.parse((last as { value?: string } | null)?.value ?? "");
+      if (Number.isFinite(lastAt) && now - lastAt < tt.TREND_TIGHT_EVERY_MS) continue;
+      const at = new Date(now).toISOString();
+      await admin
+        .from("site_content")
+        .upsert({ key: trendTryKey(market), value: at, updated_at: at }, { onConflict: "key" });
+      const signal = await deps.build(signalRequest(pair, "5m"));
+      if (!signal.plan) {
+        out.push(`${market}: no trade`);
+        continue;
+      }
+      const { parseInstrument } = await import("./trade-signal");
+      const inst = parseInstrument(market);
+      const ctx = await import("./trade-signal-context.server");
+      const trend = inst ? await ctx.higherTrend(inst, "5M").catch(() => null) : null;
+      const plan = tt.tightenToTrend(signal.plan as never, trend) as typeof signal.plan | null;
+      if (!plan) {
+        out.push(`${market} ${signal.plan.direction}: not with the ${trend ?? "unknown"} trend`);
+        continue;
+      }
+      const tightened: Built = {
+        ...signal,
+        plan,
+        ...(signal.summary
+          ? {
+              summary: {
+                ...signal.summary,
+                stop: (plan as unknown as { stop: number }).stop,
+                targets: (plan as unknown as { targets: number[] }).targets,
+              },
+            }
+          : {}),
+      };
+      const posted = await postOnce(admin, deps, tightened, (b) =>
+        tt.trendTightCard(b.plan as never, (b.summary?.timeframe as string) ?? "5m"),
+      );
+      out.push(`${market} ${plan.direction}: ${posted ? "posted" : "not posted"}`);
+    }
+    return out.length ? out.join("; ") : "not due";
+  } catch (e) {
+    console.warn("[signals] trend-follow step failed", e instanceof Error ? e.message : "error");
+    return "failed: error";
+  }
+}
+
 /* ── Reversals (high-frequency mode only) ─────────────────────────────────── */
 
 const reversalTryKey = (market: string) => `signals.reversal.lastTry.${market}`;
@@ -1105,8 +1696,13 @@ export function tagReversal(card: string, setup?: unknown): string {
   return `${card}\n🔄 Reversal: ${name}, one 1R target, stop to my entry at 0.5R`;
 }
 
-/** Whether a market has room for another reversal (fewer than REVERSALS_PER_MARKET running). Pure. */
-export function reversalRoom(running: { reversal?: boolean }[]): boolean {
+/**
+ * Whether a market has room for another reversal (fewer than REVERSALS_PER_MARKET running). Bitcoin
+ * has no cap (the Boss, 2026-11-29: "let it pile on positions, no problem with btc"). Pure.
+ */
+export function reversalRoom(running: { reversal?: boolean }[], market = ""): boolean {
+  // Gold too (the Boss, 2026-12-02: "remove limit of 2 for BTC and gold").
+  if (market.startsWith("BTC") || market.startsWith("XAU")) return true;
   return running.filter((r) => r.reversal).length < REVERSALS_PER_MARKET;
 }
 
@@ -1125,8 +1721,13 @@ export async function maybeReversalSignal(
   deps: PostDeps & { build: (ask: string) => Promise<Built> },
 ): Promise<string> {
   try {
-    const hft = await import("./copy-mirror.server").then((m) => m.hftOn()).catch(() => false);
-    if (!hft) return "off";
+    const mirror = await import("./copy-mirror.server");
+    const hft = await mirror.hftOn().catch(() => false);
+    // Quick-profit mode (safety stop off): reversals on the 1-minute candle,
+    // so a new trade opens as soon as the last one has banked its profit.
+    const quick = await mirror.quickProfitOn().catch(() => false);
+    if (!hft && !quick) return "off";
+    const baseFrame = quick ? "1m" : "5m";
     const { stepEveryMs } = await import("./engine-config");
     const now = deps.now();
     const { chatPurgedAt } = await import("./signal-chat.server");
@@ -1144,9 +1745,19 @@ export async function maybeReversalSignal(
     const out: string[] = [];
     for (const pair of BROADCAST_MARKETS) {
       const market = pair === "XAU" ? "XAUUSD" : "BTCUSD";
+      // Bitcoin reverses on the 5-minute chart, never the 1-minute (the Boss, 2026-12-02: "do 5min trades for
+      // btc ... so it's opened for a bit longer"); its 1-minute reversals kept losing to the spread.
+      const frame = market.startsWith("BTC") ? "5m" : baseFrame;
+      // Reversals are 1- and 5-minute trades: bitcoin's spread eats them.
+      const off = deps.strategyBlocks?.(market, frame);
+      if (off) {
+        out.push(`${market}: ${off}`);
+        continue;
+      }
       if (
         !reversalRoom(
           rows.filter((r) => r.market === market).map((r) => ({ reversal: !!r.feeds?.reversal })),
+          market,
         )
       )
         continue;
@@ -1161,7 +1772,7 @@ export async function maybeReversalSignal(
       await admin
         .from("site_content")
         .upsert({ key: reversalTryKey(market), value: at, updated_at: at }, { onConflict: "key" });
-      const signal = await deps.build(`${signalRequest(pair, "5m")} reversal:any`);
+      const signal = await deps.build(`${signalRequest(pair, frame)} reversal:any`);
       const plan = signal.plan;
       if (!plan?.feeds?.reversal) {
         out.push(`${market}: no reversal`);
@@ -1171,8 +1782,14 @@ export async function maybeReversalSignal(
         out.push(`${market} ${plan.direction}: only ${plan.confidencePct}%`);
         continue;
       }
-      const posted = await postOnce(admin, deps, signal, (s) =>
-        tagReversal(compactCard(s.reply), s.plan?.feeds?.setup),
+      // Reversals are HFT's own: silent in the group while HFT is on.
+      const posted = await postOnce(
+        admin,
+        deps,
+        signal,
+        (s) => tagReversal(compactCard(s.reply), s.plan?.feeds?.setup),
+        false,
+        true,
       );
       out.push(`${market} ${plan.direction}: ${posted ? "posted" : "not posted"}`);
     }
@@ -1186,8 +1803,10 @@ export async function maybeReversalSignal(
 /* ── Long holds (high-frequency mode only) ────────────────────────────────── */
 
 const holdTryKey = (market: string) => `signals.hold.lastTry.${market}`;
-/** Long-hold trades a market may run at once in high-frequency mode. */
-export const HOLDS_PER_MARKET = 1;
+/** Long-hold trades a market may run at once (2 since 2026-12-01: "add some longer hold trades to the mix"). */
+export const HOLDS_PER_MARKET = 2;
+/** The charts a hold is looked for on, the longest first (a longer hold), then the 15-minute. */
+export const HOLD_FRAMES = ["1h", "15m"] as const;
 /** How often each market's 15-minute chart is asked for a long hold. */
 export const HOLD_EVERY_MS = 5 * 60_000;
 
@@ -1215,8 +1834,7 @@ export async function maybeHoldSignal(
   deps: PostDeps & { build: (ask: string) => Promise<Built> },
 ): Promise<string> {
   try {
-    const hft = await import("./copy-mirror.server").then((m) => m.hftOn()).catch(() => false);
-    if (!hft) return "off";
+    // Every mode now, not only HFT (the Boss, 2026-12-01: "add some longer hold trades to the mix").
     const now = deps.now();
     const { chatPurgedAt } = await import("./signal-chat.server");
     const purgedAt = await chatPurgedAt().catch(() => null);
@@ -1248,9 +1866,17 @@ export async function maybeHoldSignal(
       await admin
         .from("site_content")
         .upsert({ key: holdTryKey(market), value: at, updated_at: at }, { onConflict: "key" });
-      const signal = await deps.build(`${signalRequest(pair, "15m")} hold:long`);
-      const plan = signal.plan;
-      if (!plan?.feeds?.hold) {
+      // The hourly chart first (the longer hold), else the 15-minute one.
+      let signal: Built | null = null;
+      for (const frame of HOLD_FRAMES) {
+        const s = await deps.build(`${signalRequest(pair, frame)} hold:long`);
+        if (s.plan?.feeds?.hold) {
+          signal = s;
+          break;
+        }
+      }
+      const plan = signal?.plan;
+      if (!signal || !plan?.feeds?.hold) {
         out.push(`${market}: no hold`);
         continue;
       }

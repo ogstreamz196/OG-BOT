@@ -48,6 +48,24 @@ export const LEARNED_FILTERS = [
 ] as const satisfies readonly ShadowReason[];
 export type LearnedFilter = (typeof LEARNED_FILTERS)[number];
 
+/**
+ * Filters that always stay on for a market, whatever the learning says (the Boss, 2026-12-03: OK'd after
+ * 105 bitcoin sells and no buys in a day while bitcoin climbed; the learned "no room" switch-off let sells
+ * through right into the climb).
+ */
+export const NEVER_RELAXED: Readonly<Record<string, readonly LearnedFilter[]>> = {
+  BTCUSD: ["no_room"],
+};
+
+/** The filters learned off for a market, less the ones that always stay on. Pure. */
+export function relaxableFilters(
+  market: string,
+  m: Partial<Record<LearnedFilter, { relaxed?: boolean }>>,
+): Set<LearnedFilter> {
+  const keep = NEVER_RELAXED[market] ?? [];
+  return new Set(LEARNED_FILTERS.filter((f) => m[f]?.relaxed && !keep.includes(f)));
+}
+
 export type FilterRecord = { wins: number; losses: number; net: number };
 export type FilterState = {
   relaxed: boolean;
@@ -128,8 +146,7 @@ export async function relaxedFilters(market: string): Promise<Set<LearnedFilter>
       const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
       return parseFilters(await setting(supabaseAdmin, FILTERS_KEY));
     });
-    const m = state.markets[market] ?? {};
-    return new Set(LEARNED_FILTERS.filter((f) => m[f]?.relaxed));
+    return relaxableFilters(market, state.markets[market] ?? {});
   } catch {
     return new Set();
   }

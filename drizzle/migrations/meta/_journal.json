@@ -316,6 +316,27 @@
       "when": 1793398290867,
       "tag": "0044_og_bonds",
       "breakpoints": true
+    },
+    {
+      "idx": 45,
+      "version": "7",
+      "when": 1796116254178,
+      "tag": "0045_mt5_flood_and_spread",
+      "breakpoints": true
+    },
+    {
+      "idx": 46,
+      "version": "7",
+      "when": 1796293312317,
+      "tag": "0046_less_database_load",
+      "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1796375124496,
+      "tag": "0047_signal_shadows_covering_idx",
+      "breakpoints": true
     }
   ]
 }

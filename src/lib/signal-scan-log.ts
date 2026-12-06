@@ -16,6 +16,10 @@ export const SCAN_OUTCOMES = [
   "not_sent",
   "check_failed",
   "build_failed",
+  "strategy_off",
+  "waiting_entry",
+  "hft_silent",
+  "not_active",
 ] as const;
 export type ScanOutcome = (typeof SCAN_OUTCOMES)[number];
 
@@ -40,6 +44,10 @@ export const OUTCOME_LABEL: Record<ScanOutcome, string> = {
   not_sent: "Telegram didn't take the post",
   check_failed: "couldn't check running trades",
   build_failed: "the chart didn't load",
+  strategy_off: "not in the strategy (bitcoin: 15-minute and 1-hour only)",
+  waiting_entry: "waiting silently for price to reach the entry",
+  hft_silent: "HFT trade placed silently (not posted in the group)",
+  not_active: "Not posted: the trade didn't open (a limit order or the account turned it down)",
 };
 
 export type ScanRun = {
@@ -57,6 +65,11 @@ export type ScanRun = {
     outcome: ScanOutcome;
     detail?: string;
   };
+  /**
+   * What the account said about the setups it didn't take (waiting_entry / not_active details), counted,
+   * so "why so few trades?" has an answer (the Boss, 2026-12-02). The six most common.
+   */
+  reasons?: Record<string, number>;
   /** Why the scan stopped before looking (posting off, channel not set up...). */
   skipped?: string;
 };
@@ -80,12 +93,25 @@ export function summariseRun(at: number, notes: ScanNote[], skipped?: string): S
         ...(n.detail ? { detail: n.detail } : {}),
       };
   }
+  const tally: Record<string, number> = {};
+  for (const n of notes)
+    if (n.detail && (n.outcome === "waiting_entry" || n.outcome === "not_active")) {
+      // Market names and numbers out, so the same reason counts together.
+      const why = n.detail.replace(/ on [A-Z0-9.+-]+$/, "").replace(/\d+(\.\d+)?/g, "#");
+      tally[why] = (tally[why] ?? 0) + 1;
+    }
+  const reasons = Object.fromEntries(
+    Object.entries(tally)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 6),
+  );
   return {
     at,
     checked: notes.filter((n) => n.outcome !== "posted").length + (counts.posted ?? 0),
     posted: counts.posted ?? 0,
     counts,
     ...(best ? { best } : {}),
+    ...(Object.keys(reasons).length ? { reasons } : {}),
     ...(skipped ? { skipped } : {}),
   };
 }

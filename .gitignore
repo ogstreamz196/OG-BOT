@@ -37,3 +37,5 @@ android/app/build/
 android/.gradle/
 ios/App/Pods/
 ios/App/build/
+dist-sub-apps/
+public/sub-apps/*/repos/

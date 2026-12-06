@@ -13,7 +13,7 @@
 // - commission: Raw/Pro ECN accounts pay a commission per lot as well
 //   (site_content "mt5.commissionPerLot", USD per 1.0 lot round turn; 0 on a
 //   Standard account), turned into price by the contract size.
-import { SIGNAL_MARKETS } from "./signal-markets";
+import { rotating, SIGNAL_MARKETS } from "./signal-markets";
 
 type Admin = any;
 
@@ -29,17 +29,38 @@ const CURRENT_MS = 3 * 60_000;
 export type Quote = { bid: number; ask: number; mid: number; spread: number };
 
 const quoteCache = new Map<string, { exp: number; value: Quote | null }>();
+const THROTTLE_MS = 2 * 60_000;
+let throttledUntil = 0;
+
+/**
+ * The markets the spread scanner reads each minute: the signal markets only, the ones the Boss's account
+ * can trade. Reading every pair in the universe (about 25 a minute, some not at Vantage) set off
+ * MetaApi's rate limit, which then blocked the quotes the trades need (the Boss, 2026-12-01). Pure.
+ */
+export function scannedMarkets(now = Date.now()): string[] {
+  // Gold and bitcoin every minute; the other pairs a few at a time (MetaApi's rate limit).
+  const extras = SIGNAL_MARKETS.filter((m) => m !== "XAUUSD" && m !== "BTCUSD");
+  return ["XAUUSD", "BTCUSD", ...rotating(extras, Math.floor(now / 60_000))];
+}
 
 /** Vantage's live bid and ask for a market, or null (no MetaApi, closed, or slow). */
 export async function brokerQuote(market: string): Promise<Quote | null> {
   const hit = quoteCache.get(market);
   if (hit && hit.exp > Date.now()) return hit.value;
+  // MetaApi's rate limit (429): every quote waits it out instead of making it worse.
+  if (throttledUntil > Date.now()) return null;
   const { metaApi, metaApiConfigured, brokerSymbol } = await import("./mt5-autotrade.server");
   if (!metaApiConfigured()) return null;
   const res = await metaApi<{ bid?: number; ask?: number }>(
     `/symbols/${encodeURIComponent(brokerSymbol(market))}/current-price`,
     { timeoutMs: 2_500 },
   );
+  if (res.status === 429) throttledUntil = Date.now() + THROTTLE_MS;
+  // A symbol Vantage doesn't have: asked again only after a day (MetaApi rate-limits not-found calls).
+  if (res.status === 404) {
+    quoteCache.set(market, { exp: Date.now() + 86_400_000, value: null });
+    return null;
+  }
   const bid = Number(res.data?.bid);
   const ask = Number(res.data?.ask);
   const value =
@@ -86,10 +107,13 @@ export function parseSpreads(value: string | null | undefined): SpreadModel {
   return { v: 1, markets: {} };
 }
 
+/** Six significant figures: plenty for a spread, and the saved model is about half the size. Pure. */
+export const sig6 = (x: number) => (Number.isFinite(x) && x !== 0 ? Number(x.toPrecision(6)) : x);
+
 const fold = (b: Bucket | undefined, x: number): Bucket => {
   const n = Math.min((b?.n ?? 0) + 1, BUCKET_MEMORY);
   const avg = b ? b.avg + (x - b.avg) / n : x;
-  return { avg, n, max: Math.max(b?.max ?? 0, x) };
+  return { avg: sig6(avg), n, max: sig6(Math.max(b?.max ?? 0, x)) };
 };
 
 /** A reading folded into the model (pure, so it can be tested). */
@@ -133,9 +157,9 @@ async function setting(admin: Admin, key: string): Promise<string | null> {
 /** Records each signal market's spread at Vantage (once a minute, from the watcher). Never throws. */
 export async function recordSpreads(admin: Admin, now = Date.now()): Promise<string> {
   try {
-    const quotes = await Promise.all(
-      ([...SIGNAL_MARKETS] as string[]).map(async (m) => [m, await brokerQuote(m)] as const),
-    );
+    // The markets the account trades (scannedMarkets), one after another so MetaApi isn't hit all at once.
+    const quotes: (readonly [string, Quote | null])[] = [];
+    for (const m of scannedMarkets()) quotes.push([m, await brokerQuote(m)] as const);
     const live = quotes.filter(([, q]) => q);
     if (!live.length) return "no quotes";
     const model = parseSpreads(await setting(admin, SPREADS_KEY));
@@ -146,7 +170,9 @@ export async function recordSpreads(admin: Admin, now = Date.now()): Promise<str
         { key: SPREADS_KEY, value: JSON.stringify(model), updated_at: new Date(now).toISOString() },
         { onConflict: "key" },
       );
-    return live.map(([m, q]) => `${m} ${q!.spread.toFixed(m === "BTCUSD" ? 1 : 2)}`).join(", ");
+    return live
+      .map(([m, q]) => `${m} ${q!.spread.toFixed(m === "BTCUSD" || m === "ETHUSD" ? 1 : 4)}`)
+      .join(", ");
   } catch {
     return "failed";
   }

@@ -190,7 +190,7 @@ export const multLabel = (m: number) => (m < 1 ? `-${Math.round(1 / m)}x` : `${m
  */
 export const LOT_BANDS = {
   small: [0.01, 0.05],
-  medium: [0.02, 0.1],
+  medium: [0.05, 0.15],
   large: [0.1, 0.5],
 } as const;
 export type LotBand = keyof typeof LOT_BANDS;
@@ -254,6 +254,17 @@ export function hftLotSpot(
   return Number(balance) >= GOLD_BIG_LOT_BALANCE ? "top" : "bottom";
 }
 
+/**
+ * The Boss's own HFT lot kept inside the lot range picked on the card (the Boss, 2026-12-03: "let HFT respect
+ * the lot size selection range"): the risk-sized lot, raised to the bottom of the range or cut to its top.
+ * Pure.
+ */
+export function lotInBand(band: LotBand, lot: number): number {
+  const [lo, hi] = LOT_BANDS[band];
+  const n = Number.isFinite(lot) ? lot : lo;
+  return Math.floor(Math.min(hi, Math.max(lo, n)) * 100 + 0.5 + 1e-9) / 100;
+}
+
 /** The lot within a band, bigger the surer the signal (confidence 55–90%). Pure. */
 export function lotForBand(band: LotBand, confidence?: number | null): number {
   const [lo, hi] = LOT_BANDS[band];
@@ -308,7 +319,31 @@ export type CopySettings = {
   multiplier?: number;
   /** High-frequency mode: faster checks and more trades open at once. */
   hft?: boolean;
+  /** Flood mode (the Boss, 2026-11-30): at most FLOOD_MAX_OPEN trades open or pending at once on the Boss's account. */
+  flood?: boolean;
+  /** Trade hold time in minutes (the Boss, 2026-12-01). 0 means no limit. */
+  holdMin?: number;
+  /**
+   * 🎯 Aim low (the Boss, 2026-12-02): every trade on the Boss's account aims for $5 (DOLLAR_TP), locks $1
+   * above $3 and trails from $4 (dollar-ladder.ts).
+   */
+  aimLow?: boolean;
+  /** Aim low's target in dollars (AIM_TARGETS; $5 when unset). */
+  aimLowUsd?: number;
+  /**
+   * 💵 Bank $1+ every 10 minutes (the Boss, 2026-12-02: "check every 10 mins, close all trades which are in profit
+   * by 1usd or above"). On unless switched off (false).
+   */
+  bank10?: boolean;
+  /**
+   * 🛡 Meta trade SL (the Boss, 2026-12-04): the bot trails a visible stop at Vantage on the Boss's own
+   * MetaTrader trades and touches nothing else on them. On unless switched off (false).
+   */
+  metaTradeSl?: boolean;
 };
+
+/** Flood mode's cap: trades open or pending at once on the Boss's account (the Boss, 2026-11-30: "10 open at any 1 time"). */
+export const FLOOD_MAX_OPEN = 10;
 
 /**
  * Remote settings for every copier (the Boss, 2026-11-11: settings editable
@@ -341,6 +376,14 @@ export function copySettings(value: string | null | undefined): CopySettings {
   if (typeof t.useBrokerStop === "boolean") out.useBrokerStop = t.useBrokerStop;
   if (MULTIPLIERS.includes(Number(t.multiplier))) out.multiplier = Number(t.multiplier);
   if (typeof t.hft === "boolean") out.hft = t.hft;
+  if (typeof t.flood === "boolean") out.flood = t.flood;
+  if (typeof t.aimLow === "boolean") out.aimLow = t.aimLow;
+  if (Number(t.aimLowUsd) >= 1 && Number(t.aimLowUsd) <= 500)
+    out.aimLowUsd = Math.round(Number(t.aimLowUsd) * 2) / 2;
+  if (typeof t.bank10 === "boolean") out.bank10 = t.bank10;
+  if (typeof t.metaTradeSl === "boolean") out.metaTradeSl = t.metaTradeSl;
+  if (typeof t.holdMin === "number" && t.holdMin >= 0 && t.holdMin <= 60)
+    out.holdMin = Math.round(t.holdMin);
   for (const k of Object.keys(out) as (keyof CopySettings)[])
     if (out[k] === undefined) delete out[k];
   return out;
@@ -401,9 +444,9 @@ function bandOrBotLot(
   return r(base * mult);
 }
 
-/** The most trades the copier keeps open (no cap in high-frequency mode), as og_copier does. Pure. */
+/** The most trades the copier keeps open: the max-trades button, up to 20, with or without HFT (the Boss, 2026-12-01). Pure. */
 export function copierMaxOpen(s: CopySettings): number {
-  return s.hft ? Number.POSITIVE_INFINITY : (s.maxOpen ?? 6);
+  return Math.min(20, s.maxOpen ?? 6);
 }
 
 /**
@@ -415,4 +458,75 @@ export function copierSkips(s: CopySettings, market: string, openCopied: number)
   if (s.markets && !s.markets.includes(market)) return "that market's off on the copier";
   if (openCopied >= copierMaxOpen(s)) return "the copier's at its most open trades";
   return null;
+}
+
+/** One of the Boss's own account trades (mt5_trades), as the members' feed needs it. */
+export type AccountTradeRow = {
+  id: string;
+  setup_key: string;
+  market: string;
+  direction: "BUY" | "SELL";
+  volume: number | string;
+  entry: number | string;
+  stop_loss: number | string;
+  take_profit: number | string;
+  confidence_pct: number | null;
+  status: string;
+  opened_at: string | null;
+  closed_at: string | null;
+  created_at: string;
+};
+
+/**
+ * Members copy every trade the Boss's account takes (the Boss, 2026-12-06: a member's bot had no trade in a
+ * day while the account took eight). Since entries went silent and waiting trades became limit orders
+ * (#398/#399), most account trades never get a group card, so the signals alone left members' feeds empty.
+ * Each filled account trade becomes a feed entry: open while the account trade is open, over once it
+ * closed, at the account's own stop (it follows the trail) and take profit, timed from its fill. A trade
+ * whose setup is already in the feed as a signal (`skipKeys`) is left out, so nothing is copied twice;
+ * unfilled, cancelled and failed orders never show. Pure.
+ */
+export function accountTradeSignals(rows: AccountTradeRow[], skipKeys: Set<string>): CopySignal[] {
+  const out: CopySignal[] = [];
+  for (const r of rows) {
+    if (skipKeys.has(r.setup_key) || r.setup_key.startsWith("TEST|")) continue;
+    if (r.status !== "open" && r.status !== "closed") continue;
+    if (!r.opened_at) continue;
+    const entry = Number(r.entry);
+    const tp = Number(r.take_profit);
+    out.push({
+      id: `acct-${r.id}`,
+      market: r.market,
+      direction: r.direction,
+      status: r.status,
+      active: r.status === "open",
+      filled: true,
+      entry,
+      stopNow: Number(r.stop_loss),
+      tp1: tp,
+      tp3: tp,
+      halfClosed: false,
+      lots: Number(r.volume) > 0 ? Number(r.volume) : null,
+      hedge: false,
+      manual: false,
+      hiddenStop: false,
+      entryType: "market",
+      confidence: r.confidence_pct,
+      createdAt: r.opened_at,
+      closedAt: r.closed_at,
+    });
+  }
+  return out;
+}
+
+/** A trade_signals row's setup key, the same as the account trade's (signal-results setupKey). Pure. */
+export function signalSetupKey(r: {
+  market: string;
+  direction: string;
+  entry: number | string;
+  stop: number | string;
+  decimals?: number | null;
+}): string {
+  const dp = Math.max(0, Math.min(8, Number(r.decimals) || 2));
+  return [r.market, r.direction, Number(r.entry).toFixed(dp), Number(r.stop).toFixed(dp)].join("|");
 }

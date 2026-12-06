@@ -44,6 +44,7 @@ import { useRole } from "@/hooks/use-role";
 import { useRecentSongs, type RecentSong } from "@/hooks/use-recent-songs";
 // 160px WebP of og-streamz-presentz-ogbot.png (2.3MB original), shown at 44–64px.
 import { modeArt } from "@/assets/mode-art";
+import { FamilyAppCards } from "@/components/home/FamilyAppCards";
 import welcomeLogo from "@/assets/og-streamz-presentz-160.webp";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -401,12 +402,13 @@ function DashboardHome() {
               cta="Play OG Carrom"
               onClick={() => void carrom.open()}
             />
+            <FamilyAppCards compact delay={signalsPortal.enabled ? 0.5 : 0.4} />
             {/* Teaser: OG KEYS, the coming password and API key vault. */}
             <ModeCard
               compact
               tone="silver"
               className="og-rise"
-              style={{ animationDelay: signalsPortal.enabled ? "0.5s" : "0.4s" }}
+              style={{ animationDelay: signalsPortal.enabled ? "0.7s" : "0.6s" }}
               image={modeArt.ogKeys}
               imageAlt="OG KEYS coming soon badge"
               eyebrow="Coming soon"

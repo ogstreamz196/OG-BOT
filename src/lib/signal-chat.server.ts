@@ -148,6 +148,9 @@ async function copyBot(admin: Admin, chatId: number) {
   }
 }
 
+/** The Copy Trader B0T for a member's private chat (status cards, connection messages). */
+export const copyTraderBot = (admin: Admin) => copyBot(admin, 0);
+
 export async function refreshScore(admin: Admin, chatId: number): Promise<string> {
   try {
     // Without the table the old post couldn't be removed: post none.
@@ -156,10 +159,13 @@ export async function refreshScore(admin: Admin, chatId: number): Promise<string
     const { signalRecord, resultsAnnouncement } = await import("./signal-record.server");
     // Cached a minute: the results are refreshed after every alert and update.
     const { cached } = await import("./server-cache");
-    const record = await cached("signal-record", 60_000, () => signalRecord(admin)).catch(
+    const cachedRecord = await cached("signal-record", 60_000, () => signalRecord(admin)).catch(
       () => null,
     );
-    if (!record) return "skipped: the signal record can't be read";
+    if (!cachedRecord) return "skipped: the signal record can't be read";
+    // A copy: the real trades may replace its tally below, and the cached one is shared.
+    const record = { ...cachedRecord };
+    let fromRealTrades = false;
     // The counter (streak, last ten, win rate) is every signal OG B0T gives,
     // members' requests too (the Boss's choice); each market in cash and the
     // balance are the demo's own copied trades, so they always add up.
@@ -168,20 +174,38 @@ export async function refreshScore(admin: Admin, chatId: number): Promise<string
     const tally = state ? await pa.demoResults(admin, state).catch(() => null) : null;
     // Once the Boss's real MT5 account is linked and trading, its balance replaces the demo's
     // (the Boss, 2026-11-28); the demo's per-market lines are then left out.
+    // The Boss's copy switch off: the group's results don't show the account balance (the Boss, 2026-12-01).
+    const { data: copyRow } = await admin
+      .from("site_content")
+      .select("value")
+      .eq("key", "copy.settings")
+      .maybeSingle();
+    const { copySettings } = await import("./copy-feed");
+    const copyOff = !!copySettings((copyRow as { value?: string } | null)?.value).paused;
     const { realAccountLine } = await import("./mt5-autotrade.server");
-    const real = await realAccountLine(admin).catch(() => null);
+    const real = copyOff ? null : await realAccountLine(admin).catch(() => null);
+    // With the real balance shown, the dots and the win rate come from the real closed trades too, so the
+    // tally never disagrees with the copy bot's "CLOSED IN PROFIT" messages (the Boss, 2026-12-01).
+    if (real) {
+      const { realTradeForm } = await import("./mt5-autotrade.server");
+      const realRec = await realTradeForm(admin, record.since).catch(() => null);
+      if (realRec) {
+        Object.assign(record, realRec);
+        fromRealTrades = true;
+      }
+    }
     // The Copy Trader B0T keeps the tally when it's set up (the Boss's split):
     // it posts the post, with the trades it's copying right now on top.
     const copier = await copyBot(admin, chatId);
     const copying =
       copier && state ? await pa.copyingNow(admin, state).catch(() => [] as string[]) : [];
-    // The always-on "⚡ Generate BTC Signal Now" button rides on the results
+    // The always-on "⚡ Generate Signal Now" button rides on the results
     // post, so it's re-sent with every refresh and can never fall away.
     const { GENERATE_SIGNAL_KEYBOARD } = await import("./telegram-signals");
     const message = {
       chat_id: chatId,
       reply_markup: GENERATE_SIGNAL_KEYBOARD,
-      text: real
+      text: (real
         ? resultsAnnouncement(record, real, null, copier ? { copying } : null)
         : tally
           ? resultsAnnouncement(
@@ -190,8 +214,11 @@ export async function refreshScore(admin: Admin, chatId: number): Promise<string
               tally.byMarket,
               copier ? { copying } : null,
             )
-          : resultsAnnouncement(record, null, null, copier ? { copying } : null),
-      disable_notification: true,
+          : resultsAnnouncement(record, null, null, copier ? { copying } : null)
+      ).replace(" · every signal", fromRealTrades ? " · every trade" : " · every signal"),
+      // Not silent: it's always the last message, so it's the one people see in their notification
+      // (the Boss, 2026-12-01: "always send that balance message last").
+      disable_notification: false,
       disable_web_page_preview: true,
     };
     let sent: { ok: boolean; result?: { message_id?: number }; description?: string } | null =

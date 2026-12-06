@@ -1,12 +1,13 @@
 // A member's own OG SIGNAL BOT (website only): buy 30-day passes right here
 // (as many as they like, each on top of their expiry; claimed free while the
 // pass is free), see whether their copier is running and pause new trades,
-// download the app (the zip the Boss links in the Control Room: unzip, open
-// OGSignalBot.exe, its wizard does the rest), or set the Python copier up with their token
-// and a ready config.ini.
+// download the one universal zip (the same for everyone, no token inside: the bot
+// shows a code and connects itself from this page, ConnectBotPanel), link Telegram,
+// or (advanced) take a token and a ready config.ini instead.
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
+import { Link, useSearch } from "@tanstack/react-router";
 import {
   Bot,
   Copy,
@@ -14,13 +15,16 @@ import {
   KeyRound,
   Loader2,
   Minus,
-  Pause,
-  Play,
   Plus,
-  Send,
   ShoppingBag,
 } from "lucide-react";
 import { toast } from "sonner";
+import { RingGauge } from "@/components/signals-app/art";
+import { LiveBadge, SignalsHero } from "@/components/signals-app/ui";
+import { ConnectBotPanel } from "@/components/copier/ConnectBotPanel";
+import { SignalsTelegramPanel } from "@/components/copier/SignalsTelegramPanel";
+import { AppNotificationsPanel } from "@/components/copier/AppNotificationsPanel";
+import { BotRemote } from "@/components/signals-app/BotRemote";
 import { DashboardShell } from "@/components/dashboard/DashboardShell";
 import { StripeCheckoutDialog } from "@/components/payments/StripeCheckoutDialog";
 import { Button } from "@/components/ui/button";
@@ -34,8 +38,9 @@ import {
 import { createStoreItemCheckoutSession } from "@/lib/store.functions";
 import { getStripeEnvironment } from "@/lib/stripe";
 import { INVITE_LINK } from "@/lib/vantage-link";
+import { readMe, starterBat, STARTER_NAME, ZIP_FOLDER, ZIP_NAME } from "@/lib/copier-starter";
+import { zipStore } from "@/lib/zip-store";
 
-const FILES = ["og_copier.py", "requirements.txt", "start_og_signal_bot.bat"] as const;
 const MAX_PASSES = 12;
 
 function saveFile(name: string, text: string) {
@@ -47,12 +52,40 @@ function saveFile(name: string, text: string) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+/**
+ * The ready zip (the Boss, 2026-12-04): the copier, its packages list, the member's config.ini with their
+ * token in it, the one-click starter and a read-me, in one folder. Built in the browser, so the token never
+ * sits on a server file.
+ */
+async function saveReadyZip(config: string) {
+  const get = async (f: string) => {
+    const r = await fetch(`/api/public/copier-files/${f}`);
+    if (!r.ok) throw new Error("download failed");
+    return r.text();
+  };
+  const [copier, requirements] = await Promise.all([get("og_copier.py"), get("requirements.txt")]);
+  const bytes = zipStore([
+    { name: `${ZIP_FOLDER}/${STARTER_NAME}`, text: starterBat() },
+    { name: `${ZIP_FOLDER}/README.txt`, text: readMe() },
+    { name: `${ZIP_FOLDER}/config.ini`, text: config },
+    { name: `${ZIP_FOLDER}/og_copier.py`, text: copier },
+    { name: `${ZIP_FOLDER}/requirements.txt`, text: requirements },
+  ]);
+  const url = URL.createObjectURL(new Blob([bytes], { type: "application/zip" }));
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = ZIP_NAME;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
 const money = (cents: number, currency: string) =>
   new Intl.NumberFormat("en-GB", { style: "currency", currency: currency.toUpperCase() }).format(
     cents / 100,
   );
 
 export function MyCopierPage() {
+  const search = useSearch({ strict: false }) as { link?: string };
   const load = useServerFn(getMyCopier);
   const pause = useServerFn(setMyCopierPause);
   const issue = useServerFn(getMyCopierToken);
@@ -103,6 +136,8 @@ export function MyCopierPage() {
   const c = q.data?.copier ?? null;
   const pass = q.data?.pass ?? null;
   const download = q.data?.download ?? null;
+  const boss = !!q.data?.boss;
+  const [zipping, setZipping] = useState(false);
   const made = token.data?.ok ? token.data : null;
   const total = useMemo(
     () => (pass && !pass.free ? money(pass.priceCents * passes, pass.currency) : null),
@@ -110,7 +145,7 @@ export function MyCopierPage() {
   );
 
   const passBox = pass ? (
-    <div className="space-y-3 rounded-xl border border-emerald-500/40 bg-emerald-500/5 p-5">
+    <div className="space-y-3 rounded-2xl border border-emerald-500/50 bg-gradient-to-br from-emerald-500/15 to-card/80 p-5 shadow-[0_10px_40px_-20px_rgba(16,185,129,0.7)]">
       <h2 className="flex items-center gap-2 font-semibold text-foreground">
         <ShoppingBag className="h-4 w-4 text-emerald-400" />
         {pass.free ? `${pass.days} days FREE (for a limited time)` : `${pass.days}-day passes`}
@@ -158,15 +193,41 @@ export function MyCopierPage() {
   ) : null;
 
   const tokenBox =
-    c && c.state !== "off" ? (
+    (c && c.state !== "off") || boss ? (
       <div className="space-y-3">
         <h3 className="flex items-center gap-2 font-semibold text-foreground">
-          <KeyRound className="h-4 w-4 text-emerald-400" /> Your token and config.ini
+          <KeyRound className="h-4 w-4 text-emerald-400" /> A token instead (zip with it inside)
         </h3>
         {made ? (
           <>
             <p className="text-xs text-amber-400">
               Shown once. Keep it private: it works on one PC and one MT5 account.
+            </p>
+            <Button
+              className="w-full"
+              disabled={zipping}
+              onClick={async () => {
+                setZipping(true);
+                try {
+                  await saveReadyZip(made.config);
+                } catch {
+                  toast.error("The download didn't work. Try again.");
+                } finally {
+                  setZipping(false);
+                }
+              }}
+            >
+              {zipping ? (
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              ) : (
+                <Download className="mr-2 h-4 w-4" />
+              )}
+              Download OG SIGNAL BOT (ready zip)
+            </Button>
+            <p className="text-xs text-muted-foreground">
+              Unzip it, open MetaTrader 5 (logged in, Algo Trading on) and double-click{" "}
+              <b>{STARTER_NAME}</b> once. It sets itself up and starts with Windows. Then start and
+              stop trading from the Copy Trader B0T in Telegram.
             </p>
             <code className="block break-all rounded-lg bg-muted p-3 text-xs text-foreground">
               {made.token}
@@ -189,7 +250,9 @@ export function MyCopierPage() {
         ) : confirming ? (
           <>
             <p className="text-sm text-foreground">
-              This makes a new token. Any copier using your old one stops until it has the new one.
+              {boss
+                ? "Boss: your own master token, no expiry and no device limit."
+                : "This makes a new token. Any copier using your old one stops until it has the new one."}
             </p>
             <div className="grid grid-cols-2 gap-2">
               <Button variant="secondary" onClick={() => setConfirming(false)}>
@@ -202,8 +265,8 @@ export function MyCopierPage() {
             </div>
           </>
         ) : (
-          <Button className="w-full" variant="secondary" onClick={() => setConfirming(true)}>
-            <KeyRound className="mr-2 h-4 w-4" /> Get my token and config.ini
+          <Button className="w-full" onClick={() => setConfirming(true)}>
+            <Download className="mr-2 h-4 w-4" /> Get my ready zip (token inside)
           </Button>
         )}
         {token.data && !token.data.ok && (
@@ -216,47 +279,72 @@ export function MyCopierPage() {
 
   const pythonSetup = (
     <div className="space-y-3 text-sm">
-      {tokenBox}
+      <Button asChild size="lg" className="w-full">
+        <a href={`/api/public/copier-files/${ZIP_NAME}`} download={ZIP_NAME}>
+          <Download className="mr-2 h-4 w-4" /> Download OG SIGNAL BOT (one zip)
+        </a>
+      </Button>
       <ol className="list-decimal space-y-2 pl-5 text-muted-foreground">
         <li>
           Install MetaTrader 5, log in (a demo account first) and turn on <b>Algo Trading</b>.
         </li>
         <li>
-          Install Python 3.12 (64-bit) from python.org and tick <b>Add python.exe to PATH</b>.
+          Unzip it (right-click → Extract All) and double-click <b>{STARTER_NAME}</b>. It installs
+          what it needs and starts with Windows.
         </li>
         <li>
-          Put these in one folder with your <code>config.ini</code>:
-          <div className="mt-2 flex flex-wrap gap-2">
-            {FILES.map((f) => (
-              <a
-                key={f}
-                href={`/api/public/copier-files/${f}`}
-                className="inline-flex items-center gap-1 rounded-md border border-border px-2 py-1 text-xs text-foreground hover:bg-muted"
-              >
-                <Download className="h-3 w-3" /> {f}
-              </a>
-            ))}
-          </div>
+          It shows a code and opens this page: press <b>Connect this PC</b>. It links itself to your
+          account and binds to that PC and MT5 account. Nothing to copy or paste.
         </li>
         <li>
-          Double-click <code>start_og_signal_bot.bat</code>. It trades on whichever MT5 account is
-          logged in.
+          Start and stop trading here or in the Copy Trader B0T. <b>Open OG Signals</b> in the
+          folder brings you back to this app.
         </li>
       </ol>
+      {tokenBox && (
+        <details className="rounded-lg border border-border p-3">
+          <summary className="cursor-pointer text-xs font-semibold text-muted-foreground">
+            Advanced: use a token instead
+          </summary>
+          <div className="mt-3">{tokenBox}</div>
+        </details>
+      )}
     </div>
   );
 
   return (
     <DashboardShell title="OG SIGNAL BOT">
-      <div className="mx-auto w-full max-w-xl space-y-4 p-4">
-        <h1 className="flex items-center gap-2 text-2xl font-bold text-foreground">
-          <Bot className="h-6 w-6 text-emerald-400" /> OG SIGNAL BOT
-        </h1>
-        <p className="text-sm text-muted-foreground">
-          Copies every OG B0T signal into your own MetaTrader 5 account, on your own PC or VPS. Lots
-          are capped so one stop risks 2% of your balance at most (1% in high-frequency mode).
-          Trading is risky; nothing here is financial advice.
-        </p>
+      <div className="mx-auto w-full max-w-3xl space-y-4 px-3 pb-24 pt-3 sm:px-4">
+        <SignalsHero
+          seed={23}
+          badge={
+            <LiveBadge>
+              {c?.running ? "Running" : c?.state === "active" ? "Ready" : "Windows app"}
+            </LiveBadge>
+          }
+          title="OG Signal"
+          accent="Bot"
+          line="Copies every OG B0T signal into your own MetaTrader 5, on your PC or a VPS. One stop risks 2% of your balance at most (1% in high-frequency mode)."
+          icon={
+            <span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl border-2 border-emerald-500/70 bg-emerald-500/15 sm:h-16 sm:w-16">
+              <Bot className="h-7 w-7 text-emerald-300" />
+            </span>
+          }
+          side={
+            c && c.state === "active" ? (
+              <div className="self-center rounded-2xl border border-emerald-500/30 bg-background/60 p-2 backdrop-blur">
+                <RingGauge
+                  value={Math.min(100, (c.daysLeft / 30) * 100)}
+                  label={`${c.daysLeft} day${c.daysLeft === 1 ? "" : "s"}`}
+                  sub="left"
+                  tone={c.daysLeft <= 3 ? "amber" : "emerald"}
+                />
+              </div>
+            ) : undefined
+          }
+        />
+
+        {(search.link || c || boss) && <ConnectBotPanel initialCode={search.link ?? null} />}
 
         {q.isLoading ? (
           <p className="flex items-center gap-2 text-sm text-muted-foreground">
@@ -264,84 +352,32 @@ export function MyCopierPage() {
           </p>
         ) : (
           <>
-            {c && (
-              <div className="space-y-4 rounded-xl border border-border bg-card p-5">
-                <p
-                  className={
-                    c.state === "active"
-                      ? c.daysLeft <= 3
-                        ? "text-lg font-semibold text-amber-400"
-                        : "text-lg font-semibold text-emerald-400"
-                      : "text-lg font-semibold text-rose-400"
-                  }
-                >
-                  {c.state === "off"
-                    ? "Your access is switched off."
-                    : c.state === "expired"
-                      ? "Your access has run out."
-                      : `${c.daysLeft} day${c.daysLeft === 1 ? "" : "s"} of access left`}
-                </p>
-                {c.state === "active" && (
-                  <p className="text-sm text-muted-foreground">
-                    Until {new Date(c.expiresAt).toLocaleDateString("en-GB")}
-                  </p>
-                )}
-                <dl className="grid grid-cols-2 gap-3 text-sm">
-                  <div>
-                    <dt className="text-muted-foreground">Your copier</dt>
-                    <dd className={c.running ? "text-emerald-400" : "text-foreground"}>
-                      {c.running ? "Running now" : c.lastSeen ? "Not running" : "Never started"}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt className="text-muted-foreground">MT5 account</dt>
-                    <dd className="text-foreground">{c.account ?? "Not set up yet"}</dd>
-                  </div>
-                  <div>
-                    <dt className="text-muted-foreground">Balance last seen</dt>
-                    <dd className="text-foreground">
-                      {c.balance != null ? c.balance.toFixed(2) : "–"}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt className="text-muted-foreground">New trades</dt>
-                    <dd className={c.paused ? "text-amber-400" : "text-foreground"}>
-                      {c.paused ? "Paused by you" : "On"}
-                    </dd>
-                  </div>
-                </dl>
-                {c.state === "active" && (
-                  <Button
-                    className="w-full"
-                    variant={c.paused ? "default" : "secondary"}
-                    disabled={toggle.isPending}
-                    onClick={() => toggle.mutate(!c.paused)}
-                  >
-                    {toggle.isPending ? (
-                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    ) : c.paused ? (
-                      <Play className="mr-2 h-4 w-4" />
-                    ) : (
-                      <Pause className="mr-2 h-4 w-4" />
-                    )}
-                    {c.paused ? "Resume new trades" : "Pause new trades"}
-                  </Button>
-                )}
-                {q.data?.telegram && (
-                  <Button asChild variant="secondary" className="w-full">
-                    <a href={q.data.telegram} target="_blank" rel="noreferrer">
-                      <Send className="mr-2 h-4 w-4" /> Lot size, pairs and manual trades on
-                      Telegram
-                    </a>
-                  </Button>
-                )}
-                {toggle.data && !toggle.data.ok && (
-                  <p className="text-sm text-rose-400">
-                    Couldn&apos;t save that. Try again in a minute.
-                  </p>
-                )}
-              </div>
+            {/* The bot remote: connected or not, the copy switch, what to fix, settings (BotRemote). */}
+            {(c || boss) && (
+              <BotRemote onRenew={pass ? () => buy.mutate() : null} renewing={buy.isPending} />
             )}
+
+            {!boss && (
+              <p className="text-center text-xs text-muted-foreground">
+                No PC on all day? You can also{" "}
+                <Link to="/copy" className="font-semibold text-coin underline">
+                  copy in the cloud with MetaApi
+                </Link>
+                .
+              </p>
+            )}
+
+            {(c || boss) && (
+              <SignalsTelegramPanel
+                canCopy={c?.state === "active"}
+                copyOn={!!c && !c.paused}
+                busy={toggle.isPending}
+                onCopy={(on) => toggle.mutate(!on)}
+                copyBotLink={q.data?.telegram ?? null}
+              />
+            )}
+
+            <AppNotificationsPanel />
 
             {c?.state === "off" ? (
               <p className="rounded-xl border border-rose-500/40 bg-rose-500/5 p-4 text-sm text-foreground">
@@ -357,8 +393,8 @@ export function MyCopierPage() {
               )
             )}
 
-            {c && (
-              <div className="space-y-3 rounded-xl border border-border bg-card p-5 text-sm">
+            {(c || boss) && (
+              <div className="space-y-3 rounded-2xl border border-border bg-card/80 p-5 text-sm shadow-card">
                 <h2 className="font-semibold text-foreground">Set it up (Windows PC or VPS)</h2>
                 {download ? (
                   <>

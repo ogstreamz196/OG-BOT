@@ -16,6 +16,8 @@ export type Instrument = {
   yahoo?: string;
   /** Binance spot symbol (crypto, and PAXG as a spot-gold proxy). */
   binance?: string;
+  /** Vantage's own MT5 symbol, read as candles through the hub (MetaApi). Tried first when set. */
+  broker?: string;
   /**
    * Binance USDⓈ-M perpetual tracking the real market (gold: XAUUSDT, one
    * troy ounce of spot gold, listed January 2026). Tried before `binance`.
@@ -64,6 +66,7 @@ const FX = [
   "SGD",
   "HKD",
   "TRY",
+  "DKK",
   "PLN",
   "CNH",
 ];
@@ -105,7 +108,131 @@ const CRYPTO_NAMES: Record<string, string> = {
   chainlink: "LINK",
 };
 
+/** Vantage's MT5 symbol for each signal market that is read from the broker's own candles. */
+export const BROKER_SYMBOLS: Record<string, string> = {
+  XAGUSD: "XAGUSD",
+  // Crypto trades at the weekend while forex is shut (the Boss, 2026-12-05: "weekend has limited trading
+  // pairs ... dont stop trading"). A size that doesn't match Vantage's own is never traded.
+  ETHUSD: "ETHUSD",
+  SOLUSD: "SOLUSD",
+  XRPUSD: "XRPUSD",
+  BNBUSD: "BNBUSD",
+  ADAUSD: "ADAUSD",
+  DOTUSD: "DOTUSD",
+  LTCUSD: "LTCUSD",
+  TRXUSD: "TRXUSD",
+  EURUSD: "EURUSD",
+  GBPUSD: "GBPUSD",
+  USOUSD: "USOUSD",
+  // The Boss's list (2026-12-01: "add the above pairs if my broker accepts it"), each checked against
+  // Vantage's own symbol specification. USDHKD is listed by Vantage but not tradable, so it's left out.
+  XAUEUR: "XAUEUR",
+  XAUAUD: "XAUAUD",
+  XAUJPY: "XAUJPY",
+  USDTRY: "USDTRY",
+  USDZAR: "USDZAR",
+  USDMXN: "USDMXN",
+  USDSEK: "USDSEK",
+  USDNOK: "USDNOK",
+  USDDKK: "USDDKK",
+  USDSGD: "USDSGD",
+  GBPNZD: "GBPNZD",
+  GBPAUD: "GBPAUD",
+  GBPJPY: "GBPJPY",
+  EURNZD: "EURNZD",
+  EURAUD: "EURAUD",
+  AUDNZD: "AUDNZD",
+  UKOUSD: "UKOUSD",
+  NATGAS: "NG-Cr",
+  USDJPY: "USDJPY",
+  AUDUSD: "AUDUSD",
+  USDCAD: "USDCAD",
+  // Vantage's index names: the Dow is DJ30.r there.
+  US30: "DJ30.r",
+  NAS100: "NAS100.r",
+  GER40: "GER40.r",
+};
+
+/** Gold against another currency (Vantage's XAUEUR, XAUAUD, XAUJPY). */
+function goldCross(quote: "EUR" | "AUD" | "JPY"): Instrument {
+  return {
+    label: `XAU/${quote} (Gold in ${quote === "EUR" ? "euros" : quote === "AUD" ? "Australian dollars" : "yen"})`,
+    code: `XAU${quote}`,
+    asset: "metal",
+    broker: `XAU${quote}`,
+    pip: quote === "JPY" ? 10 : 0.1,
+    sourceNote: `priced from Vantage's own XAU${quote} candles`,
+  };
+}
+
 const FIXED: { re: RegExp; make: () => Instrument }[] = [
+  { re: /\bxau\s*\/?\s*eur\b/i, make: () => goldCross("EUR") },
+  { re: /\bxau\s*\/?\s*aud\b/i, make: () => goldCross("AUD") },
+  { re: /\bxau\s*\/?\s*jpy\b/i, make: () => goldCross("JPY") },
+  {
+    re: /\b(ukousd|uko\s*\/?\s*usd)\b/i,
+    make: () => ({
+      label: "Brent Oil (UKOUSD)",
+      code: "UKOUSD",
+      asset: "commodity",
+      yahoo: "BZ=F",
+      broker: "UKOUSD",
+      pip: 0.01,
+      spot: "Brent",
+      sourceNote: "priced from Vantage's own Brent cash candles",
+    }),
+  },
+  {
+    re: /\b(natgas|natural\s*gas|nat\s*gas|ng-cr)\b/i,
+    make: () => ({
+      label: "Natural Gas (NATGAS)",
+      code: "NATGAS",
+      asset: "commodity",
+      yahoo: "NG=F",
+      broker: "NG-Cr",
+      pip: 0.001,
+      sourceNote: "priced from Vantage's own natural gas candles",
+    }),
+  },
+  {
+    re: /\b(eur\s*\/?\s*usd|euro)\b/i,
+    make: () => ({
+      label: "EUR/USD (Euro)",
+      code: "EURUSD",
+      asset: "forex",
+      yahoo: "EURUSD=X",
+      broker: "EURUSD",
+      pip: 0.0001,
+      spot: "EUR/USD",
+      sourceNote: "priced from Vantage's own EURUSD candles",
+    }),
+  },
+  {
+    re: /\b(gbp\s*\/?\s*usd|cable)\b/i,
+    make: () => ({
+      label: "GBP/USD (Cable)",
+      code: "GBPUSD",
+      asset: "forex",
+      yahoo: "GBPUSD=X",
+      broker: "GBPUSD",
+      pip: 0.0001,
+      spot: "GBP/USD",
+      sourceNote: "priced from Vantage's own GBPUSD candles",
+    }),
+  },
+  {
+    re: /\b(usousd|wti)\b/i,
+    make: () => ({
+      label: "WTI Oil (USOUSD)",
+      code: "USOUSD",
+      asset: "commodity",
+      yahoo: "CL=F",
+      broker: "USOUSD",
+      pip: 0.01,
+      spot: "WTI",
+      sourceNote: "priced from Vantage's own WTI cash candles",
+    }),
+  },
   {
     re: /\b(xau\s*\/?\s*usd|gold)\b/i,
     make: () => ({
@@ -129,6 +256,7 @@ const FIXED: { re: RegExp; make: () => Instrument }[] = [
       code: "XAGUSD",
       asset: "metal",
       yahoo: "SI=F",
+      broker: "XAGUSD",
       pip: 0.01,
       spot: "XAG/USD",
       sourceNote: "priced from silver futures; spot at your broker can differ slightly",
@@ -153,12 +281,16 @@ const FIXED: { re: RegExp; make: () => Instrument }[] = [
 ];
 
 function idx(label: string, code: string, yahoo: string): Instrument {
+  const broker = BROKER_SYMBOLS[code];
   return {
     label,
     code,
     asset: "index",
     yahoo,
-    sourceNote: "cash index price; CFD quotes at your broker can differ a little",
+    ...(broker ? { broker } : {}),
+    sourceNote: broker
+      ? `priced from Vantage's own ${broker} candles`
+      : "cash index price; CFD quotes at your broker can differ a little",
   };
 }
 function cmd(label: string, code: string, yahoo: string): Instrument {
@@ -179,6 +311,8 @@ function fxPair(base: string, quote: string): Instrument {
     asset: "forex",
     yahoo: `${base}${quote}=X`,
     pip: quote === "JPY" ? 0.01 : 0.0001,
+    // Vantage's own candles for the pairs it lists (BROKER_SYMBOLS).
+    ...(BROKER_SYMBOLS[`${base}${quote}`] ? { broker: BROKER_SYMBOLS[`${base}${quote}`] } : {}),
   };
 }
 
@@ -826,7 +960,8 @@ export function sniperEntry(
   const form = cs.slice(-8, -2);
   const last = cs[n - 1];
   if (form.length >= 4) {
-    const level = side === 1 ? Math.max(...form.map((c) => c.h)) : Math.min(...form.map((c) => c.l));
+    const level =
+      side === 1 ? Math.max(...form.map((c) => c.h)) : Math.min(...form.map((c) => c.l));
     if ((last.c - level) * side > a * 0.1) {
       const swept =
         side === 1
@@ -952,7 +1087,9 @@ export function buildPlan(
   // The sniper entry (50% of the last FVG or the retest level) and its tight
   // structure stop. Worked out for every setup so the learner can try the
   // sniper style on it, used live only when the style is set to it (4).
-  const snipe = classic ? null : sniperEntry(entryCandles, long ? 1 : -1, a, tune.stopPad ?? 0.25, price);
+  const snipe = classic
+    ? null
+    : sniperEntry(entryCandles, long ? 1 : -1, a, tune.stopPad ?? 0.25, price);
   const wantPull = style === 1 || (style === 0 && (stretchedNow || farFromMean));
   const wantBreak = style === 2 || (style === 0 && !wantPull && momentumAgainst);
   // Style 4 with no FVG/retest level to rest a limit on: nothing is posted.
@@ -1079,7 +1216,8 @@ export function buildPlan(
   let waitReason: string | undefined;
   if (!classic) {
     if (sniperMiss)
-      waitReason = "No sniper entry: price isn't set up for a limit back into a gap or a level right now.";
+      waitReason =
+        "No sniper entry: price isn't set up for a limit back into a gap or a level right now.";
     else if (session?.closed) waitReason = session.closed;
     else if (choppy) waitReason = "No real trend right now, price is ranging.";
     else if (!aligned && momentumAgainst)
