@@ -67,6 +67,11 @@ export const Route = createFileRoute("/api/public/trade-signal-watch")({
           const job = <T>(run: () => Promise<T>, fallback: T) =>
             byDeadline(run, deadline, fallback);
           const idleNow = events === 0;
+          // The heavy jobs take turns, one a minute, so no run does them all at once (2026-12-06: about 1 run
+          // in 16 was killed by the host for running out of CPU or memory, a 502). Each still checks its own
+          // schedule; at most it waits a few minutes for its turn.
+          const { heavyTurn, backupDue } = await import("@/lib/cron-turns");
+          const turn = heavyTurn(startedAt);
           const [
             tidied,
             copyTally,
@@ -145,11 +150,13 @@ export const Route = createFileRoute("/api/public/trade-signal-watch")({
             ),
             // The HFT lab: every strategy and hold time scored on 1-second prices
             // at Vantage's cost. Measures only, never posts.
-            job(
-              async () =>
-                (await import("@/lib/micro-scalp.server")).maybeRunMicroLab(supabaseAdmin),
-              "failed",
-            ),
+            turn === "microlab"
+              ? job(
+                  async () =>
+                    (await import("@/lib/micro-scalp.server")).maybeRunMicroLab(supabaseAdmin),
+                  "failed",
+                )
+              : Promise.resolve("not its turn"),
             // Signals chat quiet for an hour: OG B0T says it's bored, with a gold or BTC fact.
             job(
               async () =>
@@ -163,7 +170,7 @@ export const Route = createFileRoute("/api/public/trade-signal-watch")({
               "failed",
             ),
             // Not busy (nothing to send this minute): study past signals and learn.
-            idleNow
+            idleNow && turn === "learning"
               ? job(
                   async () =>
                     (await import("@/lib/signal-learning.server")).maybeLearn(supabaseAdmin),
@@ -172,7 +179,7 @@ export const Route = createFileRoute("/api/public/trade-signal-watch")({
               : Promise.resolve("busy"),
             // The filters learn too: each one switches itself off or back on per
             // market from how the setups it blocked (or let through) did.
-            idleNow
+            idleNow && turn === "filters"
               ? job(
                   async () =>
                     (await import("@/lib/signal-filter-learning.server")).maybeStudyFilters(
@@ -183,7 +190,7 @@ export const Route = createFileRoute("/api/public/trade-signal-watch")({
               : Promise.resolve("busy"),
             // Why the losers lost: each stopped-out signal studied once its window
             // has played out (stop too tight, stop was the entry, gave it back, wrong way).
-            idleNow
+            idleNow && turn === "autopsy"
               ? job(
                   async () =>
                     (await import("@/lib/signal-autopsy.server")).maybeStudyLosses(supabaseAdmin),
@@ -191,11 +198,15 @@ export const Route = createFileRoute("/api/public/trade-signal-watch")({
                 )
               : Promise.resolve("busy"),
             // The live backup: every change copied to the OGSTREAMZ hub (the Boss, 2026-12-04).
-            job(
-              async () =>
-                (await import("@/lib/hub-backup.server")).backupToHub(supabaseAdmin, deadline),
-              "failed",
-            ),
+            // Every 5 minutes (was every minute): the same changes, a fifth of the runs and of the copies
+            // of rows that change every minute (2026-12-06).
+            backupDue(startedAt)
+              ? job(
+                  async () =>
+                    (await import("@/lib/hub-backup.server")).backupToHub(supabaseAdmin, deadline),
+                  "failed",
+                )
+              : Promise.resolve("not due"),
             // Members' pinned bot status in the Copy Trader B0T: kept up to date when a bot stops.
             job(
               async () =>

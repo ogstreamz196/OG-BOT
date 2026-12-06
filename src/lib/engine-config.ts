@@ -248,13 +248,14 @@ export const hedgingOn = (strategySwitch: boolean | undefined, hft: boolean) =>
 /**
  * How often the hedge, range, alongside and reversal steps may read a
  * market's chart: every minute, every 10 seconds in high-frequency mode (was
- * 20; the scan route runs them at 10, 20 and 30 seconds in, HFT_STEP_MS).
+ * 20; the scan route runs them again once, 20 seconds in, HFT_STEP_MS).
  */
 export const stepEveryMs = (hft: boolean) => (hft ? 10_000 : 60_000);
 /** The scan route's extra HFT passes: every HFT_STEP_MS, the last starting by HFT_LAST_STEP_MS. */
-export const HFT_STEP_MS = 10_000;
-// The last at 30s (was 40), so the scan run ends inside the 50 seconds pg_net waits.
-export const HFT_LAST_STEP_MS = 30_000;
+// Once more, 20 seconds in (was at 10, 20 and 30 seconds: with the main pass twice, the scan call ran out of
+// CPU, Cloudflare 1102, 2026-12-06).
+export const HFT_STEP_MS = 20_000;
+export const HFT_LAST_STEP_MS = 20_000;
 
 type Range = readonly [number, number];
 export const ENGINE_BOUNDS: {

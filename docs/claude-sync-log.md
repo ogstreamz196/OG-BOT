@@ -362,6 +362,9 @@ merged work, not open work.
 
 ## Log
 
+### 2026-12-06: Fewer killed cron runs: heavy jobs take turns, lighter backup and scan (#502)
+The Boss: "fix the 502 errors and the CPU limit on the scan". In 6 hours of the cron log: 38 502s and 7 Cloudflare 1102s; the 5-minute jobs were fine, the trade watcher lost ~6% of runs and the scan ~12%. Both route handlers catch their own errors (they answer 500), so the 502s are the host killing the call. Changes (see AGENTS.md): the watcher's heavy studies take turns (cron-turns.ts), the backup every 5 minutes with its full sweep every 30, the scan one main pass per call and HFT's extra round once. Check net._http_response a few hours after the publish: 502/503 should be near zero, and Lovable's egress should drop. Tests: cron-turns.test.ts.
+
 ### 2026-12-06: The OG SIGNAL BOT updates itself (#500)
 The Boss: "make users download the zip but all future updates done via the script automatically so users only worry about keeping the token active". og_copier.py now checks `/api/public/copier-files/version.json` (sha256 of the current og_copier.py and requirements.txt, so nothing to bump by hand) a minute after it starts and every 30 minutes. When the site's file differs, it downloads it, checks the hash and that it compiles, installs new packages first if requirements changed, keeps the old file as og_copier.py.bak, saves its trade memory and exits with code 3; the starter (`START OG SIGNAL BOT.bat`, and start_copier.bat) starts the new version straight away (older starters restart it after 15 s). Open trades stay open and are picked up again from copier_state.json. Off with `auto_update = false` in config.ini; never inside the stick's app or a built .exe. The bot reports `x-copy-updates`; members still on a bot from before this get "Your bot is an older version that can't update itself" with a one-more-download fix on the Bot page and their pinned Telegram card. This is the last download anyone needs.
 

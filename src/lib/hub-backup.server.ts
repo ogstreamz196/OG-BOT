@@ -39,6 +39,7 @@ async function loadState(admin: Admin): Promise<BackupState> {
       sweep: s.sweep ?? { i: 0, offset: 0 },
       next: s.next,
       at: s.at,
+      sweptAt: s.sweptAt,
     };
   } catch {
     return { cursors: {}, sweep: { i: 0, offset: 0 } };
@@ -113,7 +114,11 @@ export async function backupToHub(admin: Admin, deadline = Date.now() + 30_000):
     state.next = (start + k) % BACKUP_TABLES.length;
     // The sweep: one page of one table, in turn, so even rows with no timestamp to follow are copied.
     // (Needs a few seconds: skipped when the run is nearly out of time.)
-    if (Date.now() < stopAt - 4_000) {
+    // Once every SWEEP_EVERY_MS (was every run: 1,000 rows read and sent each minute, 2026-12-06). The changes
+    // above are still copied every run; the nightly R2 copy holds everything too.
+    const { sweepDue } = await import("./cron-turns");
+    if (Date.now() < stopAt - 4_000 && sweepDue(state.sweptAt, Date.now())) {
+      state.sweptAt = new Date().toISOString();
       const t = BACKUP_TABLES[Math.abs(Number(state.sweep.i) || 0) % BACKUP_TABLES.length];
       const offset = Math.max(0, Number(state.sweep.offset) || 0);
       let q = admin.from(t.name).select("*");
