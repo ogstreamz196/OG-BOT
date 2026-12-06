@@ -9,7 +9,14 @@ import { ChoiceCards, Panel } from "@/components/signals-app/ui";
 import { setMyCopierSetting } from "@/lib/copier-keys.functions";
 import type { MyCopier, MySetting } from "@/lib/copier-keys";
 
-export function MyBotSettingsPanel({ settings, onSaved }: { settings: MyCopier["settings"]; onSaved: () => void }) {
+/** The three settings on their own (the bot remote folds them under ⚙️ Settings). */
+export function BotSettingsChoices({
+  settings,
+  onSaved,
+}: {
+  settings: MyCopier["settings"];
+  onSaved: () => void;
+}) {
   const save = useServerFn(setMyCopierSetting);
   const m = useMutation({
     mutationFn: (s: MySetting) => save({ data: s as never }),
@@ -19,19 +26,14 @@ export function MyBotSettingsPanel({ settings, onSaved }: { settings: MyCopier["
     },
   });
   return (
-    <Panel>
-      <h2 className="flex items-center gap-2 font-display text-lg font-black uppercase text-foreground">
-        <SlidersHorizontal className="h-5 w-5 text-coin" /> My bot settings
-      </h2>
-      <p className="text-xs text-muted-foreground">
-        Also on your status card in the Copy Trader B0T on Telegram (⚙️ Settings). Every lot is capped so one
-        stop risks at most 2% of your balance.
-      </p>
-      <p className="mt-3 text-xs font-bold uppercase text-muted-foreground">Lot size</p>
+    <div>
+      <p className="text-xs font-bold uppercase text-muted-foreground">Lot size</p>
       <ChoiceCards<string>
         value={settings.lotSize ?? "auto"}
         busy={m.isPending}
-        onPick={(v) => m.mutate({ lotSize: v === "auto" ? null : (v as "small" | "medium" | "large") })}
+        onPick={(v) =>
+          m.mutate({ lotSize: v === "auto" ? null : (v as "small" | "medium" | "large") })
+        }
         options={[
           { value: "auto", title: "Auto", sub: "The bot's lot" },
           { value: "small", title: "Small", sub: "0.01–0.05" },
@@ -61,6 +63,27 @@ export function MyBotSettingsPanel({ settings, onSaved }: { settings: MyCopier["
           { value: "auto", title: "Bot's", sub: "Follow OG B0T" },
         ]}
       />
+      <p className="mt-2 text-xs text-muted-foreground">
+        Every lot is capped so one stop risks at most 2% of your balance. The same settings are on
+        your status card in the Copy Trader B0T (⚙️ Settings).
+      </p>
+    </div>
+  );
+}
+
+export function MyBotSettingsPanel({
+  settings,
+  onSaved,
+}: {
+  settings: MyCopier["settings"];
+  onSaved: () => void;
+}) {
+  return (
+    <Panel>
+      <h2 className="mb-3 flex items-center gap-2 font-display text-lg font-black uppercase text-foreground">
+        <SlidersHorizontal className="h-5 w-5 text-coin" /> My bot settings
+      </h2>
+      <BotSettingsChoices settings={settings} onSaved={onSaved} />
     </Panel>
   );
 }

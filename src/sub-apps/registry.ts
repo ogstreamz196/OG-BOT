@@ -18,7 +18,7 @@ export type SubAppId = "roast-tracks" | "og-signals";
 export type SubAppTab = {
   to: string;
   label: string;
-  icon: "music" | "coins" | "account" | "signals" | "copier" | "copy";
+  icon: "music" | "coins" | "account" | "signals" | "copier" | "copy" | "results";
 };
 
 export type SubApp = {
@@ -171,9 +171,11 @@ export const OG_SIGNALS: SubApp = {
   nativeShell: false,
   manifest: "/manifests/og-signals.webmanifest",
   tabs: [
+    // One place for the bot (the Boss, 2026-12-06: "simple and straightforward"): the Bot tab is its remote;
+    // the cloud copier (/copy) is linked from there, so it no longer needs a tab of its own.
     { to: "/signals", label: "Signals", icon: "signals" },
-    { to: "/copy", label: "Copy", icon: "copy" },
     { to: "/copier", label: "Bot", icon: "copier" },
+    { to: "/results", label: "Results", icon: "results" },
     { to: "/store", label: "Store", icon: "coins" },
     { to: "/profile", label: "Account", icon: "account" },
   ],
