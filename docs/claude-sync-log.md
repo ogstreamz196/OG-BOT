@@ -42,10 +42,10 @@ not built yet; the newest hand-over goes first. Formerly "Planned". -->
   2. **The Boss's switches.** "Auto-trade the alerts" ON (website MT5 section), ⚡ HFT ON and 🌐 All other pairs ON on the copy card. The Boss sends /start in the copy bot chat for the new keyboard (🧪 BTC test trade; ⚡ Generate Signal Now + 💰 Close trades on one row).
   3. **Watch HFT live:** up to 10 open trades filled from 1-minute charts (maybeFloodFill, scan result field `flood`), up to 5 limit orders in MetaTrader (one per market, a stronger one replaces a weaker one), "I have placed a buy on X @ lot" with the live value edited each minute. Check the scan log for many "waiting_entry" notes (a sign NEAR_ENTRY_R, 0.25 of the stop, is too tight) and for trades skipped by the 70% floor.
   4. **A limit order that fills isn't posted by the signals bot**, only announced by the copy bot. Decide with the Boss whether the signals group should get a card on the fill.
-  5. **Apply migration `20261130010000_mt5_flood_and_spread.sql`** (flood and spread_at_entry on mt5_trades; trades work without it). Needs Lovable or a Claude with that database.
-  6. **30-minute charts** on the copy card's Charts step (the candle timeframe type stops at 15m/1h).
-  7. **The Windows copier doesn't apply the hold time** (only the website's MT5 follower closes at hold time).
-  8. **Boss-only bottom bar in OG B0T:** members must not see the generate/admin buttons meant for the Boss.
+  5. Done (checked 2026-12-06: `flood` and `spread_at_entry` are on mt5_trades). **Apply migration `20261130010000_mt5_flood_and_spread.sql`** (flood and spread_at_entry on mt5_trades; trades work without it). Needs Lovable or a Claude with that database.
+  6. **30-minute charts** on the copy card's Charts step (the candle timeframe type stops at 15m/1h). Looked at 2026-12-06: adding "30m" to the candle and frame types is easy (every candle source has 30m), but the signal builder (`tradeSignalContext` in trade-signal-context.server.ts) only builds entries from 1m/5m (fastFrame), 15m (scalp) or 1h, so a 30m scan would quietly build hourly signals. It needs a 30m entry series, its validity window and a backtest frame first. Left for a session that can watch it live.
+  7. Done in #PR. **The Windows copier doesn't apply the hold time** (only the website's MT5 follower closes at hold time).
+  8. Done in #PR. **Boss-only bottom bar in OG B0T:** members must not see the generate/admin buttons meant for the Boss.
   9. **PRO "request update" flow:** a member without OG B0T PRO asks for an update, the Boss gets a Telegram message with a reply button. Waiting on the Boss to confirm the design.
   10. **Sniper entry style 4:** an FVG-50% / retest limit entry with a structure stop that lapses if not filled.
   11. **Clean-up:** archive the stray child session `session_01EPvowKhzjj5GPZKGiay1Uk` (offered to the Boss, not confirmed).
@@ -361,6 +361,9 @@ merged work, not open work.
   progress).
 
 ## Log
+
+### 2026-12-06: Windows bot hold time, ⚡ Generate on the Boss's bar only (#PR)
+The Boss: "do as much as you can without my input", from the MT5 handover. (1) The Windows bot (og_copier.py, also og_stick.py) now closes a trade at market once it has been open longer than the card's hold time (copy settings holdMin, read from the feed's settings; hold_expired; trades opened before this version have no openedAt and are left to the signal). (2) OG B0T's bottom bar: the ⚡ Generate Signal Now button shows only in the Boss's chat (mainKeys: Boss = ⚡ + Menu + Clear chat; members = Menu + Clear chat; not linked yet = Clear chat + OGBOT.CO.UK). Typing the button's text or "signal" still gets anyone a signal, and the signals group's own button is unchanged. Flow tests updated. Checked: migration 20261130010000 is applied. Not done: 30-minute charts (see the handover note). Checks: typecheck, the full suite, the build.
 
 ### 2026-12-06: The signals app as a simple remote for the bot (#489)
 The Boss: "Improve the signals app so its simple and straightforward and easy remote to the bot". New `BotRemote` (`src/components/signals-app/BotRemote.tsx`): one card with the copy switch (PowerOrb), 🟢 Connected / 🔴 Not connected with last check-in, MT5 account, balance, days left, what to fix (with Renew), the member's settings folded under ⚙️ Settings (`BotSettingsChoices`), and links to the Bot page and their Telegram status. It sits at the top of /signals (compact: first problem only) and replaces the status panel, BotHealth and the separate settings panel on /copier. The Boss without a key gets a Control Room button. /signals' control strip lost its duplicate "Your bot" tile and the "All / Live only" filter (live setups already come first). The app's tabs are now Signals · Bot · Results · Store · Account: the cloud copier (/copy) is linked from the Bot page instead of having its own tab.

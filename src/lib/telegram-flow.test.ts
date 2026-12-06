@@ -346,7 +346,18 @@ describe("telegram bot flow", () => {
     Object.assign(who, { roles: [], foulAllowed: true, foulOn: true });
   });
 
+  test("members' bar has no ⚡ button (Boss only), but a typed one still gets a signal", async () => {
+    await type("/start");
+    expect(barButtons()).toEqual(["📂 Menu", "🧹 Clear chat"]);
+    await type("⚡ Generate Signal Now");
+    expect(signalAsks.at(-1)).toBe("XAGUSD signal 5m");
+    expect(barButtons()).toEqual(["📂 Menu", "🧹 Clear chat"]);
+    await type("🧹 Clear chat");
+    expect(barButtons()).toEqual(["📂 Menu", "🧹 Clear chat"]);
+  });
+
   test("the ⚡ button runs signals straight from the bar; menu items lead back to the menu", async () => {
+    who.roles = ["boss"];
     await type("/start");
     const intro = barHolder();
     expect(intro.text).toContain("OG B0T here");
@@ -497,6 +508,7 @@ describe("telegram bot flow", () => {
   });
 
   test("clear chat brings back the intro and the bar", async () => {
+    who.roles = ["boss"];
     await type("/start");
     await type("⚡ Generate Signal Now");
     await type("🧹 Clear chat");
@@ -506,6 +518,7 @@ describe("telegram bot flow", () => {
   });
 
   test("a new signal wipes the last card and the updates under it, but not menus or chat", async () => {
+    who.roles = ["boss"];
     await type("/start");
     await type("⚡ Generate Signal Now");
     const first = sent.filter((m) => m.text.includes("GOLD SCALP card")).at(-1)!;
@@ -528,6 +541,7 @@ describe("telegram bot flow", () => {
   });
 
   test("old signal bar buttons still work and swap in the new bar", async () => {
+    who.roles = ["boss"];
     await type("/start");
     // 📈 Signals (the old bar): a BTC scalp now, and the new bar.
     await type("📈 Signals");
@@ -554,7 +568,7 @@ describe("telegram bot flow", () => {
     expect(signalAsks.at(-1)).toBe("XAUUSD signal 5m");
   });
 
-  test("not connected yet: the ⚡ button is on their bar and gets a free signal (no AI)", async () => {
+  test("not connected yet: no ⚡ button on their bar, but typing it still gets a free signal (no AI)", async () => {
     const STRANGER = 5555; // a private chat with no OG B0T account
     const say = (text: string) =>
       post({
@@ -570,7 +584,6 @@ describe("telegram bot flow", () => {
       .reverse()
       .find((m) => m.chat === STRANGER && m.markup && "keyboard" in m.markup)!;
     expect((bar.markup!.keyboard as { text: string }[][]).flat().map((b) => b.text)).toEqual([
-      "⚡ Generate Signal Now",
       "🧹 Clear chat",
       "🌐 OGBOT.CO.UK",
     ]);
