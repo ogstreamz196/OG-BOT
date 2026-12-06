@@ -6,7 +6,7 @@
 //   1. installs Python 3.12 (64-bit) for this user if it isn't there (winget, else python.org's installer),
 //   2. installs the copier's packages,
 //   3. adds itself to Windows start-up (so it runs again after a restart),
-//   4. runs the copier, and starts it again if it ever stops (straight away when it stopped to update itself:
+//   4. runs the copier (which installs and opens MetaTrader 5 itself, see og_copier.py prepare_mt5), and starts it again if it ever stops (straight away when it stopped to update itself:
 //      exit code 3, og_copier.py's self-update, the Boss, 2026-12-06).
 // Trading is started and stopped from the Copy Trader B0T in Telegram (the copier follows that switch).
 
@@ -60,6 +60,8 @@ export function starterBat(): string {
     "",
     "rem 4. Run, and start again if it ever stops.",
     ":run",
+    "rem A new starter left by the bot's self-update: swap it in and start it (one line, so it's read before the swap).",
+    'if exist "%~f0.new" (copy /y "%~f0.new" "%~f0" >nul & del "%~f0.new" & start "OG SIGNAL BOT" "%~f0" & exit)',
     "echo Running. Use the Copy Trader B0T in Telegram to start or stop trading.",
     "%PY% og_copier.py",
     "if %errorlevel%==3 (",
@@ -112,17 +114,20 @@ export function universalReadMe(): string {
     "",
     "BEFORE YOU START",
     "  - A Windows PC or Windows VPS.",
-    "  - MetaTrader 5 installed and logged in to your account (try a demo account first).",
+    "  - Your Vantage MT5 login (try a demo account first). No MetaTrader 5 yet? The bot",
+    "    installs Vantage's MetaTrader 5 for you.",
     "  - OG SIGNAL BOT access on your ogbot.co.uk account: claim it free (while it's free)",
     "    or buy days in the Store, on ogbot.co.uk/store or signals.ogbot.co.uk/store.",
     "",
     "SET IT UP (one time, about 2 minutes)",
     "  1. Unzip this folder somewhere you'll keep it, e.g. Documents",
     "     (right-click the zip > Extract All). Don't run it from inside the zip.",
-    "  2. Open MetaTrader 5 and press Algo Trading in the toolbar so it turns green.",
-    `  3. Double-click "${STARTER_NAME}".`,
-    "     The first time, it installs Python and what it needs (a few minutes).",
+    `  2. Double-click "${STARTER_NAME}".`,
+    "     The first time, it installs Python, MetaTrader 5 if you don't have it, and what",
+    "     it needs (a few minutes), opens MT5 with Algo Trading on, and puts an",
+    '     "OG Signals" shortcut on your desktop.',
     '     If Windows says "Windows protected your PC", press More info > Run anyway.',
+    "  3. If MT5 asks, log in to your Vantage account (once: MT5 remembers it).",
     "  4. A black window shows a code like ABCD-EFGH and opens your OG Signals dashboard.",
     "     Sign in, check the PC name and MT5 account shown are yours, and press",
     "     Connect this PC. If the page doesn't open, go to signals.ogbot.co.uk,",
