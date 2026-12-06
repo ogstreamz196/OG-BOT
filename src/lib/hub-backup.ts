@@ -19,6 +19,8 @@ export type BackupState = {
   /** The table the next run starts its look for changes at. */
   next?: number;
   at?: string;
+  /** When the sweep last copied a page (ISO). */
+  sweptAt?: string;
 };
 
 export const BACKUP_TABLES: readonly BackupTable[] = [

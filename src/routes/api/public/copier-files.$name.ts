@@ -21,6 +21,8 @@ const FILES: Record<string, { body: string; type: string }> = {
   // The one-click starter (copier-starter.ts, the Boss, 2026-12-04): installs Python and the packages if
   // they're missing, starts with Windows, runs the copier and restarts it if it stops.
   "start_og_signal_bot.bat": { body: starterBat(), type: "application/x-bat; charset=utf-8" },
+  // The same starter under the name the bot's self-update asks for.
+  "starter.bat": { body: starterBat(), type: "application/x-bat; charset=utf-8" },
 };
 
 /**
@@ -53,6 +55,7 @@ function versionJson(): Promise<string> {
     JSON.stringify({
       copier: await sha256Hex(copier),
       requirements: await sha256Hex(requirements),
+      starter: await sha256Hex(starterBat()),
     }))();
   return versionBody;
 }
