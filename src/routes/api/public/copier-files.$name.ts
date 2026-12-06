@@ -39,6 +39,24 @@ function universalZip(): Uint8Array<ArrayBuffer> {
   ]);
 }
 
+/** sha256 (hex) of a text's UTF-8 bytes, as og_copier.py hashes the file it downloads. */
+async function sha256Hex(text: string): Promise<string> {
+  const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+  return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+// What the bot's self-update compares itself with (og_copier.py update_available, the Boss, 2026-12-06):
+// the hash of the current og_copier.py and requirements.txt. No version numbers to bump by hand.
+let versionBody: Promise<string> | null = null;
+function versionJson(): Promise<string> {
+  versionBody ??= (async () =>
+    JSON.stringify({
+      copier: await sha256Hex(copier),
+      requirements: await sha256Hex(requirements),
+    }))();
+  return versionBody;
+}
+
 export const Route = createFileRoute("/api/public/copier-files/$name")({
   server: {
     handlers: {
@@ -49,6 +67,13 @@ export const Route = createFileRoute("/api/public/copier-files/$name")({
               "content-type": "application/zip",
               "content-disposition": `attachment; filename="${ZIP_NAME}"`,
               "cache-control": "public, max-age=300",
+            },
+          });
+        if (params.name === "version.json")
+          return new Response(await versionJson(), {
+            headers: {
+              "content-type": "application/json",
+              "cache-control": "public, max-age=60",
             },
           });
         const file = FILES[params.name];

@@ -138,14 +138,18 @@ export function mergeTrades(
   return { trades, changed };
 }
 
-export type CopierHealth = { tradeAllowed?: boolean; loggedIn?: boolean; error?: string };
+/** autoUpdate: the bot updates itself (x-copy-updates, builds from 2026-12-06; "0" when switched off in config.ini). */
+export type CopierHealth = { tradeAllowed?: boolean; loggedIn?: boolean; error?: string; autoUpdate?: boolean };
 
 /** A health report from headers or storage, cleaned; undefined when it says nothing. Pure. */
-export function cleanHealth(h: { tradeAllowed?: unknown; loggedIn?: unknown; error?: unknown } | null | undefined): CopierHealth | undefined {
+export function cleanHealth(
+  h: { tradeAllowed?: unknown; loggedIn?: unknown; error?: unknown; autoUpdate?: unknown } | null | undefined,
+): CopierHealth | undefined {
   if (!h) return undefined;
   const out: CopierHealth = {};
   if (typeof h.tradeAllowed === "boolean") out.tradeAllowed = h.tradeAllowed;
   if (typeof h.loggedIn === "boolean") out.loggedIn = h.loggedIn;
+  if (typeof h.autoUpdate === "boolean") out.autoUpdate = h.autoUpdate;
   const e = clean(h.error, 160);
   if (e) out.error = e;
   return Object.keys(out).length ? out : undefined;
@@ -333,6 +337,7 @@ export function helloFrom(
       tradeAllowed: flag(h.get("x-copy-trade-allowed")),
       loggedIn: flag(h.get("x-copy-logged-in")),
       error: h.get("x-copy-error"),
+      autoUpdate: flag(h.get("x-copy-updates")),
     }),
     ...(trades ? { trades } : {}),
   };
@@ -631,6 +636,12 @@ export function copierProblems(k: CopierKey, now: number): CopierProblem[] {
     out.push({
       problem: `The bot says: ${k.health.error}`,
       fix: "It keeps trying by itself. If this stays, close the bot and start it again.",
+      tone: "amber",
+    });
+  if (running && k.health?.autoUpdate === undefined)
+    out.push({
+      problem: "Your bot is an older version that can't update itself.",
+      fix: "Download the OG SIGNAL BOT once more from the Bot page and start it. From then on it updates by itself.",
       tone: "amber",
     });
   if (!k.revoked && !isExpired(k, now) && daysLeft(k, now) <= 3)
