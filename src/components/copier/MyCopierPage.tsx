@@ -4,10 +4,10 @@
 // download the one universal zip (the same for everyone, no token inside: the bot
 // shows a code and connects itself from this page, ConnectBotPanel), link Telegram,
 // or (advanced) take a token and a ready config.ini instead.
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { useSearch } from "@tanstack/react-router";
+import { Link, useSearch } from "@tanstack/react-router";
 import {
   Bot,
   Copy,
@@ -15,18 +15,16 @@ import {
   KeyRound,
   Loader2,
   Minus,
-  Pause,
-  Play,
   Plus,
   ShoppingBag,
 } from "lucide-react";
 import { toast } from "sonner";
 import { RingGauge } from "@/components/signals-app/art";
-import { LiveBadge, Panel, PowerOrb, SignalsHero, StatTile } from "@/components/signals-app/ui";
+import { LiveBadge, SignalsHero } from "@/components/signals-app/ui";
 import { ConnectBotPanel } from "@/components/copier/ConnectBotPanel";
 import { SignalsTelegramPanel } from "@/components/copier/SignalsTelegramPanel";
 import { AppNotificationsPanel } from "@/components/copier/AppNotificationsPanel";
-import { MyBotSettingsPanel } from "@/components/copier/MyBotSettingsPanel";
+import { BotRemote } from "@/components/signals-app/BotRemote";
 import { DashboardShell } from "@/components/dashboard/DashboardShell";
 import { StripeCheckoutDialog } from "@/components/payments/StripeCheckoutDialog";
 import { Button } from "@/components/ui/button";
@@ -44,88 +42,6 @@ import { readMe, starterBat, STARTER_NAME, ZIP_FOLDER, ZIP_NAME } from "@/lib/co
 import { zipStore } from "@/lib/zip-store";
 
 const MAX_PASSES = 12;
-
-/** "5s ago", "3 min ago", "2 h ago". Pure. */
-function agoText(iso: string, now: number): string {
-  const s = Math.max(0, Math.round((now - Date.parse(iso)) / 1000));
-  if (s < 90) return `${s}s ago`;
-  if (s < 5400) return `${Math.round(s / 60)} min ago`;
-  if (s < 172_800) return `${Math.round(s / 3600)} h ago`;
-  return `${Math.round(s / 86_400)} days ago`;
-}
-
-/**
- * Live bot health (the Boss's to-do, 2026-12-05): where it runs, the MT5 account, when it last checked
- * in (ticking every second), then each problem with its fix next to it.
- */
-function BotHealth({
-  running,
-  account,
-  lastSeen,
-  problems,
-  onRenew,
-  renewing,
-}: {
-  running: boolean;
-  account: string | null;
-  lastSeen: string | null;
-  problems: { problem: string; fix: string; tone: "rose" | "amber"; renew?: boolean }[];
-  /** Starts the pass checkout (or the free claim); null when no pass is on sale. */
-  onRenew?: (() => void) | null;
-  renewing?: boolean;
-}) {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const t = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(t);
-  }, []);
-  return (
-    <div className="mt-4 space-y-2">
-      <p
-        className={
-          running
-            ? "text-center text-sm font-semibold text-emerald-400 sm:text-left"
-            : "text-center text-sm font-semibold text-muted-foreground sm:text-left"
-        }
-      >
-        {running ? "🟢 Running on your PC" : lastSeen ? "⚪️ Not running" : "⚪️ Not connected yet"}
-        {account ? ` · MT5 ${account}` : ""}
-        {lastSeen ? ` · last check-in ${agoText(lastSeen, now)}` : ""}
-      </p>
-      {problems.length === 0 ? (
-        running && (
-          <p className="text-center text-xs text-muted-foreground sm:text-left">
-            All good: MT5 is logged in and Algo Trading is on.
-          </p>
-        )
-      ) : (
-        <ul className="space-y-2">
-          {problems.map((p) => (
-            <li
-              key={p.problem}
-              className={
-                p.tone === "rose"
-                  ? "rounded-xl border border-rose-500/40 bg-rose-500/10 p-3 text-sm"
-                  : "rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-sm"
-              }
-            >
-              <p className={p.tone === "rose" ? "font-semibold text-rose-300" : "font-semibold text-amber-300"}>
-                {p.problem}
-              </p>
-              <p className="mt-0.5 text-muted-foreground">Fix: {p.fix}</p>
-              {p.renew && onRenew && (
-                <Button size="sm" className="mt-2" disabled={renewing} onClick={onRenew}>
-                  {renewing && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                  Renew
-                </Button>
-              )}
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
-  );
-}
 
 function saveFile(name: string, text: string) {
   const url = URL.createObjectURL(new Blob([text], { type: "text/plain" }));
@@ -436,78 +352,19 @@ export function MyCopierPage() {
           </p>
         ) : (
           <>
-            {c && (
-              <Panel glow={c.state === "active" ? (c.paused ? "amber" : "emerald") : "rose"}>
-                <div className="flex flex-col items-center gap-4 sm:flex-row">
-                  {c.state === "active" && (
-                    <PowerOrb
-                      on={!c.paused}
-                      busy={toggle.isPending}
-                      label="Copy"
-                      onChange={(on) => toggle.mutate(!on)}
-                    />
-                  )}
-                  <div className="w-full min-w-0 flex-1">
-                    <p
-                      className={
-                        c.state === "active"
-                          ? c.daysLeft <= 3
-                            ? "text-center font-display text-xl font-black uppercase text-amber-300 sm:text-left"
-                            : "text-center font-display text-xl font-black uppercase text-emerald-400 sm:text-left"
-                          : "text-center font-display text-xl font-black uppercase text-rose-400 sm:text-left"
-                      }
-                    >
-                      {c.state === "off"
-                        ? "Your access is switched off"
-                        : c.state === "expired"
-                          ? "Your access has run out"
-                          : `${c.daysLeft} day${c.daysLeft === 1 ? "" : "s"} of access left`}
-                    </p>
-                    {c.state === "active" && (
-                      <p className="text-center text-xs text-muted-foreground sm:text-left">
-                        Until {new Date(c.expiresAt).toLocaleDateString("en-GB")} · copy{" "}
-                        {c.paused ? "off" : "on"}
-                      </p>
-                    )}
-                    <div className="mt-3 grid grid-cols-2 gap-2">
-                      <StatTile
-                        label="Your copier"
-                        value={c.running ? "Running" : c.lastSeen ? "Stopped" : "Not started"}
-                        tone={c.running ? "emerald" : undefined}
-                      />
-                      <StatTile label="MT5 account" value={c.account ?? "–"} />
-                      <StatTile
-                        label="Balance last seen"
-                        value={c.balance != null ? c.balance.toFixed(2) : "–"}
-                      />
-                      <StatTile
-                        label="Copy"
-                        value={c.paused ? "Off" : "On"}
-                        tone={c.paused ? "amber" : "emerald"}
-                      />
-                    </div>
-                  </div>
-                </div>
-                <BotHealth
-                  running={c.running}
-                  account={c.account}
-                  lastSeen={c.lastSeen}
-                  problems={c.problems ?? []}
-                  onRenew={pass ? () => buy.mutate() : null}
-                  renewing={buy.isPending}
-                />
-                <div className="mt-4 space-y-2">
-                  {toggle.data && !toggle.data.ok && (
-                    <p className="text-sm text-rose-400">
-                      Couldn&apos;t save that. Try again in a minute.
-                    </p>
-                  )}
-                </div>
-              </Panel>
+            {/* The bot remote: connected or not, the copy switch, what to fix, settings (BotRemote). */}
+            {(c || boss) && (
+              <BotRemote onRenew={pass ? () => buy.mutate() : null} renewing={buy.isPending} />
             )}
 
-            {c && c.state !== "off" && c.settings && (
-              <MyBotSettingsPanel settings={c.settings} onSaved={refresh} />
+            {!boss && (
+              <p className="text-center text-xs text-muted-foreground">
+                No PC on all day? You can also{" "}
+                <Link to="/copy" className="font-semibold text-coin underline">
+                  copy in the cloud with MetaApi
+                </Link>
+                .
+              </p>
             )}
 
             {(c || boss) && (
