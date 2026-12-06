@@ -766,7 +766,7 @@ export async function watchSignals(now = Date.now()): Promise<{ active: number; 
     let half = 0;
     if (brokered) {
       const bq = await import("./broker-quotes.server");
-      const model = await bq.spreadModel();
+      const model = await bq.spreadNow();
       half =
         (bq.latestSpread(model, inst.code, now) ?? bq.typicalSpread(model, inst.code, now) ?? 0) /
         2;
