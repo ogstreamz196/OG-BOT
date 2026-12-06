@@ -59,6 +59,8 @@ export type CopierKey = {
   statusMsg?: { chat: number; id: number };
   /** What that message last said, in short (statusSignature), so it's only edited when something changed. */
   statusSig?: string;
+  /** A pinned status card was offered once already (made by the sweep for bots running before it existed). */
+  statusOffered?: boolean;
   /**
    * What the bot last said about the PC it runs on (the Boss's to-do, 2026-12-05: live bot health on the
    * Bot page): Algo Trading allowed in MT5, MT5 logged in, and its latest error in plain words.
@@ -265,6 +267,7 @@ export function parseKey(value: string | null | undefined): CopierKey | null {
         : {}),
       ...(statusRef(t.statusMsg) ? { statusMsg: statusRef(t.statusMsg)! } : {}),
       ...(typeof t.statusSig === "string" && t.statusSig.length <= 200 ? { statusSig: t.statusSig } : {}),
+      ...(t.statusOffered === true ? { statusOffered: true } : {}),
       ...(cleanHealth(t.health as CopierHealth | undefined) ? { health: cleanHealth(t.health as CopierHealth) } : {}),
       ...(typeof t.daysWarned === "string" && t.daysWarned.length <= 40 ? { daysWarned: t.daysWarned } : {}),
       ...(Array.isArray(t.trades)
@@ -800,13 +803,15 @@ const ago = (iso: string, now: number) => {
 };
 
 /**
- * What the member's status card says, in short: it's edited only when this changes (connected or not,
- * MT5 logged in, Algo Trading, an error, paused, access, days left, settings). Balance and "seen ago" don't
- * count, so a running bot doesn't edit it every few seconds. Pure.
+ * What the member's status card says, in short. Before "#": what matters (connected or not, MT5 logged in,
+ * Algo Trading, an error, paused, access, days left, settings), checked at every check-in so the card
+ * changes within seconds. After "#": the balance to the dollar and, while the bot runs, a 5-minute clock,
+ * checked by the minute sweep (the Boss, 2026-12-06: "balance isnt updating"), so the balance and the
+ * "Updated" time stay fresh without an edit every few seconds. Pure.
  */
 export function statusSignature(k: CopierKey, now: number): string {
   const v = myCopier(k, now);
-  return [
+  const core = [
     v.state,
     v.running ? "run" : k.lastSeen ? "stop" : "new",
     v.paused ? "p" : "",
@@ -819,7 +824,15 @@ export function statusSignature(k: CopierKey, now: number): string {
     k.pairs ?? "",
     k.maxOpen ?? "",
   ].join("|");
+  const fresh = [
+    v.balance != null ? Math.round(v.balance) : "",
+    v.running ? Math.floor(now / 300_000) : "",
+  ].join("|");
+  return `${core}#${fresh}`;
 }
+
+/** The part of a status signature checked at every check-in (statusSignature). Pure. */
+export const statusCore = (sig: string | undefined) => String(sig ?? "").split("#")[0];
 
 /** The user's own card in Telegram: a status that stays pinned, the copy switch and their settings. Pure. */
 export function myPanel(k: CopierKey | null, now: number, note?: string): KeysPanel {
