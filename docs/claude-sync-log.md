@@ -362,7 +362,7 @@ merged work, not open work.
 
 ## Log
 
-### 2026-12-06: MetaApi candle reads rationed, so balance and trade checks get through (#PR_X)
+### 2026-12-06: MetaApi candle reads rationed, so balance and trade checks get through (#498)
 Behind the 528 balance: the hub's MetaApi function logged thousands of candle refusals an hour ("too many concurrent historical requests"), mostly the signals scan reading forex, indices, gold crosses, oil and gas while those markets were shut for the weekend. The balance read and the trade follow-up queued behind them and timed out. Fixed in two places. The hub function `ogstreamz-metaapi` (deployed, version 20, live straight away) keeps each candle answer for a while by timeframe, shares identical reads, runs at most two at once and rests a minute after a 429, answering from a slightly old copy or a local 429 meanwhile; account calls are untouched. On the site, `brokerCandles` skips non-crypto symbols from Friday 22:00 to Sunday 22:00 UTC (`brokerMarketShut`, tested) and stops asking for a minute after a 429, so the candle chain falls through to its next source. Still to check: the MT5 trade records that drifted (XAU/BTC rows still open, XAUJPY recorded closed) once MetaApi answers normally.
 
 ### 2026-12-06: Site audit: database traffic cut, song retry job on the live site, welcome title (#496)
