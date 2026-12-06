@@ -52,7 +52,7 @@ export function cleanKey(raw: string): string | null {
   return k.length >= 12 && k.length <= 400 && !/\s/.test(k) ? k : null;
 }
 
-function hubConfig(): { url: string; key: string } | null {
+export function hubConfig(): { url: string; key: string } | null {
   const key = process.env.OG_HUB_SERVICE_KEY;
   if (!key) return null;
   return { url: (process.env.OG_HUB_URL || DEFAULT_HUB_URL).replace(/\/+$/, ""), key };

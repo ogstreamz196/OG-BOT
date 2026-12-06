@@ -393,6 +393,12 @@ async function keyOfUser(admin: Admin, userId: string): Promise<Stored | null> {
   return pickUserKey(await listKeys(admin), userId);
 }
 
+/** The member's key id (the partition remote files use), or null when they have no key. */
+export async function keyIdOfUser(admin: Admin, userId: string): Promise<string | null> {
+  const stored = await keyOfUser(admin, userId);
+  return stored?.key.id ?? null;
+}
+
 /** A signed-in user's closed copied trades, as their bot reported them (the Results page). */
 export async function myCopiedTrades(admin: Admin, userId: string): Promise<CopiedTrade[]> {
   return (await keyOfUser(admin, userId))?.key.trades ?? [];
