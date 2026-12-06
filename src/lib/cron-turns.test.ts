@@ -10,15 +10,20 @@ describe("the minute jobs take turns", () => {
     expect(heavyTurn(at(4))).toBe(heavyTurn(at(0)));
   });
 
-  it("the backup runs once every five minutes", () => {
-    const due = Array.from({ length: 20 }, (_, m) => backupDue(at(m))).filter(Boolean);
-    expect(due).toHaveLength(4);
+  it("the backup to the hub runs only in the nightly hour (02:00-02:59 UTC), before the 03:17 R2 copy", () => {
+    const day = Date.UTC(2026, 11, 6);
+    const due = Array.from({ length: 24 * 60 }, (_, m) => backupDue(day + m * 60_000 + 5_000));
+    expect(due.filter(Boolean)).toHaveLength(60);
+    expect(backupDue(Date.UTC(2026, 11, 6, 2, 0, 5))).toBe(true);
+    expect(backupDue(Date.UTC(2026, 11, 6, 2, 59, 50))).toBe(true);
+    expect(backupDue(Date.UTC(2026, 11, 6, 3, 0, 5))).toBe(false);
+    expect(backupDue(Date.UTC(2026, 11, 6, 10, 2, 5))).toBe(false);
   });
 
-  it("the full sweep copies a page every 30 minutes, and straight away the first time", () => {
+  it("the full sweep copies one page a run, and straight away the first time", () => {
     const now = at(0);
     expect(sweepDue(undefined, now)).toBe(true);
-    expect(sweepDue(new Date(now - 60_000).toISOString(), now)).toBe(false);
+    expect(sweepDue(new Date(now - 10_000).toISOString(), now)).toBe(false);
     expect(sweepDue(new Date(now - SWEEP_EVERY_MS).toISOString(), now)).toBe(true);
   });
 });
