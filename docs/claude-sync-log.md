@@ -362,7 +362,7 @@ merged work, not open work.
 
 ## Log
 
-### 2026-12-06: Backup nightly only, no live copy (#PR)
+### 2026-12-06: Backup nightly only, no live copy (#505)
 The Boss: "Dont waste cloudflare and lovable at same time... do one or the other"; asked which to keep, he chose the Cloudflare nightly copy only. The nightly R2 copy reads the hub's og_bot_backup, so the hub copy now fills once a night (02:00-02:59 UTC, every minute of that hour until caught up) instead of all day; the 03:17 UTC R2 run follows. Lovable no longer sends data out for a backup during the day. Check after 03:17 UTC: hub og_bot_backup._status rows updated tonight and `_r2` last_error null.
 
 ### 2026-12-06: The OG SIGNAL BOT sets itself up: MetaTrader 5, Algo Trading, desktop shortcut, its own starter (#503)
