@@ -55,6 +55,8 @@ export type CopierKey = {
   health?: CopierHealth;
   /** The member's closed copied trades, newest first, as their bot reports them (the Results page). */
   trades?: CopiedTrade[];
+  /** The days warning already pushed for this expiry ("<expiresAt>" at 3 days, "<expiresAt>:0" once run out). */
+  daysWarned?: string;
 };
 
 /**
@@ -216,6 +218,7 @@ export function parseKey(value: string | null | undefined): CopierKey | null {
           }
         : {}),
       ...(cleanHealth(t.health as CopierHealth | undefined) ? { health: cleanHealth(t.health as CopierHealth) } : {}),
+      ...(typeof t.daysWarned === "string" && t.daysWarned.length <= 40 ? { daysWarned: t.daysWarned } : {}),
       ...(Array.isArray(t.trades)
         ? {
             trades: (t.trades as Record<string, unknown>[])
@@ -585,6 +588,18 @@ export function copierProblems(k: CopierKey, now: number): CopierProblem[] {
   if (k.paused)
     out.push({ problem: "You've turned copy off.", fix: "Turn Copy on to take new trades.", tone: "amber" });
   return out;
+}
+
+/**
+ * The days warning to push now, or null: once at 3 days or fewer, once more when it runs out, never for a
+ * switched-off key or the Boss's own. Pure.
+ */
+export function daysWarning(k: CopierKey, now: number): { days: number; mark: string } | null {
+  if (k.revoked || !k.userId) return null;
+  const days = isExpired(k, now) ? 0 : daysLeft(k, now);
+  if (days > 3) return null;
+  const mark = days === 0 ? `${k.expiresAt}:0` : k.expiresAt;
+  return k.daysWarned === mark ? null : { days, mark };
 }
 
 export function myCopier(k: CopierKey, now: number): MyCopier {
