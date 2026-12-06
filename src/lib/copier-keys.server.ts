@@ -11,8 +11,12 @@ import {
   helloFrom,
   isMyCommand,
   keyForLogin,
+  applySettingTap,
+  isRunning,
   myCopier,
   myPanel,
+  mySettingsPanel,
+  statusSignature,
   KEY_ROW_PREFIX,
   keyRow,
   newKey,
@@ -224,7 +228,18 @@ export async function copyAccess(admin: Admin, request: Request): Promise<CopyAc
       access.key.daysWarned = warn.mark;
       access.save = true;
     }
+    // The member's pinned status in the Copy Trader B0T: edited when what it says changes, and a
+    // "connected" message the moment the bot comes online (the Boss, 2026-12-06).
+    const cameOnline = !isRunning(key, now) && !!access.key.userId;
+    const sig = statusSignature(access.key, now);
+    const restate = !!access.key.statusMsg && access.key.statusSig !== sig;
+    if (restate) {
+      access.key.statusSig = sig;
+      access.save = true;
+    }
     if (access.save) await saveKey(admin, hash, access.key);
+    if (cameOnline || restate)
+      void copierCameOnline(admin, hash, access.key, cameOnline, now).catch(() => undefined);
     const userId = access.key.userId;
     if (userId) {
       const before = new Set((key.trades ?? []).map((t) => t.id));
@@ -398,6 +413,7 @@ export async function setMyCopierPaused(
   if (!stored) return null;
   const next = setPaused(stored.key, paused);
   if (!(await saveKey(admin, stored.hash, next))) return null;
+  void restateSoon(admin, stored.hash, next).catch(() => undefined);
   return myCopier(next, Date.now());
 }
 
@@ -414,12 +430,16 @@ async function accountOfChat(admin: Admin, chatId: number): Promise<string | nul
 const NOT_LINKED =
   "Link this Telegram to your ogbot.co.uk account first (ogbot.co.uk → Settings → Telegram), then send /mycopier again.";
 
-/** "/mycopier" in the Copy Trader B0T's private chat: the user's own card, or null when it isn't that. */
+/**
+ * "/mycopier" or 🖥 My PC copier in the Copy Trader B0T's private chat: the user's status card, or null when
+ * it isn't that. `pin`: the webhook pins the card it sends and calls rememberStatusMessage, so it stays at the
+ * top of the chat and updates itself.
+ */
 export async function myCopierReply(
   admin: Admin,
   chatId: number,
   sent: string,
-): Promise<(KeysPanel & { keyboard?: unknown }) | null> {
+): Promise<(KeysPanel & { keyboard?: unknown; pin?: boolean }) | null> {
   // /start from a member (not the Boss, who gets his own controls): their
   // card, with the members' keyboard (📟 My copier, ✋ Manual trade).
   const start = /^\/start(?:@\w+)?(?:\s|$)/i.test(sent.trim());
@@ -435,11 +455,170 @@ export async function myCopierReply(
   const { MEMBER_KEYBOARD } = await import("./copier-keys");
   return {
     ...myPanel(stored?.key ?? null, Date.now()),
+    ...(stored ? { pin: true } : {}),
     ...(start ? { keyboard: MEMBER_KEYBOARD } : {}),
   };
 }
 
-/** A tap on the user's own card ("ck:me:…"). */
+/**
+ * The status card for a member who runs the free PC bot and hasn't linked a cloud (MetaApi) account: what
+ * 📈 Copy trading and anything else they type show them, so they always see whether their bot is connected.
+ * Null for everyone else (they keep the copy card with both ways).
+ */
+export async function pcCopierCard(admin: Admin, chatId: number): Promise<KeysPanel | null> {
+  const userId = await accountOfChat(admin, chatId).catch(() => null);
+  if (!userId) return null;
+  const stored = await keyOfUser(admin, userId);
+  if (!stored) return null;
+  const { loadCopy } = await import("./member-copy.server");
+  if (await loadCopy(admin, userId)) return null;
+  return myPanel(stored.key, Date.now());
+}
+
+type Send = <T = unknown>(
+  method: string,
+  body: Record<string, unknown>,
+) => Promise<{ ok: boolean; result?: T; description?: string }>;
+
+async function traderSend(admin: Admin): Promise<Send | null> {
+  const { copyTraderBot } = await import("./signal-chat.server");
+  const bot = await copyTraderBot(admin);
+  return bot ? bot.send : null;
+}
+
+/** Edits the member's pinned status card. False when it's gone (deleted in Telegram), so a new one is made. */
+async function editStatus(send: Send, k: CopierKey, now: number): Promise<boolean> {
+  if (!k.statusMsg) return false;
+  const p = myPanel(k, now);
+  const r = await send("editMessageText", {
+    chat_id: k.statusMsg.chat,
+    message_id: k.statusMsg.id,
+    text: p.text,
+    reply_markup: p.reply_markup,
+  });
+  return r.ok || /not modified/i.test(r.description ?? "");
+}
+
+/**
+ * The webhook pinned a fresh status card: it becomes the one kept up to date. The older one is unpinned and
+ * says where the status went, so there's only ever one.
+ */
+export async function rememberStatusMessage(
+  admin: Admin,
+  chatId: number,
+  messageId: number,
+  send?: Send,
+): Promise<void> {
+  const userId = await accountOfChat(admin, chatId).catch(() => null);
+  if (!userId) return;
+  const stored = await keyOfUser(admin, userId);
+  if (!stored) return;
+  const old = stored.key.statusMsg;
+  const now = Date.now();
+  const next: CopierKey = {
+    ...stored.key,
+    statusMsg: { chat: chatId, id: messageId },
+    statusSig: statusSignature(stored.key, now),
+  };
+  await saveKey(admin, stored.hash, next);
+  if (old && old.id !== messageId && send) {
+    await send("unpinChatMessage", { chat_id: old.chat, message_id: old.id }).catch(() => undefined);
+    await send("editMessageText", {
+      chat_id: old.chat,
+      message_id: old.id,
+      text: "📌 Your bot's status moved to the newest pinned message.",
+      reply_markup: { inline_keyboard: [] },
+    }).catch(() => undefined);
+  }
+}
+
+/** Sends a new status card to the member's chat and pins it (quietly). */
+async function postStatus(admin: Admin, send: Send, chat: number, k: CopierKey, now: number) {
+  const p = myPanel(k, now);
+  const sent = await send<{ message_id: number }>("sendMessage", {
+    chat_id: chat,
+    text: p.text,
+    reply_markup: p.reply_markup,
+  });
+  if (!sent.ok || !sent.result) return;
+  await send("pinChatMessage", {
+    chat_id: chat,
+    message_id: sent.result.message_id,
+    disable_notification: true,
+  }).catch(() => undefined);
+  await rememberStatusMessage(admin, chat, sent.result.message_id, send);
+}
+
+async function telegramChatOf(admin: Admin, userId: string): Promise<number | null> {
+  const { data } = await admin
+    .from("profiles")
+    .select("telegram_chat_id")
+    .eq("id", userId)
+    .maybeSingle();
+  const chat = Number((data as { telegram_chat_id?: unknown } | null)?.telegram_chat_id);
+  return Number.isSafeInteger(chat) && chat > 0 ? chat : null;
+}
+
+/**
+ * After a check-in: the status card is brought up to date, and when the bot has just come online the member
+ * is told so in its own message (with a sound), and gets a pinned status card if they had none. Never throws.
+ */
+async function copierCameOnline(admin: Admin, hash: string, k: CopierKey, online: boolean, now: number) {
+  const send = await traderSend(admin);
+  if (!send) return;
+  if (k.statusMsg && (await editStatus(send, k, now)) && !online) return;
+  const chat = k.statusMsg?.chat ?? (k.userId ? await telegramChatOf(admin, k.userId) : null);
+  if (!chat) return;
+  if (online)
+    await send("sendMessage", {
+      chat_id: chat,
+      text: [
+        "✅ Your OG SIGNAL BOT is connected.",
+        ...(k.account ? [`🏦 MT5 account ${k.account}`] : []),
+        k.paused
+          ? "⏸ Copy is OFF, so nothing new opens. Turn it on from your status card."
+          : "New trades copy by themselves. Keep MetaTrader 5 and the bot open.",
+      ].join("\n"),
+    });
+  // No card yet, or it was deleted in Telegram: a new one, pinned.
+  if (!k.statusMsg || !(await editStatus(send, k, now))) {
+    const fresh = (await listKeys(admin)).find((s) => s.hash === hash)?.key ?? k;
+    await postStatus(admin, send, chat, fresh, now);
+  }
+}
+
+/**
+ * Every minute (trade-signal-watch): status cards whose bot stopped checking in, ran out of days or changed
+ * otherwise are brought up to date, and a member whose bot just stopped is told so. Returns how many changed.
+ */
+export async function sweepCopierStatus(admin: Admin): Promise<number> {
+  const keys = (await listKeys(admin)).filter((s) => s.key.statusMsg);
+  if (!keys.length) return 0;
+  const now = Date.now();
+  const changed = keys.filter((s) => statusSignature(s.key, now) !== s.key.statusSig);
+  if (!changed.length) return 0;
+  const send = await traderSend(admin);
+  if (!send) return 0;
+  for (const s of changed) {
+    const sig = statusSignature(s.key, now);
+    const stopped = (s.key.statusSig ?? "").split("|")[1] === "run" && sig.split("|")[1] === "stop";
+    const kept = await editStatus(send, s.key, now);
+    const next: CopierKey = kept ? { ...s.key, statusSig: sig } : { ...s.key };
+    if (!kept) {
+      delete next.statusMsg;
+      delete next.statusSig;
+    }
+    await saveKey(admin, s.hash, next);
+    if (stopped && s.key.statusMsg)
+      await send("sendMessage", {
+        chat_id: s.key.statusMsg.chat,
+        text: "🔴 Your OG SIGNAL BOT stopped checking in, so nothing new is being copied. Open it on your PC (or VPS) with MetaTrader 5 open, and leave it running.",
+      }).catch(() => undefined);
+  }
+  return changed.length;
+}
+
+/** A tap on the user's own card ("ck:me:…"): the copy switch, their settings, or refresh. */
 export async function myCopierTap(
   admin: Admin,
   fromId: number,
@@ -453,15 +632,45 @@ export async function myCopierTap(
   const now = Date.now();
   if (!stored) return { toast: "No copier access yet.", panel: myPanel(null, now) };
   if (tap === "refresh") return { toast: "Up to date", panel: myPanel(stored.key, now) };
-  if (typeof tap === "object") return { toast: "Up to date", panel: myPanel(stored.key, now) };
-  const next = setPaused(stored.key, tap === "pause");
-  if (!(await saveKey(admin, stored.hash, next)))
+  if (tap === "settings") return { toast: "⚙️ Your settings", panel: mySettingsPanel(stored.key) };
+  const changed =
+    typeof tap === "object"
+      ? applySettingTap(stored.key, tap)
+      : {
+          key: setPaused(stored.key, tap === "pause"),
+          toast:
+            tap === "pause" ? "🤖 Copy OFF: nothing new opens" : "🤖 Copy ON: every trade is copied",
+        };
+  if (!(await saveKey(admin, stored.hash, changed.key)))
     return { toast: "⚠️ Couldn't save that. Try again.", panel: null };
+  // The pinned status shows the change too (the sweep would within a minute).
+  void restateSoon(admin, stored.hash, changed.key).catch(() => undefined);
   return {
-    toast:
-      tap === "pause" ? "🤖 Copy OFF: nothing new opens" : "🤖 Copy ON: every signal is copied",
-    panel: myPanel(next, now),
+    toast: changed.toast,
+    panel: typeof tap === "object" ? mySettingsPanel(changed.key) : myPanel(changed.key, now),
   };
+}
+
+async function restateSoon(admin: Admin, hash: string, k: CopierKey) {
+  if (!k.statusMsg) return;
+  const send = await traderSend(admin);
+  if (!send) return;
+  const now = Date.now();
+  if (await editStatus(send, k, now)) await saveKey(admin, hash, { ...k, statusSig: statusSignature(k, now) });
+}
+
+/** The website's settings for a member's own bot (the Bot page): the same as the Telegram buttons. */
+export async function setMyCopierSetting(
+  admin: Admin,
+  userId: string,
+  setting: import("./copier-keys").MySetting,
+): Promise<MyCopier | null> {
+  const stored = await keyOfUser(admin, userId);
+  if (!stored) return null;
+  const next = applySettingTap(stored.key, setting).key;
+  if (!(await saveKey(admin, stored.hash, next))) return null;
+  void restateSoon(admin, stored.hash, next).catch(() => undefined);
+  return myCopier(next, Date.now());
 }
 
 /* ── OG SIGNAL BOT TOKEN: bought in the store ───────────────────────────── */

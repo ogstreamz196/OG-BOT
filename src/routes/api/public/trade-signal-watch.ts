@@ -85,6 +85,7 @@ export const Route = createFileRoute("/api/public/trade-signal-watch")({
             filters,
             autopsy,
             backup,
+            copierStatus,
           ] = await Promise.all([
             // Closed trades leave the signals chat a few minutes after they close (the Boss, 2026-12-01).
             job(
@@ -195,6 +196,12 @@ export const Route = createFileRoute("/api/public/trade-signal-watch")({
                 (await import("@/lib/hub-backup.server")).backupToHub(supabaseAdmin, deadline),
               "failed",
             ),
+            // Members' pinned bot status in the Copy Trader B0T: kept up to date when a bot stops.
+            job(
+              async () =>
+                (await import("@/lib/copier-keys.server")).sweepCopierStatus(supabaseAdmin),
+              0,
+            ),
           ]);
           return Response.json({
             ok: true,
@@ -219,6 +226,7 @@ export const Route = createFileRoute("/api/public/trade-signal-watch")({
             stripeHub,
             autopsy,
             backup,
+            copierStatus,
           });
         } catch (e) {
           console.error("[signals] watch failed", e);

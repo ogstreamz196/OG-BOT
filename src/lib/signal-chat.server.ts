@@ -148,6 +148,9 @@ async function copyBot(admin: Admin, chatId: number) {
   }
 }
 
+/** The Copy Trader B0T for a member's private chat (status cards, connection messages). */
+export const copyTraderBot = (admin: Admin) => copyBot(admin, 0);
+
 export async function refreshScore(admin: Admin, chatId: number): Promise<string> {
   try {
     // Without the table the old post couldn't be removed: post none.

@@ -26,6 +26,7 @@ import { LiveBadge, Panel, PowerOrb, SignalsHero, StatTile } from "@/components/
 import { ConnectBotPanel } from "@/components/copier/ConnectBotPanel";
 import { SignalsTelegramPanel } from "@/components/copier/SignalsTelegramPanel";
 import { AppNotificationsPanel } from "@/components/copier/AppNotificationsPanel";
+import { MyBotSettingsPanel } from "@/components/copier/MyBotSettingsPanel";
 import { DashboardShell } from "@/components/dashboard/DashboardShell";
 import { StripeCheckoutDialog } from "@/components/payments/StripeCheckoutDialog";
 import { Button } from "@/components/ui/button";
@@ -503,6 +504,10 @@ export function MyCopierPage() {
                   )}
                 </div>
               </Panel>
+            )}
+
+            {c && c.state !== "off" && c.settings && (
+              <MyBotSettingsPanel settings={c.settings} onSaved={refresh} />
             )}
 
             {(c || boss) && (
