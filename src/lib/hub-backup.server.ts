@@ -3,7 +3,8 @@
 // if the main database goes down. Option C (a nightly full copy to Cloudflare R2) runs in the hub
 // (og-bot-backup-r2, SUB-APPS/hub/backup.md).
 //
-// How it works: the minute watcher calls backupToHub. For each table it reads the rows changed since the
+// How it works: the minute watcher calls backupToHub during the nightly hour only (02:00-02:59 UTC, the Boss,
+// 2026-12-06: the nightly Cloudflare copy only, no live copy). For each table it reads the rows changed since the
 // last copy (by the table's own timestamps: updated_at, else created_at and the like) and sends them to the
 // hub's og_bot_backup_upsert, which writes them into plain copies of the tables (no foreign keys, no
 // triggers, so nothing fires there) and adds any column OG B0T added since. A slow sweep also re-copies
