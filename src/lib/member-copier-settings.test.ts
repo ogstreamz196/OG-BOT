@@ -22,7 +22,7 @@ const NOW = Date.parse("2026-12-06T12:00:00Z");
 const key = () => newKey("a".repeat(64), "Sam", 30, NOW);
 const datas = (p: ReturnType<typeof myPanel>) =>
   p.reply_markup.inline_keyboard.flat().map((b) => b.callback_data).filter(Boolean);
-const hello = { stick: "disk-1", account: "123456", instance: "run-1", balance: 812.5 };
+const hello = { stick: "disk-1", account: "123456", instance: "run-1", balance: 812.5, health: { autoUpdate: true } };
 const seenKey = (k: CopierKey, at: number) => {
   const a = checkAccess(k, hello, at);
   if (a.status === "refused") throw new Error("refused");

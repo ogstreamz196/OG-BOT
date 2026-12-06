@@ -11,6 +11,7 @@ const key: CopierKey = {
   account: "123456",
   instance: "run1",
   lastSeen: new Date(now - 5_000).toISOString(),
+  health: { autoUpdate: true },
 };
 const headers = (h: Record<string, string>) => ({ get: (n: string) => h[n] ?? null });
 
@@ -38,10 +39,10 @@ describe("live bot health on the Bot page (the Boss's to-do, 2026-12-05)", () =>
   });
   it("lists each problem with its fix", () => {
     expect(copierProblems(key, now)).toEqual([]);
-    const algoOff = copierProblems({ ...key, health: { tradeAllowed: false, loggedIn: true } }, now);
+    const algoOff = copierProblems({ ...key, health: { tradeAllowed: false, loggedIn: true, autoUpdate: true } }, now);
     expect(algoOff[0].problem).toMatch(/Algo Trading is off/);
     expect(algoOff[0].fix).toMatch(/Algo Trading button/);
-    expect(copierProblems({ ...key, health: { loggedIn: false } }, now)[0].problem).toMatch(/isn't logged in/);
+    expect(copierProblems({ ...key, health: { loggedIn: false, autoUpdate: true } }, now)[0].problem).toMatch(/isn't logged in/);
     expect(copierProblems({ ...key, lastSeen: new Date(now - 600_000).toISOString() }, now)[0].problem).toMatch(
       /isn't checking in/,
     );
@@ -53,5 +54,17 @@ describe("live bot health on the Bot page (the Boss's to-do, 2026-12-05)", () =>
     expect(copierProblems({ ...key, expiresAt: "2026-12-07T00:00:00Z" }, now).at(-1)!.problem).toMatch(/2 days/);
     expect(copierProblems({ ...key, expiresAt: "2026-12-01T00:00:00Z" }, now)[0].problem).toMatch(/run out/);
     expect(myCopier(key, now).problems).toEqual([]);
+  });
+});
+
+describe("bots that update themselves (2026-12-06)", () => {
+  it("reads x-copy-updates and asks old bots for one more download", () => {
+    const base = { "x-copy-stick": "pc1", "x-copy-account": "123456", "x-copy-instance": "run1" };
+    expect(helloFrom(headers({ ...base, "x-copy-updates": "1" })).health).toEqual({ autoUpdate: true });
+    expect(helloFrom(headers({ ...base, "x-copy-updates": "0" })).health).toEqual({ autoUpdate: false });
+    const old = copierProblems({ ...key, health: undefined }, now);
+    expect(old.map((p) => p.problem)).toContain("Your bot is an older version that can't update itself.");
+    // Switched off on purpose in config.ini: no nagging.
+    expect(copierProblems({ ...key, health: { autoUpdate: false } }, now)).toEqual([]);
   });
 });

@@ -112,6 +112,8 @@ export function universalConfig(feedUrl = "https://ogbot.co.uk/api/public/copy-f
     "dry_run = false",
     "use_broker_stop = false",
     "poll_seconds = 3",
+    "; Updates itself from ogbot.co.uk (every 30 minutes). false: stays on this version.",
+    "auto_update = true",
     "max_late_minutes = 10",
     "max_open = 6",
     "markets = XAUUSD,BTCUSD",
