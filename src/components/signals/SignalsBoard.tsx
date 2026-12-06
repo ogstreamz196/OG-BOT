@@ -6,8 +6,6 @@ import { useServerFn } from "@tanstack/react-start";
 import {
   ArrowDownRight,
   ArrowUpRight,
-  Bot,
-  Copy,
   Lock,
   Pause,
   Radio,
@@ -30,7 +28,7 @@ import {
 import type { SignalSummary } from "@/lib/trade-signal-context.server";
 import { LevelLadder, RingGauge, Sparkline } from "@/components/signals-app/art";
 import { LiveBadge, SignalsHero, StatTile } from "@/components/signals-app/ui";
-import { getMyCopier } from "@/lib/copier-keys.functions";
+import { BotRemote } from "@/components/signals-app/BotRemote";
 import { MARKET_NAME, nextSignalText } from "@/lib/next-signal";
 
 const MARKET_KEY = "og-signals-market";
@@ -45,7 +43,7 @@ function streakCount(form: ("won" | "lost")[]): number {
 
 /**
  * The control room strip (the Boss, 2026-12-06: "look more like a control room"): live setups, the next
- * signal's countdown, the member's own bot, and the streak, each a tile that opens its page.
+ * signal's countdown and the streak. The member's bot has its own remote above it (BotRemote).
  */
 function ControlStrip({
   live,
@@ -63,25 +61,9 @@ function ControlStrip({
     const t = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(t);
   }, []);
-  const fetchCopier = useServerFn(getMyCopier);
-  const bot = useQuery({ queryKey: ["my-copier"], queryFn: () => fetchCopier(), refetchInterval: 15_000 });
-  const c = bot.data?.copier ?? null;
   const nextText = nextSignalText(next, now);
-  const botValue = !c
-    ? "Not set up"
-    : c.state !== "active"
-      ? c.state === "expired"
-        ? "Expired"
-        : "Off"
-      : c.running
-        ? c.paused
-          ? "Paused"
-          : "Running"
-        : "Stopped";
-  const botTone =
-    botValue === "Running" ? "emerald" : botValue === "Paused" || botValue === "Not set up" ? "amber" : "rose";
   return (
-    <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+    <div className="grid grid-cols-3 gap-2">
       <StatTile
         icon={<Radio className="h-3 w-3" />}
         label="Live setups"
@@ -96,21 +78,14 @@ function ControlStrip({
         hint={nextText ? "the bot's own estimate" : "no estimate yet"}
         tone="amber"
       />
-      <Link to="/copier" className="contents">
-        <StatTile
-          icon={<Bot className="h-3 w-3" />}
-          label="Your bot"
-          value={bot.isLoading ? "…" : botValue}
-          hint={c?.state === "active" ? `${c.daysLeft} day${c.daysLeft === 1 ? "" : "s"} left` : "open the Bot page"}
-          tone={bot.isLoading ? undefined : botTone}
-        />
-      </Link>
       <Link to="/results" className="contents">
         <StatTile
           icon={<Trophy className="h-3 w-3" />}
           label="Results"
           value={
-            streak ? `${streak.count} ${streak.result === "won" ? "win" : "loss"}${streak.count === 1 ? "" : streak.result === "won" ? "s" : "es"}` : "Open"
+            streak
+              ? `${streak.count} ${streak.result === "won" ? "win" : "loss"}${streak.count === 1 ? "" : streak.result === "won" ? "s" : "es"}`
+              : "Open"
           }
           hint={streak ? "in a row · full results" : "full results"}
           tone={streak ? (streak.result === "won" ? "emerald" : "rose") : undefined}
@@ -137,7 +112,6 @@ export function SignalsBoard() {
   const native = useIsNativeApp();
   const [frame, setFrame] = useState<BoardFrame>("1H");
   const [group, setGroup] = useState<Group>("All");
-  const [only, setOnly] = useState<"all" | "trades">("all");
   // One market or all of them, remembered on this browser.
   const [market, setMarketState] = useState<string>("all");
   useEffect(() => {
@@ -208,7 +182,6 @@ export function SignalsBoard() {
   // Live setups first, then the markets waiting.
   const rows = shownMarkets
     .map((m, i) => ({ m, row: cards[i]?.data }))
-    .filter(({ row }) => only === "all" || (row?.ok && row.signal.verdict === "trade"))
     .sort((a, b) => rank(b.row) - rank(a.row));
 
   return (
@@ -265,19 +238,14 @@ export function SignalsBoard() {
             label="Timeframe"
           />
           <Segmented
-            value={only === "all" ? "All" : "Live only"}
-            options={["All", "Live only"]}
-            onChange={(v) => setOnly(v === "All" ? "all" : "trades")}
-            label="Show"
-          />
-          <Segmented
             value={market === "all" ? "All markets" : (MARKET_NAME[market] ?? market)}
             options={["All markets", ...BOARD_MARKETS.map((m) => MARKET_NAME[m.code] ?? m.code)]}
             onChange={(v) =>
               setMarket(
                 v === "All markets"
                   ? "all"
-                  : (BOARD_MARKETS.find((m) => (MARKET_NAME[m.code] ?? m.code) === v)?.code ?? "all"),
+                  : (BOARD_MARKETS.find((m) => (MARKET_NAME[m.code] ?? m.code) === v)?.code ??
+                      "all"),
               )
             }
             label="Market"
@@ -324,6 +292,9 @@ export function SignalsBoard() {
           </div>
         )}
       </SignalsHero>
+
+      {/* The bot remote first: connected or not, copy on/off, what to fix, settings. */}
+      <BotRemote compact />
 
       {overview.data?.open && (
         <ControlStrip

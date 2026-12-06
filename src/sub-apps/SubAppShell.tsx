@@ -3,7 +3,7 @@
 import { useEffect, type ReactNode } from "react";
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { Bot, Coins, Copy, LineChart, LogOut, Music2, UserRound } from "lucide-react";
+import { Bot, Coins, Copy, LineChart, LogOut, Music2, Trophy, UserRound } from "lucide-react";
 import { CoinBalance } from "@/components/dashboard/CoinBalance";
 import { UsernamePrompt } from "@/components/auth/UsernamePrompt";
 import { RecoveryEmailPrompt } from "@/components/auth/RecoveryEmailPrompt";
@@ -22,6 +22,7 @@ const TAB_ICONS: Record<SubAppTab["icon"], typeof Music2> = {
   signals: LineChart,
   copier: Bot,
   copy: Copy,
+  results: Trophy,
 };
 
 /**
