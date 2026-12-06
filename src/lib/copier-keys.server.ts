@@ -24,6 +24,7 @@ import {
   parseKeyCommand,
   parseKeyTap,
   parseMyTap,
+  pickUserKey,
   resetLock,
   restoreKey,
   revokeKey,
@@ -389,7 +390,7 @@ export async function copierKeysTap(
 /* ── the user's own view ────────────────────────────────────────────────── */
 
 async function keyOfUser(admin: Admin, userId: string): Promise<Stored | null> {
-  return (await listKeys(admin)).find((s) => s.key.userId === userId) ?? null;
+  return pickUserKey(await listKeys(admin), userId);
 }
 
 /** A signed-in user's closed copied trades, as their bot reported them (the Results page). */
@@ -895,7 +896,7 @@ export async function bossPairAccount(
   const acct = await findAccount(admin, who);
   if ("error" in acct) return { ok: false, message: acct.error };
   const all = await listKeys(admin);
-  const theirs = all.find((s) => s.key.userId === acct.userId);
+  const theirs = pickUserKey(all, acct.userId);
   if (opts.keyId) {
     const found = all.find((s) => s.key.id === opts.keyId);
     if (!found) return { ok: false, message: "That token's gone." };

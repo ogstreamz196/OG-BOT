@@ -183,10 +183,26 @@ export function keyForLogin<T extends { key: CopierKey }>(
 ): T | null {
   const h = userHandle(handle);
   return (
-    keys.find((s) => s.key.userId === userId) ??
+    pickUserKey(keys, userId) ??
     (h ? keys.find((s) => !s.key.userId && s.key.user === h) : undefined) ??
     null
   );
+}
+
+/**
+ * A member's key when their account has more than one (a store purchase and a free claim can each make
+ * one): the one switched on, then the one their bot last checked in with, then the longest. Pure.
+ */
+export function pickUserKey<T extends { key: CopierKey }>(keys: T[], userId: string): T | null {
+  const mine = keys.filter((s) => s.key.userId === userId);
+  if (mine.length < 2) return mine[0] ?? null;
+  const seen = (k: CopierKey) => (k.lastSeen ? Date.parse(k.lastSeen) : 0);
+  return mine.slice().sort(
+    (a, b) =>
+      Number(!!a.key.revoked) - Number(!!b.key.revoked) ||
+      seen(b.key) - seen(a.key) ||
+      Date.parse(b.key.expiresAt) - Date.parse(a.key.expiresAt),
+  )[0];
 }
 
 export const keyRow = (hash: string) => `${KEY_ROW_PREFIX}${hash}`;
