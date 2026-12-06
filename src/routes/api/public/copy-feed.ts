@@ -57,7 +57,7 @@ export const Route = createFileRoute("/api/public/copy-feed")({
         const { data, error } = await supabaseAdmin
           .from("trade_signals")
           .select(
-            "id, market, direction, entry, stop, tp1, tp3, status, best_target, entered_at, closed_at, created_at, confidence_pct, feeds",
+            "id, market, direction, entry, stop, tp1, tp3, status, best_target, entered_at, closed_at, created_at, confidence_pct, feeds, decimals",
           )
           .eq("sender_worker", "trade")
           .eq("chat_id", chat)
@@ -120,14 +120,58 @@ export const Route = createFileRoute("/api/public/copy-feed")({
         // The Boss's "close half": copiers bank half of those trades.
         const { halfClosedIds } = await import("@/lib/close-trades.server");
         const halves = await halfClosedIds(supabaseAdmin).catch(() => new Set<string>());
-        const signals = copyFeed([...ownTrades, ...(data ?? [])] as never).map((s) =>
+        const fromSignals = copyFeed([...ownTrades, ...(data ?? [])] as never).map((s) =>
           halves.has(s.id) ? { ...s, halfClosed: true } : s,
         );
+        // Members also copy every trade the Boss's account took that has no signal card (silent entries,
+        // filled limit orders): copy-feed.ts accountTradeSignals. Not the Boss's own copier, which may run
+        // on that same account.
+        let fromAccount: ReturnType<typeof copyFeed> = [];
+        if (who.kind === "user" && who.access.status !== "refused") {
+          const { accountTradeSignals, signalSetupKey } = await import("@/lib/copy-feed");
+          const { data: acct } = await supabaseAdmin
+            .from("mt5_trades")
+            .select(
+              "id, setup_key, market, direction, volume, entry, stop_loss, take_profit, confidence_pct, status, opened_at, closed_at, created_at",
+            )
+            .in("status", ["open", "closed"])
+            .gte("created_at", since)
+            .order("created_at", { ascending: false })
+            .limit(100);
+          const keys = new Set(
+            ((data ?? []) as { market: string; direction: string; entry: number; stop: number; decimals?: number }[]).map(
+              signalSetupKey,
+            ),
+          );
+          fromAccount = accountTradeSignals((acct ?? []) as never, keys);
+        }
+        const signals = [...fromSignals, ...fromAccount].sort((a, b) =>
+          b.createdAt.localeCompare(a.createdAt),
+        );
+        // A member's bot copies every market the account trades (the Boss's rule: it copies everything),
+        // not just the copier card's pairs; the bot still skips a symbol the member's broker doesn't have.
+        // Only bots from 2026-12-05 on (they send x-copy-logged-in) size their risk on any symbol through MT5;
+        // older downloads keep the card's pairs (their risk cap only knows gold and bitcoin).
+        // A member who picked "Gold & Bitcoin only" keeps those two (memberSettings).
+        const modernBot = request.headers.get("x-copy-logged-in") != null;
+        const { copiesEveryMarket } = await import("@/lib/copier-keys");
+        const sentSettings =
+          who.kind === "user" && modernBot && copiesEveryMarket(own)
+            ? {
+                ...settings,
+                markets: [
+                  ...new Set([
+                    ...((settings as { markets?: string[] }).markets ?? []),
+                    ...signals.map((s) => s.market),
+                  ]),
+                ],
+              }
+            : settings;
         return Response.json(
           {
             ok: true,
             now: Date.now(),
-            settings,
+            settings: sentSettings,
             ...(access ? { access } : {}),
             signals: extra ? [extra, ...signals] : signals,
           },
