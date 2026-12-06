@@ -626,19 +626,69 @@ export function setPaused(k: CopierKey, paused: boolean): CopierKey {
 export const MY_BUTTON = "🖥 My PC copier";
 /** The old label, still on some members' keyboards. */
 const OLD_MY_BUTTON = "📟 My copier";
+/** The Copy Trader B0T's extra member options (the Boss, 2026-12-06: "add some options here including site version"). */
+export const SITE_BUTTON = "🌐 Site version";
+export const RESULTS_BUTTON = "📊 Results";
+export const ALERTS_BUTTON = "🔔 App alerts";
+export const UNLINK_BUTTON = "🔓 Unlink Telegram";
+const OPTION_ROWS = [
+  [{ text: SITE_BUTTON }, { text: RESULTS_BUTTON }],
+  [{ text: ALERTS_BUTTON }, { text: UNLINK_BUTTON }],
+];
 export const MEMBER_KEYBOARD = {
-  keyboard: [[{ text: "📈 Copy trading" }], [{ text: MY_BUTTON }, { text: "✋ Manual trade" }]],
+  keyboard: [
+    [{ text: "📈 Copy trading" }],
+    [{ text: MY_BUTTON }, { text: "✋ Manual trade" }],
+    ...OPTION_ROWS,
+  ],
   is_persistent: true,
   resize_keyboard: true,
   input_field_placeholder: "Tap 📈 Copy trading to start",
 };
-/** Members without a PC copier token: just the one button. */
+/** Members without a PC copier token: copy trading and the options. */
 export const COPY_ONLY_KEYBOARD = {
-  keyboard: [[{ text: "📈 Copy trading" }]],
+  keyboard: [[{ text: "📈 Copy trading" }], ...OPTION_ROWS],
   is_persistent: true,
   resize_keyboard: true,
   input_field_placeholder: "Tap 📈 Copy trading to start",
 };
+
+/**
+ * The reply to one of the option buttons, or null when it isn't one. Pure. Links open the website (the
+ * signals app), so the bot and the site stay one product.
+ */
+export function memberOptionReply(
+  text: string,
+): { text: string; reply_markup: { inline_keyboard: { text: string; url?: string; callback_data?: string }[][] } } | null {
+  const t = text.trim();
+  const SIGNALS = "https://signals.ogbot.co.uk";
+  if (t === SITE_BUTTON || /^\/site(?:@\w+)?$/i.test(t))
+    return {
+      text: "🌐 OG B0T Signals on the web: live signals, your bot, results and settings, on your phone or computer.",
+      reply_markup: { inline_keyboard: [[{ text: "🌐 Open signals.ogbot.co.uk", url: `${SIGNALS}/signals` }]] },
+    };
+  if (t === RESULTS_BUTTON || /^\/results(?:@\w+)?$/i.test(t))
+    return {
+      text: "📊 Win rate, pips after the spread, best and worst markets, and your own copied trades.",
+      reply_markup: { inline_keyboard: [[{ text: "📊 Open results", url: `${SIGNALS}/results` }]] },
+    };
+  if (t === ALERTS_BUTTON)
+    return {
+      text: "🔔 Get signals, take profits, stops and your own closes as phone notifications, even without Telegram. Open the Bot page and tap Turn on notifications.",
+      reply_markup: { inline_keyboard: [[{ text: "🔔 Turn on app alerts", url: `${SIGNALS}/copier` }]] },
+    };
+  if (t === UNLINK_BUTTON || /^\/unlink(?:@\w+)?$/i.test(t))
+    return {
+      text: "🔓 Unlink Telegram? This Telegram stops being linked to your OG B0T account. Nothing else changes, and you can link this or another account any time from Settings on ogbot.co.uk.",
+      reply_markup: {
+        inline_keyboard: [
+          [{ text: "✅ Yes, unlink", callback_data: "mc:unlinkyes" }],
+          [{ text: "⬅️ Keep it", callback_data: "mc:unlinkno" }],
+        ],
+      },
+    };
+  return null;
+}
 
 /** "/mycopier", "/copier" or the 📟 button in the Copy Trader B0T. Pure. */
 export const isMyCommand = (text: string) =>

@@ -7,6 +7,7 @@ import { CheckCircle2, Copy as CopyIcon, Loader2, Send } from "lucide-react";
 import { Panel, ToggleTile } from "@/components/signals-app/ui";
 import { Button } from "@/components/ui/button";
 import { getMyTelegramLinkToken, getMyTelegramStatus } from "@/lib/telegram-admin.functions";
+import { UnlinkTelegramButton } from "@/components/profile/UnlinkTelegramButton";
 
 const BOT = "OGStreamzBot";
 
@@ -116,6 +117,7 @@ export function SignalsTelegramPanel({
           </Button>
         )}
       </div>
+      {(linked || status.data?.state === "failed") && <UnlinkTelegramButton className="mt-2" />}
     </Panel>
   );
 }

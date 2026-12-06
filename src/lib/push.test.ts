@@ -38,3 +38,17 @@ describe("app notifications", () => {
     expect(daysWarning({ ...key, userId: undefined }, now)).toBeNull();
   });
 });
+
+import { memberOptionReply, COPY_ONLY_KEYBOARD } from "./copier-keys";
+
+describe("Copy Trader B0T options", () => {
+  it("offers the website version, results, app alerts and unlink", () => {
+    const texts = COPY_ONLY_KEYBOARD.keyboard.flat().map((b) => b.text);
+    expect(texts).toEqual(["📈 Copy trading", "🌐 Site version", "📊 Results", "🔔 App alerts", "🔓 Unlink Telegram"]);
+    expect(memberOptionReply("🌐 Site version")?.reply_markup.inline_keyboard[0][0].url).toBe(
+      "https://signals.ogbot.co.uk/signals",
+    );
+    expect(memberOptionReply("/unlink")?.reply_markup.inline_keyboard[0][0].callback_data).toBe("mc:unlinkyes");
+    expect(memberOptionReply("hello")).toBeNull();
+  });
+});
