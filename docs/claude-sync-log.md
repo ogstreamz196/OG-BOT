@@ -362,7 +362,7 @@ merged work, not open work.
 
 ## Log
 
-### 2026-12-06: The signals group never shows the practice balance as the account balance (#PR_X)
+### 2026-12-06: The signals group never shows the practice balance as the account balance (#495)
 The Boss: the Telegram results post said "💰 Balance: $528" while his Vantage account showed 1,058.66. 528 was the practice account (signals.paper, start 1,346 on 2026-12-04, minus its closed demo trades): `refreshScore` fell back to it whenever MetaApi didn't answer within 8 seconds. Now `accountBalanceLine` (mt5-autotrade.server.ts) decides: with an account linked, the line is the live MetaApi balance (saved as site_content `mt5.balance.last`), else that last balance from the past day with its UK time ("(at 08:12)"), else no balance line. The practice balance only shows when no account is linked (or the copy switch is off, as before). Worth checking next: the database's MT5 trades drifted from the account since 2026-12-04 (two XAU/BTC rows still "open" that MT5 doesn't have, an open XAUJPY recorded as closed), which also points at MetaApi answering slowly or not at all.
 
 ### 2026-12-06: Members' pinned bot status keeps the balance fresh (#492)
