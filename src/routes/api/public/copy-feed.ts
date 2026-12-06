@@ -152,9 +152,11 @@ export const Route = createFileRoute("/api/public/copy-feed")({
         // not just the copier card's pairs; the bot still skips a symbol the member's broker doesn't have.
         // Only bots from 2026-12-05 on (they send x-copy-logged-in) size their risk on any symbol through MT5;
         // older downloads keep the card's pairs (their risk cap only knows gold and bitcoin).
+        // A member who picked "Gold & Bitcoin only" keeps those two (memberSettings).
         const modernBot = request.headers.get("x-copy-logged-in") != null;
+        const { copiesEveryMarket } = await import("@/lib/copier-keys");
         const sentSettings =
-          who.kind === "user" && modernBot
+          who.kind === "user" && modernBot && copiesEveryMarket(own)
             ? {
                 ...settings,
                 markets: [

@@ -299,7 +299,34 @@ export const Route = createFileRoute("/api/public/worker-bots/$id")({
           if (!group) {
             // Copy trading on the member's own MT5 account (/copy or 📈 Copy trading; the Boss, 2026-12-01).
             const mc = await import("@/lib/member-copy.server");
+            // A member's status card, sent and pinned so it stays at the top of the chat and updates itself.
+            const sendStatusCard = async (card: { text: string; reply_markup: unknown }) => {
+              const sent = await f.fleetApi<{ message_id: number }>(
+                bot.id,
+                "sendMessage",
+                { chat_id: msg.chat.id, text: card.text, reply_markup: card.reply_markup },
+                key,
+              );
+              if (!sent.ok || !sent.result) return;
+              await f.fleetApi(
+                bot.id,
+                "pinChatMessage",
+                { chat_id: msg.chat.id, message_id: sent.result.message_id, disable_notification: true },
+                key,
+              );
+              const { rememberStatusMessage } = await import("@/lib/copier-keys.server");
+              await rememberStatusMessage(admin, msg.chat.id, sent.result.message_id, (method, body) =>
+                f.fleetApi(bot.id, method, body, key) as never,
+              ).catch(() => undefined);
+            };
             if (mc.isCopyCommand(msg.text)) {
+              // Members on the free PC bot get their bot's status (connected or not) and settings.
+              const { pcCopierCard } = await import("@/lib/copier-keys.server");
+              const pc = await pcCopierCard(admin, msg.chat.id).catch(() => null);
+              if (pc) {
+                await sendStatusCard(pc);
+                return Response.json({ ok: true });
+              }
               const panel = await mc.memberCopyPanel(admin, msg.chat.id).catch(() => null);
               if (panel) {
                 await f.fleetApi(
@@ -327,12 +354,14 @@ export const Route = createFileRoute("/api/public/worker-bots/$id")({
                   },
                   key,
                 );
-              await f.fleetApi(
-                bot.id,
-                "sendMessage",
-                { chat_id: msg.chat.id, text: mine.text, reply_markup: mine.reply_markup },
-                key,
-              );
+              if (mine.pin) await sendStatusCard(mine);
+              else
+                await f.fleetApi(
+                  bot.id,
+                  "sendMessage",
+                  { chat_id: msg.chat.id, text: mine.text, reply_markup: mine.reply_markup },
+                  key,
+                );
               return Response.json({ ok: true });
             }
             // The Boss's copier users (/users, 👥 Copier users, /adduser Name 30).
@@ -453,7 +482,12 @@ export const Route = createFileRoute("/api/public/worker-bots/$id")({
           }
           if (!boss.ok && !group) {
             const mc = await import("@/lib/member-copy.server");
-            const panel = await mc.memberCopyPanel(admin, msg.chat.id).catch(() => null);
+            // Members on the free PC bot see their bot's status instead of the setup card.
+            const { pcCopierCard } = await import("@/lib/copier-keys.server");
+            const pc = /^\/start/i.test(msg.text.trim())
+              ? null
+              : await pcCopierCard(admin, msg.chat.id).catch(() => null);
+            const panel = pc ?? (await mc.memberCopyPanel(admin, msg.chat.id).catch(() => null));
             if (panel) {
               if (/^\/start/i.test(msg.text.trim())) {
                 const { COPY_ONLY_KEYBOARD } = await import("@/lib/copier-keys");
