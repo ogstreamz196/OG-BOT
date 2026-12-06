@@ -104,6 +104,7 @@ TOKEN = c.get("token", "").strip()
 # dashboard and keeps its access in link.json (see link_from_dashboard).
 LINK_FILE = os.path.join(HERE, "link.json")
 LINK_URL = FEED_URL.replace("copy-feed", "copier-link")
+CONNECT_URL = FEED_URL.replace("copy-feed", "copier-connect")
 FROM_LINK = False
 if len(TOKEN) < 24:
     try:
@@ -543,6 +544,67 @@ def apply_remote(settings):
 
 
 # ── connecting from the dashboard (no token in config.ini) ──────────────────
+def mt5_account():
+    """The MT5 login number now logged in, as text, or ""."""
+    try:
+        info = mt5.account_info()
+        return str(info.login) if info else ""
+    except Exception:
+        return ""
+
+
+def save_link(token):
+    """Keep the connected access next to the bot, so it never asks again."""
+    global TOKEN, FROM_LINK
+    TOKEN = str(token)
+    FROM_LINK = True
+    tmp = LINK_FILE + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump({"token": TOKEN, "linked": datetime.now(timezone.utc).isoformat()}, f)
+    os.replace(tmp, LINK_FILE)
+
+
+def connect_with_code():
+    """Ask for the copy bot code shown on the OG Signals app and connect with it (the Boss, 2026-12-06).
+    Returns True once connected. Returns False to fall back to the older connect-from-the-dashboard flow
+    (no console to type in, or the member pressed Enter without a code)."""
+    try:
+        if not (sys.stdin and sys.stdin.isatty()):
+            return False
+    except Exception:
+        return False
+    print("", flush=True)
+    print("  ==============================================", flush=True)
+    print("    CONNECT YOUR OG SIGNAL BOT", flush=True)
+    print("    Open the OG Signals app (signals.ogbot.co.uk), sign in, and", flush=True)
+    print("    find your copy bot code at the top, in the Store card or the menu.", flush=True)
+    print("    Press Enter on its own to connect from the website instead.", flush=True)
+    print("  ==============================================", flush=True)
+    for _ in range(5):
+        try:
+            typed = input("  Copy bot code: ").strip()
+        except (EOFError, KeyboardInterrupt):
+            return False
+        if not typed:
+            return False
+        try:
+            r = requests.post(
+                CONNECT_URL,
+                json={"code": typed, "stick": STICK, "host": platform.node()[:60], "account": mt5_account()},
+                timeout=20,
+            )
+            got = r.json()
+        except (requests.RequestException, ValueError):
+            print("  Can't reach OG B0T right now. Try again in a moment.", flush=True)
+            continue
+        if got.get("ok") and len(str(got.get("token", ""))) >= 24:
+            save_link(got["token"])
+            log("Connected to your OG Signals account. Starting to copy.")
+            return True
+        print(f"  {got.get('message') or 'That code did not work. Try again.'}", flush=True)
+    return False
+
+
 def link_from_dashboard():
     """Show a code, open the member's OG Signals dashboard and wait until they
     press Connect there; then keep the access in link.json and carry on."""
@@ -1132,7 +1194,8 @@ def main():
     prepare_mt5()
     connect()
     if len(TOKEN) < 24:
-        link_from_dashboard()
+        if not connect_with_code():
+            link_from_dashboard()
     state = load_state()
     size = "the bot's lot for each signal" if LOT_SETTING == "bot" else f"{LOT} lots"
     log(f"Copying {', '.join(MARKETS)} at {size}, every {POLL_SECONDS}s. Ctrl+C to stop.")

@@ -26,6 +26,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { useProfile } from "@/hooks/use-profile";
 import { useRole } from "@/hooks/use-role";
+import { useSubApp } from "@/sub-apps/current";
+import { ConnectCodeCard } from "@/components/copier/ConnectCode";
 import { DashboardShell } from "@/components/dashboard/DashboardShell";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -113,6 +115,7 @@ function SettingsPage() {
   const { user } = useAuth();
   const { data: profile } = useProfile();
   const { hasVipRole, isAdmin } = useRole();
+  const subApp = useSubApp();
   const badge = useMemberBadge();
   const qc = useQueryClient();
 
@@ -309,8 +312,11 @@ function SettingsPage() {
           </div>
         </section>
 
-        {/* Quick jump to each section */}
-        <nav aria-label="Settings sections" className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
+        {/* The copy bot code, in the signals app's menu (the Boss, 2026-12-06). */}
+        {subApp?.id === "og-signals" ? <ConnectCodeCard /> : null}
+
+        {/* Quick jump to each section — wrapped so every item is visible (the Boss, 2026-12-06). */}
+        <nav aria-label="Settings sections" className="-mx-1 flex flex-wrap gap-2 px-1 pb-1">
           {SECTIONS.filter((x) => x.id !== "boss" || isAdmin).map((x) => (
             <a
               key={x.id}
