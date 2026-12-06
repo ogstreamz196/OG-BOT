@@ -30,6 +30,7 @@ import { useRole } from "@/hooks/use-role";
 import { useSubApp } from "@/sub-apps/current";
 import { ConnectCodeCard } from "@/components/copier/ConnectCode";
 import { RemoteFilesPanel } from "@/components/copier/RemoteFilesPanel";
+import { RemoteScreenPanel } from "@/components/copier/RemoteScreenPanel";
 import { DashboardShell } from "@/components/dashboard/DashboardShell";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -628,6 +629,7 @@ function SettingsPage() {
         {subApp?.id === "og-signals" && (
           <Group section="remote">
             <RemoteFilesPanel />
+            {!native && <RemoteScreenPanel />}
           </Group>
         )}
 
@@ -680,7 +682,7 @@ const SECTIONS: {
     id: "remote",
     short: "Remote files",
     title: "Remote files",
-    about: "Reach the PC where your bot runs and move files to and from your phone.",
+    about: "Reach the PC where your bot runs: move files, and view and control its screen from your phone.",
     icon: <HardDrive className="h-3.5 w-3.5" />,
     chip: "border-sky-400/40 bg-sky-500/15",
   },
