@@ -362,7 +362,7 @@ merged work, not open work.
 
 ## Log
 
-### 2026-12-06: Members → Bots tab for the Boss, with date expiry editing (#PR_X)
+### 2026-12-06: Members → Bots tab for the Boss, with date expiry editing (#508)
 The Boss: "add a new tab in members section showing user accounts with connected bot and ability to mod expiry dates same as VIP pro subscription and vault pass." The Members area now has two tabs (MembersTabs: People / Bots). Bots (/admin/users/bots, BotMembersPanel) lists the accounts whose OG SIGNAL BOT has checked in: connected or not, days left and exact expiry, MT5 account and balance. "Edit expiry" opens SignalExpiryDialog — the same lifetime / length / custom-date choices as VipExpiryDialog — which calls the new signalKeyAction "setexpiry" (bossKeyAction → setKeyExpiry in copier-keys.ts: sets an exact date, clamped to the 10-year cap and at least a minute ahead, and switches the key back on). Plus the quick +30 days and switch on/off. The existing Signals Control Room token panel is unchanged.
 
 ### 2026-12-06: Copy bot code from the website, typed into the bot; settings menu tidied (#506)
