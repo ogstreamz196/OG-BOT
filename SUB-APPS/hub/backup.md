@@ -3,7 +3,9 @@
 The Boss, 2026-12-04, chose two backups: **A**, a live copy in the OGSTREAMZ hub, and **C**, a nightly
 full copy in Cloudflare R2. Nothing in either is ever deleted.
 
-## A: the live copy (hub, schema `og_bot_backup`)
+## A: the hub copy (schema `og_bot_backup`), filled once a night
+
+**Since 2026-12-06 this is nightly, not live** (the Boss: "don't waste Cloudflare and Lovable at the same time"; he chose the nightly Cloudflare copy only). The watcher runs `backupToHub` only in the 02:00-02:59 UTC hour (`backupDue` in `src/lib/cron-turns.ts`), every minute of that hour until the day's changes are copied, with one sweep page per run. The 03:17 UTC R2 copy below then writes it to Cloudflare. So a restore loses at most a day of changes.
 
 - **What:** every OG B0T table (`src/lib/hub-backup.ts` lists them; a test fails if a table is missing),
   copied into plain tables in the hub's `og_bot_backup` schema. They have no foreign keys and no
@@ -18,7 +20,7 @@ full copy in Cloudflare R2. Nothing in either is ever deleted.
   - a sweep re-copies one page of 1,000 rows of one table, in turn, to catch changes a table has no
     timestamp for.
   - Its place is saved in `site_content` `backup.hub.state`.
-- **How fresh:** most changes arrive within a minute or two. Everything is re-swept every few hours.
+- **How fresh:** (before 2026-12-06) most changes arrived within a minute or two; now up to a day old.
   The first full copy took a couple of hours, mostly `signal_shadows`.
 - **Check it:** in the hub, `select * from og_bot_backup._status order by last_copied_at desc`.
   The watcher's answer also has `backup: "copied N"`.
