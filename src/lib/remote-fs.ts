@@ -1,12 +1,14 @@
 // Remote files for a member's own OG SIGNAL BOT (the Boss, 2026-12-06: "remote desktop access to files and
 // folders on the account where the bot is installed ... pull and push files between their mobile device and
-// computer"). The member turns this on themselves (off by default) and everything is kept inside one folder
-// on their own PC (the "base"): the bot never steps outside it and never runs anything it receives — it only
-// lists, reads and writes files there. The dashboard sends commands to the member's own bot (through the
-// bot's own authenticated feed), and file bytes move through short-lived signed storage links, never the DB.
+// computer", and 2026-12-06: "file explorer should work on all drives on the computer the user is signed
+// onto"). The member turns this on themselves (off by default). It's their own machine and their own
+// account, so the explorer can reach every drive; the bot still only ever lists, reads and writes files and
+// never runs anything it receives. The dashboard sends commands to the member's own bot (through the bot's
+// own authenticated feed), and file bytes move through short-lived signed storage links, never the DB.
 //
-// This module is the pure, shared part: the path jail (the one thing that keeps access inside the base) and
-// the command/entry shapes. Tested hard in remote-fs.test.ts; the bot re-checks the resolved path too.
+// This module is the pure, shared part: the command/entry shapes and the small validators that bound what
+// crosses the wire. Paths are whole-machine here (an absolute path, or "" meaning "list the drives"), so the
+// bot — not this file — decides what a path means on the member's own computer. Tested in remote-fs.test.ts.
 
 export const RFS_OPS = ["list", "get", "put", "mkdir", "delete", "rename"] as const;
 export type RfsOp = (typeof RFS_OPS)[number];
@@ -15,22 +17,26 @@ export type RfsCommand = {
   /** Short id so the result can be matched up. */
   id: string;
   op: RfsOp;
-  /** The target, relative to the base folder ("" is the base itself). */
+  /** The target: an absolute path on the member's PC, or "" for the top level (the list of drives). */
   path: string;
-  /** rename only: the new relative path. */
+  /** mkdir only: the name of the new folder, inside `path`. */
+  name?: string;
+  /** rename only: the new absolute path. */
   to?: string;
-  /** get/put only: the signed storage link the bot reads from (put) or writes to (get). */
+  /** get/put only: the signed storage link the bot writes to (get) or reads from (put). */
   url?: string;
 };
 
 export type RfsEntry = {
   name: string;
-  /** A folder. */
+  /** A folder (a drive counts as one). */
   dir: boolean;
   /** Bytes (files only). */
   size: number;
   /** Last modified, ISO. */
   at: string;
+  /** The entry's own absolute path, so the browser can open or act on it without guessing the separator. */
+  path: string;
 };
 
 export type RfsListResult = { id: string; ok: true; op: "list"; path: string; entries: RfsEntry[] };
@@ -42,38 +48,28 @@ export type RfsResult = RfsListResult | RfsOkResult | RfsErrResult;
 export const RFS_MAX_BYTES = 50 * 1024 * 1024;
 
 /**
- * Clean a client-supplied path into a safe RELATIVE path inside the base, or null when it can't be one.
- * This is the jail: it rejects absolute paths, Windows drive letters and UNC, any "." or ".." segment, and
- * control characters, then returns forward-slash segments joined (""/root allowed). The bot joins this onto
- * the base and re-checks the real path is still inside the base, so even a bug here can't escape. Pure.
+ * Clean a path from the client: an absolute path on the member's machine, or "" for the drive list. This
+ * doesn't jail it to a base (the member browses their whole PC on purpose) — it only rejects control
+ * characters and absurd lengths so nothing odd rides the wire. The bot works on the member's own computer.
+ * Pure. Returns the trimmed path, "" for the top level, or null when it isn't usable.
  */
-export function safeRel(input: unknown): string | null {
+export function cleanPath(input: unknown): string | null {
   if (typeof input !== "string") return null;
-  if (input.length > 1024) return null;
-  if (input.includes("\0")) return null;
-  let s = input.trim().replace(/\\/g, "/");
-  if (s === "" || s === "/" || s === ".") return "";
-  // Absolute (/x), Windows drive (C:/…) or UNC (//host) are all refused.
-  if (s.startsWith("/")) return null;
-  if (/^[a-zA-Z]:/.test(s)) return null;
-  const parts = s.split("/");
-  const out: string[] = [];
-  for (const part of parts) {
-    if (part === "" || part === ".") continue; // collapse // and ./
-    if (part === "..") return null; // never climb out of the base
-    // No control chars, and nothing that reaches a parent on any OS.
-    if (/[\u0000-\u001f]/.test(part)) return null;
-    if (part === "~") return null;
-    out.push(part);
-  }
-  return out.join("/");
+  if (input.length > 4096) return null;
+  if (/[\u0000-\u001f]/.test(input)) return null;
+  const s = input.trim();
+  if (s === "" || s === "/") return "";
+  return s;
 }
 
-/** A name for a new file or folder (no separators, not a reserved dot name). Pure. */
+/** A name for a new file or folder: no path separators, drive colon, or reserved dot name. Pure. */
 export function safeName(input: unknown): string | null {
-  const rel = safeRel(input);
-  if (rel === null || rel === "" || rel.includes("/")) return null;
-  return rel;
+  if (typeof input !== "string") return null;
+  const s = input.trim();
+  if (!s || s.length > 255) return null;
+  if (s === "." || s === "..") return null;
+  if (/[\u0000-\u001f/\\:]/.test(s)) return null;
+  return s;
 }
 
 /** Validate one command from the queue before the bot runs it. Pure. Returns the command or null. */
@@ -83,11 +79,19 @@ export function parseCommand(v: unknown): RfsCommand | null {
   const id = typeof c.id === "string" && /^[A-Za-z0-9_-]{1,40}$/.test(c.id) ? c.id : null;
   const op = RFS_OPS.includes(c.op as RfsOp) ? (c.op as RfsOp) : null;
   if (!id || !op) return null;
-  const path = safeRel(c.path);
+  const path = cleanPath(c.path);
   if (path === null) return null;
+  // Every op except listing needs a real target, not the drive list.
+  if (op !== "list" && path === "") return null;
   const out: RfsCommand = { id, op, path };
+  // mkdir and put name a child inside `path`; the bot joins it with the PC's own separator.
+  if (op === "mkdir" || op === "put") {
+    const name = safeName(c.name);
+    if (!name) return null;
+    out.name = name;
+  }
   if (op === "rename") {
-    const to = safeRel(c.to);
+    const to = cleanPath(c.to);
     if (to === null || to === "") return null;
     out.to = to;
   }
@@ -98,8 +102,7 @@ export function parseCommand(v: unknown): RfsCommand | null {
   return out;
 }
 
-/** Validate a result the bot posts back before it's stored (remote-fs.server putResult). Pure. The bot is
- *  authenticated by its own token, but we still bound the shapes so a listing can't carry anything odd. */
+/** Validate a result the bot posts back before it's stored (remote-fs.server putResult). Pure. */
 export function parseResult(v: unknown): RfsResult | null {
   if (!v || typeof v !== "object") return null;
   const r = v as Record<string, unknown>;
@@ -113,20 +116,22 @@ export function parseResult(v: unknown): RfsResult | null {
   const op = RFS_OPS.includes(r.op as RfsOp) ? (r.op as RfsOp) : null;
   if (!op) return null;
   if (op === "list") {
-    const path = safeRel(r.path);
+    const path = cleanPath(r.path);
     if (path === null) return null;
     const raw = Array.isArray(r.entries) ? r.entries : [];
     const entries: RfsEntry[] = [];
-    for (const e of raw.slice(0, 2000)) {
+    for (const e of raw.slice(0, 5000)) {
       if (!e || typeof e !== "object") continue;
       const o = e as Record<string, unknown>;
       const name = typeof o.name === "string" ? o.name.slice(0, 260) : "";
-      if (!name || name.includes("/") || name.includes("\\") || name.includes("\u0000")) continue;
+      const ep = cleanPath(o.path);
+      if (!name || ep === null || ep === "") continue;
       entries.push({
         name,
         dir: o.dir === true,
         size: typeof o.size === "number" && Number.isFinite(o.size) && o.size >= 0 ? o.size : 0,
         at: typeof o.at === "string" ? o.at.slice(0, 40) : "",
+        path: ep,
       });
     }
     return { id, ok: true, op: "list", path, entries };
@@ -153,4 +158,27 @@ export function prettySize(bytes: number): string {
     i++;
   }
   return `${n < 10 ? n.toFixed(1) : Math.round(n)} ${units[i]}`;
+}
+
+/** Split an absolute path into its parts for a breadcrumb, keeping each part's own absolute path. Pure.
+ *  Handles Windows ("C:\\a\\b") and POSIX ("/a/b"); the first crumb is the drive or root. */
+export function pathCrumbs(path: string): { label: string; path: string }[] {
+  if (!path) return [];
+  const win = /^[a-zA-Z]:/.test(path) || path.includes("\\");
+  const sep = win ? "\\" : "/";
+  const norm = win ? path.replace(/\//g, "\\") : path;
+  const parts = norm.split(sep).filter(Boolean);
+  const out: { label: string; path: string }[] = [];
+  let acc = win ? "" : "";
+  parts.forEach((part, i) => {
+    if (i === 0) {
+      // Drive ("C:") becomes "C:\\"; POSIX root keeps a leading slash.
+      acc = win ? `${part}${sep}` : `${sep}${part}`;
+      out.push({ label: win ? part : part, path: acc });
+    } else {
+      acc = acc.endsWith(sep) ? `${acc}${part}` : `${acc}${sep}${part}`;
+      out.push({ label: part, path: acc });
+    }
+  });
+  return out;
 }
