@@ -362,7 +362,7 @@ merged work, not open work.
 
 ## Log
 
-### 2026-12-06: Copy bot code from the website, typed into the bot; settings menu tidied (#PR_X)
+### 2026-12-06: Copy bot code from the website, typed into the bot; settings menu tidied (#506)
 The Boss: "the first thing asked when they start the batch file is the copy bot code from the website, displayed in the header inside signals app and inside store inside the signal card and inside menu. Tidy up menu so all items can be seen." New connect-code flow (the reverse of the dashboard link, which still works): a signed-in member has a short code (ConnectCode.tsx, getMyConnectCode / refreshMyConnectCode, server-only rows copier.connect.<sha(code)> → account and copier.mycode.<userId> for display, 2-hour single-use), shown as a chip in the OG Signals header, a card in the Store (under the OG SIGNAL BOT card) and a card at the top of the Settings menu in OG Signals mode. og_copier.py asks for the code on first run (connect_with_code) and redeems it at /api/public/copier-connect for its token; pressing Enter with no code falls back to the old open-the-dashboard flow, and a bot with no console skips to that too. The Settings section jump-bar now wraps (flex-wrap) so every item shows instead of scrolling off. The member's key still decides access, expiry and the one-PC-one-account lock, so a code only ever connects that member's own bot.
 
 ### 2026-12-06: The OG SIGNAL BOT sets itself up: MetaTrader 5, Algo Trading, desktop shortcut, its own starter (#503)
