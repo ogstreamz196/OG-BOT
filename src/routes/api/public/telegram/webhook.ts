@@ -260,7 +260,7 @@ async function handleCallbackQuery(cq: {
     );
     if (action.kind !== "run" || memberOneMinute) {
       // An old in-chat picker: signals are the bottom bar's ⚡ button now.
-      await setKeys(chatId, MAIN_KEYS_TEXT, USER_KEYBOARD);
+      await setKeys(chatId, MAIN_KEYS_TEXT, await mainKeys(chatId));
       await tidyScreens(chatId);
     } else {
       // The picker and anything else from the menu go; the signal comes next.
@@ -543,7 +543,7 @@ async function tidyScreens(chat_id: number, opts: { keepWelcome?: boolean } = {}
     const rows = await screenRows(chat_id);
     if (!opts.keepWelcome && rows.some((r) => r.kind === "welcome")) {
       // The intro goes, but the buttons it carried must not.
-      await setKeys(chat_id, MAIN_KEYS_TEXT, USER_KEYBOARD);
+      await setKeys(chat_id, MAIN_KEYS_TEXT, await mainKeys(chat_id));
     }
     await dropMessages(
       chat_id,
@@ -746,7 +746,7 @@ const MAIN_KEYS_TEXT = "🤖 <b>OG B0T</b> · type anything or tap below 👇";
 
 // The intro carries the bottom bar, so it's always there after /start or a clear.
 async function sendIntro(chat_id: number) {
-  await setKeys(chat_id, INTRO_TEXT, USER_KEYBOARD, "welcome");
+  await setKeys(chat_id, INTRO_TEXT, await mainKeys(chat_id), "welcome");
   await tidyScreens(chat_id, { keepWelcome: true });
 }
 
@@ -769,9 +769,29 @@ const kb = (rows: string[][]) => ({
 const MENU = "📂 Menu";
 const CLEAR = "🧹 Clear chat";
 const SITE = "🌐 OGBOT.CO.UK";
-const USER_KEYBOARD = kb([[GENERATE_SIGNAL_TEXT], [MENU, CLEAR]]);
-// Before linking: signals are free for everyone, then the basics.
-const UNLINKED_KEYBOARD = kb([[GENERATE_SIGNAL_TEXT], [CLEAR, SITE]]);
+// The ⚡ Generate button is the Boss's alone (the Boss: members get no signal controls, a simple menu);
+// a member who types it still gets a signal.
+const BOSS_KEYBOARD = kb([[GENERATE_SIGNAL_TEXT], [MENU, CLEAR]]);
+const MEMBER_KEYBOARD = kb([[MENU, CLEAR]]);
+// Before linking: the basics.
+const UNLINKED_KEYBOARD = kb([[CLEAR, SITE]]);
+
+/** The bottom bar for this chat: the Boss's (with ⚡ Generate) or a member's. Members' if the check fails. */
+async function mainKeys(chat_id: number) {
+  try {
+    const admin = await loadAdmin();
+    const { data } = await admin
+      .from("profiles")
+      .select("id")
+      .eq("telegram_chat_id", chat_id)
+      .maybeSingle();
+    const id = (data as { id?: string } | null)?.id;
+    if (id && (await isAdmin(admin, id)).admin) return BOSS_KEYBOARD;
+  } catch (e) {
+    console.warn("[telegram] bottom bar check failed", e);
+  }
+  return MEMBER_KEYBOARD;
+}
 // Buttons from the old category menu, still on some members' screens.
 const OLD_MENU_BUTTONS = new Set([
   "🔙 Categories",
@@ -1012,7 +1032,7 @@ async function maybeBootstrapBossTelegram(
   await setKeys(
     chat_id,
     `👑 <b>Boss verified.</b> OG B0T is wired to this Telegram now.\n\n💰 <b>${boss.coin_balance ?? 0}</b> OG coins\n🛠 Boss tools are under 📂 Menu, and /help lists every command.`,
-    USER_KEYBOARD,
+    BOSS_KEYBOARD,
   );
   return true;
 }
@@ -2657,7 +2677,7 @@ async function handleTelegramUpdate(
 
     // A button from the old signals bar (📈 Signals → BTC / Holding / Back):
     // the new bar goes in first, then the tap does what it said.
-    if (oldSignalBarButton(trimmed)) await setKeys(chat_id, MAIN_KEYS_TEXT, USER_KEYBOARD);
+    if (oldSignalBarButton(trimmed)) await setKeys(chat_id, MAIN_KEYS_TEXT, await mainKeys(chat_id));
     if (trimmed === BACK_BUTTON) {
       await tidyScreens(chat_id);
       return Response.json({ ok: true, menu: "back" });
@@ -2707,7 +2727,7 @@ async function handleTelegramUpdate(
     }
     if (trimmed === MENU || /^\/menu\b/i.test(trimmed) || OLD_MENU_BUTTONS.has(trimmed)) {
       // An old category keyboard gets swapped back to the normal bottom bar first.
-      if (OLD_MENU_BUTTONS.has(trimmed)) await setKeys(chat_id, MAIN_KEYS_TEXT, USER_KEYBOARD);
+      if (OLD_MENU_BUTTONS.has(trimmed)) await setKeys(chat_id, MAIN_KEYS_TEXT, await mainKeys(chat_id));
       const { foulAccess } = await import("@/lib/foul-access.server");
       const foul = await foulAccess(admin, linkedProfile.id, roles);
       await screen(chat_id, MENU_TEXT, {
