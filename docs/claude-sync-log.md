@@ -362,7 +362,7 @@ merged work, not open work.
 
 ## Log
 
-### 2026-12-06: The OG SIGNAL BOT updates itself (#PR_X)
+### 2026-12-06: The OG SIGNAL BOT updates itself (#500)
 The Boss: "make users download the zip but all future updates done via the script automatically so users only worry about keeping the token active". og_copier.py now checks `/api/public/copier-files/version.json` (sha256 of the current og_copier.py and requirements.txt, so nothing to bump by hand) a minute after it starts and every 30 minutes. When the site's file differs, it downloads it, checks the hash and that it compiles, installs new packages first if requirements changed, keeps the old file as og_copier.py.bak, saves its trade memory and exits with code 3; the starter (`START OG SIGNAL BOT.bat`, and start_copier.bat) starts the new version straight away (older starters restart it after 15 s). Open trades stay open and are picked up again from copier_state.json. Off with `auto_update = false` in config.ini; never inside the stick's app or a built .exe. The bot reports `x-copy-updates`; members still on a bot from before this get "Your bot is an older version that can't update itself" with a one-more-download fix on the Bot page and their pinned Telegram card. This is the last download anyone needs.
 
 ### 2026-12-06: MetaApi candle reads rationed, so balance and trade checks get through (#498)
