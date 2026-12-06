@@ -196,9 +196,7 @@ export async function copierLogin(
 /* ── the copy feed ──────────────────────────────────────────────────────── */
 
 export type CopyAccess =
-  | { kind: "master" }
-  | { kind: "user"; access: Access; message?: string }
-  | null;
+  { kind: "master" } | { kind: "user"; access: Access; message?: string } | null;
 
 /**
  * Who a copy-feed request is from: the Boss's own token (as before), a user's
@@ -525,7 +523,9 @@ export async function rememberStatusMessage(
   };
   await saveKey(admin, stored.hash, next);
   if (old && old.id !== messageId && send) {
-    await send("unpinChatMessage", { chat_id: old.chat, message_id: old.id }).catch(() => undefined);
+    await send("unpinChatMessage", { chat_id: old.chat, message_id: old.id }).catch(
+      () => undefined,
+    );
     await send("editMessageText", {
       chat_id: old.chat,
       message_id: old.id,
@@ -566,7 +566,13 @@ async function telegramChatOf(admin: Admin, userId: string): Promise<number | nu
  * After a check-in: the status card is brought up to date, and when the bot has just come online the member
  * is told so in its own message (with a sound), and gets a pinned status card if they had none. Never throws.
  */
-async function copierCameOnline(admin: Admin, hash: string, k: CopierKey, online: boolean, now: number) {
+async function copierCameOnline(
+  admin: Admin,
+  hash: string,
+  k: CopierKey,
+  online: boolean,
+  now: number,
+) {
   const send = await traderSend(admin);
   if (!send) return;
   if (k.statusMsg && (await editStatus(send, k, now)) && !online) return;
@@ -597,7 +603,9 @@ async function copierCameOnline(admin: Admin, hash: string, k: CopierKey, online
 export async function sweepCopierStatus(admin: Admin): Promise<number> {
   const all = await listKeys(admin);
   const now = Date.now();
-  const changed = all.filter((s) => s.key.statusMsg && statusSignature(s.key, now) !== s.key.statusSig);
+  const changed = all.filter(
+    (s) => s.key.statusMsg && statusSignature(s.key, now) !== s.key.statusSig,
+  );
   // Bots that were already running before the status card existed get one, once.
   const offer = all.filter(
     (s) => !s.key.statusMsg && !s.key.statusOffered && s.key.userId && isRunning(s.key, now),
@@ -652,7 +660,9 @@ export async function myCopierTap(
       : {
           key: setPaused(stored.key, tap === "pause"),
           toast:
-            tap === "pause" ? "🤖 Copy OFF: nothing new opens" : "🤖 Copy ON: every trade is copied",
+            tap === "pause"
+              ? "🤖 Copy OFF: nothing new opens"
+              : "🤖 Copy ON: every trade is copied",
         };
   if (!(await saveKey(admin, stored.hash, changed.key)))
     return { toast: "⚠️ Couldn't save that. Try again.", panel: null };
@@ -669,7 +679,8 @@ async function restateSoon(admin: Admin, hash: string, k: CopierKey) {
   const send = await traderSend(admin);
   if (!send) return;
   const now = Date.now();
-  if (await editStatus(send, k, now)) await saveKey(admin, hash, { ...k, statusSig: statusSignature(k, now) });
+  if (await editStatus(send, k, now))
+    await saveKey(admin, hash, { ...k, statusSig: statusSignature(k, now) });
 }
 
 /** The website's settings for a member's own bot (the Bot page): the same as the Telegram buttons. */
@@ -822,7 +833,7 @@ export async function bossKeyRows(admin: Admin): Promise<BossKeyRow[]> {
     .sort((a, b) => Date.parse(a.expiresAt) - Date.parse(b.expiresAt));
 }
 
-export type BossKeyAction = "extend" | "off" | "on" | "reset" | "remove";
+export type BossKeyAction = "extend" | "off" | "on" | "reset" | "remove" | "setexpiry";
 
 /** One action on a key from the Control Room, audit-logged. */
 export async function bossKeyAction(
@@ -831,10 +842,21 @@ export async function bossKeyAction(
   id: string,
   action: BossKeyAction,
   days = 30,
+  at?: string,
 ): Promise<{ ok: boolean; message: string }> {
   const found = (await listKeys(admin)).find((s) => s.key.id === id);
   if (!found) return { ok: false, message: "That token's gone." };
   const now = Date.now();
+  if (action === "setexpiry") {
+    const when = at ? Date.parse(at) : NaN;
+    if (!Number.isFinite(when)) return { ok: false, message: "That date isn't right." };
+    const { setKeyExpiry } = await import("./copier-keys");
+    const next = setKeyExpiry(restoreKey(found.key), when, now);
+    if (!(await saveKey(admin, found.hash, next)))
+      return { ok: false, message: "Couldn't save. Try again." };
+    await audit(admin, actorId, `set expiry ${next.expiresAt.slice(0, 10)} (web)`, next);
+    return { ok: true, message: `Expiry set to ${next.expiresAt.slice(0, 10)}` };
+  }
   if (action === "remove") {
     const { error } = await admin.from("site_content").delete().eq("key", keyRow(found.hash));
     if (error) return { ok: false, message: "Couldn't remove it. Try again." };

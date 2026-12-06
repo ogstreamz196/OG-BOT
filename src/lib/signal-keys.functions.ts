@@ -52,8 +52,9 @@ export const signalKeyAction = createServerFn({ method: "POST" })
     z
       .object({
         id: z.string().regex(/^[0-9a-f]{10}$/),
-        action: z.enum(["extend", "off", "on", "reset", "remove"]),
+        action: z.enum(["extend", "off", "on", "reset", "remove", "setexpiry"]),
         days: z.number().int().min(1).max(3650).optional(),
+        at: z.string().datetime().optional(),
       })
       .parse(d),
   )
@@ -61,7 +62,7 @@ export const signalKeyAction = createServerFn({ method: "POST" })
     await assertBoss(context);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { bossKeyAction } = await import("./copier-keys.server");
-    return bossKeyAction(supabaseAdmin, context.userId, data.id, data.action, data.days);
+    return bossKeyAction(supabaseAdmin, context.userId, data.id, data.action, data.days, data.at);
   });
 
 export const pairSignalKey = createServerFn({ method: "POST" })

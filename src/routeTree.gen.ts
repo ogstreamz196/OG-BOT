@@ -97,6 +97,7 @@ import { Route as ApiPublicSunoRetryRouteImport } from './routes/api/public/suno
 import { Route as ApiPublicTradeSignalWatchRouteImport } from './routes/api/public/trade-signal-watch'
 import { Route as ApiPublicVaultSigninRouteImport } from './routes/api/public/vault-signin'
 import { Route as AuthenticatedAdminUsersUserIdRouteImport } from './routes/_authenticated/admin.users.$userId'
+import { Route as AuthenticatedAdminUsersBotsRouteImport } from './routes/_authenticated/admin.users.bots'
 import { Route as ApiPublicCarromRegisterGuestRouteImport } from './routes/api/public/carrom/register-guest'
 import { Route as ApiPublicCarromVerifyRouteImport } from './routes/api/public/carrom/verify'
 import { Route as ApiPublicCopierFilesNameRouteImport } from './routes/api/public/copier-files.$name'
@@ -575,6 +576,12 @@ const AuthenticatedAdminUsersUserIdRoute =
     path: '/$userId',
     getParentRoute: () => AuthenticatedAdminUsersRoute,
   } as any)
+const AuthenticatedAdminUsersBotsRoute =
+  AuthenticatedAdminUsersBotsRouteImport.update({
+    id: '/bots',
+    path: '/bots',
+    getParentRoute: () => AuthenticatedAdminUsersRoute,
+  } as any)
 const ApiPublicCarromRegisterGuestRoute =
   ApiPublicCarromRegisterGuestRouteImport.update({
     id: '/api/public/carrom/register-guest',
@@ -729,6 +736,7 @@ export interface FileRoutesByFullPath {
   '/buy-coins/': typeof AuthenticatedBuyCoinsIndexRoute
   '/library/': typeof AuthenticatedLibraryIndexLazyRoute
   '/admin/users/$userId': typeof AuthenticatedAdminUsersUserIdRoute
+  '/admin/users/bots': typeof AuthenticatedAdminUsersBotsRoute
   '/api/public/carrom/register-guest': typeof ApiPublicCarromRegisterGuestRoute
   '/api/public/carrom/verify': typeof ApiPublicCarromVerifyRoute
   '/api/public/copier-files/$name': typeof ApiPublicCopierFilesNameRoute
@@ -829,6 +837,7 @@ export interface FileRoutesByTo {
   '/buy-coins': typeof AuthenticatedBuyCoinsIndexRoute
   '/library': typeof AuthenticatedLibraryIndexLazyRoute
   '/admin/users/$userId': typeof AuthenticatedAdminUsersUserIdRoute
+  '/admin/users/bots': typeof AuthenticatedAdminUsersBotsRoute
   '/api/public/carrom/register-guest': typeof ApiPublicCarromRegisterGuestRoute
   '/api/public/carrom/verify': typeof ApiPublicCarromVerifyRoute
   '/api/public/copier-files/$name': typeof ApiPublicCopierFilesNameRoute
@@ -931,6 +940,7 @@ export interface FileRoutesById {
   '/_authenticated/buy-coins/': typeof AuthenticatedBuyCoinsIndexRoute
   '/_authenticated/library/': typeof AuthenticatedLibraryIndexLazyRoute
   '/_authenticated/admin/users/$userId': typeof AuthenticatedAdminUsersUserIdRoute
+  '/_authenticated/admin/users/bots': typeof AuthenticatedAdminUsersBotsRoute
   '/api/public/carrom/register-guest': typeof ApiPublicCarromRegisterGuestRoute
   '/api/public/carrom/verify': typeof ApiPublicCarromVerifyRoute
   '/api/public/copier-files/$name': typeof ApiPublicCopierFilesNameRoute
@@ -1033,6 +1043,7 @@ export interface FileRouteTypes {
     | '/buy-coins/'
     | '/library/'
     | '/admin/users/$userId'
+    | '/admin/users/bots'
     | '/api/public/carrom/register-guest'
     | '/api/public/carrom/verify'
     | '/api/public/copier-files/$name'
@@ -1133,6 +1144,7 @@ export interface FileRouteTypes {
     | '/buy-coins'
     | '/library'
     | '/admin/users/$userId'
+    | '/admin/users/bots'
     | '/api/public/carrom/register-guest'
     | '/api/public/carrom/verify'
     | '/api/public/copier-files/$name'
@@ -1234,6 +1246,7 @@ export interface FileRouteTypes {
     | '/_authenticated/buy-coins/'
     | '/_authenticated/library/'
     | '/_authenticated/admin/users/$userId'
+    | '/_authenticated/admin/users/bots'
     | '/api/public/carrom/register-guest'
     | '/api/public/carrom/verify'
     | '/api/public/copier-files/$name'
@@ -1920,6 +1933,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminUsersUserIdRouteImport
       parentRoute: typeof AuthenticatedAdminUsersRoute
     }
+    '/_authenticated/admin/users/bots': {
+      id: '/_authenticated/admin/users/bots'
+      path: '/bots'
+      fullPath: '/admin/users/bots'
+      preLoaderRoute: typeof AuthenticatedAdminUsersBotsRouteImport
+      parentRoute: typeof AuthenticatedAdminUsersRoute
+    }
     '/api/public/carrom/register-guest': {
       id: '/api/public/carrom/register-guest'
       path: '/api/public/carrom/register-guest'
@@ -2009,11 +2029,13 @@ declare module '@tanstack/react-router' {
 
 interface AuthenticatedAdminUsersRouteChildren {
   AuthenticatedAdminUsersUserIdRoute: typeof AuthenticatedAdminUsersUserIdRoute
+  AuthenticatedAdminUsersBotsRoute: typeof AuthenticatedAdminUsersBotsRoute
 }
 
 const AuthenticatedAdminUsersRouteChildren: AuthenticatedAdminUsersRouteChildren =
   {
     AuthenticatedAdminUsersUserIdRoute: AuthenticatedAdminUsersUserIdRoute,
+    AuthenticatedAdminUsersBotsRoute: AuthenticatedAdminUsersBotsRoute,
   }
 
 const AuthenticatedAdminUsersRouteWithChildren =

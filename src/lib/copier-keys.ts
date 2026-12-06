@@ -76,14 +76,25 @@ export type CopierKey = {
  * One trade the member's own bot copied and closed. `net` is profit + swap + commission from MT5, so
  * the spread is already counted (a buy closes on the bid, a sell on the ask).
  */
-export type CopiedTrade = { id: string; symbol: string; direction: "BUY" | "SELL"; net: number; at: string };
+export type CopiedTrade = {
+  id: string;
+  symbol: string;
+  direction: "BUY" | "SELL";
+  net: number;
+  at: string;
+};
 /** How many closed trades a key keeps for its Results page (a display list, newest first). */
 export const TRADES_KEPT = 300;
 
 function cleanTrade(t: Record<string, unknown> | null | undefined): CopiedTrade | null {
   if (!t) return null;
-  const id = String(t.id ?? "").replace(/[^0-9]/g, "").slice(0, 20);
-  const symbol = String(t.symbol ?? "").toUpperCase().replace(/[^A-Z0-9._-]/g, "").slice(0, 16);
+  const id = String(t.id ?? "")
+    .replace(/[^0-9]/g, "")
+    .slice(0, 20);
+  const symbol = String(t.symbol ?? "")
+    .toUpperCase()
+    .replace(/[^A-Z0-9._-]/g, "")
+    .slice(0, 16);
   const net = Number(t.net);
   const at = String(t.at ?? "");
   if (!id || !symbol || !Number.isFinite(net) || !Number.isFinite(Date.parse(at))) return null;
@@ -139,11 +150,19 @@ export function mergeTrades(
 }
 
 /** autoUpdate: the bot updates itself (x-copy-updates, builds from 2026-12-06; "0" when switched off in config.ini). */
-export type CopierHealth = { tradeAllowed?: boolean; loggedIn?: boolean; error?: string; autoUpdate?: boolean };
+export type CopierHealth = {
+  tradeAllowed?: boolean;
+  loggedIn?: boolean;
+  error?: string;
+  autoUpdate?: boolean;
+};
 
 /** A health report from headers or storage, cleaned; undefined when it says nothing. Pure. */
 export function cleanHealth(
-  h: { tradeAllowed?: unknown; loggedIn?: unknown; error?: unknown; autoUpdate?: unknown } | null | undefined,
+  h:
+    | { tradeAllowed?: unknown; loggedIn?: unknown; error?: unknown; autoUpdate?: unknown }
+    | null
+    | undefined,
 ): CopierHealth | undefined {
   if (!h) return undefined;
   const out: CopierHealth = {};
@@ -203,12 +222,14 @@ export function pickUserKey<T extends { key: CopierKey }>(keys: T[], userId: str
   const mine = keys.filter((s) => s.key.userId === userId);
   if (mine.length < 2) return mine[0] ?? null;
   const seen = (k: CopierKey) => (k.lastSeen ? Date.parse(k.lastSeen) : 0);
-  return mine.slice().sort(
-    (a, b) =>
-      Number(!!a.key.revoked) - Number(!!b.key.revoked) ||
-      seen(b.key) - seen(a.key) ||
-      Date.parse(b.key.expiresAt) - Date.parse(a.key.expiresAt),
-  )[0];
+  return mine
+    .slice()
+    .sort(
+      (a, b) =>
+        Number(!!a.key.revoked) - Number(!!b.key.revoked) ||
+        seen(b.key) - seen(a.key) ||
+        Date.parse(b.key.expiresAt) - Date.parse(a.key.expiresAt),
+    )[0];
 }
 
 export const keyRow = (hash: string) => `${KEY_ROW_PREFIX}${hash}`;
@@ -224,7 +245,9 @@ function statusRef(v: unknown): { chat: number; id: number } | null {
   const o = v as { chat?: unknown; id?: unknown } | null;
   const chat = Number(o?.chat);
   const id = Number(o?.id);
-  return Number.isSafeInteger(chat) && chat !== 0 && Number.isSafeInteger(id) && id > 0 ? { chat, id } : null;
+  return Number.isSafeInteger(chat) && chat !== 0 && Number.isSafeInteger(id) && id > 0
+    ? { chat, id }
+    : null;
 }
 
 /** A stored key from its row value, or null when it isn't one. Pure. */
@@ -265,15 +288,23 @@ export function parseKey(value: string | null | undefined): CopierKey | null {
       ...((MEMBER_BANDS as readonly string[]).includes(String(t.lotSize))
         ? { lotSize: t.lotSize as MemberBand }
         : {}),
-      ...((MEMBER_PAIRS as readonly string[]).includes(String(t.pairs)) ? { pairs: t.pairs as MemberPairs } : {}),
+      ...((MEMBER_PAIRS as readonly string[]).includes(String(t.pairs))
+        ? { pairs: t.pairs as MemberPairs }
+        : {}),
       ...((MEMBER_MAX_OPEN as readonly number[]).includes(Number(t.maxOpen))
         ? { maxOpen: Number(t.maxOpen) as MemberMaxOpen }
         : {}),
       ...(statusRef(t.statusMsg) ? { statusMsg: statusRef(t.statusMsg)! } : {}),
-      ...(typeof t.statusSig === "string" && t.statusSig.length <= 200 ? { statusSig: t.statusSig } : {}),
+      ...(typeof t.statusSig === "string" && t.statusSig.length <= 200
+        ? { statusSig: t.statusSig }
+        : {}),
       ...(t.statusOffered === true ? { statusOffered: true } : {}),
-      ...(cleanHealth(t.health as CopierHealth | undefined) ? { health: cleanHealth(t.health as CopierHealth) } : {}),
-      ...(typeof t.daysWarned === "string" && t.daysWarned.length <= 40 ? { daysWarned: t.daysWarned } : {}),
+      ...(cleanHealth(t.health as CopierHealth | undefined)
+        ? { health: cleanHealth(t.health as CopierHealth) }
+        : {}),
+      ...(typeof t.daysWarned === "string" && t.daysWarned.length <= 40
+        ? { daysWarned: t.daysWarned }
+        : {}),
       ...(Array.isArray(t.trades)
         ? {
             trades: (t.trades as Record<string, unknown>[])
@@ -382,7 +413,8 @@ export function checkAccess(k: CopierKey, hello: CopierHello, now: number): Acce
     ...(hello.balance != null ? { balance: Math.round(hello.balance * 100) / 100 } : {}),
   };
   // A bot that reports its health keeps it current (an old bot sends none, so nothing changes).
-  const sick = hello.health !== undefined || "health" in hello ? !sameHealth(k.health, hello.health) : false;
+  const sick =
+    hello.health !== undefined || "health" in hello ? !sameHealth(k.health, hello.health) : false;
   if ("health" in hello) {
     if (hello.health) key.health = hello.health;
     else delete key.health;
@@ -414,6 +446,15 @@ export function extendKey(k: CopierKey, days: number, now: number): CopierKey {
   const cap = now + MAX_KEY_DAYS * 86_400_000;
   return { ...k, expiresAt: new Date(Math.min(cap, from + days * 86_400_000)).toISOString() };
 }
+/** Set an exact expiry (the Boss editing it like PRO/Vault); switches the key back on. Clamped to the
+ *  cap and at least a minute ahead. Pure. */
+export function setKeyExpiry(k: CopierKey, at: number, now: number): CopierKey {
+  const cap = now + MAX_KEY_DAYS * 86_400_000;
+  const when = Math.min(cap, Math.max(now + 60_000, at));
+  const { revoked: _revoked, ...rest } = k;
+  return { ...rest, expiresAt: new Date(when).toISOString() };
+}
+
 export const revokeKey = (k: CopierKey): CopierKey => ({ ...k, revoked: true });
 export function restoreKey(k: CopierKey): CopierKey {
   const { revoked: _revoked, ...rest } = k;
@@ -605,9 +646,18 @@ export function copierProblems(k: CopierKey, now: number): CopierProblem[] {
   const out: CopierProblem[] = [];
   const running = isRunning(k, now);
   if (k.revoked)
-    out.push({ problem: "Your access is switched off.", fix: "Message the Boss in the Copy Trader B0T.", tone: "rose" });
+    out.push({
+      problem: "Your access is switched off.",
+      fix: "Message the Boss in the Copy Trader B0T.",
+      tone: "rose",
+    });
   else if (isExpired(k, now))
-    out.push({ problem: "Your days have run out, so no new trades open.", fix: "Get more days in the Store.", tone: "rose", renew: true });
+    out.push({
+      problem: "Your days have run out, so no new trades open.",
+      fix: "Get more days in the Store.",
+      tone: "rose",
+      renew: true,
+    });
   if (!k.lastSeen)
     out.push({
       problem: "The bot hasn't connected yet.",
@@ -652,7 +702,11 @@ export function copierProblems(k: CopierKey, now: number): CopierProblem[] {
       renew: true,
     });
   if (k.paused)
-    out.push({ problem: "You've turned copy off.", fix: "Turn Copy on to take new trades.", tone: "amber" });
+    out.push({
+      problem: "You've turned copy off.",
+      fix: "Turn Copy on to take new trades.",
+      tone: "amber",
+    });
   return out;
 }
 
@@ -727,13 +781,18 @@ export const COPY_ONLY_KEYBOARD = {
  */
 export function memberOptionReply(
   text: string,
-): { text: string; reply_markup: { inline_keyboard: { text: string; url?: string; callback_data?: string }[][] } } | null {
+): {
+  text: string;
+  reply_markup: { inline_keyboard: { text: string; url?: string; callback_data?: string }[][] };
+} | null {
   const t = text.trim();
   const SIGNALS = "https://signals.ogbot.co.uk";
   if (t === SITE_BUTTON || /^\/site(?:@\w+)?$/i.test(t))
     return {
       text: "🌐 OG B0T Signals on the web: live signals, your bot, results and settings, on your phone or computer.",
-      reply_markup: { inline_keyboard: [[{ text: "🌐 Open signals.ogbot.co.uk", url: `${SIGNALS}/signals` }]] },
+      reply_markup: {
+        inline_keyboard: [[{ text: "🌐 Open signals.ogbot.co.uk", url: `${SIGNALS}/signals` }]],
+      },
     };
   if (t === RESULTS_BUTTON || /^\/results(?:@\w+)?$/i.test(t))
     return {
@@ -743,7 +802,9 @@ export function memberOptionReply(
   if (t === ALERTS_BUTTON)
     return {
       text: "🔔 Get signals, take profits, stops and your own closes as phone notifications, even without Telegram. Open the Bot page and tap Turn on notifications.",
-      reply_markup: { inline_keyboard: [[{ text: "🔔 Turn on app alerts", url: `${SIGNALS}/copier` }]] },
+      reply_markup: {
+        inline_keyboard: [[{ text: "🔔 Turn on app alerts", url: `${SIGNALS}/copier` }]],
+      },
     };
   if (t === UNLINK_BUTTON || /^\/unlink(?:@\w+)?$/i.test(t))
     return {
@@ -769,7 +830,10 @@ const BAND_LABEL: Record<MemberBand, string> = {
   medium: "Medium 0.05–0.15",
   large: "Large 0.1–0.5",
 };
-const PAIRS_LABEL: Record<MemberPairs, string> = { all: "Every market", core: "Gold & Bitcoin only" };
+const PAIRS_LABEL: Record<MemberPairs, string> = {
+  all: "Every market",
+  core: "Gold & Bitcoin only",
+};
 const CORE_MARKETS = [...MEMBER_MARKETS] as string[];
 
 /** The member's own settings in words, for the card and the website. Pure. */
@@ -787,10 +851,9 @@ export function memberSettingLines(k: Pick<CopierKey, "lotSize" | "pairs" | "max
  * settings"). Every lot is still capped so one stop risks 2% of their balance at most. A lot range or pair
  * choice saved under the old names (lotBand, markets) is ignored. Pure.
  */
-export function memberSettings<S extends { paused?: boolean; lotBand?: string; markets?: string[]; maxOpen?: number }>(
-  shared: S,
-  k: Pick<CopierKey, "lotSize" | "pairs" | "maxOpen"> | null,
-): S {
+export function memberSettings<
+  S extends { paused?: boolean; lotBand?: string; markets?: string[]; maxOpen?: number },
+>(shared: S, k: Pick<CopierKey, "lotSize" | "pairs" | "maxOpen"> | null): S {
   if (!k) return shared;
   return {
     ...shared,
@@ -855,7 +918,11 @@ export function myPanel(k: CopierKey | null, now: number, note?: string): KeysPa
         "There's no copier access on your account yet.",
         "Get the OG SIGNAL BOT on the Bot page at ogbot.co.uk (it's free for now).",
       ].join("\n"),
-      reply_markup: { inline_keyboard: [[{ text: "🌐 Open the Bot page", url: "https://signals.ogbot.co.uk/copier" }]] },
+      reply_markup: {
+        inline_keyboard: [
+          [{ text: "🌐 Open the Bot page", url: "https://signals.ogbot.co.uk/copier" }],
+        ],
+      },
     };
   const v = myCopier(k, now);
   const access =
@@ -878,7 +945,9 @@ export function myPanel(k: CopierKey | null, now: number, note?: string): KeysPa
       ...(v.account ? [`🏦 MT5 account ${v.account}`] : []),
       ...(v.balance != null ? [`💰 Balance: ${v.balance.toFixed(2)}`] : []),
       access,
-      v.paused ? "⏸ COPY: OFF · nothing new is copied" : "✅ COPY: ON · your bot copies every trade",
+      v.paused
+        ? "⏸ COPY: OFF · nothing new is copied"
+        : "✅ COPY: ON · your bot copies every trade",
       "",
       ...memberSettingLines(k),
       ...(problems.length
@@ -951,9 +1020,7 @@ export function mySettingsPanel(k: CopierKey): KeysPanel {
 }
 
 export type MySetting =
-  | { lotSize: MemberBand | null }
-  | { pairs: MemberPairs }
-  | { maxOpen: MemberMaxOpen | null };
+  { lotSize: MemberBand | null } | { pairs: MemberPairs } | { maxOpen: MemberMaxOpen | null };
 
 export type MyTap = "pause" | "resume" | "refresh" | "settings" | MySetting;
 

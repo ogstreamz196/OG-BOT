@@ -61,6 +61,7 @@ import {
 import { AdminEditModeToggle } from "@/components/admin/AdminEditMode";
 import { BulkReconcilePanel } from "@/components/admin/BulkReconcilePanel";
 import { BossNav } from "@/components/admin/BossNav";
+import { MembersTabs } from "@/components/admin/MembersTabs";
 import { toast } from "sonner";
 import { Textarea } from "@/components/ui/textarea";
 import { sendTelegramDm } from "@/lib/telegram-admin.functions";
@@ -186,6 +187,7 @@ function AdminUsersPage() {
       <DashboardShell title="Members">
         <div className="boss-ui mx-auto max-w-7xl space-y-5">
           <BossNav />
+          <MembersTabs />
           <VipAcknowledgements />
           {/* The header has this toggle from md up; phones get it here. */}
           <div className="flex justify-end md:hidden">
