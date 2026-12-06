@@ -437,6 +437,20 @@ export const Route = createFileRoute("/api/public/worker-bots/$id")({
           const boss = await isBossChat(admin, msg.chat.id).catch(() => ({ ok: false }));
           // Members (the Boss, 2026-12-01: "simplify menu for non dev users"): anything they send
           // gets the copy card with both ways (cloud and free PC), and /start the one-button keyboard.
+          if (!group) {
+            // The member options (site version, results, app alerts, unlink): same for the Boss.
+            const { memberOptionReply } = await import("@/lib/copier-keys");
+            const option = memberOptionReply(msg.text);
+            if (option) {
+              await f.fleetApi(
+                bot.id,
+                "sendMessage",
+                { chat_id: msg.chat.id, text: option.text, reply_markup: option.reply_markup },
+                key,
+              );
+              return Response.json({ ok: true, option: true });
+            }
+          }
           if (!boss.ok && !group) {
             const mc = await import("@/lib/member-copy.server");
             const panel = await mc.memberCopyPanel(admin, msg.chat.id).catch(() => null);

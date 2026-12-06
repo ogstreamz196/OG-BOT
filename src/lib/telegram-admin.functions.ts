@@ -345,3 +345,12 @@ export const getMyTelegramStatus = createServerFn({ method: "GET" })
       hasPendingToken,
     };
   });
+
+/** The member unlinks their own Telegram (the Boss, 2026-12-06), so a different Telegram can be linked. */
+export const unlinkMyTelegram = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { unlinkTelegramUser } = await import("./telegram-unlink.server");
+    return { ok: await unlinkTelegramUser(supabaseAdmin, context.userId) };
+  });

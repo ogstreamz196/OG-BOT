@@ -129,7 +129,7 @@ not built yet; the newest hand-over goes first. Formerly "Planned". -->
 
 <!-- Whoever finishes a session updates this so the other Claude can pick up. -->
 
-- **Boss's Claude (2026-12-05):** picked up the handover. OG Signals list: items 1, 6 and 6a were already done by #481/#482 (ticked); item 2, live bot health, done in #483; item 4, the Results page (/results), done in #484. Item 5, the small touches, done in #485. Item 3, app notifications, done in #486. Next: the Boss's new asks (unlink Telegram from a menu, more Copy Trader bot options with the website version, a control-room look for signals.ogbot.co.uk without duplicate menus), then 6b and 7. This session has no Lovable connector, so publish and live checks are the Boss's Publish → Update.
+- **Boss's Claude (2026-12-05):** picked up the handover. OG Signals list: items 1, 6 and 6a were already done by #481/#482 (ticked); item 2, live bot health, done in #483; item 4, the Results page (/results), done in #484. Item 5, the small touches, done in #485. Item 3, app notifications, done in #486. The Boss's asks of 2026-12-06 (unlink Telegram, Copy Trader bot options, control-room look) done in #487. Next: 6b (Boss decisions) and 7 (check live), and a live test of app notifications. This session has no Lovable connector, so publish and live checks are the Boss's Publish → Update.
 
 - **Boss's Claude (2026-12-01, MT5 and signals, handing over to the partner's Claude):** the MetaApi account trades again (#396: the spread scanner was setting off MetaApi's rate limit). The ⚡ button scouts every market (#397); the copy bot chat is tidy with its new keyboard, entries go in at market when price is close, and the trade message shows its live value (#398); HFT carries the flood rules with up to 5 limit orders (#399). Waiting on the Boss's publish and switches. Next steps are the first item under **To-do list (handover)**.
 
@@ -361,6 +361,9 @@ merged work, not open work.
   progress).
 
 ## Log
+
+### 2026-12-06: Unlink Telegram, Copy Trader bot options, and a control-room /signals (#487)
+The Boss's asks. Unlink Telegram: "🔓 Unlink Telegram" in the OG B0T menu (confirm, then the link on the profile is cleared), the same in the Copy Trader B0T, and an Unlink button on the website (Settings card and the Bot page's Telegram panel); linking another account works as before. Copy Trader B0T members' keyboard now has 🌐 Site version (opens signals.ogbot.co.uk), 📊 Results, 🔔 App alerts and 🔓 Unlink Telegram (members get the new buttons after /start). /signals: the two big cards that repeated the Copy and Bot tabs are gone; a control-room strip sits under the hero (live setups, next-signal countdown, your bot's state and days, the streak linking to Results) and the hero says "Live · Control room".
 
 ### 2026-12-06: App notifications without Telegram (#486)
 To-do item 3 of the OG Signals list. The Bot page (/copier) has an "App notifications" panel: Turn on asks the phone or browser, then five switches (new signal, take profit hit, stop hit, my trades closed with the result, days running out). Sent through the new hub Edge Function `ogstreamz-push` (source in `supabase/hub/functions/ogstreamz-push`, deployed on the hub, JWT checks off, hub key required), which makes each app's VAPID keys itself on first use and keeps keys and devices in the hub's new `ogstreamz_push` schema (server only). Nothing for the Boss or Lovable to enter. Not yet checked end to end: the first "Turn on" on the live site after publishing makes the keys; check a test notification then.

@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { Bell, CheckCircle2, Coins, Loader2, MessageCircle, Send, Share2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { getMyTelegramLinkToken, getMyTelegramStatus } from "@/lib/telegram-admin.functions";
+import { UnlinkTelegramButton } from "@/components/profile/UnlinkTelegramButton";
 
 const BOT = "OGStreamzBot";
 
@@ -95,6 +96,8 @@ export function TelegramConnectCard() {
               <Send className="mr-2 h-4 w-4" /> Open OG B0T
             </a>
           </Button>
+        ) : status.data?.state === "failed" ? (
+          <UnlinkTelegramButton className="w-full" />
         ) : (
           <>
             <Button asChild className="w-full" size="lg" disabled={!href}>
@@ -127,6 +130,7 @@ export function TelegramConnectCard() {
             </p>
           </>
         )}
+        {linked && <UnlinkTelegramButton className="mt-2 w-full" />}
       </div>
     </section>
   );
