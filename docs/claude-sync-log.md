@@ -372,6 +372,9 @@ merged work, not open work.
 
 ## Log
 
+### 2026-12-06: The signals group never shows the practice balance as the account balance (#495)
+The Boss: the Telegram results post said "💰 Balance: $528" while his Vantage account showed 1,058.66. 528 was the practice account (signals.paper, start 1,346 on 2026-12-04, minus its closed demo trades): `refreshScore` fell back to it whenever MetaApi didn't answer within 8 seconds. Now `accountBalanceLine` (mt5-autotrade.server.ts) decides: with an account linked, the line is the live MetaApi balance (saved as site_content `mt5.balance.last`), else that last balance from the past day with its UK time ("(at 08:12)"), else no balance line. The practice balance only shows when no account is linked (or the copy switch is off, as before). Worth checking next: the database's MT5 trades drifted from the account since 2026-12-04 (two XAU/BTC rows still "open" that MT5 doesn't have, an open XAUJPY recorded as closed), which also points at MetaApi answering slowly or not at all.
+
 ### 2026-12-06: Members' pinned bot status keeps the balance fresh (#492)
 The Boss: "Balance isnt updating". The member's bot was reporting fine (ogbot004: 102.21 at 04:35, 104.78 at 08:48), but the pinned status in the Copy Trader B0T was only edited when the connection or settings changed. `statusSignature` now has two parts: before "#" what's checked at every check-in (`statusCore`), after it the balance to the dollar and a 5-minute clock while the bot runs, which the minute sweep (`sweepCopierStatus`) checks. So the balance and the "Updated" time stay fresh, with at most one edit a minute. Bots that were already running before #488 never got a card (it was only made when a bot came online): the sweep now posts and pins one, once (`statusOffered`), for any running bot whose member has Telegram linked.
 
