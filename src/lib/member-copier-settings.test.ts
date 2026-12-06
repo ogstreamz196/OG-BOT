@@ -13,6 +13,7 @@ import {
   parseMyTap,
   pickUserKey,
   setPaused,
+  statusCore,
   statusSignature,
   type CopierKey,
 } from "./copier-keys";
@@ -55,12 +56,19 @@ describe("members' status card (the Boss, 2026-12-06: confirmation the bot is co
     expect(datas(off)).toContain("ck:me:resume");
   });
 
-  it("its signature ignores balance and time but not connection or settings", () => {
+  it("its signature: connection and settings at every check-in, balance and the clock by the minute", () => {
     const a = seenKey(key(), NOW);
     const b = { ...a, balance: 900 };
-    expect(statusSignature(a, NOW + 1000)).toBe(statusSignature(b, NOW + 20_000));
-    expect(statusSignature(a, NOW + 1000)).not.toBe(statusSignature(a, NOW + 10 * 60_000));
-    expect(statusSignature(a, NOW)).not.toBe(statusSignature({ ...a, lotSize: "small" }, NOW));
+    // The part checked at every check-in ignores the balance and the time…
+    expect(statusCore(statusSignature(a, NOW + 1000))).toBe(statusCore(statusSignature(b, NOW + 20_000)));
+    // …but not the connection or the settings.
+    expect(statusCore(statusSignature(a, NOW + 1000))).not.toBe(statusCore(statusSignature(a, NOW + 10 * 60_000)));
+    expect(statusCore(statusSignature(a, NOW))).not.toBe(statusCore(statusSignature({ ...a, lotSize: "small" }, NOW)));
+    // The whole signature (the minute sweep) moves with the balance to the dollar and every 5 minutes.
+    expect(statusSignature(a, NOW + 1000)).not.toBe(statusSignature(b, NOW + 1000));
+    expect(statusSignature(a, NOW + 1000)).toBe(statusSignature({ ...a, balance: 812.9 }, NOW + 2000));
+    expect(statusSignature(a, NOW + 1000)).not.toBe(statusSignature(a, NOW + 301_000));
+    expect(parseKey(JSON.stringify({ ...a, statusOffered: true }))?.statusOffered).toBe(true);
   });
 });
 

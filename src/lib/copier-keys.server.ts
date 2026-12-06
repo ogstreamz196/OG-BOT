@@ -16,6 +16,7 @@ import {
   myCopier,
   myPanel,
   mySettingsPanel,
+  statusCore,
   statusSignature,
   KEY_ROW_PREFIX,
   keyRow,
@@ -233,7 +234,8 @@ export async function copyAccess(admin: Admin, request: Request): Promise<CopyAc
     // "connected" message the moment the bot comes online (the Boss, 2026-12-06).
     const cameOnline = !isRunning(key, now) && !!access.key.userId;
     const sig = statusSignature(access.key, now);
-    const restate = !!access.key.statusMsg && access.key.statusSig !== sig;
+    // Only what matters is checked here; the balance and the clock are the minute sweep's (statusSignature).
+    const restate = !!access.key.statusMsg && statusCore(access.key.statusSig) !== statusCore(sig);
     if (restate) {
       access.key.statusSig = sig;
       access.save = true;
@@ -593,11 +595,14 @@ async function copierCameOnline(admin: Admin, hash: string, k: CopierKey, online
  * otherwise are brought up to date, and a member whose bot just stopped is told so. Returns how many changed.
  */
 export async function sweepCopierStatus(admin: Admin): Promise<number> {
-  const keys = (await listKeys(admin)).filter((s) => s.key.statusMsg);
-  if (!keys.length) return 0;
+  const all = await listKeys(admin);
   const now = Date.now();
-  const changed = keys.filter((s) => statusSignature(s.key, now) !== s.key.statusSig);
-  if (!changed.length) return 0;
+  const changed = all.filter((s) => s.key.statusMsg && statusSignature(s.key, now) !== s.key.statusSig);
+  // Bots that were already running before the status card existed get one, once.
+  const offer = all.filter(
+    (s) => !s.key.statusMsg && !s.key.statusOffered && s.key.userId && isRunning(s.key, now),
+  );
+  if (!changed.length && !offer.length) return 0;
   const send = await traderSend(admin);
   if (!send) return 0;
   for (const s of changed) {
@@ -616,7 +621,14 @@ export async function sweepCopierStatus(admin: Admin): Promise<number> {
         text: "🔴 Your OG SIGNAL BOT stopped checking in, so nothing new is being copied. Open it on your PC (or VPS) with MetaTrader 5 open, and leave it running.",
       }).catch(() => undefined);
   }
-  return changed.length;
+  for (const s of offer.slice(0, 5)) {
+    // Marked first, so a member without Telegram (or who blocked the bot) is never asked again.
+    const marked: CopierKey = { ...s.key, statusOffered: true };
+    await saveKey(admin, s.hash, marked);
+    const chat = await telegramChatOf(admin, s.key.userId!).catch(() => null);
+    if (chat) await postStatus(admin, send, chat, marked, now).catch(() => undefined);
+  }
+  return changed.length + Math.min(5, offer.length);
 }
 
 /** A tap on the user's own card ("ck:me:…"): the copy switch, their settings, or refresh. */
