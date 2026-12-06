@@ -182,8 +182,12 @@ export async function refreshScore(admin: Admin, chatId: number): Promise<string
       .maybeSingle();
     const { copySettings } = await import("./copy-feed");
     const copyOff = !!copySettings((copyRow as { value?: string } | null)?.value).paused;
-    const { realAccountLine } = await import("./mt5-autotrade.server");
-    const real = copyOff ? null : await realAccountLine(admin).catch(() => null);
+    // With an account linked, the balance is always the account's (live, or the last one MetaApi gave):
+    // never the practice balance, which once showed 528 while the account held 1,058 (the Boss, 2026-12-06).
+    const { accountBalanceLine } = await import("./mt5-autotrade.server");
+    const acct = copyOff ? null : await accountBalanceLine(admin).catch(() => null);
+    const real = acct?.line ?? null;
+    const practiceOk = !acct?.linked;
     // With the real balance shown, the dots and the win rate come from the real closed trades too, so the
     // tally never disagrees with the copy bot's "CLOSED IN PROFIT" messages (the Boss, 2026-12-01).
     if (real) {
@@ -207,7 +211,7 @@ export async function refreshScore(admin: Admin, chatId: number): Promise<string
       reply_markup: GENERATE_SIGNAL_KEYBOARD,
       text: (real
         ? resultsAnnouncement(record, real, null, copier ? { copying } : null)
-        : tally
+        : tally && practiceOk
           ? resultsAnnouncement(
               record,
               pa.demoLine(state!.start, tally.balance),
