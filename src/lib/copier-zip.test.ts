@@ -49,3 +49,17 @@ describe("the OG SIGNAL BOT ready zip (2026-12-04)", () => {
     expect(bat).toContain("Copy Trader B0T");
   });
 });
+
+describe("the bot keeps itself up to date (2026-12-06)", () => {
+  test("the starter starts the new version straight away after an update", () => {
+    expect(starterBat()).toContain("if %errorlevel%==3 (");
+    expect(starterBat()).toContain("goto run");
+  });
+
+  test("og_copier.py checks the site's version file and exits with the update code", () => {
+    const py = readFileSync(join(process.cwd(), "tools/mt5-copier/og_copier.py"), "utf8");
+    expect(py).toContain('f"{FILES_URL}/version.json"');
+    expect(py).toContain("UPDATE_EXIT = 3");
+    expect(py).toContain('getattr(sys, "frozen", False)');
+  });
+});
