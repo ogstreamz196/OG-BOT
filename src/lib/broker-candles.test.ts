@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseCandles } from "./broker-candles";
+import { brokerMarketShut, parseCandles } from "./broker-candles";
 
 const bar = (time: string, o: number, h: number, l: number, c: number, tickVolume = 10) => ({
   time,
@@ -35,5 +35,20 @@ describe("parseCandles", () => {
   it("returns nothing for a non-list", () => {
     expect(parseCandles(null)).toEqual([]);
     expect(parseCandles({ candles: [] })).toEqual([]);
+  });
+});
+
+describe("brokerMarketShut", () => {
+  const at = (iso: string) => Date.parse(iso);
+  it("shuts forex and gold from Friday 22:00 to Sunday 22:00 UTC", () => {
+    expect(brokerMarketShut("EURUSD", at("2026-12-04T21:59:00Z"))).toBe(false);
+    expect(brokerMarketShut("EURUSD", at("2026-12-04T22:00:00Z"))).toBe(true);
+    expect(brokerMarketShut("XAUUSD+", at("2026-12-05T12:00:00Z"))).toBe(true);
+    expect(brokerMarketShut("XAUJPY", at("2026-12-06T21:59:00Z"))).toBe(true);
+    expect(brokerMarketShut("XAUJPY", at("2026-12-06T22:00:00Z"))).toBe(false);
+  });
+  it("never shuts crypto", () => {
+    expect(brokerMarketShut("BTCUSD", at("2026-12-05T12:00:00Z"))).toBe(false);
+    expect(brokerMarketShut("ETHUSD.", at("2026-12-06T03:00:00Z"))).toBe(false);
   });
 });
