@@ -97,12 +97,75 @@ export function cleanLabel(v: unknown, max = 60): string | null {
   return s || null;
 }
 
+/* ── connect code: the member's own code from the website, typed into the bot (the Boss, 2026-12-06) ──
+ * The other way round from the link flow above: a signed-in member reads a short code on the OG Signals
+ * app (header, store card, menu) and types it into the bot's window on first run. The bot sends it to
+ * /api/public/copier-connect and gets its token, bound to that PC and MT5 account. The member's key still
+ * decides access, expiry and the one-PC-one-account lock, so the code only ever connects that member's
+ * own bot. Server-only rows (members can't read site_content): copier.connect.<sha(code)> maps a code to
+ * its account; copier.mycode.<userId> remembers the member's current code so the site can show it.
+ */
+
+/** Where a connect code's account mapping lives (keyed by the code's hash). */
+export const CONNECT_PREFIX = "copier.connect.";
+/** Where a member's current connect code is remembered (keyed by their user id), so the site can show it. */
+export const MYCODE_PREFIX = "copier.mycode.";
+/** How long a connect code is good for before the site shows a fresh one. */
+export const CONNECT_TTL_MS = 2 * 60 * 60_000;
+
+export type ConnectCodeRow = {
+  userId: string;
+  createdAt: string;
+  expiresAt: string;
+  /** Set once a bot has used it (single use). */
+  redeemedAt?: string;
+};
+
+export type MyCodeRow = { code: string; createdAt: string; expiresAt: string; redeemedAt?: string };
+
+/** The stored connect-code row, or null. Pure. */
+export function parseConnectRow(v: unknown): ConnectCodeRow | null {
+  try {
+    const r = (typeof v === "string" ? JSON.parse(v) : v) as Partial<ConnectCodeRow> | null;
+    if (!r || typeof r.userId !== "string" || typeof r.expiresAt !== "string") return null;
+    return {
+      userId: r.userId,
+      createdAt: String(r.createdAt ?? ""),
+      expiresAt: r.expiresAt,
+      ...(r.redeemedAt ? { redeemedAt: String(r.redeemedAt) } : {}),
+    };
+  } catch {
+    return null;
+  }
+}
+
+/** The stored "my current code" row, or null. Pure. */
+export function parseMyCodeRow(v: unknown): MyCodeRow | null {
+  try {
+    const r = (typeof v === "string" ? JSON.parse(v) : v) as Partial<MyCodeRow> | null;
+    if (!r || typeof r.code !== "string" || typeof r.expiresAt !== "string") return null;
+    return {
+      code: r.code,
+      createdAt: String(r.createdAt ?? ""),
+      expiresAt: r.expiresAt,
+      ...(r.redeemedAt ? { redeemedAt: String(r.redeemedAt) } : {}),
+    };
+  } catch {
+    return null;
+  }
+}
+
+/** A code the member can still show to a bot (not expired, not already used). Pure. */
+export function myCodeUsable(row: MyCodeRow | null, now = Date.now()): boolean {
+  return !!row && !row.redeemedAt && Date.parse(row.expiresAt) > now;
+}
+
 /** The universal config.ini in the one zip: no token; the bot connects from the dashboard. Pure. */
 export function universalConfig(feedUrl = "https://ogbot.co.uk/api/public/copy-feed"): string {
   return [
-    "; OG SIGNAL BOT settings. Nothing to fill in: the first time it starts, the bot shows a",
-    "; code and opens your OG Signals dashboard. Press Connect there and it links itself to",
-    "; your account (its access is then kept in link.json, next to this file).",
+    "; OG SIGNAL BOT settings. Nothing to fill in: the first time it starts, it asks for your",
+    "; copy bot code (shown on the OG Signals app: the header, the Store card, or the menu).",
+    "; Type it in once and it connects to your account (kept in link.json, next to this file).",
     "[copier]",
     `feed_url = ${feedUrl}`,
     "token =",

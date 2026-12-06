@@ -5,6 +5,7 @@ import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { Bot, Coins, Copy, LineChart, LogOut, Music2, Trophy, UserRound } from "lucide-react";
 import { CoinBalance } from "@/components/dashboard/CoinBalance";
+import { ConnectCodeChip } from "@/components/copier/ConnectCode";
 import { UsernamePrompt } from "@/components/auth/UsernamePrompt";
 import { RecoveryEmailPrompt } from "@/components/auth/RecoveryEmailPrompt";
 import { GlobalMiniPlayer } from "@/components/GlobalMiniPlayer";
@@ -70,6 +71,7 @@ export function SubAppShell({ app, children }: { app: SubApp; children: ReactNod
             <SubAppMark app={app} />
           </Link>
           <div className="flex items-center gap-2">
+            {app.id === "og-signals" ? <ConnectCodeChip /> : null}
             <CoinBalance />
             <button
               type="button"
