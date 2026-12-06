@@ -4,6 +4,7 @@ import { Bot, Download, Link2, Send } from "lucide-react";
 import { DashboardShell } from "@/components/dashboard/DashboardShell";
 import { Panel, SignalsHero } from "@/components/signals-app/ui";
 import { StoreItemsSection } from "@/components/store/StoreItemsSection";
+import { ConnectCodeCard } from "@/components/copier/ConnectCode";
 import { TOKEN_ITEM_SLUG } from "@/lib/copier-keys";
 
 const ONLY = [TOKEN_ITEM_SLUG] as const;
@@ -11,7 +12,7 @@ const ONLY = [TOKEN_ITEM_SLUG] as const;
 const STEPS = [
   { icon: Bot, title: "Claim", text: "Claim the OG SIGNAL BOT here (free while it's free)." },
   { icon: Download, title: "Download", text: "Get the one zip on the Bot page and start it." },
-  { icon: Link2, title: "Connect", text: "It opens your dashboard: press Connect this PC." },
+  { icon: Link2, title: "Connect", text: "Type your copy bot code (below) into the bot's window." },
   { icon: Send, title: "Control", text: "Copy on/off here or in the Copy Trader B0T." },
 ];
 
@@ -43,6 +44,7 @@ export function SignalsStore() {
           </ol>
         </Panel>
         <StoreItemsSection only={ONLY} eyebrow="Trading" title="OG SIGNAL BOT" />
+        <ConnectCodeCard />
         <p className="text-center text-xs text-muted-foreground">
           Trading is risky and you can lose money. Nothing here is financial advice.
         </p>
