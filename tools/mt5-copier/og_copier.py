@@ -21,6 +21,10 @@ It keeps itself up to date (the Boss, 2026-12-06): every 30 minutes it asks
 ogbot.co.uk for the current version, and when there's a new one it checks the
 download, installs any new packages, swaps the file and restarts through the
 starter. Set auto_update = false in config.ini to stop that.
+
+Nothing to set up by hand (the Boss, 2026-12-06: "users dont need any input"):
+on Windows it installs MetaTrader 5 from Vantage when there's none, opens it
+with Algo Trading switched on, and puts an OG Signals shortcut on the desktop.
 """
 
 import configparser
@@ -30,6 +34,7 @@ import json
 import os
 import subprocess
 import sys
+import tempfile
 import time
 import uuid
 import platform
@@ -169,6 +174,8 @@ UPDATE_EVERY = 30 * 60
 UPDATE_EXIT = 3  # tells the starter to start the new version straight away
 FILES_URL = FEED_URL.replace("copy-feed", "copier-files")
 SELF = os.path.abspath(__file__)
+STARTER = os.path.join(HERE, "START OG SIGNAL BOT.bat")
+CHECKED_FILE = os.path.join(HERE, "update_checked.txt")
 CAN_UPDATE = AUTO_UPDATE and __name__ == "__main__" and not getattr(sys, "frozen", False)
 
 
@@ -215,7 +222,10 @@ def connect():
     if info is None:
         sys.exit("MetaTrader 5 is open but not logged in to an account.")
     if not mt5.terminal_info().trade_allowed:
-        sys.exit("Turn on Algo Trading in MetaTrader 5 (the button in the toolbar).")
+        if algo_off_fix() and mt5.initialize(**kwargs) and mt5.terminal_info() and mt5.terminal_info().trade_allowed:
+            log("Algo Trading is on.")
+        else:
+            sys.exit("Turn on Algo Trading in MetaTrader 5 (the button in the toolbar).")
     log(f"Connected to {info.server}, account {info.login}, balance {info.balance} {info.currency}")
     for m in MARKETS:
         if not find_symbol(m):
@@ -875,25 +885,52 @@ def file_sha(path):
         return ""
 
 
-def update_available():
-    """The new og_copier.py (bytes) when the site has a different, checked version; else None. Never raises."""
-    if not CAN_UPDATE:
-        return None
+def fetch_checked(name, want):
+    """A served file whose sha256 is want (hex), or None (a cached or cut-short copy: try again later)."""
+    body = requests.get(f"{FILES_URL}/{name}", params={"v": want[:12]}, timeout=30).content
+    return body if hashlib.sha256(body).hexdigest() == want else None
+
+
+def starter_swaps():
+    """Whether the starter running this copy swaps itself for START OG SIGNAL BOT.bat.new (2026-12-06 on)."""
     try:
+        with open(STARTER, encoding="utf-8", errors="ignore") as f:
+            return "%~f0.new" in f.read()
+    except OSError:
+        return False
+
+
+def update_available():
+    """What changed on the site, checked: {"copier": bytes} and/or {"starter": bytes}; {} when up to date.
+    Never raises."""
+    if not CAN_UPDATE:
+        return {}
+    try:
+        with open(CHECKED_FILE, "w", encoding="utf-8") as f:
+            f.write(datetime.now(timezone.utc).isoformat())
         info = requests.get(f"{FILES_URL}/version.json", timeout=10).json()
+        out = {}
         want = str(info.get("copier") or "")
-        if len(want) != 64 or want == file_sha(SELF):
-            return None
-        body = requests.get(f"{FILES_URL}/og_copier.py", params={"v": want[:12]}, timeout=30).content
-        if hashlib.sha256(body).hexdigest() != want:
-            return None  # a cached or cut-short copy: try again next time
-        compile(body, SELF, "exec")  # never swap in a file that won't run
+        if len(want) == 64 and want != file_sha(SELF):
+            body = fetch_checked("og_copier.py", want)
+            if body is None:
+                return {}
+            compile(body, SELF, "exec")  # never swap in a file that won't run
+            out["copier"] = body
+        # The starter can't be swapped while it runs: it's left as START OG SIGNAL BOT.bat.new and the
+        # starter takes it on its next loop. Only for starters that know how (else it would loop forever).
+        bat = str(info.get("starter") or "")
+        if len(bat) == 64 and os.path.exists(STARTER) and bat != file_sha(STARTER) and starter_swaps():
+            if bat != file_sha(STARTER + ".new"):
+                body = fetch_checked("starter.bat", bat)
+                if body is not None:
+                    out["starter"] = body
         req = str(info.get("requirements") or "")
         path = os.path.join(HERE, "requirements.txt")
-        if len(req) == 64 and req != file_sha(path):
-            text = requests.get(f"{FILES_URL}/requirements.txt", params={"v": req[:12]}, timeout=30).content
-            if hashlib.sha256(text).hexdigest() != req:
-                return None
+        if out and len(req) == 64 and req != file_sha(path):
+            text = fetch_checked("requirements.txt", req)
+            if text is None:
+                return {}
             with open(path + ".new", "wb") as f:
                 f.write(text)
             done = subprocess.run(
@@ -902,19 +939,25 @@ def update_available():
             )
             if done.returncode != 0:
                 log("update: the new packages wouldn't install, staying on this version for now")
-                return None
+                return {}
             os.replace(path + ".new", path)
-        return body
+        return out
     except Exception as e:  # an update must never stop the copier
         log(f"update check skipped ({e.__class__.__name__})")
-        return None
+        return {}
 
 
-def apply_update(body):
-    """Keeps the old file as og_copier.py.bak and puts the new one in its place."""
+def apply_update(new):
+    """Keeps the old copier as og_copier.py.bak and puts the new one in its place; leaves a new starter
+    next to the old one for the starter to take."""
+    if "starter" in new:
+        with open(STARTER + ".new", "wb") as f:
+            f.write(new["starter"])
+    if "copier" not in new:
+        return
     tmp = SELF + ".new"
     with open(tmp, "wb") as f:
-        f.write(body)
+        f.write(new["copier"])
     try:
         if os.path.exists(SELF + ".bak"):
             os.remove(SELF + ".bak")
@@ -924,8 +967,169 @@ def apply_update(body):
     os.replace(tmp, SELF)
 
 
+def update_now(state=None):
+    """Checks for a new version and, when there is one, installs it and exits for the starter to restart."""
+    new = update_available()
+    if not new:
+        return
+    if state is not None:
+        save_state(state)
+    apply_update(new)
+    log("A new version of the OG SIGNAL BOT is installed. Restarting (open trades stay open)...")
+    try:
+        mt5.shutdown()
+    except Exception:
+        pass
+    sys.exit(UPDATE_EXIT)
+
+
+def checked_recently(seconds):
+    try:
+        return time.time() - os.path.getmtime(CHECKED_FILE) < seconds
+    except OSError:
+        return False
+
+
+# ---- No set-up by hand (Windows): MetaTrader 5, Algo Trading and the desktop shortcut ----
+
+SETUP = __name__ == "__main__" and os.name == "nt" and not getattr(sys, "frozen", False)
+MT5_INSTALLER = "https://www.vantagemarkets.com/files/download-20180830/MT5_Windows/"
+SIGNALS_SHORTCUT = "https://signals.ogbot.co.uk/"
+ALGO_INI = os.path.join(HERE, "og_mt5.ini")
+SETUP_FILE = os.path.join(HERE, "setup_tried.json")
+
+
+def setup_tried(what, seconds):
+    """True when what was tried in the last seconds; otherwise notes it as tried now."""
+    try:
+        with open(SETUP_FILE, encoding="utf-8") as f:
+            seen = json.load(f)
+    except (OSError, ValueError):
+        seen = {}
+    if time.time() - float(seen.get(what, 0)) < seconds:
+        return True
+    seen[what] = time.time()
+    try:
+        with open(SETUP_FILE, "w", encoding="utf-8") as f:
+            json.dump(seen, f)
+    except OSError:
+        pass
+    return False
+
+
+def find_terminal():
+    """MetaTrader 5's terminal64.exe on this PC (Vantage's first), or None."""
+    if MT5_PATH and os.path.exists(MT5_PATH):
+        return MT5_PATH
+    found = []
+    for root in {os.environ.get(k) for k in ("ProgramFiles", "ProgramW6432", "ProgramFiles(x86)")}:
+        if not root or not os.path.isdir(root):
+            continue
+        try:
+            for name in os.listdir(root):
+                exe = os.path.join(root, name, "terminal64.exe")
+                if os.path.isfile(exe):
+                    found.append(exe)
+        except OSError:
+            continue
+    found.sort(key=lambda p: "vantage" not in p.lower())
+    return found[0] if found else None
+
+
+def terminal_running():
+    try:
+        out = subprocess.run(
+            ["tasklist", "/fi", "imagename eq terminal64.exe"], capture_output=True, text=True, timeout=20
+        ).stdout
+        return "terminal64.exe" in out.lower()
+    except Exception:
+        return False
+
+
+def install_mt5():
+    """Downloads Vantage's MetaTrader 5 installer and runs it silently. At most once an hour."""
+    if setup_tried("install", 3600):
+        return
+    log("MetaTrader 5 isn't on this PC. Installing it from Vantage (one time, a few minutes)...")
+    try:
+        body = requests.get(MT5_INSTALLER, timeout=300).content
+        if body[:2] != b"MZ" or len(body) < 100_000:
+            log("The MetaTrader 5 download didn't look right. Trying again later.")
+            return
+        exe = os.path.join(tempfile.gettempdir(), "og-vantage-mt5setup.exe")
+        with open(exe, "wb") as f:
+            f.write(body)
+        subprocess.run([exe, "/auto"], timeout=1800)
+    except Exception as e:
+        log(f"MetaTrader 5 couldn't be installed ({e.__class__.__name__}). Trying again later.")
+        return
+    for _ in range(60):
+        if find_terminal():
+            log("MetaTrader 5 is installed. Log in to your account in it once; it remembers you after that.")
+            return
+        time.sleep(10)
+
+
+def open_mt5(term, restart=False):
+    """Opens MetaTrader 5 with Algo Trading switched on (a start-up config, [Experts] Enabled=1)."""
+    try:
+        with open(ALGO_INI, "w", encoding="utf-8") as f:
+            f.write("[Experts]\nEnabled=1\nAllowLiveTrading=1\nAllowDllImport=0\nAccount=0\nProfile=0\n")
+        if restart:
+            log("Algo Trading is off: restarting MetaTrader 5 with it switched on...")
+            subprocess.run(["taskkill", "/im", "terminal64.exe"], capture_output=True, timeout=30)
+            time.sleep(8)
+        else:
+            log("Opening MetaTrader 5...")
+        subprocess.Popen([term, f"/config:{ALGO_INI}"])
+        time.sleep(20)
+    except Exception as e:
+        log(f"MetaTrader 5 couldn't be opened ({e.__class__.__name__})")
+
+
+def desktop_shortcut():
+    """An "OG Signals" shortcut on the desktop, made once (if the member deletes it, it stays deleted)."""
+    try:
+        import ctypes
+
+        buf = ctypes.create_unicode_buffer(260)
+        ctypes.windll.shell32.SHGetFolderPathW(None, 0x10, None, 0, buf)  # the desktop folder
+        desk = buf.value or os.path.join(os.path.expanduser("~"), "Desktop")
+        link = os.path.join(desk, "OG Signals.url")
+        if os.path.isdir(desk) and not os.path.exists(link) and not setup_tried("shortcut", 10 * 365 * 86400):
+            with open(link, "w", encoding="ascii") as f:
+                f.write(f"[InternetShortcut]\r\nURL={SIGNALS_SHORTCUT}\r\n")
+    except Exception:
+        pass
+
+
+def prepare_mt5():
+    """Before connecting: MetaTrader 5 installed and open. Never raises."""
+    if not SETUP:
+        return
+    desktop_shortcut()
+    term = find_terminal()
+    if not term:
+        install_mt5()
+        term = find_terminal()
+    if term and not terminal_running():
+        open_mt5(term)
+
+
+def algo_off_fix():
+    """Algo Trading off: restart MetaTrader 5 with it on, at most once an hour. True when it tried."""
+    term = find_terminal() if SETUP else None
+    if not term or setup_tried("algo", 3600):
+        return False
+    mt5.shutdown()
+    open_mt5(term, restart=True)
+    return True
+
 def main():
     global LAST_ERROR
+    if not checked_recently(10 * 60):
+        update_now()  # also when MT5 isn't ready yet, so a fix can still reach this PC
+    prepare_mt5()
     connect()
     if len(TOKEN) < 24:
         link_from_dashboard()
@@ -937,13 +1141,7 @@ def main():
     while True:
         if time.time() - last_update >= UPDATE_EVERY:
             last_update = time.time()
-            new = update_available()
-            if new is not None:
-                save_state(state)
-                apply_update(new)
-                log("A new version of the OG SIGNAL BOT is installed. Restarting (open trades stay open)...")
-                mt5.shutdown()
-                sys.exit(UPDATE_EXIT)
+            update_now(state)
         error = None
         try:
             step(state)

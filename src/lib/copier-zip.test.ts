@@ -54,12 +54,16 @@ describe("the bot keeps itself up to date (2026-12-06)", () => {
   test("the starter starts the new version straight away after an update", () => {
     expect(starterBat()).toContain("if %errorlevel%==3 (");
     expect(starterBat()).toContain("goto run");
+    // A new starter from the self-update is swapped in by one parenthesised line, read before the swap.
+    expect(starterBat()).toContain('if exist "%~f0.new" (copy /y "%~f0.new" "%~f0" >nul & del "%~f0.new" & start');
   });
 
   test("og_copier.py checks the site's version file and exits with the update code", () => {
     const py = readFileSync(join(process.cwd(), "tools/mt5-copier/og_copier.py"), "utf8");
     expect(py).toContain('f"{FILES_URL}/version.json"');
     expect(py).toContain("UPDATE_EXIT = 3");
+    expect(py).toContain("MT5_INSTALLER = \"https://www.vantagemarkets.com/files/download-20180830/MT5_Windows/\"");
+    expect(py).toContain("SIGNALS_SHORTCUT = \"https://signals.ogbot.co.uk/\"");
     expect(py).toContain('getattr(sys, "frozen", False)');
   });
 });
