@@ -12,7 +12,7 @@ const PING_TEXT =
 /** pg_net waits 50 seconds: the steps get until 34s, the flood fill until 44s, the last scan pass starts by 30s. */
 const SCAN_STEPS_MS = 34_000;
 const SCAN_BUDGET_MS = 44_000;
-const SCAN_LAST_PASS_MS = 30_000;
+const SCAN_LAST_PASS_MS = 0; // one main pass per call (was 30_000: two passes, 2026-12-06)
 
 export const Route = createFileRoute("/api/public/signal-scan")({
   server: {
@@ -151,6 +151,7 @@ export const Route = createFileRoute("/api/public/signal-scan")({
                       frames: scanFrames,
                     }),
                   // Every 20 seconds (was 10): less server time on Lovable (the Boss, 2026-12-01).
+                  // Once per call (cron every 2 minutes): a second pass ran the call out of CPU (2026-12-06).
                   { everyMs: 20_000, lastStartMs: SCAN_LAST_PASS_MS },
                 ),
               [],
