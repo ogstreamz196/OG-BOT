@@ -283,16 +283,33 @@ UNITS_PER_LOT = {"XAUUSD": 100.0, "BTCUSD": 1.0}
 def risk_cap(sig):
     """The biggest lot whose stop loses at most RISK_PCT of the balance, or None
     when the stop or balance isn't known. Never under 0.01."""
-    units = UNITS_PER_LOT.get(sig.get("market"))
     try:
-        dist = abs(float(sig["entry"]) - float(sig["stopNow"]))
+        entry = float(sig["entry"])
+        stop = float(sig["stopNow"])
     except (KeyError, TypeError, ValueError):
         return None
+    dist = abs(entry - stop)
     bal = account_balance()
-    if not units or dist <= 0 or not bal or bal <= 0:
+    if dist <= 0 or not bal or bal <= 0:
         return None
+    # What 1.0 lot loses at the stop, in the account's money: MT5 works it out for any symbol (crypto,
+    # forex, metals), else the built-in contract sizes.
+    loss = None
+    try:
+        sym = SYMBOLS.get(sig.get("market"), sig.get("market"))
+        kind = mt5.ORDER_TYPE_BUY if sig.get("direction") == "BUY" else mt5.ORDER_TYPE_SELL
+        p = mt5.order_calc_profit(kind, sym, 1.0, entry, stop)
+        if p is not None and p < 0:
+            loss = -float(p)
+    except Exception:
+        loss = None
+    if loss is None:
+        units = UNITS_PER_LOT.get(sig.get("market"))
+        if not units:
+            return None
+        loss = dist * units
     pct = RISK_PCT_HFT if HFT else RISK_PCT
-    return max(0.01, math.floor(bal * pct / 100 / (dist * units) * 100 + 1e-9) / 100)
+    return max(0.01, math.floor(bal * pct / 100 / loss * 100 + 1e-9) / 100)
 
 
 def lot_for(sig):

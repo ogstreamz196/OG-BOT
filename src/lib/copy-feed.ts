@@ -459,3 +459,74 @@ export function copierSkips(s: CopySettings, market: string, openCopied: number)
   if (openCopied >= copierMaxOpen(s)) return "the copier's at its most open trades";
   return null;
 }
+
+/** One of the Boss's own account trades (mt5_trades), as the members' feed needs it. */
+export type AccountTradeRow = {
+  id: string;
+  setup_key: string;
+  market: string;
+  direction: "BUY" | "SELL";
+  volume: number | string;
+  entry: number | string;
+  stop_loss: number | string;
+  take_profit: number | string;
+  confidence_pct: number | null;
+  status: string;
+  opened_at: string | null;
+  closed_at: string | null;
+  created_at: string;
+};
+
+/**
+ * Members copy every trade the Boss's account takes (the Boss, 2026-12-06: a member's bot had no trade in a
+ * day while the account took eight). Since entries went silent and waiting trades became limit orders
+ * (#398/#399), most account trades never get a group card, so the signals alone left members' feeds empty.
+ * Each filled account trade becomes a feed entry: open while the account trade is open, over once it
+ * closed, at the account's own stop (it follows the trail) and take profit, timed from its fill. A trade
+ * whose setup is already in the feed as a signal (`skipKeys`) is left out, so nothing is copied twice;
+ * unfilled, cancelled and failed orders never show. Pure.
+ */
+export function accountTradeSignals(rows: AccountTradeRow[], skipKeys: Set<string>): CopySignal[] {
+  const out: CopySignal[] = [];
+  for (const r of rows) {
+    if (skipKeys.has(r.setup_key) || r.setup_key.startsWith("TEST|")) continue;
+    if (r.status !== "open" && r.status !== "closed") continue;
+    if (!r.opened_at) continue;
+    const entry = Number(r.entry);
+    const tp = Number(r.take_profit);
+    out.push({
+      id: `acct-${r.id}`,
+      market: r.market,
+      direction: r.direction,
+      status: r.status,
+      active: r.status === "open",
+      filled: true,
+      entry,
+      stopNow: Number(r.stop_loss),
+      tp1: tp,
+      tp3: tp,
+      halfClosed: false,
+      lots: Number(r.volume) > 0 ? Number(r.volume) : null,
+      hedge: false,
+      manual: false,
+      hiddenStop: false,
+      entryType: "market",
+      confidence: r.confidence_pct,
+      createdAt: r.opened_at,
+      closedAt: r.closed_at,
+    });
+  }
+  return out;
+}
+
+/** A trade_signals row's setup key, the same as the account trade's (signal-results setupKey). Pure. */
+export function signalSetupKey(r: {
+  market: string;
+  direction: string;
+  entry: number | string;
+  stop: number | string;
+  decimals?: number | null;
+}): string {
+  const dp = Math.max(0, Math.min(8, Number(r.decimals) || 2));
+  return [r.market, r.direction, Number(r.entry).toFixed(dp), Number(r.stop).toFixed(dp)].join("|");
+}
