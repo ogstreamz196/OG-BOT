@@ -328,6 +328,31 @@ async function handleCallbackQuery(cq: {
     }
     return Response.json({ ok: true, foul: next });
   }
+  // Unlink Telegram from the menu, with a confirm step (the Boss, 2026-12-06).
+  if ((menuKey === "unlink" || menuKey === "unlinkyes") && privateChat) {
+    const admin = await loadAdmin();
+    const { unlinkTelegramChat, UNLINK_CONFIRM_TEXT } = await import("@/lib/telegram-unlink.server");
+    if (menuKey === "unlink") {
+      await answer("");
+      await screen(chatHere, UNLINK_CONFIRM_TEXT, {
+        reply_markup: {
+          inline_keyboard: [
+            [{ text: "✅ Yes, unlink", callback_data: "menu:unlinkyes" }],
+            [menuButton("⬅️ Menu", "open")],
+          ],
+        },
+      });
+      return Response.json({ ok: true, unlink: "asked" });
+    }
+    const done = await unlinkTelegramChat(admin, chatHere);
+    await answer(done ? "Unlinked" : "This Telegram wasn't linked");
+    await reply(
+      chatHere,
+      "🔓 <b>Unlinked.</b> To link an account, open Settings on ogbot.co.uk (signed in to the account you want), tap Connect Telegram, then START.",
+      { reply_markup: UNLINKED_KEYBOARD },
+    );
+    return Response.json({ ok: true, unlink: done });
+  }
   if (menuKey && Object.hasOwn(MENU_ACTIONS, menuKey) && privateChat) {
     // Same as typing the command, so menu buttons and commands never drift apart.
     await answer("");
@@ -802,6 +827,7 @@ function menuPanel(isBoss: boolean, siteUrl: string, foul: FoulAccess) {
       [menuButton("🎧 My tracks", "tracks"), menuButton("💰 Coins", "balance")],
       [menuButton("👑 PRO & Vault", "vip"), menuButton("⚽ Sports Guide", "sports")],
       [menuButton("📈 Copy trading", "copy"), menuButton("❓ Help", "help")],
+      [{ text: "🔓 Unlink Telegram", callback_data: "menu:unlink" }],
       ...(isBoss
         ? [
             // Strategy switches live on the copy bot's settings card; the

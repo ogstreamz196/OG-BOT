@@ -381,6 +381,19 @@ export async function memberCopyPanel(admin: Admin, chatId: number, fresh = fals
 
 /** A tap on the card ("mc:on", "mc:off", "mc:r25", "mc:r50", "mc:refresh"). */
 export async function memberCopyTap(admin: Admin, fromId: number, data: string) {
+  // Unlink Telegram from the Copy Trader B0T's menu (the Boss, 2026-12-06).
+  if (data === "mc:unlinkyes" || data === "mc:unlinkno") {
+    if (data === "mc:unlinkno") return { toast: "Kept linked", panel: { text: "👍 Still linked.", reply_markup: { inline_keyboard: [] } } };
+    const { unlinkTelegramChat } = await import("./telegram-unlink.server");
+    const done = await unlinkTelegramChat(admin, fromId).catch(() => false);
+    return {
+      toast: done ? "Unlinked" : "This Telegram wasn't linked",
+      panel: {
+        text: "🔓 Unlinked. To link an account, open Settings on ogbot.co.uk (signed in to the account you want), tap Connect Telegram, then START.",
+        reply_markup: { inline_keyboard: [[{ text: "🌐 Open Settings", url: "https://ogbot.co.uk/settings" }]] },
+      },
+    };
+  }
   const userId = await memberOfChat(admin, fromId).catch(() => null);
   if (!userId) return { toast: "Link your ogbot.co.uk account first.", panel: null };
   const c = await loadCopy(admin, userId);

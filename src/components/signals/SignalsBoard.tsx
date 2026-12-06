@@ -3,7 +3,18 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, Navigate } from "@tanstack/react-router";
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { ArrowDownRight, ArrowUpRight, Bot, Copy, Lock, Pause, Send, Trophy } from "lucide-react";
+import {
+  ArrowDownRight,
+  ArrowUpRight,
+  Bot,
+  Copy,
+  Lock,
+  Pause,
+  Radio,
+  Send,
+  Timer,
+  Trophy,
+} from "lucide-react";
 import signalsIcon from "@/assets/og-signals-480.webp";
 import { cn } from "@/lib/utils";
 import { useIsNativeApp } from "@/hooks/use-signals-portal";
@@ -18,24 +29,94 @@ import {
 } from "@/lib/signals-board.functions";
 import type { SignalSummary } from "@/lib/trade-signal-context.server";
 import { LevelLadder, RingGauge, Sparkline } from "@/components/signals-app/art";
-import { LiveBadge, SignalsHero } from "@/components/signals-app/ui";
+import { LiveBadge, SignalsHero, StatTile } from "@/components/signals-app/ui";
+import { getMyCopier } from "@/lib/copier-keys.functions";
 import { MARKET_NAME, nextSignalText } from "@/lib/next-signal";
 
 const MARKET_KEY = "og-signals-market";
 
-/** The ticking "Next signal likely in 12:30" pill, from the signals bot's own estimate. */
-function NextSignalPill({ next }: { next: { lo: string; mid: string; hi: string } | null }) {
+/** How many in a row the record ends on. */
+function streakCount(form: ("won" | "lost")[]): number {
+  const last = form[form.length - 1];
+  let n = 0;
+  for (let i = form.length - 1; i >= 0 && form[i] === last; i--) n++;
+  return n;
+}
+
+/**
+ * The control room strip (the Boss, 2026-12-06: "look more like a control room"): live setups, the next
+ * signal's countdown, the member's own bot, and the streak, each a tile that opens its page.
+ */
+function ControlStrip({
+  live,
+  loaded,
+  next,
+  streak,
+}: {
+  live: number;
+  loaded: number;
+  next: { lo: string; mid: string; hi: string } | null;
+  streak: { result: "won" | "lost"; count: number } | null;
+}) {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(t);
   }, []);
-  const text = nextSignalText(next, now);
-  if (!text) return null;
+  const fetchCopier = useServerFn(getMyCopier);
+  const bot = useQuery({ queryKey: ["my-copier"], queryFn: () => fetchCopier(), refetchInterval: 15_000 });
+  const c = bot.data?.copier ?? null;
+  const nextText = nextSignalText(next, now);
+  const botValue = !c
+    ? "Not set up"
+    : c.state !== "active"
+      ? c.state === "expired"
+        ? "Expired"
+        : "Off"
+      : c.running
+        ? c.paused
+          ? "Paused"
+          : "Running"
+        : "Stopped";
+  const botTone =
+    botValue === "Running" ? "emerald" : botValue === "Paused" || botValue === "Not set up" ? "amber" : "rose";
   return (
-    <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/40 bg-amber-400/10 px-3 py-1 text-xs font-bold tabular-nums text-amber-200">
-      ⏳ {text}
-    </span>
+    <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+      <StatTile
+        icon={<Radio className="h-3 w-3" />}
+        label="Live setups"
+        value={loaded ? live : "…"}
+        hint={loaded ? `of ${loaded} market${loaded === 1 ? "" : "s"}` : "reading charts"}
+        tone={live ? "emerald" : undefined}
+      />
+      <StatTile
+        icon={<Timer className="h-3 w-3" />}
+        label="Next signal"
+        value={nextText ? nextText.replace(/^Next signal (likely in )?/, "") : "Watching"}
+        hint={nextText ? "the bot's own estimate" : "no estimate yet"}
+        tone="amber"
+      />
+      <Link to="/copier" className="contents">
+        <StatTile
+          icon={<Bot className="h-3 w-3" />}
+          label="Your bot"
+          value={bot.isLoading ? "…" : botValue}
+          hint={c?.state === "active" ? `${c.daysLeft} day${c.daysLeft === 1 ? "" : "s"} left` : "open the Bot page"}
+          tone={bot.isLoading ? undefined : botTone}
+        />
+      </Link>
+      <Link to="/results" className="contents">
+        <StatTile
+          icon={<Trophy className="h-3 w-3" />}
+          label="Results"
+          value={
+            streak ? `${streak.count} ${streak.result === "won" ? "win" : "loss"}${streak.count === 1 ? "" : streak.result === "won" ? "s" : "es"}` : "Open"
+          }
+          hint={streak ? "in a row · full results" : "full results"}
+          tone={streak ? (streak.result === "won" ? "emerald" : "rose") : undefined}
+        />
+      </Link>
+    </div>
   );
 }
 
@@ -134,7 +215,7 @@ export function SignalsBoard() {
     <div className="mx-auto max-w-6xl space-y-4 px-3 pb-24 pt-3 sm:px-4">
       <SignalsHero
         seed={7}
-        badge={<LiveBadge />}
+        badge={<LiveBadge>Live · Control room</LiveBadge>}
         title="OG"
         accent="Signals"
         line={
@@ -201,7 +282,7 @@ export function SignalsBoard() {
             }
             label="Market"
           />
-          {overview.data?.open && <NextSignalPill next={overview.data.next} />}
+
           {SHOW_GROUPS && (
             <div className="flex gap-1.5 overflow-x-auto [scrollbar-width:none]">
               {GROUPS.filter((g) => g === "All" || BOARD_MARKETS.some((m) => m.group === g)).map(
@@ -244,6 +325,19 @@ export function SignalsBoard() {
         )}
       </SignalsHero>
 
+      {overview.data?.open && (
+        <ControlStrip
+          live={trades}
+          loaded={loaded}
+          next={overview.data.next}
+          streak={
+            r && r.form.length
+              ? { result: r.form[r.form.length - 1], count: streakCount(r.form) }
+              : null
+          }
+        />
+      )}
+
       <StartChecklist />
 
       {overview.data?.open && overview.data.staffOnly && (
@@ -274,30 +368,6 @@ export function SignalsBoard() {
         </div>
       )}
 
-      <div className="grid gap-3 sm:grid-cols-2">
-        <a
-          href="/copy"
-          className="group relative overflow-hidden rounded-2xl border border-emerald-500/50 bg-gradient-to-br from-emerald-500/20 to-transparent p-4 transition hover:border-emerald-400"
-        >
-          <Sparkline seed={5} className="absolute inset-x-0 bottom-0 h-12 w-full opacity-40" />
-          <Copy className="h-6 w-6 text-emerald-300" />
-          <h3 className="mt-2 font-display text-lg font-black uppercase">Copy these trades</h3>
-          <p className="text-xs text-muted-foreground">
-            Every signal on your own MT5, automatically. Cloud or free on your PC.
-          </p>
-        </a>
-        <a
-          href="/copier"
-          className="group relative overflow-hidden rounded-2xl border border-border bg-card/80 p-4 transition hover:border-emerald-400"
-        >
-          <Sparkline seed={9} className="absolute inset-x-0 bottom-0 h-12 w-full opacity-30" />
-          <Bot className="h-6 w-6 text-emerald-300" />
-          <h3 className="mt-2 font-display text-lg font-black uppercase">OG SIGNAL BOT</h3>
-          <p className="text-xs text-muted-foreground">
-            The one-click Windows app that copies into MetaTrader 5.
-          </p>
-        </a>
-      </div>
       <div className="flex justify-center">
         <Link
           to="/settings"
