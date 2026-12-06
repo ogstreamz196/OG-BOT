@@ -3,6 +3,7 @@ import {
   checkAccess,
   daysLeft,
   extendKey,
+  setKeyExpiry,
   helloFrom,
   isMyCommand,
   keyForLogin,
@@ -100,6 +101,16 @@ describe("a user's copier key", () => {
       reason: "revoked",
     });
     expect(checkAccess(restoreKey(revokeKey(k)), hello(), now).status).toBe("ok");
+  });
+
+  it("the Boss can set an exact expiry (like PRO/Vault) and it switches the key on", () => {
+    const k = revokeKey(fresh());
+    const at = now + 100 * 86_400_000;
+    const set = setKeyExpiry(k, at, now);
+    expect(set.revoked).toBeUndefined();
+    expect(daysLeft(set, now)).toBe(100);
+    // A date in the past is pulled up to just ahead of now (never already expired).
+    expect(daysLeft(setKeyExpiry(k, now - 86_400_000, now), now)).toBe(1);
   });
 
   it("the Boss can add days and reset the lock", () => {
