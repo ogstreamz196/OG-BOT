@@ -33,7 +33,7 @@ add to it before merging. See `CLAUDE.md` for the routine.
 list or handover"). When the Boss says "to-do list" or "handover", this is the section. Ideas agreed but
 not built yet; the newest hand-over goes first. Formerly "Planned". -->
 
-- **Backup failover (after #471; the Boss, 2026-12-04, chose A + C).** The live copy (hub `og_bot_backup`) and the nightly R2 copy are built (`SUB-APPS/hub/backup.md`). Still to do:
+- **Backup failover (after #471; the Boss, 2026-12-04, chose A + C; 2026-12-06: A is now nightly, the Boss wants the Cloudflare nightly copy only).** The live copy (hub `og_bot_backup`) and the nightly R2 copy are built (`SUB-APPS/hub/backup.md`). Still to do:
   1. Done 2026-12-04: the Boss saved the hub secret `CLOUDFLARE_API_TOKEN`; a test run wrote all 67 tables for 2026-12-04 to R2 (`_status` row `_r2` ok). Check that row after each night's 03:17 UTC run.
   2. Failover: when the main database is down, the site reads from and writes to the hub, and the writes go back to the main database once it's up. Do this with the Lovable exit (`docs/lovable-exit-plan.md`).
 
@@ -361,6 +361,9 @@ merged work, not open work.
   progress).
 
 ## Log
+
+### 2026-12-06: Backup nightly only, no live copy (#PR)
+The Boss: "Dont waste cloudflare and lovable at same time... do one or the other"; asked which to keep, he chose the Cloudflare nightly copy only. The nightly R2 copy reads the hub's og_bot_backup, so the hub copy now fills once a night (02:00-02:59 UTC, every minute of that hour until caught up) instead of all day; the 03:17 UTC R2 run follows. Lovable no longer sends data out for a backup during the day. Check after 03:17 UTC: hub og_bot_backup._status rows updated tonight and `_r2` last_error null.
 
 ### 2026-12-06: The OG SIGNAL BOT sets itself up: MetaTrader 5, Algo Trading, desktop shortcut, its own starter (#503)
 The Boss: "do it so users dont need any input, not even a click; everything updates on its own", plus install Vantage's MT5 and a desktop shortcut to signals.ogbot.co.uk. In og_copier.py (so every self-updating bot gets it without a download): before connecting, `prepare_mt5` (Windows, run as the program) puts an "OG Signals" shortcut on the desktop once, installs MetaTrader 5 from Vantage's download (the link without its tracking part, checked to be a Windows program, run with /auto, at most once an hour) when no terminal64.exe is found in Program Files (Vantage's first), and opens MT5 with a start-up config that switches Algo Trading on (og_mt5.ini, [Experts] Enabled=1). If MT5 is open with Algo Trading off, it restarts MT5 that way, at most once an hour. The update check now also runs before connecting (at most every 10 minutes), so a fix reaches a PC whose MT5 isn't ready, and it covers the starter: a new `START OG SIGNAL BOT.bat` is left as `.bat.new` and the starter swaps it in on its next loop (one parenthesised line, read before the swap; only offered to starters that have that line). What still needs the member, once: MT5's own login (their broker password, never ours) and pressing Connect on the dashboard (it ties the PC to their account). Not tested on a real Windows PC from here: Vantage's installer's silent flag and the Algo Trading start-up config are MetaTrader's documented options; if either doesn't take, the bot says so in its window as before.
