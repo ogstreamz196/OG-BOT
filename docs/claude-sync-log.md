@@ -52,6 +52,16 @@ not built yet; the newest hand-over goes first. Formerly "Planned". -->
 
 - **AI image, 3D and video rendering for the game (the Boss, 2026-11-29: "add it to my todo list as work which needs to be completed").** Full list in `docs/RENDERING-TODO.md`. Meshy and LTX Studio keys are in the OGSTREAMZ hub's Edge Function secrets (`MESHY_API_KEY`, `LTX_API_KEY`); use them only inside a hub function. Not started. Read the file before you pick it up.
 
+- **Remaining from the 1 Dec Gemini and signals work (the Boss's list, 2026-12-01: "add everything remaining so my partner knows what's left").** In order:
+  1. **Run the checks on PRs 400, 401 and 403** (none could run in the Claude sandbox, because the package registry is blocked): `bunx vitest run`, `npx tsc --noEmit -p .` and the build. Fix anything they find.
+  2. **Publish on Lovable** for the merged changes (Publish → Update costs no credits), then check the live site: Gemini candles in the race, both sources starting while posting is on, and the Copy Trade bot's Generate tap posting to the group.
+  3. **Live check of the Generate tap** with the Boss's account: the card should appear in the signals group, and the private chat should only show the short note. Check also the posting-switch-off message.
+  4. **Priority: record each source's reliability** (the item above, first in this list).
+  5. **Candle archive and walk-forward backtests:** save every candle the engine pulls, from any source, in the backend (nothing ever deleted), and run backtests across that archive with walk-forward testing (learn on older months, check on newer ones), so learning doesn't rely on live outside feeds. The learner then reads those backtest results, still under the Boss's seeds. Each backtest run records its spread and fees, since every result counts the spread.
+  Gemini account data is not needed (the Boss only trades on the one connected account, and Gemini is data only).
+
+- **PRIORITY: record how reliable each candle source is, so the weaker one can go (the Boss, 2026-12-01: "add to todo list as priority and let my partner Claude do it").** Binance, Binance data, Gemini, Kraken and Yahoo all act while the signals group posting switch is on. Each candle fetch should record in a new backend table: the source, the market, how long it took, whether it worked or the error, and whether its last price agreed with the others. A report (or a page in Signals) then shows which source is the most reliable and dependable, so the Boss can remove the others. Rules: stored data is never deleted (CLAUDE.md); the new table is a migration (Lovable applies it, or a Claude with database tools does); keep it cheap, since it runs on every scan. Starting points: `candles()` in `src/lib/trade-signal-context.server.ts` (the race), `src/lib/gemini-candles.ts` (Gemini). Partner's Claude to lead; the Boss's Claude reviews.
+
 - **Leave Lovable: own Supabase, Cloudflare and GitHub (the Boss,
   2026-11-18; added to the list when he asked).** So the site, the bots and
   the signals never stop again when Lovable credits run out (they did on
