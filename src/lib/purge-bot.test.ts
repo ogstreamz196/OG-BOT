@@ -31,13 +31,18 @@ describe("purge & reset from the Copy Trader B0T", () => {
 
   it("shows where the account is now and the simple choices (the Boss, 2026-12-02)", () => {
     const p = resetPanel(2000, { start: 1000, balance: 1052.3, startedAt: "2026-11-11T21:02:41Z" });
-    expect(p.text).toContain("Now: $1,052.3 (since 11 Nov)");
+    expect(p.text).toContain("Practice tally: $1,052.3 (since 11 Nov)");
     expect(p.text).toContain("Pick where to start again");
     const confirm = resetPanel(500, null, { confirming: true });
     expect(confirm.text).toContain("Purge and start again at $500?");
     expect(confirm.text).toContain("Nothing stored is deleted");
     expect(confirm.reply_markup.inline_keyboard.flat()[0].text).toBe("✅ Confirm: purge to $500");
     expect(datas(p)).not.toContain("rs:go:2000");
+    // The account's own balance is named apart from the practice tally (2026-12-06).
+    const both = resetPanel(1058, { start: 1346, balance: 1338.51, startedAt: "2026-12-04T10:00:00Z" }, { realBalance: 1058.66 });
+    expect(both.text).toContain("Account balance: $1,058.66");
+    expect(both.text).toContain("Practice tally: $1,338.51");
+    expect(both.reply_markup.inline_keyboard.flat()[0].text).toBe("💰 Purge to balance $1,058");
   });
 
   it("only purges after Purge then Yes (two taps); Back and Close change nothing", () => {
