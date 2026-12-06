@@ -168,6 +168,29 @@ export async function hubFunction<T = unknown>(
   }
 }
 
+/** Calls a hub Edge Function that answers plain JSON (not wrapped in {status, data}). Null without the key or on failure. */
+export async function hubFunctionJson<T = unknown>(
+  name: string,
+  body: unknown,
+  timeoutMs = 15_000,
+): Promise<{ status: number; body: T | null } | null> {
+  const cfg = hubConfig();
+  if (!cfg) return null;
+  try {
+    const headers: Record<string, string> = { apikey: cfg.key, "Content-Type": "application/json" };
+    if (cfg.key.startsWith("eyJ")) headers.Authorization = `Bearer ${cfg.key}`;
+    const res = await fetch(`${cfg.url}/functions/v1/${name}`, {
+      method: "POST",
+      headers,
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(timeoutMs),
+    });
+    return { status: res.status, body: (await res.json().catch(() => null)) as T | null };
+  } catch {
+    return null;
+  }
+}
+
 export function hubMetaApiSet(): boolean {
   return !!hubConfig();
 }

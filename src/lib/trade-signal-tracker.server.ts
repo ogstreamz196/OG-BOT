@@ -31,6 +31,35 @@ import {
 } from "./trade-signal-outcome";
 import { cached } from "./server-cache";
 
+
+/** Setups whose take profit or stop was already pushed (the same setup goes to several chats). */
+const pushedOutcomes = new Map<string, number>();
+
+/** App notifications (push.ts): a signal reached a target or its stop. Never waits, never throws. */
+function pushOutcome(
+  row: { market: string; label?: string | null; direction: "BUY" | "SELL"; entry: number | string },
+  status: string,
+) {
+  const key = `${row.market}|${row.direction}|${Number(row.entry)}|${status}`;
+  const now = Date.now();
+  for (const [k, at] of pushedOutcomes) if (now - at > 6 * 3600_000) pushedOutcomes.delete(k);
+  if (pushedOutcomes.has(key)) return;
+  pushedOutcomes.set(key, now);
+  void import("./push")
+    .then(async ({ outcomePush }) => {
+      const m = outcomePush({
+        id: `${row.market}-${row.direction}-${Number(row.entry)}`,
+        label: row.label ?? row.market,
+        direction: row.direction,
+        status,
+      });
+      if (!m) return;
+      const { pushSend } = await import("./push.server");
+      await pushSend(m);
+    })
+    .catch(() => undefined);
+}
+
 const TABLE = "trade_signals" as never;
 const RECORD_DAYS = 30;
 /** How often the higher-timeframe trend is re-read for an open setup. */
@@ -1236,6 +1265,8 @@ export async function watchSignals(now = Date.now()): Promise<{ active: number; 
         if (lastJudged !== null) update.last_candle_at = new Date(lastJudged).toISOString();
         if (Number.isFinite(lastPrice)) update.last_price = lastPrice;
         if (status !== row.status) update.status = status;
+        if (status !== row.status && row.sender_worker === "trade" && !row.feeds?.bias)
+          pushOutcome(row, status);
         if (best !== row.best_target) update.best_target = best;
         const filled = result.events.find((e) => e.kind === "filled");
         if (filled) update.entered_at = new Date(filled.at).toISOString();

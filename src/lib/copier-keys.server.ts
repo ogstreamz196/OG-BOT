@@ -6,6 +6,7 @@
 import {
   ACCESS_MESSAGE,
   checkAccess,
+  daysWarning,
   extendKey,
   helloFrom,
   isMyCommand,
@@ -214,8 +215,32 @@ export async function copyAccess(admin: Admin, request: Request): Promise<CopyAc
     .maybeSingle();
   const key = parseKey((data as { value?: string } | null)?.value);
   if (!key) return null;
-  const access = checkAccess(key, helloFrom(request.headers), Date.now());
-  if (access.status !== "refused" && access.save) await saveKey(admin, hash, access.key);
+  const now = Date.now();
+  const access = checkAccess(key, helloFrom(request.headers, now), now);
+  if (access.status !== "refused") {
+    // App notifications (push.ts): the member's new closes, and the days warning once per stage.
+    const warn = daysWarning(access.key, now);
+    if (warn) {
+      access.key.daysWarned = warn.mark;
+      access.save = true;
+    }
+    if (access.save) await saveKey(admin, hash, access.key);
+    const userId = access.key.userId;
+    if (userId) {
+      const before = new Set((key.trades ?? []).map((t) => t.id));
+      const fresh = (access.key.trades ?? []).filter((t) => !before.has(t.id)).slice(0, 3);
+      // A first report brings a week of history: only closes from the last hour are news.
+      const news = fresh.filter((t) => now - Date.parse(t.at) < 3600_000);
+      if (news.length || warn)
+        void import("./push")
+          .then(async ({ closedPush, daysPush }) => {
+            const { pushSend } = await import("./push.server");
+            for (const t of news) await pushSend(closedPush(t), [userId]);
+            if (warn) await pushSend(daysPush(warn.days, access.key.expiresAt), [userId]);
+          })
+          .catch(() => undefined);
+    }
+  }
   const reason = access.status !== "ok" ? access.reason : access.key.paused ? "paused" : undefined;
   return { kind: "user", access, ...(reason ? { message: ACCESS_MESSAGE[reason] } : {}) };
 }

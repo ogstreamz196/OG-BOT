@@ -703,6 +703,25 @@ async function postOnce(
     return false;
   }
   note("posted");
+  // App notifications without Telegram (push.ts): every member who wants new signals. Never waits on it.
+  void import("./push")
+    .then(async ({ signalPush }) => {
+      const p = signal.plan;
+      const sum = signal.summary;
+      if (!p || !sum) return;
+      const { pushSend } = await import("./push.server");
+      await pushSend(
+        signalPush({
+          id: `${p.market}-${messageId}`,
+          label: p.label ?? p.market,
+          direction: p.direction,
+          entry: sum.entry,
+          stop: sum.stop,
+          tp1: sum.targets?.[0] ?? sum.entry,
+        }),
+      );
+    })
+    .catch(() => undefined);
   await deps.follow?.(signal, messageId, text);
   await admin.from(POSTS).insert({
     market: plan.market,
