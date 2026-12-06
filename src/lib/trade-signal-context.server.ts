@@ -497,7 +497,7 @@ async function spreadBlownOut(market: string): Promise<string | null> {
   if (!BROKER_MARKETS.has(market)) return null;
   try {
     const bq = await import("./broker-quotes.server");
-    const [q, model] = await Promise.all([bq.brokerQuote(market), bq.spreadModel()]);
+    const [q, model] = await Promise.all([bq.brokerQuote(market), bq.spreadNow()]);
     const usual = bq.typicalSpread(model, market, Date.now());
     if (!q || !usual || q.spread <= usual * SPREAD_GUARD) return null;
     const dp = market === "BTCUSD" ? 1 : 2;
