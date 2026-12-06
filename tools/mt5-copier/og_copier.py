@@ -119,6 +119,9 @@ USE_BROKER_STOP = True
 # seen so far ($5 of $10) and follows it up, never back.
 LOCK_FROM_USD = 10.0
 LOCK_SHARE = 0.5
+# Hold time from the card (copy settings holdMin, 0 = off): a trade still open after this many minutes is closed at
+# market, the same as on the Boss's MT5 account (2026-12-06).
+HOLD_MIN = 0
 POLL_SECONDS = c.getfloat("poll_seconds", 3)
 MAX_LATE_MINUTES = c.getfloat("max_late_minutes", 10)
 MAX_OPEN = c.getint("max_open", 6)
@@ -468,7 +471,7 @@ def move_stop(ticket, sym, stop):
 def apply_remote(settings):
     """Settings set on the server (site_content copy.settings) win over config.ini."""
     global PAUSED, LOT_SETTING, LOT, LOT_BAND, MARKETS, MAX_OPEN, BASE_MAX_OPEN, MAX_LATE_MINUTES
-    global USE_BROKER_STOP, REMOTE, HFT
+    global USE_BROKER_STOP, REMOTE, HFT, HOLD_MIN
     settings = settings or {}
     if settings == REMOTE:
         return
@@ -495,6 +498,8 @@ def apply_remote(settings):
         MAX_LATE_MINUTES = settings["maxLateMinutes"]
     # (useBrokerStop is ignored: the stop and take profit always go on the broker now, 2026-12-05.)
     HFT = settings.get("hft") is True
+    hold = settings.get("holdMin")
+    HOLD_MIN = int(hold) if isinstance(hold, (int, float)) and 0 <= hold <= 60 else 0
     # High-frequency mode lifts it to at least 20; turned off, it's back.
     # High-frequency mode: no cap on open trades.
     MAX_OPEN = float("inf") if HFT else BASE_MAX_OPEN
@@ -507,7 +512,8 @@ def apply_remote(settings):
     log(
         f"Remote settings: {'PAUSED (managing open trades only), ' if PAUSED else ''}"
         f"{', '.join(MARKETS) or 'no markets'} at {size}, {'no cap on' if HFT else f'max {MAX_OPEN}'} open, "
-        f"broker stop {'on' if USE_BROKER_STOP else 'off'}"
+        f"broker stop {'on' if USE_BROKER_STOP else 'off'}, "
+        f"{f'hold {HOLD_MIN} min' if HOLD_MIN else 'no hold time'}"
     )
 
 
@@ -671,6 +677,13 @@ def minutes_since(iso):
     return (datetime.now(timezone.utc) - t).total_seconds() / 60
 
 
+def hold_expired(opened_at, now, hold_min):
+    """Whether a trade opened at opened_at (unix seconds) has passed the hold time. Off when hold_min is 0."""
+    if not hold_min or hold_min <= 0 or not opened_at:
+        return False
+    return now - opened_at >= hold_min * 60
+
+
 def hit_stop(sig, sym):
     tick = mt5.symbol_info_tick(sym)
     if sig["direction"] == "BUY":
@@ -711,7 +724,13 @@ def step(state):
                 continue
             opened = open_trade(sig, sym)
             if opened:
-                state[sig["id"]] = {**opened, "symbol": sym, "half": False, "closed": False}
+                state[sig["id"]] = {
+                    **opened,
+                    "symbol": sym,
+                    "half": False,
+                    "closed": False,
+                    "openedAt": time.time(),
+                }
             continue
         if mine.get("skipped") or mine.get("closed"):
             continue
@@ -722,6 +741,11 @@ def step(state):
             continue
         if hit_stop(sig, sym):
             if close(ticket, sym, vol, f"stop {sig['stopNow']} reached"):
+                mine["closed"] = True
+            continue
+        # Trades opened before this version have no openedAt: they're left to the signal.
+        if hold_expired(mine.get("openedAt"), time.time(), HOLD_MIN):
+            if close(ticket, sym, mine["volume"], f"hold time up ({HOLD_MIN} min)"):
                 mine["closed"] = True
             continue
         if sig["halfClosed"] and not mine["half"]:
