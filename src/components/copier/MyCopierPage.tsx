@@ -25,6 +25,7 @@ import { RingGauge } from "@/components/signals-app/art";
 import { LiveBadge, Panel, PowerOrb, SignalsHero, StatTile } from "@/components/signals-app/ui";
 import { ConnectBotPanel } from "@/components/copier/ConnectBotPanel";
 import { SignalsTelegramPanel } from "@/components/copier/SignalsTelegramPanel";
+import { AppNotificationsPanel } from "@/components/copier/AppNotificationsPanel";
 import { DashboardShell } from "@/components/dashboard/DashboardShell";
 import { StripeCheckoutDialog } from "@/components/payments/StripeCheckoutDialog";
 import { Button } from "@/components/ui/button";
@@ -513,6 +514,8 @@ export function MyCopierPage() {
                 copyBotLink={q.data?.telegram ?? null}
               />
             )}
+
+            <AppNotificationsPanel />
 
             {c?.state === "off" ? (
               <p className="rounded-xl border border-rose-500/40 bg-rose-500/5 p-4 text-sm text-foreground">
