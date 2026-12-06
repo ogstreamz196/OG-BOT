@@ -469,12 +469,8 @@ export async function currentSpreads(admin: Admin): Promise<Record<string, numbe
   const out: Record<string, number> = {};
   try {
     const bq = await import("./broker-quotes.server");
-    const { data } = await admin
-      .from("site_content")
-      .select("value")
-      .eq("key", bq.SPREADS_KEY)
-      .maybeSingle();
-    const model = bq.parseSpreads((data as { value?: string } | null)?.value);
+    // The small "now" copy (3 KB), not the full 220 KB model (2026-12-06).
+    const model = await bq.spreadNow(admin);
     const now = Date.now();
     for (const m of Object.keys(risk.CONTRACT_SIZE)) {
       const v = bq.latestSpread(model, m, now) ?? bq.typicalSpread(model, m, now);

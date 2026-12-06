@@ -43,14 +43,11 @@ export const getMt5Status = createServerFn({ method: "GET" })
         .select("value")
         .eq("key", bq.COMMISSION_KEY)
         .maybeSingle(),
-      (supabaseAdmin as any)
-        .from("site_content")
-        .select("value")
-        .eq("key", bq.SPREADS_KEY)
-        .maybeSingle(),
+      // The small "now" copy of the spread model (3 KB, not the full 220 KB).
+      bq.spreadNow(supabaseAdmin),
     ]);
     // Vantage's spread as the bot has measured it: the latest and the usual for now.
-    const model = bq.parseSpreads((spreads.data as { value?: string } | null)?.value);
+    const model = spreads;
     const now = Date.now();
     const spread = Object.fromEntries(
       ([...SIGNAL_MARKETS] as string[]).map((mk) => [
