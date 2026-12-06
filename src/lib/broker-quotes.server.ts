@@ -18,6 +18,14 @@ import { rotating, SIGNAL_MARKETS } from "./signal-markets";
 type Admin = any;
 
 export const SPREADS_KEY = "signals.spreads";
+/**
+ * The small "now" copy of the spread model (2026-12-06, to cut database traffic): only this UK hour's and the
+ * next hour's buckets, the overall average and the latest reading per market, about 3 KB against the full
+ * model's 220 KB. The once-a-minute recording and the "right now" readers use it; the full model is merged
+ * every SYNC_MS (or when the hour changes) and read, cached, by the learning loop and the results page.
+ */
+export const SPREADS_NOW_KEY = "signals.spreads.now";
+const SYNC_MS = 10 * 60_000;
 export const COMMISSION_KEY = "mt5.commissionPerLot";
 /** Contract size per 1.0 lot at Vantage: gold 100 oz, bitcoin 1 BTC. */
 export const CONTRACT_SIZE: Record<string, number> = { XAUUSD: 100, BTCUSD: 1 };
@@ -131,6 +139,52 @@ export function addReading(
   return model;
 }
 
+/** The UK hour of the week an hour after this moment. */
+const nextWeekHour = (t: number) => weekHour(t + 3_600_000);
+
+type NowModel = SpreadModel & { hour?: string; syncedAt?: number };
+
+/**
+ * The small "now" copy of a full model: this hour's and the next hour's buckets, the overall average and the
+ * latest reading per market. typicalSpread and latestSpread give the same answers on it for this hour. Pure.
+ */
+export function nowSlice(model: SpreadModel, now: number): NowModel {
+  const keys = [weekHour(now), nextWeekHour(now)];
+  const markets: SpreadModel["markets"] = {};
+  for (const [m, v] of Object.entries(model.markets)) {
+    const buckets: Record<string, Bucket> = {};
+    for (const k of keys) if (v.buckets[k]) buckets[k] = v.buckets[k];
+    markets[m] = {
+      buckets,
+      ...(v.overall ? { overall: v.overall } : {}),
+      ...(v.last ? { last: v.last } : {}),
+    };
+  }
+  return { v: 1, markets, hour: keys[0], syncedAt: now };
+}
+
+/** The "now" copy folded back into the full model: its buckets, overall and latest win. Pure. */
+export function mergeNow(full: SpreadModel, slice: SpreadModel): SpreadModel {
+  for (const [m, v] of Object.entries(slice.markets)) {
+    const into = (full.markets[m] ??= { buckets: {} });
+    Object.assign(into.buckets, v.buckets);
+    if (v.overall) into.overall = v.overall;
+    if (v.last) into.last = v.last;
+  }
+  return full;
+}
+
+/** Whether the "now" copy needs the full model first: missing, a new hour, or SYNC_MS since. Pure. */
+export function nowNeedsSync(slice: NowModel | null, now: number): boolean {
+  return !slice || slice.hour !== weekHour(now) || !(now - (slice.syncedAt ?? 0) < SYNC_MS);
+}
+
+function parseNow(value: string | null | undefined): NowModel | null {
+  if (!value) return null;
+  const v = parseSpreads(value) as NowModel;
+  return Object.keys(v.markets).length ? v : null;
+}
+
 /**
  * The typical spread at a moment, in price: that hour of the week's average
  * once it has a few readings, else the market's overall average, else null.
@@ -162,12 +216,32 @@ export async function recordSpreads(admin: Admin, now = Date.now()): Promise<str
     for (const m of scannedMarkets()) quotes.push([m, await brokerQuote(m)] as const);
     const live = quotes.filter(([, q]) => q);
     if (!live.length) return "no quotes";
-    const model = parseSpreads(await setting(admin, SPREADS_KEY));
-    for (const [m, q] of live) addReading(model, m, q!.spread, now);
+    // The small "now" copy each minute; the full model (220 KB) only every 10 minutes or on a new hour.
+    let slice = parseNow(await setting(admin, SPREADS_NOW_KEY));
+    if (nowNeedsSync(slice, now)) {
+      const full = parseSpreads(await setting(admin, SPREADS_KEY));
+      if (slice) mergeNow(full, slice);
+      await admin
+        .from("site_content")
+        .upsert(
+          {
+            key: SPREADS_KEY,
+            value: JSON.stringify(full),
+            updated_at: new Date(now).toISOString(),
+          },
+          { onConflict: "key" },
+        );
+      slice = nowSlice(full, now);
+    }
+    for (const [m, q] of live) addReading(slice!, m, q!.spread, now);
     await admin
       .from("site_content")
       .upsert(
-        { key: SPREADS_KEY, value: JSON.stringify(model), updated_at: new Date(now).toISOString() },
+        {
+          key: SPREADS_NOW_KEY,
+          value: JSON.stringify(slice),
+          updated_at: new Date(now).toISOString(),
+        },
         { onConflict: "key" },
       );
     return live
@@ -178,14 +252,39 @@ export async function recordSpreads(admin: Admin, now = Date.now()): Promise<str
   }
 }
 
-/** The spread model (cached a minute). */
+/**
+ * The full spread model, for spreads at any past moment (the learning loop, the results page). It changes
+ * only every 10 minutes, so it's cached 10 minutes; with the "now" copy on top for this hour.
+ */
 export async function spreadModel(): Promise<SpreadModel> {
   try {
     const { cached } = await import("./server-cache");
-    return await cached("signal-spreads", 60_000, async () => {
+    const full = await cached("signal-spreads", SYNC_MS, async () => {
       const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
       return parseSpreads(await setting(supabaseAdmin, SPREADS_KEY));
     });
+    const slice = await spreadNow();
+    return mergeNow(structuredClone(full), slice);
+  } catch {
+    return { v: 1, markets: {} };
+  }
+}
+
+/**
+ * The spread model for right now (cached a minute): the small "now" copy, else the full model before the
+ * first copy exists. Good for typicalSpread and latestSpread at the current moment only.
+ */
+export async function spreadNow(admin?: Admin): Promise<SpreadModel> {
+  const read = async () => {
+    const db = admin ?? (await import("@/integrations/supabase/client.server")).supabaseAdmin;
+    return (
+      parseNow(await setting(db, SPREADS_NOW_KEY)) ?? parseSpreads(await setting(db, SPREADS_KEY))
+    );
+  };
+  try {
+    if (admin) return await read();
+    const { cached } = await import("./server-cache");
+    return await cached("signal-spreads-now", 60_000, read);
   } catch {
     return { v: 1, markets: {} };
   }
