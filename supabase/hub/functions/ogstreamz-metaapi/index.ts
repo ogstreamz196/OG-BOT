@@ -8,6 +8,11 @@
 // Trading calls go to the client API. Historical candles (read only) go to the market-data API, with
 // startTime and limit as the only query keys.
 //
+// Candles are rationed (the Boss, 2026-12-06: MetaApi was refusing about 3,500 candle reads an hour with "too many
+// concurrent historical requests", which slowed the account calls behind them): each answer is kept for a
+// while (CANDLE_TTL_MS by timeframe), identical reads share one request, at most CANDLE_CONCURRENCY run at
+// once, and after a 429 candles pause for CANDLE_PAUSE_MS without calling MetaApi. Account calls are untouched.
+//
 // Secrets (Edge Function secrets): METAAPI_TOKEN, METAAPI_ACCOUNT_ID, METAAPI_REGION (default new-york).
 // Deployed with JWT checks off: the hub's new secret keys aren't JWTs; this checks the caller itself.
 
@@ -40,6 +45,23 @@ function candleQuery(q: unknown): URLSearchParams | null {
   }
   return out;
 }
+
+const CANDLE_CONCURRENCY = 2;
+const CANDLE_PAUSE_MS = 60_000;
+const CANDLE_TTL_MS: Record<string, number> = {
+  "1m": 20_000,
+  "5m": 60_000,
+  "15m": 120_000,
+  "30m": 180_000,
+  "1h": 300_000,
+  "4h": 900_000,
+  "1d": 1_800_000,
+};
+const candleCache = new Map<string, { at: number; body: unknown }>();
+const candleInflight = new Map<string, Promise<{ ok: boolean; status: number; data: unknown }>>();
+let candlesRunning = 0;
+let candlesPausedUntil = 0;
+const ttlOf = (path: string) => CANDLE_TTL_MS[/\/timeframes\/([^/]+)\//.exec(path)?.[1] ?? ""] ?? 60_000;
 
 async function sha(s: string) {
   const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s));
@@ -92,6 +114,42 @@ Deno.serve(async (req) => {
   const host = isCandles ? "mt-market-data-client-api-v1" : "mt-client-api-v1";
   const query = qs.toString() ? `?${qs.toString()}` : "";
   const url = `https://${host}.${region}.agiliumtrade.ai/users/current/accounts/${encodeURIComponent(account)}${path}${query}`;
+  if (isCandles) {
+    const key = path + query;
+    const hit = candleCache.get(key);
+    const now = Date.now();
+    if (hit && now - hit.at < ttlOf(path)) return reply({ ok: true, status: 200, data: hit.body, cached: true }, 200);
+    const busy = now < candlesPausedUntil || candlesRunning >= CANDLE_CONCURRENCY;
+    if (busy && !candleInflight.has(key)) {
+      // A slightly old answer beats none; otherwise the caller falls through to its next price source.
+      if (hit && now - hit.at < ttlOf(path) * 5) return reply({ ok: true, status: 200, data: hit.body, cached: true }, 200);
+      return reply({ ok: false, status: 429, data: null, local: true }, 200);
+    }
+    let job = candleInflight.get(key);
+    if (!job) {
+      candlesRunning++;
+      job = (async () => {
+        try {
+          const res = await fetch(url, { headers: { "auth-token": token }, signal: AbortSignal.timeout(20_000) });
+          const data = await res.json().catch(() => null);
+          if (res.ok) candleCache.set(key, { at: Date.now(), body: data });
+          else if (res.status === 429) {
+            if (Date.now() >= candlesPausedUntil) console.log(`metaapi candles paused 60s after a 429 (${path})`);
+            candlesPausedUntil = Date.now() + CANDLE_PAUSE_MS;
+          } else console.log(`metaapi GET ${path} -> ${res.status}`);
+          return { ok: res.ok, status: res.status, data };
+        } catch {
+          return { ok: false, status: 0, data: null };
+        } finally {
+          candlesRunning--;
+          candleInflight.delete(key);
+        }
+      })();
+      candleInflight.set(key, job);
+      if (candleCache.size > 400) candleCache.delete(candleCache.keys().next().value!);
+    }
+    return reply(await job, 200);
+  }
   try {
     const res = await fetch(url, {
       method,
