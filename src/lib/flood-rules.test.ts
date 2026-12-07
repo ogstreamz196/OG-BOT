@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { floodCard, floodLevels, floodPicks, floodSlots } from "./flood-rules";
+import { BTC_FLOOD, floodCard, floodLevels, floodPicks, floodSlots } from "./flood-rules";
 
 const plan = {
   direction: "BUY" as const,
@@ -135,5 +135,26 @@ describe("both sides of a market (the Boss, 2026-12-05)", () => {
     const open = [{ market: "EURAUD", direction: "BUY" as const }];
     expect(doublesUp({ market: "EURAUD", direction: "SELL" }, open, true)).toBeNull();
     expect(doublesUp({ market: "EURAUD", direction: "BUY" }, open, true)).not.toBeNull();
+  });
+});
+
+describe("bitcoin flood, tighter (the Boss, 2026-12-07)", () => {
+  const btc = { direction: "BUY" as const, entry: 45500, stop: 43500, targets: [47500, 49500, 51500], confidencePct: 82, market: "BTCUSD", entryType: "limit" };
+  it("waits half as far from the price and takes profit at 0.3 of the stop", () => {
+    // price 46000, limit 500 below → 250 below; stop distance 2000 × 0.3 = 600.
+    expect(floodLevels(btc, 2, 46000)).toMatchObject({ entry: 45750, stop: 45150, targets: [46350, 46950, 47550] });
+    const sell = { ...btc, direction: "SELL" as const, entry: 46500, stop: 48500 };
+    expect(floodLevels(sell, 2, 46000)).toMatchObject({ entry: 46250, stop: 46850, targets: [45650, 45050, 44450] });
+  });
+  it("never goes under the minimum distance", () => {
+    expect(floodLevels({ ...btc, stop: 45000 }, 2, 46000)).toMatchObject({ entry: 45750, stop: 45750 - BTC_FLOOD.minDist, targets: [45750 + BTC_FLOOD.minDist, 46250, 46500] });
+  });
+  it("leaves market orders, wrong-side limits and a missing price where they are", () => {
+    expect(floodLevels({ ...btc, entryType: "market" }, 2, 46000).entry).toBe(45500);
+    expect(floodLevels(btc, 2, 45000).entry).toBe(45500);
+    expect(floodLevels(btc, 2).entry).toBe(45500);
+  });
+  it("gold and forex keep their levels", () => {
+    expect(floodLevels({ ...plan, market: "XAUUSD", entryType: "limit" }, 2, 4010)).toMatchObject({ entry: 4000, stop: 3998, targets: [4002, 4004, 4006] });
   });
 });

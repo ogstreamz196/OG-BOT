@@ -789,7 +789,8 @@ export async function maybeFloodFill(admin: Admin, deps: ScanDeps): Promise<stri
       if (placed >= slots) break;
       const p = s.plan as FloodPlan;
       const dp = p.decimals ?? s.summary?.decimals ?? 2;
-      const tight = rules.floodLevels(p, dp);
+      // Bitcoin: tighter entry and take profit (the Boss, 2026-12-07), from the price the signal was built at.
+      const tight = rules.floodLevels(p, dp, s.summary?.price);
       const flood: Built = {
         ...s,
         reply: rules.floodCard(s.reply, tight, dp),
