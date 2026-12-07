@@ -1002,6 +1002,8 @@ export async function placeAutoTrade(admin: Admin, plan: SignalPlan): Promise<st
         })),
         spread,
         risk.effectiveStopDistance(stopDistance, spread, plan.market),
+        // A range grid order (flood-rules.ts rangeGrid): its layers sit a tenth of the range apart.
+        (plan.feeds as { gridGap?: number } | undefined)?.gridGap ?? undefined,
       );
       if (why) return `skipped: ${why}`;
     }
@@ -1134,7 +1136,12 @@ export async function placeAutoTrade(admin: Admin, plan: SignalPlan): Promise<st
     const fr = await import("./flood-rules");
     let rangeTp: number | null = null;
     let rangeStop: number | null = null;
-    if (feedsF?.flood && feedsF.range) {
+    const gridOrder = !!(plan.feeds as { grid?: boolean } | undefined)?.grid;
+    if (gridOrder) {
+      // A range grid order keeps the range's own stop and take profit (sized from the range's height).
+      rangeTp = plan.targets[0];
+      rangeStop = stopDistance;
+    } else if (feedsF?.flood && feedsF.range) {
       const at = risk.priceForUsdProfit({
         entry: plan.entry,
         direction: plan.direction,
@@ -1144,9 +1151,14 @@ export async function placeAutoTrade(admin: Admin, plan: SignalPlan): Promise<st
         spread,
         quoteUsd,
       });
-      rangeStop = fr.rangeFloodStop(Math.abs(at - plan.entry), spread);
+      // The range's size when known (the Boss, 2026-12-07: "the range changes"): the take profit goes GRID_TP of
+      // the range's height when that's further than the $2-per-0.01-lot move.
+      const h = Number((plan.feeds as { rangeHeight?: number } | undefined)?.rangeHeight);
+      const move = Math.max(Math.abs(at - plan.entry), h > 0 ? fr.GRID_TP * h : 0);
+      const sideT = plan.direction === "BUY" ? 1 : -1;
+      rangeStop = fr.rangeFloodStop(move, spread);
+      if (rangeStop != null) rangeTp = plan.entry + sideT * move;
       if (rangeStop == null) return "skipped: the spread is too big for a ranging flood's $2 target";
-      rangeTp = at;
     }
     const eff = risk.effectiveStopDistance(rangeStop ?? stopDistance, spread, plan.market);
     // Gold's wider minimum stop (5 spreads, was 4) keeps the same dollars at risk: a lot from the band,
