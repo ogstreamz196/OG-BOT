@@ -9,6 +9,31 @@ export const FLOOD_FRAME = "1m" as const;
 export const FLOOD_STOP_SHARE = 0.5;
 /** A flood trade takes profit at this many dollars after the spread (the quick scalp). */
 export const FLOOD_TP_USD = 2;
+/**
+ * A ranging chart's flood trade (the Boss, 2026-12-07, with a BTC 1-minute screenshot: stop $1.76, take profit
+ * $2.15 on 0.01 lot): take profit at FLOOD_RANGE_USD_PER_001 dollars after the spread for every 0.01 lot, and a
+ * stop about as far (FLOOD_RANGE_STOP_SHARE of that move), so the two sit close together like in the picture.
+ */
+export const FLOOD_RANGE_USD_PER_001 = 2;
+export const FLOOD_RANGE_STOP_SHARE = 0.85;
+/** The take profit's move must be at least this many spreads, or the trade isn't worth the spread. */
+export const FLOOD_RANGE_MIN_SPREADS = 3;
+
+/** The dollars a ranging flood trade aims for on this lot: $2 per 0.01 lot. Pure. */
+export function rangeFloodUsd(lot: number): number {
+  return Number(((FLOOD_RANGE_USD_PER_001 * lot) / 0.01).toFixed(2));
+}
+
+/**
+ * A ranging flood trade's stop distance from the take profit's move (entry to take profit, spread included),
+ * or null when the spread eats too much of it. Pure.
+ */
+export function rangeFloodStop(tpMove: number, spread: number): number | null {
+  if (!(tpMove > 0)) return null;
+  if (spread > 0 && tpMove < FLOOD_RANGE_MIN_SPREADS * spread) return null;
+  return tpMove * FLOOD_RANGE_STOP_SHARE;
+}
+
 /** The confidence a flood signal needs (the same floor as every trade on the account). */
 export const FLOOD_MIN_CONFIDENCE = 70;
 
