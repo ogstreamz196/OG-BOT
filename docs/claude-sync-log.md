@@ -367,7 +367,7 @@ merged work, not open work.
 
 ## Log
 
-### 2026-12-07: Flood range grid: limits at the top and bottom of the range, levels sized from it (#PRNUM)
+### 2026-12-07: Flood range grid: limits at the top and bottom of the range, levels sized from it (#526)
 The Boss: "Sometimes the range changes so make the tp and sl appropriate and when in flood mode just add loads in both direction at tops and bottoms of range." New `rangeBox`/`rangeGrid` (flood-rules.ts) on BTC and gold 1-minute candles; up to 3 sell limits under the top and 3 buy limits over the bottom per market, stop 0.2 and take profit 0.4 of the range height; ranging flood picks size TP from the range too. PENDING_PER_SIDE 2 → 3 (tests updated). Checks couldn't run here. **To watch:** grid fill and win rate after spread, MetaApi candle reads (2 extra a minute), and whether the 3-per-side cap is "loads" enough for the Boss.
 
 ### 2026-12-07: Ranging flood trades: $2 per 0.01 lot, stop about as far (#525)
