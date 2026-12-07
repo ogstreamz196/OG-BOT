@@ -668,6 +668,11 @@ export type EngineOptions = {
   volumeRatio?: number;
   /** Market hours at the time of the signal. */
   session?: SessionRead;
+  /**
+   * The room needed to the next level, in R of this plan's stop (MIN_ROOM_R by default). Flood asks use
+   * FLOOD_MIN_ROOM_R: its stop is half this one, so the same room is twice as many of its R.
+   */
+  minRoomR?: number;
   /** Learned stop room, target pull-in and confidence floor (signal-learning.server.ts). */
   tuning?: Tuning;
   /** The market's round-number step (roundStepFor), a level in its own right. */
@@ -683,6 +688,8 @@ export function roundStepFor(code: string | undefined): number | undefined {
 
 /** A setup needs at least this much room (in R) to the next level in its way. */
 export const MIN_ROOM_R = 1.5;
+/** Flood's room check (the Boss, 2026-12-07): flood trades half the stop, so 1.5 of its R is 0.75 of this one. */
+export const FLOOD_MIN_ROOM_R = MIN_ROOM_R / 2;
 /**
  * A swing further than this many ATRs away is too far to hide the stop
  * behind; with nothing in between, a plain 2 ATR stop is used instead (the
@@ -1222,7 +1229,7 @@ export function buildPlan(
     else if (choppy) waitReason = "No real trend right now, price is ranging.";
     else if (!aligned && momentumAgainst)
       waitReason = "The timeframes disagree and short-term momentum is against the trade.";
-    else if (room < MIN_ROOM_R)
+    else if (room < (opts.minRoomR ?? MIN_ROOM_R))
       waitReason = `Not enough room: the next ${long ? "resistance" : "support"} is only ${room.toFixed(1)}R away.`;
     else if (confidencePct < tune.minConfidence)
       waitReason = `Not strong enough: past results say setups under ${tune.minConfidence}% aren't worth it.`;
