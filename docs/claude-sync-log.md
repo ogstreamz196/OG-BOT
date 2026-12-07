@@ -362,6 +362,9 @@ merged work, not open work.
 
 ## Log
 
+### 2026-12-07: Bitcoin flood take profit really tighter at the broker (#521)
+Checked the first orders after #520: the TP at Vantage still sat ~$217 away. The broker TP comes from the Aim low dollar target ($10 at 0.05 lot), not from `floodLevels`, and `tpAtLeastStop` lifts it to the stop distance, so #520's $250 minimum stop would have pushed TP further out. Now a bitcoin flood trade's broker TP is the closer of the dollar target and its first target (`closerTp`, flood-rules.ts), and `BTC_FLOOD.minDist` is $100 (~6 spreads). With the usual engine stop (~$376) that is a stop and TP of ~$113 (~6.6 spreads, about $5 net at 0.05 lot). Gold, forex and non-flood trades unchanged. **To watch:** same as #520; if the win rate after spread falls under ~58%, raise `stopShare`.
+
 ### 2026-12-07: Bitcoin flood, tighter entries and take profit (#520)
 The Boss: "Increase frequency of trades while on HFT and flood. Tighter trade entries and TP". Live week first (flood, spread counted): BTCUSD +$58 over 217 closed (64% wins, TP ~58 spreads, SL ~48, 450 limits cancelled unfilled); XAUUSD −$500 over 157 (39% wins, TP ~11.5 spreads); forex and exotics lost on nearly every trade. Asked; the Boss chose **bitcoin only**. `floodLevels` now takes the price: a bitcoin limit waits half as far from it, and its stop and TP are 0.3 of the engine's stop (was 0.5), at least $250. Everything else unchanged; lots still capped at 1% risk. **To watch:** BTC flood fills per day and win rate after the spread over the next few days (`mt5_trades` where `flood` and market BTCUSD); if the win rate after spread falls under ~55%, widen `BTC_FLOOD.stopShare` back towards 0.5.
 

@@ -1174,10 +1174,17 @@ export async function placeAutoTrade(admin: Admin, plan: SignalPlan): Promise<st
     });
     // Never aim for less than the trade risks (the Boss, 2026-12-03: "lost a lot on these bad trades"; gold
     // buys took $12 wins against $20-50 stops once the lot range made lots 5x bigger).
+    // Bitcoin flood aims for its own first target when that's closer than the dollar aim (the Boss, 2026-12-07:
+    // "tighter trade entries and TP"; flood-rules.ts BTC_FLOOD), still never closer than the stop.
+    const t1 = plan.targets[0];
+    const { closerTp } = await import("./flood-rules");
     const tpPrice = risk.tpAtLeastStop({
       entry: plan.entry,
       direction: plan.direction,
-      tp: tp1,
+      tp:
+        (plan.feeds as { flood?: boolean } | undefined)?.flood && plan.market.startsWith("BTC")
+          ? closerTp(plan.entry, plan.direction, tp1, t1)
+          : tp1,
       stopDistance: eff,
     });
     const request = {
