@@ -27,10 +27,20 @@ type Plan = {
  * Tighter trade entries and TP"; he chose bitcoin only). From the 7 days before: bitcoin flood made +$58 over 217
  * trades with its take profit ~58 spreads away, while 450 of its limit orders were cancelled unfilled. So a bitcoin
  * limit waits half as far from the price (more fill), and its stop and take profit are 0.3 of the engine's stop
- * (~35 spreads instead of ~58), never under BTC_FLOOD_MIN_DIST dollars (about 15 spreads of ~$17). Gold and forex
+ * (~35 spreads instead of ~58), never under BTC_FLOOD.minDist dollars (about 6 spreads of ~$17). At the broker the
+ * take profit is the closer of the Aim low dollar target and the first target (closerTp), never closer than the stop. Gold and forex
  * keep their levels: gold's take profit is already ~11 spreads and lost $500 that week.
  */
-export const BTC_FLOOD = { entryShare: 0.5, stopShare: 0.3, minDist: 250 } as const;
+export const BTC_FLOOD = { entryShare: 0.5, stopShare: 0.3, minDist: 100 } as const;
+
+/** The take profit nearer the entry (on the profit side); a missing one falls back to the other. Pure. */
+export function closerTp(entry: number, direction: "BUY" | "SELL", a: number, b: number): number {
+  const side = direction === "BUY" ? 1 : -1;
+  const ok = (t: number) => Number.isFinite(t) && side * (t - entry) > 0;
+  if (!ok(b)) return a;
+  if (!ok(a)) return b;
+  return side * (a - b) <= 0 ? a : b;
+}
 
 /** How many flood slots are free: the room left under the cap after the trades already open or waiting. */
 export function floodSlots(open: number, max: number): number {
