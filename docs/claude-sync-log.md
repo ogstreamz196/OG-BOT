@@ -362,7 +362,7 @@ merged work, not open work.
 
 ## Log
 
-### 2026-12-07: Signals group posts every strategy except HFT and flood (Boss decision, no code change)
+### 2026-12-07: Signals group posts every strategy except HFT and flood (#518, Boss decision, no code change)
 The Boss asked "Is copy trade active? Not seen a signal" (Monday 01:10 UTC). Checked live: the copier placed 21 orders in 24h (1 open, 6 pending limits with SL/TP, 6 closed −20.95, latest 01:03 UTC); the signals scan ran every minute (325 setups held back in 3h: no_room 154, below_alert 60, floor 53, choppy 23), last post Sunday 06:54 UTC. The Boss then decided handover item 4: only post signals from all strategies other than HFT and flood. That is already how it works (non-flood trades over 7 days: 29 of 29 had a signal, plus 2 test trades), so the rule is written into `CLAUDE.md` and the handover item is closed.
 
 ### 2026-12-06: Weekend quiet message says why it's quiet (#517)
