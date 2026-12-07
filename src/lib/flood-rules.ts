@@ -18,7 +18,19 @@ type Plan = {
   stop: number;
   targets: number[];
   confidencePct: number;
+  market?: string;
+  entryType?: string;
 };
+
+/**
+ * Bitcoin flood trades, tighter (the Boss, 2026-12-07: "increase frequency of trades while on HFT and flood.
+ * Tighter trade entries and TP"; he chose bitcoin only). From the 7 days before: bitcoin flood made +$58 over 217
+ * trades with its take profit ~58 spreads away, while 450 of its limit orders were cancelled unfilled. So a bitcoin
+ * limit waits half as far from the price (more fill), and its stop and take profit are 0.3 of the engine's stop
+ * (~35 spreads instead of ~58), never under BTC_FLOOD_MIN_DIST dollars (about 15 spreads of ~$17). Gold and forex
+ * keep their levels: gold's take profit is already ~11 spreads and lost $500 that week.
+ */
+export const BTC_FLOOD = { entryShare: 0.5, stopShare: 0.3, minDist: 250 } as const;
 
 /** How many flood slots are free: the room left under the cap after the trades already open or waiting. */
 export function floodSlots(open: number, max: number): number {
@@ -26,11 +38,18 @@ export function floodSlots(open: number, max: number): number {
 }
 
 /** The plan with flood's tighter levels: half the stop, targets at 1R, 2R and 3R of that stop. */
-export function floodLevels<T extends Plan>(plan: T, dp: number): T {
-  const r = Math.abs(plan.entry - plan.stop) * FLOOD_STOP_SHARE;
+export function floodLevels<T extends Plan>(plan: T, dp: number, price?: number): T {
   const sign = plan.direction === "BUY" ? 1 : -1;
-  const at = (k: number) => Number((plan.entry + sign * k * r).toFixed(dp));
-  return { ...plan, stop: at(-1), targets: [at(1), at(2), at(3)] };
+  const btc = plan.market?.startsWith("BTC") ?? false;
+  let entry = plan.entry;
+  // Bitcoin's limit waits closer to the price: only a limit on the right side (a buy below, a sell above) moves.
+  if (btc && plan.entryType === "limit" && price !== undefined && Number.isFinite(price) && sign * (price - entry) > 0) {
+    entry = Number((price + (entry - price) * BTC_FLOOD.entryShare).toFixed(dp));
+  }
+  const dist = Math.abs(plan.entry - plan.stop);
+  const r = btc ? Math.max(dist * BTC_FLOOD.stopShare, BTC_FLOOD.minDist) : dist * FLOOD_STOP_SHARE;
+  const at = (k: number) => Number((entry + sign * k * r).toFixed(dp));
+  return { ...plan, entry, stop: at(-1), targets: [at(1), at(2), at(3)] };
 }
 
 /** The card with flood's levels: the stop and take profit lines replaced, the timeframe line marked 🌊. */
