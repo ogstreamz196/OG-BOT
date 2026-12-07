@@ -115,6 +115,9 @@ sync. Follow this every time.
   its own trades. So accuracy work goes on the signals bot: what it posts,
   how it reads the chart, and its estimate of when the next signal is
   likely. Change the copy bot only for how it copies (lots, tally, display).
+- **The signals group gets a card for every strategy except HFT and flood (the Boss, 2026-12-07: "Only
+  post signals from all other strats other than HFT and flood").** The copier's HFT and 1-minute flood orders
+  (`mt5_trades.flood`) are announced by the copy bot only, never posted as signals, even when they fill.
 - **Phone apps stay store-safe (the Boss's rule, 2026-11-03, for every app).**
   The Android/iOS apps load the live website, so anything that makes Google
   Play or App Store approval hard hides itself in the app at runtime
