@@ -255,7 +255,7 @@ export function StoreItemCard({
                 : ownsSportsGuide
                   ? "Open Sports Guide"
                   : isVipPass
-                    ? `${item.coin_price ?? 50} coins`
+                    ? `${item.coin_price ?? 50} O.G CA$H`
                     : isSportsGuide
                       ? "Unlock access"
                       : freeToken
