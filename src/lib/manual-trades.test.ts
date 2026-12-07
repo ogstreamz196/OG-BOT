@@ -172,17 +172,18 @@ describe("only add to winners (2026-12-02)", () => {
     // BTC sells: lower than the open ones is fine, higher is adding to a loser.
     expect(stackBlock(sell(59400), [{ status: "open", entry: 59500 }], 17, 110)).toBeNull();
     expect(stackBlock(sell(59490), [{ status: "open", entry: 59420 }], 17, 110)).not.toBeNull();
-    // Waiting orders keep a whole stop apart (2026-12-03), and at most 2 wait per market and side.
+    // Waiting orders keep a whole stop apart (2026-12-03), and at most 3 wait per market and side (2026-12-07).
     expect(stackBlock(sell(59650), [{ status: "pending", entry: 59588.76 }], 17, 110)).toMatch(
       /waits/,
     );
     expect(stackBlock(sell(59700), [{ status: "pending", entry: 59588.76 }], 17, 110)).toBeNull();
     expect(stackBlock(sell(59650), [], 17, 110)).toBeNull();
-    const two = [
+    const three = [
+      { status: "pending", entry: 59100 },
       { status: "pending", entry: 59300 },
       { status: "pending", entry: 59500 },
     ];
-    expect(stackBlock(sell(59900), two, 17, 110)).toMatch(/2 BTCUSD sell orders already wait/);
+    expect(stackBlock(sell(59900), three, 17, 110)).toMatch(/3 BTCUSD sell orders already wait/);
     // The cluster that stopped out together: gold buy limits 3 points apart on a 2.35-point stop.
     expect(stackBlock(buy(4180), [{ status: "pending", entry: 4183 }], 0.47, 2.35)).toBeNull();
     expect(stackBlock(buy(4182), [{ status: "pending", entry: 4183 }], 0.47, 2.35)).toMatch(

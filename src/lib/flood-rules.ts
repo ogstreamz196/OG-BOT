@@ -34,6 +34,70 @@ export function rangeFloodStop(tpMove: number, spread: number): number | null {
   return tpMove * FLOOD_RANGE_STOP_SHARE;
 }
 
+/**
+ * The range on a 1-minute chart (the Boss, 2026-12-07: "Sometimes the range changes so make the tp and sl
+ * appropriate"): the highest high and lowest low of the last RANGE_CANDLES closed candles, when price has
+ * touched both edges at least twice and hasn't trended through the box. Null when it isn't ranging. Pure.
+ */
+export const RANGE_CANDLES = 60;
+export type RangeBox = { top: number; bottom: number; height: number };
+export function rangeBox(cs: { h: number; l: number; c: number }[], n = RANGE_CANDLES): RangeBox | null {
+  const box = cs.slice(-n);
+  if (box.length < n) return null;
+  const top = Math.max(...box.map((c) => c.h));
+  const bottom = Math.min(...box.map((c) => c.l));
+  const height = top - bottom;
+  if (!(height > 0)) return null;
+  // Touches: separate visits to the top and bottom fifth of the box.
+  const visits = (near: (c: { h: number; l: number }) => boolean) => {
+    let n = 0;
+    let inside = false;
+    for (const c of box) {
+      const at = near(c);
+      if (at && !inside) n++;
+      inside = at;
+    }
+    return n;
+  };
+  const tops = visits((c) => c.h >= top - 0.2 * height);
+  const bottoms = visits((c) => c.l <= bottom + 0.2 * height);
+  const drift = Math.abs(box[box.length - 1].c - box[0].c);
+  if (tops < 2 || bottoms < 2 || drift > 0.6 * height) return null;
+  return { top, bottom, height };
+}
+
+/**
+ * Flood's grid on a range (the Boss, 2026-12-07: "when in flood mode just add loads in both direction at tops
+ * and bottoms of range"): GRID_LAYERS sell limits just under the top and buy limits just over the bottom, each
+ * with a stop GRID_STOP_OUT of the height outside the range and a take profit GRID_TP of the height back
+ * towards the middle, so the levels grow and shrink with the range. Only limits on the right side of the price
+ * (sells above, buys below) and only when the take profit's move is at least FLOOD_RANGE_MIN_SPREADS spreads. Pure.
+ */
+export const GRID_LAYERS = 3;
+/** The markets flood lays a grid on (the uncapped ones, one candle read each a minute). */
+export const GRID_MARKETS = ["BTCUSD", "XAUUSD"];
+/** A grid order's confidence: at the account's floor (a rule, not a chart read). */
+export const GRID_CONFIDENCE = 70;
+export const GRID_DEPTHS = [0.05, 0.15, 0.25] as const;
+export const GRID_STOP_OUT = 0.2;
+export const GRID_TP = 0.4;
+export type GridOrder = { direction: "BUY" | "SELL"; entry: number; stop: number; tp: number };
+export function rangeGrid(box: RangeBox, price: number, spread: number, dp: number): GridOrder[] {
+  const r = (x: number) => Number(x.toFixed(dp));
+  const h = box.height;
+  if (!(GRID_TP * h >= FLOOD_RANGE_MIN_SPREADS * Math.max(spread, 0))) return [];
+  const out: GridOrder[] = [];
+  for (const d of GRID_DEPTHS.slice(0, GRID_LAYERS)) {
+    const sell = box.top - d * h;
+    if (sell > price + spread)
+      out.push({ direction: "SELL", entry: r(sell), stop: r(box.top + GRID_STOP_OUT * h), tp: r(sell - GRID_TP * h) });
+    const buy = box.bottom + d * h;
+    if (buy < price - spread)
+      out.push({ direction: "BUY", entry: r(buy), stop: r(box.bottom - GRID_STOP_OUT * h), tp: r(buy + GRID_TP * h) });
+  }
+  return out;
+}
+
 /** The confidence a flood signal needs (the same floor as every trade on the account). */
 export const FLOOD_MIN_CONFIDENCE = 70;
 
@@ -178,7 +242,7 @@ export const STACK_GAP_OF_STOP = 1;
  * At most this many limit orders wait on one market and side (the Boss's 2026-12-03 screenshots: about ten
  * gold buy limits a few points apart filled together and all stopped out, twice in an hour).
  */
-export const PENDING_PER_SIDE = 2;
+export const PENDING_PER_SIDE = 3;
 
 /**
  * Only add to a market when what's already there is winning (the Boss, 2026-12-02: "tweak according to u",
@@ -192,6 +256,8 @@ export function stackBlock(
   same: { status: string; entry: number }[],
   spread: number,
   stopDistance: number,
+  /** A grid order's own spacing (rangeGrid layers sit closer than a whole stop); default a whole stop. */
+  gap = STACK_GAP_OF_STOP * stopDistance,
 ): string | null {
   const side = next.direction === "BUY" ? 1 : -1;
   const label = `${next.market} ${next.direction === "BUY" ? "buys" : "sells"}`;
@@ -201,7 +267,7 @@ export function stackBlock(
     if (!(t.entry > 0)) continue;
     if (t.status === "open" && side * (next.entry - t.entry) < spread)
       return `the open ${label} aren't in profit at this price (no adding to a losing trade)`;
-    if (t.status === "pending" && Math.abs(next.entry - t.entry) < STACK_GAP_OF_STOP * stopDistance)
+    if (t.status === "pending" && Math.abs(next.entry - t.entry) < gap)
       return `a ${label.slice(0, -1)} order already waits near this price`;
   }
   return null;
