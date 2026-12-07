@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BTC_FLOOD, closerTp, floodCard, floodLevels, floodPicks, floodSlots, rangeFloodStop, rangeFloodUsd } from "./flood-rules";
+import { BTC_FLOOD, closerTp, floodCard, floodLevels, floodPicks, floodSlots, rangeBox, rangeFloodStop, rangeFloodUsd, rangeGrid } from "./flood-rules";
 
 const plan = {
   direction: "BUY" as const,
@@ -75,7 +75,7 @@ describe("the limit order book (2 per pair, no total cap, strongest first)", () 
 });
 
 describe("trimPendingBook (the Boss's 2026-12-05 screenshot: ~70 BTC sell limits)", () => {
-  it("keeps the strongest two per market and side, then the oldest", async () => {
+  it("keeps the strongest three per market and side, then the oldest (3 since 2026-12-07)", async () => {
     const { trimPendingBook } = await import("./flood-rules");
     const o = (id: string, market: string, direction: string, confidence: number, min: number) => ({
       id,
@@ -96,7 +96,7 @@ describe("trimPendingBook (the Boss's 2026-12-05 screenshot: ~70 BTC sell limits
       trimPendingBook(book)
         .map((x) => x.id)
         .sort(),
-    ).toEqual(["c", "d"]);
+    ).toEqual(["d"]);
   });
 });
 
@@ -184,5 +184,32 @@ describe("ranging flood levels (the Boss, 2026-12-07)", () => {
   it("skips when the spread eats too much of the move", () => {
     expect(rangeFloodStop(2.5, 1)).toBeNull();
     expect(rangeFloodStop(0, 0.5)).toBeNull();
+  });
+});
+
+describe("range box and grid (the Boss, 2026-12-07)", () => {
+  // 60 one-minute candles bouncing between 100 and 110 (12 up, 12 down).
+  const cs = Array.from({ length: 60 }, (_, i) => {
+    const up = Math.floor(i / 12) % 2 === 0;
+    const c = up ? 109 : 101;
+    return { h: up ? 110 : 102, l: up ? 108 : 100, c };
+  });
+  it("finds the range", () => {
+    expect(rangeBox(cs)).toEqual({ top: 110, bottom: 100, height: 10 });
+  });
+  it("isn't a range when price trends through", () => {
+    const trend = Array.from({ length: 60 }, (_, i) => ({ h: 100 + i + 1, l: 100 + i, c: 100 + i + 0.5 }));
+    expect(rangeBox(trend)).toBeNull();
+  });
+  it("lays sells under the top and buys over the bottom, sized from the range", () => {
+    const g = rangeGrid({ top: 110, bottom: 100, height: 10 }, 105, 0.2, 2);
+    expect(g.filter((o) => o.direction === "SELL").map((o) => o.entry)).toEqual([109.5, 108.5, 107.5]);
+    expect(g.filter((o) => o.direction === "BUY").map((o) => o.entry)).toEqual([100.5, 101.5, 102.5]);
+    const top = g.find((o) => o.direction === "SELL")!;
+    expect(top.stop).toBe(112);
+    expect(top.tp).toBe(105.5);
+  });
+  it("lays nothing when the spread eats the move", () => {
+    expect(rangeGrid({ top: 110, bottom: 100, height: 10 }, 105, 2, 2)).toEqual([]);
   });
 });

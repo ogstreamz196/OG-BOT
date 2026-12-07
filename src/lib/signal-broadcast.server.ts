@@ -786,6 +786,18 @@ export async function maybeFloodFill(admin: Admin, deps: ScanDeps): Promise<stri
       decimals?: number;
       quality?: string;
     };
+    // The range on each core market's 1-minute chart (the Boss, 2026-12-07): sizes the ranging flood trades'
+    // take profit and stop, and lays flood's grid of limits at the range's top and bottom (rangeGrid).
+    const { brokerCandles } = await import("./broker-candles.server");
+    const spreads = await mt5.currentSpreads(admin).catch(() => ({}) as Record<string, number>);
+    const boxes = new Map<string, import("./flood-rules").RangeBox & { last: number }>();
+    for (const m of markets.filter((x) => rules.GRID_MARKETS.includes(x))) {
+      const cs = (await brokerCandles(mt5.brokerSymbol(m), "1m", rules.RANGE_CANDLES + 2)).filter(
+        (c) => c.t + 60_000 <= Date.now(),
+      );
+      const box = rules.rangeBox(cs);
+      if (box) boxes.set(m, { ...box, last: cs[cs.length - 1].c });
+    }
     let placed = 0;
     for (const s of rules.floodPicks(built as (Built & { plan?: FloodPlan })[])) {
       if (placed >= slots) break;
@@ -797,12 +809,52 @@ export async function maybeFloodFill(admin: Admin, deps: ScanDeps): Promise<stri
         ...s,
         reply: rules.floodCard(s.reply, tight, dp),
         // range: the chart isn't a clean trend, so the trade uses the tight $2-per-0.01-lot levels (mt5-autotrade).
-        plan: { ...tight, feeds: { ...p.feeds, flood: true, ...(p.quality && p.quality !== "Clean" ? { range: true } : {}) } },
+        plan: {
+          ...tight,
+          feeds: {
+            ...p.feeds,
+            flood: true,
+            ...(p.quality && p.quality !== "Clean" ? { range: true } : {}),
+            ...(boxes.get(p.market) ? { rangeHeight: boxes.get(p.market)!.height } : {}),
+          },
+        },
       };
       // Flood fill is HFT's own: silent in the group while HFT is on.
       if (await postOnce(admin, deps, flood, (x) => channelCard(x.reply), false, true)) placed++;
     }
-    return placed ? `filled ${placed}` : "nothing ready";
+    // The grid: limits at the top (sells) and bottom (buys) of each ranging market, straight to the account.
+    let grid = 0;
+    for (const [m, box] of boxes) {
+      const spread = Number(spreads[m]);
+      const s = built[markets.indexOf(m)];
+      const dp = s?.summary?.decimals ?? 2;
+      const price = Number(s?.summary?.price ?? box.last);
+      if (!(spread > 0) || !Number.isFinite(price)) continue;
+      for (const o of rules.rangeGrid(box, price, spread, dp)) {
+        const r = await mt5
+          .placeAutoTrade(admin, {
+            market: m,
+            label: s?.summary?.label ?? m,
+            feeds: { flood: true, grid: true, gridGap: 0.08 * box.height } as never,
+            style: "scalp",
+            timeframe: "1m",
+            direction: o.direction,
+            entry: o.entry,
+            entryType: "limit",
+            stop: o.stop,
+            targets: [o.tp, o.tp, o.tp],
+            confidencePct: rules.GRID_CONFIDENCE,
+            quality: "Choppy",
+            decimals: dp,
+            pip: null,
+            expiresAt: new Date(Date.now() + 30 * 60_000).toISOString(),
+          })
+          .catch(() => "failed");
+        if (r === "pending order placed" || r === "opened") grid++;
+      }
+    }
+    if (grid) placed += grid;
+    return placed ? `filled ${placed}${grid ? ` (grid ${grid})` : ""}` : "nothing ready";
   } catch (e) {
     console.warn("[signals] flood fill failed", e instanceof Error ? e.message : "error");
     return "failed";
