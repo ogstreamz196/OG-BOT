@@ -160,7 +160,7 @@ function RefundButton({ row }: { row: PurchaseRow }) {
                 </dd>
               </div>
               <div className="flex items-center justify-between">
-                <dt className="text-muted-foreground">Coins removed from balance</dt>
+                <dt className="text-muted-foreground">O.G CA$H removed from balance</dt>
                 <dd className="flex items-center gap-1 font-bold tabular-nums text-destructive">
                   −{coinAmount}
                   <Coins className="h-3.5 w-3.5 text-coin" />

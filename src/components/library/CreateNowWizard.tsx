@@ -1179,7 +1179,7 @@ function NasheedNotice() {
         vocals will be delivered.
       </p>
       <p className="mt-2 text-xs font-black uppercase tracking-wide text-coin">
-        Cost: {coins} OG Coins or {trackCardLabel(true)}
+        Cost: {coins} O.G CA$H or {trackCardLabel(true)}
       </p>
     </div>
   );

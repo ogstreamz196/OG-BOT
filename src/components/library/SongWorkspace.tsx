@@ -639,7 +639,7 @@ export function SongWorkspace({ song, onSaved, onRefresh }: Props) {
         announceSampleCharge(data);
         toast.success(
           editCost > 0
-            ? `${editCost} OG coins used · OG B0T is cooking your new take`
+            ? `${editCost} O.G CA$H used · OG B0T is cooking your new take`
             : "OG B0T is cooking your new take",
         );
         refreshCoinBalance();

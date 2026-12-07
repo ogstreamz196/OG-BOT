@@ -260,7 +260,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                       </DropdownMenuItem>
                     )}
                     <DropdownMenuItem asChild>
-                      <Link to="/buy-coins">Buy coins</Link>
+                      <Link to="/buy-coins">Buy O.G CA$H</Link>
                     </DropdownMenuItem>
                     <DropdownMenuItem asChild>
                       <Link to="/settings">Settings</Link>

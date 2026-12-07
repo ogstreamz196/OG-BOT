@@ -311,7 +311,7 @@ export function ArenaEmpty({ loading }: { loading?: boolean }) {
       ) : (
         <>
           <h3>😈 Think you can handle OG B0T?</h3>
-          <p>Drop your first cuss. Let's see if you can take the heat or bank some OG Coins.</p>
+          <p>Drop your first cuss. Let's see if you can take the heat or bank some O.G CA$H.</p>
         </>
       )}
     </div>

@@ -17,10 +17,10 @@ export const Route = createFileRoute("/_authenticated/buy-coins/return")({
       { title: "Purchase complete | OG B0T — AI Songs & Diss Tracks" },
       {
         name: "description",
-        content: "Your OG coin purchase is confirmed and your balance updated.",
+        content: "Your O.G CA$H purchase is confirmed and your balance updated.",
       },
       { property: "og:title", content: "Purchase complete | OG B0T — AI Songs & Diss Tracks" },
-      { property: "og:description", content: "Your OG coin purchase is confirmed." },
+      { property: "og:description", content: "Your O.G CA$H purchase is confirmed." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -126,7 +126,7 @@ function BuyCoinsReturn() {
                 ? "Payment received. Your OG SIGNAL BOT unlocks in a few seconds: get your token and the setup on your OG SIGNAL BOT page."
                 : "Payment received — your item unlocks in a few seconds. Find it on its card in the Store.")}
             {state.kind === "done" &&
-              `${state.coins} OG coins added. Your balance is now ${state.balance}.`}
+              `${state.coins} O.G CA$H added. Your balance is now ${state.balance}.`}
           </p>
           {state.kind === "vip" && state.ogVipId && <OgVipIdCard id={state.ogVipId} />}
 
