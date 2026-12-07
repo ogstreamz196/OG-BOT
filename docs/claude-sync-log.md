@@ -362,6 +362,9 @@ merged work, not open work.
 
 ## Log
 
+### 2026-12-07: Bitcoin flood, tighter entries and take profit (#520)
+The Boss: "Increase frequency of trades while on HFT and flood. Tighter trade entries and TP". Live week first (flood, spread counted): BTCUSD +$58 over 217 closed (64% wins, TP ~58 spreads, SL ~48, 450 limits cancelled unfilled); XAUUSD −$500 over 157 (39% wins, TP ~11.5 spreads); forex and exotics lost on nearly every trade. Asked; the Boss chose **bitcoin only**. `floodLevels` now takes the price: a bitcoin limit waits half as far from it, and its stop and TP are 0.3 of the engine's stop (was 0.5), at least $250. Everything else unchanged; lots still capped at 1% risk. **To watch:** BTC flood fills per day and win rate after the spread over the next few days (`mt5_trades` where `flood` and market BTCUSD); if the win rate after spread falls under ~55%, widen `BTC_FLOOD.stopShare` back towards 0.5.
+
 ### 2026-12-07: Signals group posts every strategy except HFT and flood (#518, Boss decision, no code change)
 The Boss asked "Is copy trade active? Not seen a signal" (Monday 01:10 UTC). Checked live: the copier placed 21 orders in 24h (1 open, 6 pending limits with SL/TP, 6 closed −20.95, latest 01:03 UTC); the signals scan ran every minute (325 setups held back in 3h: no_room 154, below_alert 60, floor 53, choppy 23), last post Sunday 06:54 UTC. The Boss then decided handover item 4: only post signals from all strategies other than HFT and flood. That is already how it works (non-flood trades over 7 days: 29 of 29 had a signal, plus 2 test trades), so the rule is written into `CLAUDE.md` and the handover item is closed.
 
