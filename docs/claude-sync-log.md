@@ -362,6 +362,9 @@ merged work, not open work.
 
 ## Log
 
+### 2026-12-07: Flood's room check uses flood's own stop (#522)
+Zero trades from the open on Sunday 22:00 to Monday 08:00, HFT and flood on. The scan log and `signal_shadows` showed ~1,200 setups turned down since 22:00, ~650 of them "no room" (`MIN_ROOM_R` 1.5 in trade-signal.ts), and flood only places what the engine already calls a trade, so it had nothing (last flood order 01:25). Flood trades half the stop, so the room check was sized for the wrong stop. Now flood asks carry "flood" and use `FLOOD_MIN_ROOM_R` (0.75); normal signals unchanged. Checks couldn't run here (no package registry). **To watch:** flood trade count and win rate after spread over the next day; if flood's "no room" shadows win less than its trades, put it back.
+
 ### 2026-12-07: Bitcoin flood take profit really tighter at the broker (#521)
 Checked the first orders after #520: the TP at Vantage still sat ~$217 away. The broker TP comes from the Aim low dollar target ($10 at 0.05 lot), not from `floodLevels`, and `tpAtLeastStop` lifts it to the stop distance, so #520's $250 minimum stop would have pushed TP further out. Now a bitcoin flood trade's broker TP is the closer of the dollar target and its first target (`closerTp`, flood-rules.ts), and `BTC_FLOOD.minDist` is $100 (~6 spreads). With the usual engine stop (~$376) that is a stop and TP of ~$113 (~6.6 spreads, about $5 net at 0.05 lot). Gold, forex and non-flood trades unchanged. **To watch:** same as #520; if the win rate after spread falls under ~58%, raise `stopShare`.
 
