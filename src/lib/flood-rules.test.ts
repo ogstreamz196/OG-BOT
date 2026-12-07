@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BTC_FLOOD, floodCard, floodLevels, floodPicks, floodSlots } from "./flood-rules";
+import { BTC_FLOOD, closerTp, floodCard, floodLevels, floodPicks, floodSlots } from "./flood-rules";
 
 const plan = {
   direction: "BUY" as const,
@@ -147,7 +147,7 @@ describe("bitcoin flood, tighter (the Boss, 2026-12-07)", () => {
     expect(floodLevels(sell, 2, 46000)).toMatchObject({ entry: 46250, stop: 46850, targets: [45650, 45050, 44450] });
   });
   it("never goes under the minimum distance", () => {
-    expect(floodLevels({ ...btc, stop: 45000 }, 2, 46000)).toMatchObject({ entry: 45750, stop: 45750 - BTC_FLOOD.minDist, targets: [45750 + BTC_FLOOD.minDist, 46250, 46500] });
+    expect(floodLevels({ ...btc, stop: 45300 }, 2, 46000)).toMatchObject({ entry: 45750, stop: 45750 - BTC_FLOOD.minDist, targets: [45750 + BTC_FLOOD.minDist, 45750 + 2 * BTC_FLOOD.minDist, 45750 + 3 * BTC_FLOOD.minDist] });
   });
   it("leaves market orders, wrong-side limits and a missing price where they are", () => {
     expect(floodLevels({ ...btc, entryType: "market" }, 2, 46000).entry).toBe(45500);
@@ -156,5 +156,18 @@ describe("bitcoin flood, tighter (the Boss, 2026-12-07)", () => {
   });
   it("gold and forex keep their levels", () => {
     expect(floodLevels({ ...plan, market: "XAUUSD", entryType: "limit" }, 2, 4010)).toMatchObject({ entry: 4000, stop: 3998, targets: [4002, 4004, 4006] });
+  });
+});
+
+describe("closerTp (bitcoin flood's take profit at the broker)", () => {
+  it("picks the take profit nearer the entry, on either side", () => {
+    expect(closerTp(45000, "BUY", 45217, 45113)).toBe(45113);
+    expect(closerTp(45000, "BUY", 45050, 45113)).toBe(45050);
+    expect(closerTp(45000, "SELL", 44783, 44887)).toBe(44887);
+  });
+  it("ignores a target on the wrong side or missing", () => {
+    expect(closerTp(45000, "BUY", 45217, 44900)).toBe(45217);
+    expect(closerTp(45000, "BUY", 45217, Number.NaN)).toBe(45217);
+    expect(closerTp(45000, "BUY", Number.NaN, 45113)).toBe(45113);
   });
 });
