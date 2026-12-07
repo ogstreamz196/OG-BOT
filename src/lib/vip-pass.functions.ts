@@ -65,6 +65,6 @@ export const purchaseVipPass = createServerFn({ method: "POST" })
     const { data, error } = await supabaseAdmin.rpc("purchase_vip_pass_for_user", {
       p_user: context.userId,
     });
-    if (error) throw new Error(error.message);
+    if (error) throw new Error(error.message.replace(/OG Coins?/g, "O.G CA$H"));
     return data as { ok: boolean; already_owned: boolean; username: string; password: string };
   });
