@@ -1,6 +1,6 @@
 // Owner unlock: charges `coins_per_full_unlock` and flips songs.unlocked=true.
 // Community unlock (non-owner downloading another user's revealed track):
-//   charges 3 OG coins from the buyer — 2 are burnt, 1 is transferred to the
+//   charges 3 O.G CA$H from the buyer — 2 are burnt, 1 is transferred to the
 //   song's creator as a loyalty royalty. Records an unlocked_songs ledger row
 //   so song-url mode:"full" purpose:"download" can issue the signed URL.
 import { handlePreflight, jsonResponse } from "../_shared/cors.ts";
@@ -65,7 +65,7 @@ Deno.serve(async (req) => {
         user_id: song.user_id,
         kind: "track_download",
         title: "Your track was downloaded!",
-        body: `Someone just downloaded "${song.title ?? "your track"}" and you earned ${COMMUNITY_ROYALTY} loyalty OG coin.`,
+        body: `Someone just downloaded "${song.title ?? "your track"}" and you earned ${COMMUNITY_ROYALTY} loyalty O.G CA$H.`,
         metadata: {
           song_id,
           coins: COMMUNITY_ROYALTY,

@@ -107,7 +107,7 @@ export const setTelegramWebhook = createServerFn({ method: "POST" })
       { command: "user", description: "Inspect a user by email/uuid" },
       { command: "users", description: "Search profiles" },
       { command: "stats", description: "Platform snapshot" },
-      { command: "addcoins", description: "Add or take OG coins" },
+      { command: "addcoins", description: "Add or take O.G CA$H" },
       { command: "setcoins", description: "Set an exact coin balance" },
       { command: "broadcast", description: "DM every linked user" },
     ];

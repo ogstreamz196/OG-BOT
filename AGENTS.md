@@ -88,6 +88,7 @@ Subdirectories have their own AGENTS.md; read it before changing files there.
 
 ## Coins and access
 
+- **O.G CA$H** (the Boss, 2026-12-07) is the name members see for coins, everywhere (exact spelling). Code names stay. 5 O.G CA$H = £0.99 (`CUSTOM_COIN_UNIT`), packs are bulk deals. New accounts get app_settings `signup_credits` (20, Boss → Pricing controls "Welcome O.G CA$H"). The cross-app wallet (`ogstreamz-cash`) and squishi.city payment are planned (sync log to-do list).
 - All coin moves (track purchases, welcome/Battle rewards, VIP IDs, diss-track charges/refunds) go through authenticated server functions and service-only atomic, idempotent RPCs, so retries or client calls never duplicate or authorise coin changes.
 - Coin ledger: a balance must always equal the sum of its coin_transactions. Every balance change writes a ledger row for exactly the amount applied (Boss take-aways go through src/lib/admin-coins.ts, which caps at the balance); never re-own or edit ledger rows. Audit, reconcile ("use ledger" / "keep balance") and the one-off reset live in src/lib/coin-audit.functions.ts (Boss → Money → Coin check).
 - VIP IDs are `OG` + uppercase username via the service-only function, synced on username change.

@@ -296,7 +296,7 @@ export function GuestStudio({
                       {freeTracks === 1 ? "1 track" : `${freeTracks} tracks`} free
                     </p>
                     <p className="mt-1 text-sm text-foreground/85">
-                      New accounts get {welcomeCoins} OG coins. A track costs {baseCoins}, so that's{" "}
+                      New accounts get {welcomeCoins} O.G CA$H. A track costs {baseCoins}, so that's{" "}
                       {freeTracks === 1 ? "1 track" : `${freeTracks} tracks`} on us
                       {nasheed ? ` (a Nasheed takes ${coinCost})` : ", starting with this one"}.
                     </p>

@@ -58,7 +58,7 @@ export function OgPowers({
       theme: "vault",
       emoji: "💰",
       title: "Earn OG Rewards",
-      body: "Collect OG Coins, claim daily rewards and earn lifetime referral commissions.",
+      body: "Collect O.G CA$H, claim daily rewards and earn lifetime referral commissions.",
       cta: "Start Earning",
       ctaEmoji: "🪙",
       onClick: onEarn,

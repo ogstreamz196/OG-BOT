@@ -141,7 +141,7 @@ export function QuickTopUpSheet({
               <span>
                 <span className="flex items-center gap-1.5 text-sm font-black">
                   <Sparkles className="h-3.5 w-3.5 text-primary" />
-                  {CUSTOM_COIN_UNIT.coins} OG Coins
+                  {CUSTOM_COIN_UNIT.coins} O.G CA$H
                 </span>
                 <span className="text-xs text-muted-foreground">Quickest top-up</span>
               </span>
@@ -164,7 +164,7 @@ export function QuickTopUpSheet({
                 )}
               >
                 <span>
-                  <span className="text-sm font-black">{p.coins} OG Coins</span>
+                  <span className="text-sm font-black">{p.coins} O.G CA$H</span>
                   <span className="block text-xs text-muted-foreground">{p.label} pack</span>
                 </span>
                 <span className="flex items-center gap-2 text-sm font-black tabular-nums">

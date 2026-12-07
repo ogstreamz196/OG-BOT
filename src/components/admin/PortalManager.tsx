@@ -331,7 +331,7 @@ function EditPortalSheet({
           <TabsList className="grid w-full grid-cols-4">
             <TabsTrigger value="identity">Identity</TabsTrigger>
             <TabsTrigger value="ai">AI Core</TabsTrigger>
-            <TabsTrigger value="money">Coins</TabsTrigger>
+            <TabsTrigger value="money">O.G CA$H</TabsTrigger>
             <TabsTrigger value="brand">Brand</TabsTrigger>
           </TabsList>
 
@@ -442,7 +442,7 @@ function EditPortalSheet({
 
           <TabsContent value="money" className="mt-4 space-y-4">
             <div>
-              <Label htmlFor="p-cost">Coins per generation (this portal)</Label>
+              <Label htmlFor="p-cost">O.G CA$H per generation (this portal)</Label>
               <Input
                 id="p-cost"
                 type="number"

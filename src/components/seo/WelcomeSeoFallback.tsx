@@ -69,7 +69,7 @@ export function WelcomeSeoFallback() {
           </p>
           <h3 className="mt-3 font-semibold">Earn OG Rewards</h3>
           <p className="text-muted-foreground">
-            Collect OG Coins, claim daily rewards and earn lifetime referral commissions.
+            Collect O.G CA$H, claim daily rewards and earn lifetime referral commissions.
           </p>
         </section>
 

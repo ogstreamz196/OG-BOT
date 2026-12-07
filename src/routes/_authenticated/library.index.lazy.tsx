@@ -553,7 +553,7 @@ function LibraryPage() {
     }
     // Pay upfront: 5 coins (or the 99p pack) unlocks the full track + free Take 2.
     if (balance < 5) {
-      toast.error("Each track costs 5 OG Coins — grab the 5-coin pack for 99p", {
+      toast.error("Each track costs 5 O.G CA$H — grab 5 O.G CA$H for 99p", {
         action: { label: "Buy 99p", onClick: () => void navigate({ to: "/buy-coins" }) },
         duration: 10_000,
       });
@@ -562,7 +562,7 @@ function LibraryPage() {
     if (
       typeof window !== "undefined" &&
       !window.confirm(
-        `Cook this track for 5 OG Coins? You get the full track + a free Take 2.\nBalance after: ${balance - 5} coins.`,
+        `Cook this track for 5 O.G CA$H? You get the full track + a free Take 2.\nBalance after: ${balance - 5} coins.`,
       )
     )
       return;
@@ -2246,7 +2246,7 @@ function LibraryPage() {
               <span aria-hidden className="text-primary/60">
                 •
               </span>
-              <span className="text-primary">Download · 3 OG coins or 99p</span>
+              <span className="text-primary">Download · 3 O.G CA$H or 99p</span>
             </p>
 
             {community.isLoading ? (

@@ -151,7 +151,7 @@ function SportsGuidePage() {
             <div className="flex items-center justify-between rounded-xl border border-border bg-background/60 px-4 py-3 text-sm">
               <span className="text-muted-foreground">Your balance: {balance} coins</span>
               <span className="font-mono text-lg font-black text-coin">
-                {price != null ? `${price} OG Coins` : "—"}
+                {price != null ? `${price} O.G CA$H` : "—"}
               </span>
             </div>
             {short ? (
