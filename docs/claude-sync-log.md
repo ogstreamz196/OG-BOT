@@ -362,7 +362,7 @@ merged work, not open work.
 
 ## Log
 
-### 2026-12-07: Flood's room check uses flood's own stop (#PRNUM)
+### 2026-12-07: Flood's room check uses flood's own stop (#522)
 Zero trades from the open on Sunday 22:00 to Monday 08:00, HFT and flood on. The scan log and `signal_shadows` showed ~1,200 setups turned down since 22:00, ~650 of them "no room" (`MIN_ROOM_R` 1.5 in trade-signal.ts), and flood only places what the engine already calls a trade, so it had nothing (last flood order 01:25). Flood trades half the stop, so the room check was sized for the wrong stop. Now flood asks carry "flood" and use `FLOOD_MIN_ROOM_R` (0.75); normal signals unchanged. Checks couldn't run here (no package registry). **To watch:** flood trade count and win rate after spread over the next day; if flood's "no room" shadows win less than its trades, put it back.
 
 ### 2026-12-07: Bitcoin flood take profit really tighter at the broker (#521)
