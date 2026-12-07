@@ -118,7 +118,7 @@ export const createCoinCheckoutSession = createServerFn({ method: "POST" })
         typeof stripePrice.product === "string" ? stripePrice.product : stripePrice.product.id;
       const product = await stripe.products.retrieve(productId);
       const productDescription =
-        pack.label !== basePack.label ? `${pack.label} · ${pack.coins} OG Coins` : product.name;
+        pack.label !== basePack.label ? `${pack.label} · ${pack.coins} O.G CA$H` : product.name;
 
       // When the admin has changed the price, we cannot reuse the catalog
       // price id (its unit_amount is fixed). Build a one-off price_data
@@ -282,7 +282,7 @@ export const createCustomCoinCheckoutSession = createServerFn({ method: "POST" }
 
       const customerId = await resolveOrCreateCustomer(stripe, { email, userId });
 
-      const description = `${coins} OG Coins (Custom)`;
+      const description = `${coins} O.G CA$H (Custom)`;
       // The Boss goes through the real checkout at £0 (stripe.server.ts bossFreeCheckout).
       const bossFree = await bossFreeCheckout(stripe, userId);
       const session = await stripe.checkout.sessions.create({
@@ -296,7 +296,7 @@ export const createCustomCoinCheckoutSession = createServerFn({ method: "POST" }
               currency: "gbp",
               product_data: {
                 name: `${CUSTOM_COIN_UNIT.coins}-coin top-up`,
-                description: `Each unit = ${CUSTOM_COIN_UNIT.coins} OG Coins`,
+                description: `Each unit = ${CUSTOM_COIN_UNIT.coins} O.G CA$H`,
               },
               unit_amount: CUSTOM_COIN_UNIT.priceCents,
             },

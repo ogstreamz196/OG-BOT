@@ -13,7 +13,7 @@ export default defineMcp({
   title: "OG Studio",
   version: "0.1.0",
   instructions:
-    "Tools for the OG Studio account of the signed-in user. Use `get_profile` for account details, `get_coin_balance` for the current OG coin balance, and `list_my_songs` to browse songs the user has created.",
+    "Tools for the OG Studio account of the signed-in user. Use `get_profile` for account details, `get_coin_balance` for the current O.G CA$H balance, and `list_my_songs` to browse songs the user has created.",
   auth: auth.oauth.issuer({
     issuer: `https://${projectRef}.supabase.co/auth/v1`,
     acceptedAudiences: "authenticated",

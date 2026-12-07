@@ -173,7 +173,7 @@ function ReferralsPage() {
             qc.invalidateQueries({ queryKey: ["referral-summary", user.id] });
             qc.invalidateQueries({ queryKey: ["profile", user.id] });
             if (typeof row.amount === "number" && row.amount > 0) {
-              toast.success(`+${row.amount} OG Coins referral reward`, {
+              toast.success(`+${row.amount} O.G CA$H referral reward`, {
                 description:
                   row.type === "referral_backpay"
                     ? "Cashback you were owed has been paid back."
@@ -346,7 +346,7 @@ function ReferralsPage() {
               n={3}
               icon={<Flame className="h-5 w-5" />}
               title={`You earn ${ratePct}%`}
-              body="Paid automatically in OG Coins. No limit, no expiry."
+              body="Paid automatically in O.G CA$H. No limit, no expiry."
             />
           </div>
           <p className="mt-4 flex items-center gap-1.5 text-xs text-muted-foreground">

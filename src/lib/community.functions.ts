@@ -194,7 +194,7 @@ export function calibrateAward(
   return drops[index] ?? 0;
 }
 
-/** Hidden Battle Zone daily ceiling: 2 OG Coins (20 tenths) per UTC day. */
+/** Hidden Battle Zone daily ceiling: 2 O.G CA$H (20 tenths) per UTC day. */
 export const BATTLE_DAILY_CAP_TENTHS = 20;
 
 /**

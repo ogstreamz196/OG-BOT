@@ -147,7 +147,7 @@ function PlayerCard({ song, onRefresh }: { song: FullSong; onRefresh: () => void
   const { user } = useAuth();
   const isOwner = !!user && song.user_id === user.id;
   // Community viewers (non-owners) stream the FULL track for free; downloading
-  // costs 2 OG coins (1 burnt, 1 royalty to the creator).
+  // costs 2 O.G CA$H (1 burnt, 1 royalty to the creator).
   const communityMode = !isOwner;
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- untyped table/SDK shape
@@ -344,7 +344,7 @@ function PlayerCard({ song, onRefresh }: { song: FullSong; onRefresh: () => void
         }
         if (!unlockData?.already) {
           toast.success(
-            `Charged ${unlockData?.cost ?? 3} OG coins — ${unlockData?.royalty ?? 1} sent to the creator as a royalty.`,
+            `Charged ${unlockData?.cost ?? 3} O.G CA$H — ${unlockData?.royalty ?? 1} sent to the creator as a royalty.`,
           );
         }
         await Promise.all([

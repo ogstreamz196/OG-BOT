@@ -132,7 +132,7 @@ export function nonMemberLockReply(
   const who = name ? esc(name) : "mate";
   return (
     pick(NON_MEMBER_LOCK, rand).replace("{name}", who) +
-    "\n\n🏆 Unlock the <b>OG Sports Guide</b> in the Store for just <b>10 OG Coins</b> — or go <b>PRO</b> and it's included free.\n" +
+    "\n\n🏆 Unlock the <b>OG Sports Guide</b> in the Store for just <b>10 O.G CA$H</b> — or go <b>PRO</b> and it's included free.\n" +
     "💸 Skint? Earn coins by inviting your mates with your OG code, or 5 coins is only 99p.\n" +
     "👉 Sign up, then the whole card's yours."
   );

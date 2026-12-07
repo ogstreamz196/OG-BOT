@@ -450,7 +450,7 @@ Deno.serve(async (req) => {
         // started again once the member has coins.
         const minBalance = t.reason === "min_balance";
         const message = minBalance
-          ? "You need at least 5 OG coins in your balance to create a song. Making it is free — earn coins by inviting friends, or top up."
+          ? "You need at least 5 O.G CA$H in your balance to create a song. Making it is free — earn coins by inviting friends, or top up."
           : "Couldn't start your song. Please try again.";
         await admin
           .from("songs")

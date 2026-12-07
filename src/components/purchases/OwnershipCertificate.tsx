@@ -95,7 +95,7 @@ export function OwnershipCertificate({ row, onClose }: { row: PurchaseRow; onClo
               <p className="mt-2 inline-flex items-center gap-2 text-4xl font-black tabular-nums text-foreground">
                 {row.amount} <Coins className="h-8 w-8 text-coin" />
               </p>
-              <p className="text-xs font-bold uppercase tracking-[0.3em] text-coin">OG Coins</p>
+              <p className="text-xs font-bold uppercase tracking-[0.3em] text-coin">O.G CA$H</p>
             </section>
 
             <dl className="relative mt-7 grid grid-cols-2 gap-3 text-left text-xs">
@@ -125,7 +125,7 @@ export function OwnershipCertificate({ row, onClose }: { row: PurchaseRow; onClo
             <footer className="relative mt-7 flex items-end justify-between gap-4">
               <div className="min-w-0 text-[0.7rem] leading-relaxed text-muted-foreground">
                 <p>
-                  OG Coins are a non-transferable licence for use inside OG B0T. Coins already used
+                  O.G CA$H is a non-transferable licence for use inside OG B0T. O.G CA$H already used
                   cannot be refunded.
                 </p>
                 <p className="mt-1">

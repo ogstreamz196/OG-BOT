@@ -8,7 +8,7 @@ export const Route = createFileRoute("/terms")({
       {
         name: "description",
         content:
-          "Terms of Use for the OG B0T app and ogbot.co.uk — subscriptions, OG Coins, generated content, acceptable use and cancellation.",
+          "Terms of Use for the OG B0T app and ogbot.co.uk — subscriptions, O.G CA$H, generated content, acceptable use and cancellation.",
       },
       { property: "og:title", content: "Terms of Use | OG B0T — AI Songs & Diss Tracks" },
       {
@@ -58,11 +58,11 @@ function TermsPage() {
           </p>
         </Section>
 
-        <Section title="2. OG Coins">
+        <Section title="2. O.G CA$H">
           <p>
-            OG Coins are a limited, non-transferable licence to use features inside OG B0T. They
-            have no cash value and cannot be exchanged for money. Unused coins are forfeited if you
-            delete your account.
+            O.G CA$H is a limited, non-transferable licence to use features inside OG B0T and the
+            other OGSTREAMZ apps. It has no cash value and cannot be exchanged for money. Unused
+            O.G CA$H is forfeited if you delete your account.
           </p>
           <p>
             <strong className="text-foreground">Refunds:</strong> once any coins from a purchase

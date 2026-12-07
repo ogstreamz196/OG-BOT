@@ -43,7 +43,7 @@ const goTo = (path: string) => {
 /** Below the 5-coin minimum: refuse with ways to fix the balance. */
 function refuseForBalance(terms: GenerationTerms): boolean {
   toast.error(
-    `A track costs ${terms.min_balance} OG coins (or £0.99 by card on ogbot.co.uk). Top up or earn coins to carry on.`,
+    `A track costs ${terms.min_balance} O.G CA$H (or £0.99 by card on ogbot.co.uk). Top up or earn coins to carry on.`,
     {
       duration: 12000,
       action: { label: "Get coins", onClick: () => goTo("/buy-coins") },
@@ -63,7 +63,7 @@ function confirmPaidSample(terms: GenerationTerms): Promise<boolean> {
       resolve(v);
     };
     toast.warning(
-      `You've made ${terms.unpaid_count} tracks without unlocking one, so this sample costs ${terms.sample_cost} OG coins (balance: ${terms.balance}). Unlock any of your tracks to reset free samples.`,
+      `You've made ${terms.unpaid_count} tracks without unlocking one, so this sample costs ${terms.sample_cost} O.G CA$H (balance: ${terms.balance}). Unlock any of your tracks to reset free samples.`,
       {
         duration: Infinity,
         closeButton: true,
@@ -92,7 +92,7 @@ export async function confirmGenerationAllowed(): Promise<boolean> {
   // Last free sample: warn so the next one isn't a surprise.
   if (terms.unpaid_count === terms.free_limit - 1) {
     toast.info(
-      "Heads up — that's your last free sample. Unlock one of your tracks, or the next one costs 2 OG coins.",
+      "Heads up — that's your last free sample. Unlock one of your tracks, or the next one costs 2 O.G CA$H.",
       { duration: 8000 },
     );
   }
@@ -111,11 +111,11 @@ export function announceSampleCharge(data: SampleChargeInfo | null | undefined):
   const charged = data?.sample_charged ?? 0;
   if (charged > 0) {
     toast.info(
-      `${charged} OG coins used for this sample — unlock one of your tracks to reset your free samples.`,
+      `${charged} O.G CA$H used for this sample — unlock one of your tracks to reset your free samples.`,
     );
   } else if (data?.sample_fee_warning) {
     toast.info(
-      "That was your last free sample — the next one costs 2 OG coins unless you unlock a track.",
+      "That was your last free sample — the next one costs 2 O.G CA$H unless you unlock a track.",
     );
   }
 }

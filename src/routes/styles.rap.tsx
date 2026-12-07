@@ -118,7 +118,7 @@ function RapLandingPage() {
 
         <section className="rounded-2xl border border-border bg-card p-8 text-center">
           <Coins className="mx-auto h-8 w-8 text-primary" />
-          <h2 className="mt-3 text-2xl font-bold">Earn OG Coins while you're at it</h2>
+          <h2 className="mt-3 text-2xl font-bold">Earn O.G CA$H while you're at it</h2>
           <p className="mx-auto mt-2 max-w-xl text-muted-foreground">
             Battle OG B0T in the Battle Zone, grab daily drops and earn lifetime referral
             commission — coins you can spend on more tracks. 2 tracks for the price of 1 on

@@ -56,7 +56,7 @@ export function OgCoinsPanel() {
       return capped;
     },
     onSuccess: (capped) => {
-      toast.success(`Minted ${capped} OG coins`);
+      toast.success(`Minted ${capped} O.G CA$H`);
       qc.invalidateQueries({ queryKey: ["og-free-mint-used"] });
       qc.invalidateQueries({ queryKey: ["profile"] });
     },
@@ -75,7 +75,7 @@ export function OgCoinsPanel() {
         </div>
         <div className="flex-1">
           <div className="flex items-center gap-2">
-            <h3 className="font-semibold">OG Coins — Boss free mint</h3>
+            <h3 className="font-semibold">O.G CA$H — Boss free mint</h3>
             <span className="inline-flex items-center gap-1 rounded-full border border-primary/40 bg-primary/15 px-2 py-0.5 text-[0.7rem] font-bold uppercase tracking-wider text-primary">
               <ShieldCheck className="h-3 w-3" /> Boss eyes only
             </span>

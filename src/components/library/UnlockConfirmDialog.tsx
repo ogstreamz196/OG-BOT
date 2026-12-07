@@ -195,7 +195,7 @@ export function UnlockConfirmDialog({
                 <div className="grid h-11 w-11 place-items-center rounded-full bg-primary/15">
                   <Coins className="h-5 w-5 text-primary" />
                 </div>
-                <div className="text-sm font-bold text-foreground">Pay with Coins</div>
+                <div className="text-sm font-bold text-foreground">Pay with O.G CA$H</div>
                 <div className="flex items-center gap-1 text-lg font-black text-primary">
                   {cost}
                   <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">

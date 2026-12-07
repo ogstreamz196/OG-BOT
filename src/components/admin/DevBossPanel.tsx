@@ -149,7 +149,7 @@ export function DevBossPanel({ targetUserId, currentBalance }: Props) {
       {isBoss && (
         <div className="rounded-xl border border-border bg-background/60 p-4 space-y-3">
           <Label className="text-sm font-semibold uppercase tracking-wide">
-            Boss · Burn / reclaim OG coins
+            Boss · Burn / reclaim O.G CA$H
           </Label>
           <Input
             value={bossNotes}

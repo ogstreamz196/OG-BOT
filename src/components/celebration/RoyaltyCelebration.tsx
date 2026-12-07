@@ -73,7 +73,7 @@ function Confetti() {
 
 /**
  * Listens (realtime) for creator notifications — e.g. someone downloaded their
- * track and they earned loyalty OG coins — and pops a victory celebration.
+ * track and they earned loyalty O.G CA$H — and pops a victory celebration.
  */
 export function RoyaltyCelebration({ userId }: { userId: string }) {
   const [notice, setNotice] = useState<Notice | null>(null);
@@ -129,7 +129,7 @@ export function RoyaltyCelebration({ userId }: { userId: string }) {
         </DialogHeader>
         {typeof notice?.metadata?.coins === "number" && (
           <div className="relative mx-auto flex w-fit items-center gap-2 rounded-full border border-amber-300/50 bg-amber-400/10 px-4 py-2 text-sm font-black uppercase tracking-widest text-amber-200">
-            <Coins className="h-4 w-4" />+{notice.metadata.coins} loyalty OG coin
+            <Coins className="h-4 w-4" />+{notice.metadata.coins} loyalty O.G CA$H
           </div>
         )}
         <button

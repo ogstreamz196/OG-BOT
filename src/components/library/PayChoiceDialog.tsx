@@ -3,7 +3,7 @@ import { Coins, CreditCard, Loader2 } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 
 /**
- * Last step before a track cooks: pay with OG coins or £0.99 by card. Either
+ * Last step before a track cooks: pay with O.G CA$H or £0.99 by card. Either
  * way the track comes out fully unlocked (download, share, edit).
  */
 export function PayChoiceDialog({
@@ -66,7 +66,7 @@ export function PayChoiceDialog({
             )}
             <span className="min-w-0 flex-1">
               <span className="block font-black uppercase tracking-wide">
-                Pay {coinCost} OG coins
+                Pay {coinCost} O.G CA$H
               </span>
               <span className="block text-xs text-muted-foreground">
                 {enough

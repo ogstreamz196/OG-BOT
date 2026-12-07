@@ -424,7 +424,7 @@ function UserSettingsPage() {
         {/* Coins */}
         <section className="og-panel rounded-2xl border border-border bg-card p-6 shadow-card space-y-4">
           <header>
-            <h3 className="font-semibold">Coin balance</h3>
+            <h3 className="font-semibold">O.G CA$H balance</h3>
             <p className="text-sm text-muted-foreground">
               Balance now:{" "}
               <b className="font-mono">{(profile.coin_balance ?? 0).toLocaleString()}</b>. Every
