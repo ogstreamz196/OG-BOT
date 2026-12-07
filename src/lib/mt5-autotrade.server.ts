@@ -1128,7 +1128,27 @@ export async function placeAutoTrade(admin: Admin, plan: SignalPlan): Promise<st
         volume = Math.min(volume, learn.learnedLotCap(lo, hi, share));
       }
     }
-    const eff = risk.effectiveStopDistance(stopDistance, spread, plan.market);
+    // A flood trade on a ranging chart (the Boss, 2026-12-07): take profit $2 per 0.01 lot after the spread and
+    // a stop about as far (flood-rules.ts rangeFloodStop), not the chart's wide stop.
+    const feedsF = plan.feeds as { flood?: boolean; range?: boolean } | undefined;
+    const fr = await import("./flood-rules");
+    let rangeTp: number | null = null;
+    let rangeStop: number | null = null;
+    if (feedsF?.flood && feedsF.range) {
+      const at = risk.priceForUsdProfit({
+        entry: plan.entry,
+        direction: plan.direction,
+        usd: fr.rangeFloodUsd(0.01),
+        lot: 0.01,
+        market: plan.market,
+        spread,
+        quoteUsd,
+      });
+      rangeStop = fr.rangeFloodStop(Math.abs(at - plan.entry), spread);
+      if (rangeStop == null) return "skipped: the spread is too big for a ranging flood's $2 target";
+      rangeTp = at;
+    }
+    const eff = risk.effectiveStopDistance(rangeStop ?? stopDistance, spread, plan.market);
     // Gold's wider minimum stop (5 spreads, was 4) keeps the same dollars at risk: a lot from the band,
     // picked for the 4-spread stop, is cut to match (the risk-sized lot is already sized on the wider stop).
     if (banded)
@@ -1177,12 +1197,14 @@ export async function placeAutoTrade(admin: Admin, plan: SignalPlan): Promise<st
     // Bitcoin flood aims for its own first target when that's closer than the dollar aim (the Boss, 2026-12-07:
     // "tighter trade entries and TP"; flood-rules.ts BTC_FLOOD), still never closer than the stop.
     const t1 = plan.targets[0];
-    const { closerTp } = await import("./flood-rules");
+    const { closerTp } = fr;
     const tpPrice = risk.tpAtLeastStop({
       entry: plan.entry,
       direction: plan.direction,
       tp:
-        (plan.feeds as { flood?: boolean } | undefined)?.flood && plan.market.startsWith("BTC")
+        rangeTp != null
+          ? rangeTp
+          : (plan.feeds as { flood?: boolean } | undefined)?.flood && plan.market.startsWith("BTC")
           ? closerTp(plan.entry, plan.direction, tp1, t1)
           : tp1,
       stopDistance: eff,
