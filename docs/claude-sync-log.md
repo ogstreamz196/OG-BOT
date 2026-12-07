@@ -367,7 +367,7 @@ merged work, not open work.
 
 ## Log
 
-### 2026-12-07: O.G CA$H store payments tested; last "OG Coins" messages fixed (#PRNUM)
+### 2026-12-07: O.G CA$H store payments tested; last "OG Coins" messages fixed (#524)
 Tested on the live database inside a transaction that was forced to roll back (nothing kept, checked after), as the server's service role on ogbot004 (20 welcome O.G CA$H): Sports Guide (10) bought, balance and ledger both 10, a -10 `sports_guide_access` row; buying again says already owned and charges nothing; the Vault pass (50) refused at 10; after +50 it sold. Found: the database functions still raise "Not enough OG Coins", which the store shows members; the server functions now rename it on the way out (no migration needed), and the Vault pass button said "50 coins". Note: without the service role the balance trigger keeps the balance while the ledger row goes in, so balances must only change through the server (as today).
 
 ### 2026-12-07: OG Coins renamed O.G CA$H everywhere members see it (#523)
