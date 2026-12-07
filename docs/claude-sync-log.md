@@ -367,7 +367,7 @@ merged work, not open work.
 
 ## Log
 
-### 2026-12-07: Ranging flood trades: $2 per 0.01 lot, stop about as far (#PRNUM)
+### 2026-12-07: Ranging flood trades: $2 per 0.01 lot, stop about as far (#525)
 The Boss sent a BTC 1-minute screenshot of flood sell #412630631, moved by hand to stop $1.76 / take profit $2.15: "Tp and sl should be around this much apart if the chart is ranging… profit target could be 2usd for each 0.01 lot multiple." The bot had sent it with stop 48927.55 / TP 46930.13 (~$980 / ~$1,017 away: BTC_FLOOD stopShare 0.3 of a wide 5m stop, then tpAtLeastStop). Now a flood plan whose quality isn't Clean (Mixed/Choppy) is marked feeds.range, and placeAutoTrade uses TP = $2 per 0.01 lot after the spread, stop = 0.85 of that move (min stop in spreads still applies), skip if the move is under 3 spreads. Gold 0.01: ~$2.5 TP move, stop at the 5-spread minimum. Checks couldn't run here. **To watch:** ranging flood win rate after spread; members' Windows copier still sizes its own stops (copier unchanged).
 
 ### 2026-12-07: O.G CA$H store payments tested; last "OG Coins" messages fixed (#524)
