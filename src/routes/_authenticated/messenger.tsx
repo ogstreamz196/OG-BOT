@@ -45,7 +45,7 @@ export const Route = createFileRoute("/_authenticated/messenger")({
       {
         name: "description",
         content:
-          "Step into the Battle Zone and trade insults with foul-mouth OG B0T. Earn OG Coins, then get a savage AI diss track cooked about you.",
+          "Step into the Battle Zone and trade insults with foul-mouth OG B0T. Earn O.G CA$H, then get a savage AI diss track cooked about you.",
       },
       {
         property: "og:title",
@@ -54,7 +54,7 @@ export const Route = createFileRoute("/_authenticated/messenger")({
       {
         property: "og:description",
         content:
-          "Step into the Battle Zone and trade insults with foul-mouth OG B0T. Earn OG Coins, then get a savage AI diss track cooked about you.",
+          "Step into the Battle Zone and trade insults with foul-mouth OG B0T. Earn O.G CA$H, then get a savage AI diss track cooked about you.",
       },
       { property: "og:type", content: "website" },
       { property: "og:url", content: "https://ogbot.co.uk/messenger" },

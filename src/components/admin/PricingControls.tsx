@@ -58,7 +58,7 @@ const SECTIONS: { title: string; fields: FieldRule[] }[] = [
     fields: [
       {
         key: "signup_credits",
-        label: "Welcome coins",
+        label: "Welcome O.G CA$H",
         help: "Given once to every new account. 20 covers 4 tracks at 5 coins each.",
         unit: "coins",
         min: 0,

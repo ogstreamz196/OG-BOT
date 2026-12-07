@@ -171,8 +171,8 @@ export function CoinStore({
     const labelForOrder = isVipFlow
       ? vipPlan.label
       : isCustomFlow
-        ? `Custom · ${coinsForOrder} OG Coins`
-        : `${pack!.coins} OG Coins · ${pack!.label}`;
+        ? `Custom · ${coinsForOrder} O.G CA$H`
+        : `${pack!.coins} O.G CA$H · ${pack!.label}`;
     const totalCents = isVipFlow
       ? vipPlan.priceCents
       : isCustomFlow
@@ -184,7 +184,7 @@ export function CoinStore({
         ? "coins_custom"
         : selected.pack.bundleId;
     const returnUrl = `${window.location.origin}/buy-coins/return?session_id={CHECKOUT_SESSION_ID}&pack=${returnUrlPack}`;
-    const headline = isVipFlow ? "Join OG B0T PRO" : `Buy ${coinsForOrder} OG Coins`;
+    const headline = isVipFlow ? "Join OG B0T PRO" : `Buy ${coinsForOrder} O.G CA$H`;
     const perCoin = !isVipFlow && coinsForOrder > 0 ? totalCents / 100 / coinsForOrder : 0;
     const savingsPct =
       !isVipFlow && basePerCoin > 0 && perCoin > 0
@@ -272,8 +272,8 @@ export function CoinStore({
                         {isVipFlow
                           ? vipPlan.label
                           : isCustomFlow
-                            ? `${coinsForOrder} OG Coins`
-                            : `${pack!.coins} OG Coins · ${pack!.label}`}
+                            ? `${coinsForOrder} O.G CA$H`
+                            : `${pack!.coins} O.G CA$H · ${pack!.label}`}
                       </p>
                       {!isVipFlow && (
                         <p className="og-st-muted mt-0.5 text-xs font-bold uppercase tracking-wider tabular-nums">
@@ -295,7 +295,7 @@ export function CoinStore({
                     label={isVipFlow ? "Plan" : "Pack"}
                     value={isVipFlow ? vipPlan.label : isCustomFlow ? "Custom" : pack!.label}
                   />
-                  {!isVipFlow && <Row label="Coins" value={`${coinsForOrder} OG Coins`} />}
+                  {!isVipFlow && <Row label="O.G CA$H" value={`${coinsForOrder} O.G CA$H`} />}
                   {!isVipFlow && (
                     <Row
                       label="Per coin"
@@ -371,7 +371,7 @@ export function CoinStore({
                     body={
                       isVipFlow
                         ? "All PRO perks activate the moment payment confirms."
-                        : `${coinsForOrder} OG Coins credited within seconds — no waiting.`
+                        : `${coinsForOrder} O.G CA$H credited within seconds — no waiting.`
                     }
                   />
                   <NextStep
@@ -595,7 +595,7 @@ export function CoinStore({
               </div>
               <div
                 role="status"
-                aria-label={`Wallet balance ${profile?.coin_balance ?? 0} OG coins`}
+                aria-label={`Wallet balance ${profile?.coin_balance ?? 0} O.G CA$H`}
                 className="og-store__balance flex items-center gap-2.5 px-3 py-2"
               >
                 <span aria-hidden className="og-store-coin h-9 w-9 text-[0.7rem]">
@@ -619,7 +619,7 @@ export function CoinStore({
 
         <StoreNav
           items={[
-            { id: "section-bundles", label: "Coins", icon: <Coins className="h-4 w-4" /> },
+            { id: "section-bundles", label: "O.G CA$H", icon: <Coins className="h-4 w-4" /> },
             { id: "section-vip", label: "PRO", icon: <Crown className="h-4 w-4" /> },
             { id: "section-unlocks", label: "Unlocks", icon: <Lock className="h-4 w-4" /> },
             { id: "section-account", label: "History", icon: <Wallet className="h-4 w-4" /> },
@@ -690,7 +690,7 @@ export function CoinStore({
             <span className="min-w-0 flex-1">
               <span className="og-store__eyebrow og-st-gold">Best value · {bestPack.label}</span>
               <span className="og-store__title mt-1 block text-xl sm:text-2xl">
-                {bestPack.coins} OG Coins
+                {bestPack.coins} O.G CA$H
               </span>
               <span className="og-st-muted mt-1 block text-sm">
                 {CURRENCY_SYMBOL}
@@ -713,7 +713,7 @@ export function CoinStore({
           <StoreSectionHead
             id="section-bundles-title"
             eyebrow="One-time · never expire"
-            title="OG Coins"
+            title="O.G CA$H"
             accent="gold"
             aside={
               <span className="og-store__balance og-st-gold px-2.5 py-1 text-xs font-bold">
@@ -1399,7 +1399,7 @@ function PackCard({
         type="button"
         onClick={() => onBuy(effective)}
         disabled={field !== null}
-        aria-label={`Buy ${effective.coins} OG Coins for ${CURRENCY_SYMBOL}${(effective.priceCents / 100).toFixed(2)}`}
+        aria-label={`Buy ${effective.coins} O.G CA$H for ${CURRENCY_SYMBOL}${(effective.priceCents / 100).toFixed(2)}`}
         className="og-store-btn og-store-btn--gold mt-2 w-full px-2"
       >
         Get coins
@@ -1749,7 +1749,7 @@ function CustomPackCard({ onBuy }: { onBuy: (units: number) => void }) {
             {CURRENCY_SYMBOL}
             {(totalCents / 100).toFixed(2)}
           </div>
-          <div className="mt-1 text-xs text-muted-foreground">one-time · {coins} OG coins</div>
+          <div className="mt-1 text-xs text-muted-foreground">one-time · {coins} O.G CA$H</div>
         </div>
         <button
           type="button"

@@ -88,7 +88,7 @@ export async function loadUserDossier(admin: AnyClient, userId: string): Promise
   lines.push(
     `- Recovery email on file: ${p.email && !String(p.email).endsWith("@ogstreamz.app") ? "yes" : "no — suggest adding one in Profile"}`,
   );
-  lines.push(`- OG Coins balance: ${p.coin_balance ?? 0}`);
+  lines.push(`- O.G CA$H balance: ${p.coin_balance ?? 0}`);
   if (p.og_vip_id) lines.push(`- OG PRO ID (their yearly PRO verification code): ${p.og_vip_id}`);
   lines.push(
     "- PRO cancellation rule: cancelling any time only stops auto-renew; PRO stays active until the paid month/year ends.",
@@ -187,7 +187,7 @@ export async function loadUserDossier(admin: AnyClient, userId: string): Promise
   );
   const isVipNow = hasVipRole || (sub && ["active", "trialing", "past_due"].includes(sub.status));
   lines.push(
-    `- OG Vault Access Pass: ${vault?.data?.length ? "owned — code & PIN shown on the Vault card in the Store" : "not owned — they need to buy the Vault Access Pass: £10 or 50 OG Coins in the Store (link them to https://ogbot.co.uk/buy-coins)"}`,
+    `- OG Vault Access Pass: ${vault?.data?.length ? "owned — code & PIN shown on the Vault card in the Store" : "not owned — they need to buy the Vault Access Pass: £10 or 50 O.G CA$H in the Store (link them to https://ogbot.co.uk/buy-coins)"}`,
   );
   const earned = (refEarn?.data ?? []).reduce((a: number, r: any) => a + Number(r.amount || 0), 0);
   lines.push(

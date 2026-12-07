@@ -206,18 +206,18 @@ export function StoreItemCard({
             <>
               <span className="og-st-gold block">FREE trial</span>
               <span className="block text-xs font-semibold text-muted-foreground">
-                {trialDaysLeft(vipPass.trialEndsAt)} · then £10 or 50 OG Coins
+                {trialDaysLeft(vipPass.trialEndsAt)} · then £10 or 50 O.G CA$H
               </span>
             </>
           ) : isVipPass && !ownsVipPass ? (
             <>
-              {item.coin_price ?? 50} OG Coins
+              {item.coin_price ?? 50} O.G CA$H
               <span className="block text-xs font-semibold text-muted-foreground">
                 or {formatPrice(item.price_cents, item.currency)} by card
               </span>
             </>
           ) : item.coin_price !== null ? (
-            `${item.coin_price} OG Coins`
+            `${item.coin_price} O.G CA$H`
           ) : (
             formatPrice(item.price_cents, item.currency)
           )}

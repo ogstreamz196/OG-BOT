@@ -285,7 +285,7 @@ export const upsertStoreItem = createServerFn({ method: "POST" })
     if (!Number.isInteger(data.price_cents) || data.price_cents < 0)
       throw new Error("Invalid price");
     if (data.coin_price != null && (!Number.isInteger(data.coin_price) || data.coin_price < 1))
-      throw new Error("OG Coin price must be a positive whole number");
+      throw new Error("O.G CA$H price must be a positive whole number");
     if (!CURRENCY_RE.test(data.currency)) throw new Error("Invalid currency");
     if (
       data.recurring_interval &&

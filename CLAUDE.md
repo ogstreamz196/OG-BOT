@@ -70,6 +70,9 @@ sync. Follow this every time.
   both PRO and the OG Vault pass get the **REAL OG** badge. Code names stay
   as they are (`vip` role, `og_vip_*` Stripe lookup keys, `og_vip_id`,
   `isVip`), and the OG VAULT app's own "VIP" tier is separate.
+- **The currency is O.G CA$H, exactly that spelling (the Boss, 2026-12-07).** Never "OG Coins" or "coins"
+  in anything users see. It's the main currency for every OGSTREAMZ app, beside card payments, worth
+  5 O.G CA$H = £0.99, with no cash-out. Code names stay (`coins`, `coin_transactions`, `coin_balance`).
 - **Never use the word "roast" (the Boss's rule, 2026-11-03).** Say **cuss
   battle** (to cuss = to diss someone for fun) in anything you write: app
   copy, bot replies, cards, docs and messages to the Boss. Old "roast" text

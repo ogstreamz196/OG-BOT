@@ -10,8 +10,8 @@ function supabaseForUser(ctx: ToolContext) {
 
 export default defineTool({
   name: "get_coin_balance",
-  title: "Get OG coin balance",
-  description: "Return the signed-in user's current OG coin balance.",
+  title: "Get O.G CA$H balance",
+  description: "Return the signed-in user's current O.G CA$H balance.",
   inputSchema: {},
   annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: false },
   handler: async (_input, ctx) => {
@@ -27,7 +27,7 @@ export default defineTool({
     if (error) return { content: [{ type: "text", text: error.message }], isError: true };
     const balance = data?.coin_balance ?? 0;
     return {
-      content: [{ type: "text", text: `${balance} OG coins` }],
+      content: [{ type: "text", text: `${balance} O.G CA$H` }],
       structuredContent: { coin_balance: balance },
     };
   },

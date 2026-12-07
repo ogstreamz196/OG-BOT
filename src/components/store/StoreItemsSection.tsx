@@ -276,8 +276,8 @@ export function StoreItemsSection({
             <AlertDialogTitle>Unlock {confirming?.name}?</AlertDialogTitle>
             <AlertDialogDescription>
               {confirming && balance >= confirming.price
-                ? `${confirming.price} OG Coins will come out of your balance. You'll have ${balance - confirming.price} left.`
-                : `This costs ${confirming?.price ?? 0} OG Coins and you have ${balance}. Top up first, then come back to unlock it.`}
+                ? `${confirming.price} O.G CA$H will come out of your balance. You'll have ${balance - confirming.price} left.`
+                : `This costs ${confirming?.price ?? 0} O.G CA$H and you have ${balance}. Top up first, then come back to unlock it.`}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
