@@ -775,7 +775,8 @@ export async function maybeFloodFill(admin: Admin, deps: ScanDeps): Promise<stri
       // Bitcoin from the 5-minute chart, never the 1-minute (the Boss, 2026-12-02).
       markets.map((m) =>
         deps
-          .build(`${m} signal ${m.startsWith("BTC") ? "5m" : rules.FLOOD_FRAME}`)
+          // "flood": room to the next level is measured against flood's smaller stop (the Boss, 2026-12-07).
+          .build(`${m} signal ${m.startsWith("BTC") ? "5m" : rules.FLOOD_FRAME} flood`)
           .catch(() => null),
       ),
     );

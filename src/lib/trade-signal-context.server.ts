@@ -39,6 +39,7 @@ import {
   roundStepFor,
   aggregate,
   buildPlan,
+  FLOOD_MIN_ROOM_R,
   decimalsFor,
   detectStyle,
   detectTradeIntent,
@@ -1003,6 +1004,8 @@ export async function buildTradeSignal(userText: string): Promise<TradeSignalRes
     roundStep: roundStepFor(inst.code),
     tuning: tuningFx,
     flow: flow ?? undefined,
+    // A flood ask (maybeFloodFill) measures room against flood's own, smaller stop.
+    ...(/\bflood\b/.test(userText) ? { minRoomR: FLOOD_MIN_ROOM_R } : {}),
   });
   // A proxy chart (gold from PAX Gold) without a confirmed spot price would
   // print the token's prices, not the real market's: no levels until it's back.
