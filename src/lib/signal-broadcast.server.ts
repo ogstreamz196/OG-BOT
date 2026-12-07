@@ -784,6 +784,7 @@ export async function maybeFloodFill(admin: Admin, deps: ScanDeps): Promise<stri
       stop: number;
       targets: number[];
       decimals?: number;
+      quality?: string;
     };
     let placed = 0;
     for (const s of rules.floodPicks(built as (Built & { plan?: FloodPlan })[])) {
@@ -795,7 +796,8 @@ export async function maybeFloodFill(admin: Admin, deps: ScanDeps): Promise<stri
       const flood: Built = {
         ...s,
         reply: rules.floodCard(s.reply, tight, dp),
-        plan: { ...tight, feeds: { ...p.feeds, flood: true } },
+        // range: the chart isn't a clean trend, so the trade uses the tight $2-per-0.01-lot levels (mt5-autotrade).
+        plan: { ...tight, feeds: { ...p.feeds, flood: true, ...(p.quality && p.quality !== "Clean" ? { range: true } : {}) } },
       };
       // Flood fill is HFT's own: silent in the group while HFT is on.
       if (await postOnce(admin, deps, flood, (x) => channelCard(x.reply), false, true)) placed++;

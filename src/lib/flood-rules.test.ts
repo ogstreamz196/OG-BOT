@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BTC_FLOOD, closerTp, floodCard, floodLevels, floodPicks, floodSlots } from "./flood-rules";
+import { BTC_FLOOD, closerTp, floodCard, floodLevels, floodPicks, floodSlots, rangeFloodStop, rangeFloodUsd } from "./flood-rules";
 
 const plan = {
   direction: "BUY" as const,
@@ -169,5 +169,20 @@ describe("closerTp (bitcoin flood's take profit at the broker)", () => {
     expect(closerTp(45000, "BUY", 45217, 44900)).toBe(45217);
     expect(closerTp(45000, "BUY", 45217, Number.NaN)).toBe(45217);
     expect(closerTp(45000, "BUY", Number.NaN, 45113)).toBe(45113);
+  });
+});
+
+describe("ranging flood levels (the Boss, 2026-12-07)", () => {
+  it("aims for $2 per 0.01 lot", () => {
+    expect(rangeFloodUsd(0.01)).toBe(2);
+    expect(rangeFloodUsd(0.03)).toBe(6);
+  });
+  it("puts the stop about as far as the take profit", () => {
+    // Bitcoin 0.01 lot: $2 is a $200 move, plus a $17 spread.
+    expect(rangeFloodStop(217, 17)).toBeCloseTo(184.45, 2);
+  });
+  it("skips when the spread eats too much of the move", () => {
+    expect(rangeFloodStop(2.5, 1)).toBeNull();
+    expect(rangeFloodStop(0, 0.5)).toBeNull();
   });
 });

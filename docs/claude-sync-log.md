@@ -367,6 +367,9 @@ merged work, not open work.
 
 ## Log
 
+### 2026-12-07: Ranging flood trades: $2 per 0.01 lot, stop about as far (#525)
+The Boss sent a BTC 1-minute screenshot of flood sell #412630631, moved by hand to stop $1.76 / take profit $2.15: "Tp and sl should be around this much apart if the chart is ranging… profit target could be 2usd for each 0.01 lot multiple." The bot had sent it with stop 48927.55 / TP 46930.13 (~$980 / ~$1,017 away: BTC_FLOOD stopShare 0.3 of a wide 5m stop, then tpAtLeastStop). Now a flood plan whose quality isn't Clean (Mixed/Choppy) is marked feeds.range, and placeAutoTrade uses TP = $2 per 0.01 lot after the spread, stop = 0.85 of that move (min stop in spreads still applies), skip if the move is under 3 spreads. Gold 0.01: ~$2.5 TP move, stop at the 5-spread minimum. Checks couldn't run here. **To watch:** ranging flood win rate after spread; members' Windows copier still sizes its own stops (copier unchanged).
+
 ### 2026-12-07: O.G CA$H store payments tested; last "OG Coins" messages fixed (#524)
 Tested on the live database inside a transaction that was forced to roll back (nothing kept, checked after), as the server's service role on ogbot004 (20 welcome O.G CA$H): Sports Guide (10) bought, balance and ledger both 10, a -10 `sports_guide_access` row; buying again says already owned and charges nothing; the Vault pass (50) refused at 10; after +50 it sold. Found: the database functions still raise "Not enough OG Coins", which the store shows members; the server functions now rename it on the way out (no migration needed), and the Vault pass button said "50 coins". Note: without the service role the balance trigger keeps the balance while the ledger row goes in, so balances must only change through the server (as today).
 
