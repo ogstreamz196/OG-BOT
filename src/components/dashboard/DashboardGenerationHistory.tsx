@@ -88,7 +88,7 @@ export function DashboardGenerationHistory({ songs }: { songs: RecentSong[] }) {
   async function onDelete(song: RecentSong) {
     if (
       !window.confirm(
-        `Delete "${song.title || "Untitled track"}"? Any coins in flight are refunded.`,
+        `Delete "${song.title || "Untitled track"}"? Any O.G CA$H in flight are refunded.`,
       )
     )
       return;

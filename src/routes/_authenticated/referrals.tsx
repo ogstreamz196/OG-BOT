@@ -179,7 +179,7 @@ function ReferralsPage() {
                     ? "Cashback you were owed has been paid back."
                     : row.type === "referral_payment"
                       ? "A referred member paid — your reward is in."
-                      : "A referred member used coins — your share is in.",
+                      : "A referred member used O.G CA$H — your share is in.",
               });
             }
           }
@@ -306,7 +306,7 @@ function ReferralsPage() {
             OG Partner Scheme
           </p>
           <h2 className="mt-2 font-bungee text-2xl leading-tight sm:text-4xl">
-            Get {ratePct}% of every coin your friends spend — forever.
+            Get {ratePct}% of every O.G CA$H your friends spend — forever.
             {!isVip && (
               <span className="mt-1 block text-sm font-sans font-bold text-amber-300">
                 PRO members earn 13% — upgrade to boost your cut.
@@ -351,7 +351,7 @@ function ReferralsPage() {
           </div>
           <p className="mt-4 flex items-center gap-1.5 text-xs text-muted-foreground">
             <PiggyBank className="h-3.5 w-3.5 text-amber-300" />
-            Example: a friend uses 100 coins → you get +{ratePct} OG{isVip ? "" : " (+13 as PRO)"}.
+            Example: a friend uses 100 O.G CA$H → you get +{ratePct} OG{isVip ? "" : " (+13 as PRO)"}.
           </p>
         </section>
 
@@ -495,7 +495,7 @@ function ReferralsPage() {
             icon={<Hourglass className="h-4 w-4" />}
             label="Waiting"
             value={pendingReferees.toLocaleString()}
-            sub="Not spent coins yet"
+            sub="Not spent O.G CA$H yet"
             unit=""
           />
           <StatTile
@@ -530,7 +530,7 @@ function ReferralsPage() {
                 </div>
                 <div className="text-sm font-bold">No cashback yet</div>
                 <div className="max-w-xs text-xs text-muted-foreground">
-                  When a friend you invited spends coins, your reward shows up here.
+                  When a friend you invited spends O.G CA$H, your reward shows up here.
                 </div>
               </div>
             )}

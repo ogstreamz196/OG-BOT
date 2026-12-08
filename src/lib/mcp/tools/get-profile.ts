@@ -12,7 +12,7 @@ export default defineTool({
   name: "get_profile",
   title: "Get my profile",
   description:
-    "Return the signed-in user's OG Studio profile: display name, email, coin balance, referral code, and Telegram link status.",
+    "Return the signed-in user's OG Studio profile: display name, email, O.G CA$H balance, referral code, and Telegram link status.",
   inputSchema: {},
   annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: false },
   handler: async (_input, ctx) => {

@@ -119,7 +119,7 @@ function BuyCoinsReturn() {
             {state.kind === "loading" && "Hang tight — checking with the card processor."}
             {state.kind === "error" && state.message}
             {state.kind === "pending" &&
-              "Your coins land as soon as the bank confirms. Check back in a minute."}
+              "Your O.G CA$H land as soon as the bank confirms. Check back in a minute."}
             {state.kind === "vip" && "Your PRO perks are active across the whole hub."}
             {state.kind === "item" &&
               (state.signalBot

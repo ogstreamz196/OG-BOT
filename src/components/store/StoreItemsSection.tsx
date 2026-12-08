@@ -292,7 +292,7 @@ export function StoreItemsSection({
               </button>
             ) : (
               <button type="button" className="og-store-btn og-store-btn--gold" onClick={goTopUp}>
-                Get coins
+                Get O.G CA$H
               </button>
             )}
           </AlertDialogFooter>

@@ -75,7 +75,7 @@ export function useVariations({
         if (error) throw new Error(await readInvokeError(error, "Reveal failed"));
         if (!data?.already)
           toast.success(
-            `Remake ready! New version added to your library · -${data?.cost ?? variationCost} coins`,
+            `Remake ready! New version added to your library · -${data?.cost ?? variationCost} O.G CA$H`,
           );
         setVariations((vs) => vs.map((v) => (v.id === id ? { ...v, revealed: true } : v)));
         onChanged?.();
@@ -105,7 +105,7 @@ export function useVariations({
     const total = ids.length * variationCost;
     if (ids.length === 0) return;
     if (balance < total) {
-      toast.error(`Need ${total} coins — current balance ${balance}`);
+      toast.error(`Need ${total} O.G CA$H — current balance ${balance}`);
       return;
     }
     setCheckingOut(true);
@@ -117,7 +117,7 @@ export function useVariations({
         });
       }
       setBasket(new Set());
-      toast.success(`Basket checked out · -${total} coins`);
+      toast.success(`Basket checked out · -${total} O.G CA$H`);
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Checkout interrupted");
     } finally {

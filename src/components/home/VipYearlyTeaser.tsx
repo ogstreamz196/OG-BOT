@@ -11,7 +11,7 @@ const PERKS = [
   "🎛️ Every music style",
   "👑 Gold badge + OG PRO ID",
   "💸 13% referral cashback",
-  "🪙 10 free coins a day",
+  "🪙 10 free O.G CA$H a day",
 ] as const;
 
 const YEAR = VIP_PLAN_YEARLY.priceCents / 100;

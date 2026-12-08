@@ -100,7 +100,7 @@ export function DailyDrop({ className }: { className?: string }) {
               : available
                 ? "1–3 free O.G CA$H, once a day. Tap to open."
                 : won !== null
-                  ? `You bagged ${won} coin${won === 1 ? "" : "s"}. Next drop in ${countdown}.`
+                  ? `You bagged ${won} O.G CA$H. Next drop in ${countdown}.`
                   : `Already claimed. Next drop in ${countdown}.`}
           </p>
         </div>

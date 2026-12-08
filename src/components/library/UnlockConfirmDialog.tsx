@@ -106,7 +106,7 @@ export function UnlockConfirmDialog({
         {includesSecondTake && (
           <div className="border-l-4 border-primary bg-primary/10 px-4 py-3">
             <p className="text-base font-bold text-foreground">2 tracks for the price of 1</p>
-            <p className="mt-1 text-sm text-muted-foreground">Unlock this track and get Take 2 free in your library. No extra coins or card payment.</p>
+            <p className="mt-1 text-sm text-muted-foreground">Unlock this track and get Take 2 free in your library. No extra O.G CA$H or card payment.</p>
           </div>
         )}
 
@@ -115,7 +115,7 @@ export function UnlockConfirmDialog({
             <div className="flex flex-col items-center justify-center rounded-xl border border-border bg-muted/30 p-6 text-center">
               <CreditCard className="mb-2 h-8 w-8 text-primary" />
               <p className="mb-4 text-sm text-muted-foreground">
-                One-off payment · Card, Apple Pay or Google Pay. No coins needed.
+                One-off payment · Card, Apple Pay or Google Pay. No O.G CA$H needed.
               </p>
               <Button
                 className="w-full"
@@ -160,12 +160,12 @@ export function UnlockConfirmDialog({
                   <span>Preview → Full HQ download</span>
                 </div>
                 <div className="flex items-center gap-1 text-sm font-semibold text-coin">
-                  <Coins className="h-4 w-4" /> {cost} coins
+                  <Coins className="h-4 w-4" /> {cost} O.G CA$H
                 </div>
               </div>
               {royalty > 0 && (
                 <p className="mt-2 text-xs text-muted-foreground">
-                  Includes <strong className="text-foreground">{royalty}</strong> coin royalty to
+                  Includes <strong className="text-foreground">{royalty}</strong> O.G CA$H royalty to
                   the original creator · {burnt} burnt.
                 </p>
               )}
@@ -199,7 +199,7 @@ export function UnlockConfirmDialog({
                 <div className="flex items-center gap-1 text-lg font-black text-primary">
                   {cost}
                   <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                    coins
+                    O.G CA$H
                   </span>
                 </div>
                 {busy ? (
@@ -235,7 +235,7 @@ export function UnlockConfirmDialog({
             {/* Insufficient coins note */}
             {!canAfford && (
               <p className="text-center text-xs text-destructive">
-                {cardAvailable ? `Not enough coins — pay ${CARD_PRICE_LABEL} by card, or top up in the Store.` : "Not enough coins — top up in the Store."}
+                {cardAvailable ? `Not enough O.G CA$H — pay ${CARD_PRICE_LABEL} by card, or top up in the Store.` : "Not enough O.G CA$H — top up in the Store."}
               </p>
             )}
 
