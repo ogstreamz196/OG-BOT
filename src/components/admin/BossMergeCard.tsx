@@ -29,7 +29,7 @@ const LABELS: Record<string, string> = {
   og_messages: "OG B0T chat messages",
   community_messages: "Battle Zone messages",
   telegram_sign_in_events: "Telegram events",
-  coin_transactions: "coin history entries",
+  coin_transactions: "O.G CA$H history entries",
   payment_refunds: "refund records",
   sports_guide_access: "Sports Guide access",
   vip_pass_purchases: "Vault pass",
@@ -47,7 +47,7 @@ function Summary({ c, label }: { c: MergeCandidate; label: string }) {
       <p className="mt-0.5 truncate font-semibold">{c.display_name || c.email || c.id}</p>
       <p className="truncate text-xs text-muted-foreground">{c.email}</p>
       <p className="mt-1.5 text-xs">
-        {c.songs} tracks · {c.coin_balance} coins ·{" "}
+        {c.songs} tracks · {c.coin_balance} O.G CA$H ·{" "}
         {c.telegram_linked
           ? `Telegram ${c.telegram_username ? "@" + c.telegram_username : "linked"}`
           : "No Telegram"}
@@ -115,7 +115,7 @@ export function BossMergeCard({ userId }: { userId: string }) {
         <div>
           <h3 className="font-semibold">Merge a duplicate account</h3>
           <p className="text-sm text-muted-foreground">
-            Moves another account's tracks, coins, chats, Telegram link and referrals into this one.
+            Moves another account's tracks, O.G CA$H, chats, Telegram link and referrals into this one.
             The emptied duplicate can then be deleted.
           </p>
         </div>
@@ -175,7 +175,7 @@ export function BossMergeCard({ userId }: { userId: string }) {
         <div className="rounded-xl border border-dashed border-border bg-background/40 p-3 text-sm">
           <p className="font-semibold">Merged</p>
           <ul className="mt-1 list-disc space-y-0.5 pl-5 text-xs">
-            {result.coinsMoved > 0 ? <li>{result.coinsMoved} coins</li> : null}
+            {result.coinsMoved > 0 ? <li>{result.coinsMoved} O.G CA$H</li> : null}
             {Object.entries(result.moved).map(([k, n]) => (
               <li key={k}>{k === "telegram" ? LABELS[k] : `${n} ${LABELS[k] ?? k}`}</li>
             ))}

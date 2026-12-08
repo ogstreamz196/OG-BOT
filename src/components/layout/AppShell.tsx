@@ -70,7 +70,7 @@ const routeTitles: Record<string, string> = {
   "/": "Home",
   "/library": "Music",
   "/messenger": "OG B0T",
-  "/buy-coins": "Buy Coins",
+  "/buy-coins": "Buy O.G CA$H",
   "/store": "OG Store",
   "/signals": "OG Signals",
   "/copier": "OG SIGNAL BOT",

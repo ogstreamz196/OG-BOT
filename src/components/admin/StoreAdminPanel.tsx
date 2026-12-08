@@ -256,7 +256,7 @@ export function StoreAdminPanel() {
       <div className="w-full min-w-0 space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="max-w-xl text-sm text-muted-foreground">
-            Add items across coins, subscriptions and random loot. Each item is checkout-ready.
+            Add items across O.G CA$H, subscriptions and random loot. Each item is checkout-ready.
           </p>
           <div className="flex gap-2">
             <Button variant="outline" size="sm" onClick={() => setCatDialog(true)}>
@@ -591,7 +591,7 @@ export function StoreAdminPanel() {
                 />
               </div>
               <div>
-                <Label>Coin reward (optional)</Label>
+                <Label>O.G CA$H reward (optional)</Label>
                 <Input
                   type="number"
                   value={form.coin_reward}

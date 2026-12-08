@@ -55,7 +55,7 @@ Deno.serve(async (req) => {
   if (deductErr) {
     await admin.from("songs").update({ revealed: false }).eq("id", song_id);
     return jsonResponse(
-      { error: "Not enough coins for this remake", code: "insufficient_coins" },
+      { error: "Not enough O.G CA$H for this remake", code: "insufficient_coins" },
       402,
     );
   }

@@ -60,7 +60,7 @@ export function DeleteAccountDialog({
         <AlertDialogHeader>
           <AlertDialogTitle>Delete {name}?</AlertDialogTitle>
           <AlertDialogDescription>
-            This permanently deletes the account, tracks, coins and linked data. It can't be undone.
+            This permanently deletes the account, tracks, O.G CA$H and linked data. It can't be undone.
             Type DELETE to confirm.
           </AlertDialogDescription>
         </AlertDialogHeader>

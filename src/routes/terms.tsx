@@ -14,7 +14,7 @@ export const Route = createFileRoute("/terms")({
       {
         property: "og:description",
         content:
-          "The rules for using OG B0T: subscriptions, coins, generated tracks, acceptable use and cancellation.",
+          "The rules for using OG B0T: subscriptions, O.G CA$H, generated tracks, acceptable use and cancellation.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -65,9 +65,9 @@ function TermsPage() {
             O.G CA$H is forfeited if you delete your account.
           </p>
           <p>
-            <strong className="text-foreground">Refunds:</strong> once any coins from a purchase
+            <strong className="text-foreground">Refunds:</strong> once any O.G CA$H from a purchase
             have been used, that purchase cannot be refunded. Website purchases can only be refunded
-            within 14 days and only while all of the purchased coins are unused. Purchases made in
+            within 14 days and only while all of the purchased O.G CA$H are unused. Purchases made in
             the Apple App Store or Google Play are refunded by Apple or Google under their own rules
             and time limits. Contact{" "}
             <a href="mailto:ogbot196@gmail.com" className="text-primary underline">

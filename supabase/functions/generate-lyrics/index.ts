@@ -146,7 +146,7 @@ Deno.serve(async (req) => {
     const deductErr = null;
     if (deductErr) {
       await updateProgress(0, "");
-      return jsonResponse({ error: "Insufficient coins", code: "insufficient_coins" }, 402);
+      return jsonResponse({ error: "Insufficient O.G CA$H", code: "insufficient_coins" }, 402);
     }
     await updateProgress(20, "Finding the vibe…");
 

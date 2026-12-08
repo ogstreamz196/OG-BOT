@@ -88,7 +88,7 @@ function Consent() {
     <main className="mx-auto max-w-lg p-6 text-white">
       <h1 className="text-2xl font-bold mb-2">Connect {clientName} to OG Studio</h1>
       <p className="text-white/80 mb-4">
-        This lets {clientName} use OG Studio as you — reading your profile, coin balance, and songs
+        This lets {clientName} use OG Studio as you — reading your profile, O.G CA$H balance, and songs
         through the tools you've enabled.
       </p>
       <div className="rounded-lg border border-white/10 bg-black/30 p-4 mb-4">

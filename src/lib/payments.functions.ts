@@ -64,7 +64,7 @@ export const createCoinCheckoutSession = createServerFn({ method: "POST" })
   .validator((data: { priceId: string; returnUrl: string; environment: StripeEnv }) => {
     if (!/^[a-zA-Z0-9_-]+$/.test(data.priceId)) throw new Error("Invalid priceId");
     const pack = findCoinPackByPriceId(data.priceId);
-    if (!pack) throw new Error("Unknown coin pack");
+    if (!pack) throw new Error("Unknown O.G CA$H pack");
     if (data.environment !== "sandbox" && data.environment !== "live") {
       throw new Error("Invalid environment");
     }
@@ -412,7 +412,7 @@ export const reconcileCoinSession = createServerFn({ method: "POST" })
       const metaCoins = meta.coins ? Number(meta.coins) : 0;
       const pack = bundleId ? findCoinPackByBundleId(bundleId) : null;
       const coins = Number.isFinite(metaCoins) && metaCoins > 0 ? metaCoins : (pack?.coins ?? 0);
-      if (!coins || coins <= 0) return { error: "Could not determine coin amount" };
+      if (!coins || coins <= 0) return { error: "Could not determine O.G CA$H amount" };
 
       const reference = `stripe:${data.environment}:${session.id}`;
       const { data: result, error: creditErr } = await (supabaseAdmin as any).rpc(
@@ -886,7 +886,7 @@ export const refundCoinPurchase = createServerFn({ method: "POST" })
       const claw = (clawback ?? {}) as { clawed_back?: boolean; reason?: string; balance?: number };
       if (claw.reason === "coins_spent") {
         return {
-          error: "Coins from this purchase have already been used, so it can't be refunded.",
+          error: "O.G CA$H from this purchase have already been used, so it can't be refunded.",
         };
       }
       // "already_applied" means the coins were already taken back (e.g. an

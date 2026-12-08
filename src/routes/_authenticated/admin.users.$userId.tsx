@@ -208,7 +208,7 @@ function UserSettingsPage() {
       return { newBalance, delta: applied };
     },
     onSuccess: ({ newBalance, delta }) => {
-      toast.success(`${delta > 0 ? "+" : ""}${delta} coins · new balance ${newBalance}`);
+      toast.success(`${delta > 0 ? "+" : ""}${delta} O.G CA$H · new balance ${newBalance}`);
       setAdjust("");
       qc.invalidateQueries({ queryKey: ["admin-user-profile", userId] });
       qc.invalidateQueries({ queryKey: ["admin-member-activity", userId] });
@@ -375,14 +375,14 @@ function UserSettingsPage() {
           <RoleToggleRow
             icon={<Wrench className="h-5 w-5 text-sky-500" />}
             title="Dev"
-            description="Can manually override any user's coin balance."
+            description="Can manually override any user's O.G CA$H balance."
             checked={roles.includes("dev")}
             userId={profile.id}
             role="dev"
             rpc="set_dev_admin"
             paramKey="make_dev"
             confirm={{
-              grant: "Give this member Dev access? Dev can override any member's coin balance.",
+              grant: "Give this member Dev access? Dev can override any member's O.G CA$H balance.",
               revoke: "Remove Dev access from this member?",
             }}
           />
@@ -390,7 +390,7 @@ function UserSettingsPage() {
           <RoleToggleRow
             icon={<Flame className="h-5 w-5 text-orange-500" />}
             title="Boss"
-            description="Full Boss access: every Boss page, coins, roles and member tools."
+            description="Full Boss access: every Boss page, O.G CA$H, roles and member tools."
             checked={isAdminUser || roles.includes("boss")}
             userId={profile.id}
             role="boss"
@@ -461,7 +461,7 @@ function UserSettingsPage() {
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="adjust-balance">Add or take away coins</Label>
+              <Label htmlFor="adjust-balance">Add or take away O.G CA$H</Label>
               <p className="text-xs text-muted-foreground">
                 + adds this many to the balance, − takes this many away.
               </p>
@@ -479,7 +479,7 @@ function UserSettingsPage() {
                   variant="outline"
                   onClick={() => adjustCoins.mutate(adjustParsed)}
                   disabled={!adjustValid || adjustCoins.isPending}
-                  title="Add coins"
+                  title="Add O.G CA$H"
                 >
                   <Plus className="h-4 w-4" />
                 </Button>
@@ -487,7 +487,7 @@ function UserSettingsPage() {
                   variant="outline"
                   onClick={() => adjustCoins.mutate(-adjustParsed)}
                   disabled={!adjustValid || adjustCoins.isPending}
-                  title="Subtract coins"
+                  title="Subtract O.G CA$H"
                 >
                   <Minus className="h-4 w-4" />
                 </Button>

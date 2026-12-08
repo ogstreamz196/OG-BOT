@@ -203,7 +203,7 @@ export function CoinStore({
         <PaymentTestModeBanner />
         <div className="og-store mx-auto max-w-2xl">
           <Button variant="ghost" className="mb-4 -ml-2" onClick={clearSelection}>
-            <ArrowLeft className="mr-2 h-4 w-4" /> Back to coin packs
+            <ArrowLeft className="mr-2 h-4 w-4" /> Back to O.G CA$H packs
           </Button>
           <div className="overflow-hidden rounded-3xl border border-border bg-card shadow-card">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/60 bg-gradient-to-br from-coin/15 via-card to-card px-4 py-3 sm:px-5 sm:py-4">
@@ -279,7 +279,7 @@ export function CoinStore({
                         <p className="og-st-muted mt-0.5 text-xs font-bold uppercase tracking-wider tabular-nums">
                           {CURRENCY_SYMBOL}
                           {(totalCents / 100).toFixed(2)} · {CURRENCY_SYMBOL}
-                          {perCoin.toFixed(3)} per coin
+                          {perCoin.toFixed(3)} per O.G CA$H
                           {savingsPct > 0 ? ` · save ${savingsPct}%` : ""}
                         </p>
                       )}
@@ -298,7 +298,7 @@ export function CoinStore({
                   {!isVipFlow && <Row label="O.G CA$H" value={`${coinsForOrder} O.G CA$H`} />}
                   {!isVipFlow && (
                     <Row
-                      label="Per coin"
+                      label="Per O.G CA$H"
                       value={`${CURRENCY_SYMBOL}${perCoin.toFixed(3)}`}
                       hint={savingsPct > 0 ? `Save ${savingsPct}% vs smallest pack` : undefined}
                     />
@@ -367,7 +367,7 @@ export function CoinStore({
                   />
                   <NextStep
                     n={2}
-                    title={isVipFlow ? "PRO unlocks instantly" : "Coins land in your wallet"}
+                    title={isVipFlow ? "PRO unlocks instantly" : "O.G CA$H land in your wallet"}
                     body={
                       isVipFlow
                         ? "All PRO perks activate the moment payment confirms."
@@ -376,11 +376,11 @@ export function CoinStore({
                   />
                   <NextStep
                     n={3}
-                    title={isVipFlow ? "Manage anytime in Settings" : "Start burning coins"}
+                    title={isVipFlow ? "Manage anytime in Settings" : "Start burning O.G CA$H"}
                     body={
                       isVipFlow
                         ? "Cancel or change plan whenever you like."
-                        : "Head to MusicHUB or Messenger and spend when ready. Coins never expire."
+                        : "Head to MusicHUB or Messenger and spend when ready. O.G CA$H never expire."
                     }
                   />
                 </ol>
@@ -421,7 +421,7 @@ export function CoinStore({
                             try {
                               if (isCustomFlow && coinsForOrder !== 5) {
                                 toast.error(
-                                  "Custom amounts are only on ogbot.co.uk. In the app, pick one of the coin packs.",
+                                  "Custom amounts are only on ogbot.co.uk. In the app, pick one of the O.G CA$H packs.",
                                 );
                                 return;
                               }
@@ -694,7 +694,7 @@ export function CoinStore({
               </span>
               <span className="og-st-muted mt-1 block text-sm">
                 {CURRENCY_SYMBOL}
-                {(bestPack.priceCents / 100).toFixed(2)} · {(bestPerCoin * 100).toFixed(1)}p a coin
+                {(bestPack.priceCents / 100).toFixed(2)} · {(bestPerCoin * 100).toFixed(1)}p a O.G CA$H
                 {bestSave > 0 ? ` · save ${bestSave}%` : ""}
               </span>
             </span>
@@ -744,7 +744,7 @@ export function CoinStore({
           </div>
           <CustomAmount onBuy={(units) => pickSelection({ type: "custom", units })} />
           <p className="og-st-muted mt-4 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-center text-xs">
-            <Lock className="h-3 w-3" /> Secure checkout · Apple Pay · Google Pay · Card · Coins
+            <Lock className="h-3 w-3" /> Secure checkout · Apple Pay · Google Pay · Card · O.G CA$H
             never expire
           </p>
         </section>
@@ -872,7 +872,7 @@ export function CoinStore({
                     ["Foul-mouth OG B0T", "🔒", "✓"],
                     ["Priority replies", "🔒", "✓"],
                     ["OG PRO ID + gold badge", "🔒", "✓"],
-                    ["Daily 10-coin safety net", "🔒", "✓"],
+                    ["Daily 10 O.G CA$H safety net", "🔒", "✓"],
                     ["Referral cashback", "6%", "13%"],
                   ].map(([f, a, b]) => (
                     <div
@@ -1217,7 +1217,7 @@ function PackCard({
     } else if (field === "coins") {
       const n = Math.trunc(Number(draft));
       if (!Number.isFinite(n) || n <= 0 || n > 1_000_000)
-        return toast.error("Coins must be 1–1,000,000");
+        return toast.error("O.G CA$H must be 1–1,000,000");
       next.coins = n;
     } else if (field === "price") {
       const pounds = Number(draft);
@@ -1323,7 +1323,7 @@ function PackCard({
                 </span>
               )}
               <span className="text-3xl font-black tabular-nums">{effective.coins}</span>
-              <span className="og-st-gold text-[0.7rem] font-bold">coins</span>
+              <span className="og-st-gold text-[0.7rem] font-bold">O.G CA$H</span>
             </div>
           }
         />
@@ -1391,7 +1391,7 @@ function PackCard({
           }
         />
         <p className="text-[0.7rem] text-muted-foreground">
-          {(perCoin * 100).toFixed(1)}p per coin
+          {(perCoin * 100).toFixed(1)}p per O.G CA$H
         </p>
       </div>
 
@@ -1402,7 +1402,7 @@ function PackCard({
         aria-label={`Buy ${effective.coins} O.G CA$H for ${CURRENCY_SYMBOL}${(effective.priceCents / 100).toFixed(2)}`}
         className="og-store-btn og-store-btn--gold mt-2 w-full px-2"
       >
-        Get coins
+        Get O.G CA$H
       </button>
     </div>
   );
@@ -1640,7 +1640,7 @@ function CustomPackCard({ onBuy }: { onBuy: (units: number) => void }) {
             </span>
             <span className="text-xs text-muted-foreground">
               ≈ {CURRENCY_SYMBOL}
-              {perCoin.toFixed(3)} / coin
+              {perCoin.toFixed(3)} / O.G CA$H
             </span>
           </div>
           <p className="mt-1 text-xs leading-snug text-muted-foreground sm:text-sm">
@@ -1657,11 +1657,11 @@ function CustomPackCard({ onBuy }: { onBuy: (units: number) => void }) {
           className="h-14 w-12 shrink-0 rounded-lg p-0 sm:h-16 sm:w-14"
           onClick={() => bump(-1)}
           disabled={atMin}
-          aria-label={`Remove ${CUSTOM_COIN_UNIT.coins} coins`}
+          aria-label={`Remove ${CUSTOM_COIN_UNIT.coins} O.G CA$H`}
           title={
             atMin
-              ? `Already at minimum (${minCoins} coins)`
-              : `Remove ${CUSTOM_COIN_UNIT.coins} coins`
+              ? `Already at minimum (${minCoins} O.G CA$H)`
+              : `Remove ${CUSTOM_COIN_UNIT.coins} O.G CA$H`
           }
         >
           <Minus className="h-7 w-7" />
@@ -1694,9 +1694,9 @@ function CustomPackCard({ onBuy }: { onBuy: (units: number) => void }) {
           className="h-14 w-12 shrink-0 rounded-lg p-0 sm:h-16 sm:w-14"
           onClick={() => bump(1)}
           disabled={atMax}
-          aria-label={`Add ${CUSTOM_COIN_UNIT.coins} coins`}
+          aria-label={`Add ${CUSTOM_COIN_UNIT.coins} O.G CA$H`}
           title={
-            atMax ? `Already at maximum (${maxCoins} coins)` : `Add ${CUSTOM_COIN_UNIT.coins} coins`
+            atMax ? `Already at maximum (${maxCoins} O.G CA$H)` : `Add ${CUSTOM_COIN_UNIT.coins} O.G CA$H`
           }
         >
           <Plus className="h-7 w-7" />
@@ -1733,8 +1733,8 @@ function CustomPackCard({ onBuy }: { onBuy: (units: number) => void }) {
       ) : atMin || atMax ? (
         <p className="og-st-muted relative mt-2 text-xs">
           {atMin
-            ? `You're at the minimum (${minCoins} coins).`
-            : `You're at the maximum (${maxCoins} coins).`}
+            ? `You're at the minimum (${minCoins} O.G CA$H).`
+            : `You're at the maximum (${maxCoins} O.G CA$H).`}
         </p>
       ) : null}
 
@@ -1756,7 +1756,7 @@ function CustomPackCard({ onBuy }: { onBuy: (units: number) => void }) {
           onClick={() => onBuy(units)}
           className="og-store-btn og-store-btn--gold w-full px-4 min-[400px]:w-auto"
         >
-          <Flame className="h-4 w-4" /> Get coins · {CURRENCY_SYMBOL}
+          <Flame className="h-4 w-4" /> Get O.G CA$H · {CURRENCY_SYMBOL}
           {(totalCents / 100).toFixed(2)}
         </button>
       </div>

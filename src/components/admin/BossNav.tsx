@@ -31,7 +31,7 @@ export const BOSS_AREAS = [
   {
     to: "/admin/users",
     label: "Members",
-    desc: "Find people, give or take coins, PRO and roles",
+    desc: "Find people, give or take O.G CA$H, PRO and roles",
     icon: Users,
     group: "run",
   },
@@ -45,7 +45,7 @@ export const BOSS_AREAS = [
   {
     to: "/admin/coins",
     label: "Money",
-    desc: "Coins, prices, the OG Store, payments and money checks",
+    desc: "O.G CA$H, prices, the OG Store, payments and money checks",
     icon: Coins,
     group: "run",
   },

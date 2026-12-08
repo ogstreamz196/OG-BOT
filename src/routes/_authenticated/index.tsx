@@ -78,7 +78,7 @@ export const Route = createFileRoute("/_authenticated/")({
       {
         name: "description",
         content:
-          "Your OG B0T studio: cook AI songs, cuss the bot in Battle Zone, and keep track of your coins and PRO.",
+          "Your OG B0T studio: cook AI songs, cuss the bot in Battle Zone, and keep track of your O.G CA$H and PRO.",
       },
       { property: "og:title", content: "AI Music Studio | OG B0T — AI Songs & Diss Tracks" },
       {
@@ -336,7 +336,7 @@ function DashboardHome() {
               title="Battle Zone"
               description={
                 isVip
-                  ? "Cuss OG B0T. Bank coins for every hit."
+                  ? "Cuss OG B0T. Bank O.G CA$H for every hit."
                   : "Cuss OG B0T. PRO lets him swear back."
               }
               cta="Enter Battle Zone"

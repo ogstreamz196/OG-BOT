@@ -375,8 +375,8 @@ export function BindReferrerCard() {
               className="mt-0.5"
             />
             <span>
-              I understand. {lookup.name} now owns my life in their hands and earns up to 13% of every OG
-              Coin I burn — forever.
+              I understand. {lookup.name} now owns my life in their hands and earns up to 13% of all the
+              O.G CA$H I burn — forever.
             </span>
           </label>
 

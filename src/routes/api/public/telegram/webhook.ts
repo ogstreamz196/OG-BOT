@@ -366,7 +366,7 @@ async function handleCallbackQuery(cq: {
   const buyPack = /^buy:([a-z0-9_]{1,40})$/.exec(cq.data ?? "")?.[1];
   if (buyPack) {
     if (!privateChat) {
-      await answer("Buy coins in your private chat with OG B0T.");
+      await answer("Buy O.G CA$H in your private chat with OG B0T.");
       return Response.json({ ok: true, ignored: true });
     }
     const admin = await loadAdmin();
@@ -795,7 +795,7 @@ async function mainKeys(chat_id: number) {
 // Buttons from the old category menu, still on some members' screens.
 const OLD_MENU_BUTTONS = new Set([
   "🔙 Categories",
-  "💷 Coins & Store",
+  "💷 O.G CA$H & Store",
   "🎧 Music & PRO",
   "🔐 Access",
   "🛠 Boss tools",
@@ -844,7 +844,7 @@ function menuPanel(isBoss: boolean, siteUrl: string, foul: FoulAccess) {
       [{ text: foulText, callback_data: "menu:foul" }],
       // Simple for members (the Boss, 2026-12-01): coins hold the buy button, PRO holds the Vault
       // pass; /vault, /buy and /me still work when typed.
-      [menuButton("🎧 My tracks", "tracks"), menuButton("💰 Coins", "balance")],
+      [menuButton("🎧 My tracks", "tracks"), menuButton("💰 O.G CA$H", "balance")],
       [menuButton("👑 PRO & Vault", "vip"), menuButton("⚽ Sports Guide", "sports")],
       [menuButton("📈 Copy trading", "copy"), menuButton("❓ Help", "help")],
       [{ text: "🔓 Unlink Telegram", callback_data: "menu:unlink" }],
@@ -864,7 +864,7 @@ const HELP_USER = `🤖 <b>OG B0T</b>
 
 Just type to chat with me, same brain as the in-app messenger. Or use the buttons below: 📂 Menu has everything here plus the foul mouth switch, 📈 Signals swaps in the signal buttons until you tap Back.
 
-💰 <b>Coins</b>
+💰 <b>O.G CA$H</b>
 /balance  your O.G CA$H balance
 /buy  top up O.G CA$H
 
@@ -1141,7 +1141,7 @@ async function runAdminCommand(
         _delta: delta,
       });
       if (upErr) {
-        console.error("[telegram] coin update failed", upErr);
+        console.error("[telegram] O.G CA$H update failed", upErr);
         await reply(chat_id, "⚠️ The balance didn't change. Try again in a moment.");
         return true;
       }
@@ -1193,7 +1193,7 @@ async function runAdminCommand(
       `📊 <b>OG Streamz right now</b>\n\n` +
         `👥 Members: <b>${n(users)}</b> (+${n(newToday)} in the last 24h)\n` +
         `✈️ On Telegram: <b>${n(linked)}</b>\n` +
-        `💰 Coins held: <b>${n(totalCoins)}</b>`,
+        `💰 O.G CA$H held: <b>${n(totalCoins)}</b>`,
     );
     return true;
   }
@@ -1875,7 +1875,7 @@ async function freeGroupSignal(
 
 const GROUP_NOTE =
   "\n\nGROUP CHAT: you're answering one person in a Telegram group, and everyone in it can read your reply. " +
-  "Never mention their coins, PRO status, account, email, purchases or anything else private; if they ask, tell them to DM you. " +
+  "Never mention their O.G CA$H, PRO status, account, email, purchases or anything else private; if they ask, tell them to DM you. " +
   "Keep it short and punchy, a few lines at most.";
 
 const GROUP_HELP =
@@ -1885,7 +1885,7 @@ const GROUP_HELP =
   "👋 New members get initiated the second they walk in\n" +
   "💬 <b>og</b> then a proper question\n" +
   "📈 <b>signal</b> for the strongest market right now, <b>signal btc</b> or <b>signal gold</b> for one market, add <b>holding</b> for 1-hour\n\n" +
-  "📈 Signals are free for everyone in the group. For the rest I only answer people connected to OG B0T. Not connected? I'll give you the link. Coins, PRO, the Vault and your tracks stay private in my DM.";
+  "📈 Signals are free for everyone in the group. For the rest I only answer people connected to OG B0T. Not connected? I'll give you the link. O.G CA$H, PRO, the Vault and your tracks stay private in my DM.";
 
 const CONNECT_NUDGE =
   "👋 I don't know you yet. Connect your Telegram to OG B0T and I'm all yours. " +
@@ -2648,7 +2648,7 @@ async function handleTelegramUpdate(
     const buttonMap: Record<string, string> = {
       "💰 Balance": "/balance",
       "🎧 Library": "/library",
-      "🛒 Buy Coins": "/buy",
+      "🛒 Buy O.G CA$H": "/buy",
       "👤 My Profile": "/me",
       "👑 VIP Status": "/vip",
       "👑 PRO Status": "/vip",
@@ -2818,7 +2818,7 @@ async function handleTelegramUpdate(
       await show(`💰 <b>${p?.coin_balance ?? 0}</b> O.G CA$H`, {
         reply_markup: {
           inline_keyboard: [
-            [menuButton("🪙 Buy coins here", "buy")],
+            [menuButton("🪙 Buy O.G CA$H here", "buy")],
             [{ text: "🛒 Store", url: await siteLink("/store") }],
           ],
         },
@@ -2874,7 +2874,7 @@ async function handleTelegramUpdate(
         telegramCoinPacks(admin).catch(() => []),
       ]);
       await show(
-        `💰 You've got <b>${p?.coin_balance ?? 0}</b> O.G CA$H.\n\n🪙 <b>Top up</b>: pick a pack and pay by card. Coins land the second it goes through.\nPRO and the Vault pass are in the Store.`,
+        `💰 You've got <b>${p?.coin_balance ?? 0}</b> O.G CA$H.\n\n🪙 <b>Top up</b>: pick a pack and pay by card. O.G CA$H land the second it goes through.\nPRO and the Vault pass are in the Store.`,
         {
           reply_markup: {
             inline_keyboard: [

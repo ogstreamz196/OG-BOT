@@ -368,7 +368,7 @@ export function SongWorkspace({ song, onSaved, onRefresh }: Props) {
     if (!isPending) {
       if (lastStatus.current === "pending" || lastStatus.current === "processing") {
         if (isReady) toast.success("Sample ready — full track unlocked");
-        else if (isFailed) toast.error(song.error_message || "Generation failed — coins refunded");
+        else if (isFailed) toast.error(song.error_message || "Generation failed — O.G CA$H refunded");
         // Refresh coin balance after generation settles (unlock cost or refund).
         refreshCoinBalance();
       }
@@ -497,7 +497,7 @@ export function SongWorkspace({ song, onSaved, onRefresh }: Props) {
         const msg = await readInvokeError(error, "Lyrics generation failed");
         toast.error(
           msg.toLowerCase().includes("insufficient")
-            ? "Not enough coins for a lyrics generation"
+            ? "Not enough O.G CA$H for a lyrics generation"
             : msg,
         );
         return;
@@ -676,7 +676,7 @@ export function SongWorkspace({ song, onSaved, onRefresh }: Props) {
       if (!ownsFull) {
         const data = await buyOwnerTrack({ data: { songId: song.id } });
         if (!data?.already)
-          toast.success(`Unlocked + Take 2 free · -${data?.cost ?? unlockCost} coins`);
+          toast.success(`Unlocked + Take 2 free · -${data?.cost ?? unlockCost} O.G CA$H`);
         void queryClient.invalidateQueries({ queryKey: ["library"] });
         void queryClient.invalidateQueries({ queryKey: ["recent-songs"] });
         void queryClient.invalidateQueries({ queryKey: ["variations"] });
@@ -961,7 +961,7 @@ export function SongWorkspace({ song, onSaved, onRefresh }: Props) {
                             <SelectItem key={m} value={String(m)}>
                               {m} min
                               {m > MIN_LENGTH
-                                ? ` · +${m - MIN_LENGTH} coin${m - MIN_LENGTH === 1 ? "" : "s"}`
+                                ? ` · +${m - MIN_LENGTH} O.G CA$H`
                                 : ""}
                             </SelectItem>
                           ))}
@@ -1104,7 +1104,7 @@ export function SongWorkspace({ song, onSaved, onRefresh }: Props) {
                       ) : (
                         <Sparkles className="h-4 w-4" />
                       )}
-                      {editCost > 0 ? `Cook now · ${editCost} coins` : "Cook now"}
+                      {editCost > 0 ? `Cook now · ${editCost} O.G CA$H` : "Cook now"}
                     </Button>
                   </div>
                 </CardContent>
@@ -1175,7 +1175,7 @@ export function SongWorkspace({ song, onSaved, onRefresh }: Props) {
                           <p className="font-semibold">Generation failed</p>
                           <p className="mt-0.5 text-xs opacity-90">
                             {song.error_message || "Something went wrong on OG B0T's side."} Your
-                            coins were refunded automatically.
+                            O.G CA$H were refunded automatically.
                           </p>
                         </div>
                       </div>
@@ -1217,7 +1217,7 @@ export function SongWorkspace({ song, onSaved, onRefresh }: Props) {
                         {balance < previewCost && (
                           <Button asChild size="sm" variant="secondary" className="gap-1.5">
                             <Link to="/buy-coins">
-                              <Coins className="h-3.5 w-3.5" /> Top up coins
+                              <Coins className="h-3.5 w-3.5" /> Top up O.G CA$H
                             </Link>
                           </Button>
                         )}
@@ -1288,7 +1288,7 @@ export function SongWorkspace({ song, onSaved, onRefresh }: Props) {
                       <Coins className="mt-0.5 h-4 w-4 shrink-0 text-amber-500" />
                       <div className="flex-1">
                         <p className="font-semibold text-amber-100">
-                          You need {unlockCost - balance} more coin
+                          You need {unlockCost - balance} more O.G CA$H
                           {unlockCost - balance === 1 ? "" : "s"} to unlock
                         </p>
                         <p className="text-xs text-amber-200/80">
@@ -1324,7 +1324,7 @@ export function SongWorkspace({ song, onSaved, onRefresh }: Props) {
                       </>
                     ) : (
                       <>
-                        <Lock className="h-4 w-4" /> Unlock full track · {unlockCost} coins
+                        <Lock className="h-4 w-4" /> Unlock full track · {unlockCost} O.G CA$H
                       </>
                     )}
                   </Button>
@@ -1566,7 +1566,7 @@ function getGenerationStatus(
           : "Waiting for the generator to hand back the audio…",
     detail:
       elapsed > targetSeconds
-        ? "Past the usual window — it can take a few more minutes. Nothing is stuck, and you keep your coins if it fails."
+        ? "Past the usual window — it can take a few more minutes. Nothing is stuck, and you keep your O.G CA$H if it fails."
         : "Most tracks take 2-5 minutes. We only show real progress, never a fake countdown.",
     steps: [
       { label: "Queued", detail: "Task accepted", state: "done" },
@@ -1615,7 +1615,7 @@ function GeneratingProgress({
       }
       const refunded = Number((data as { refunded?: number } | null)?.refunded ?? 0);
       toast.success(
-        refunded > 0 ? `Generation cancelled — ${refunded} coins refunded` : "Generation cancelled",
+        refunded > 0 ? `Generation cancelled — ${refunded} O.G CA$H refunded` : "Generation cancelled",
       );
       onCancelled?.();
     } catch (e) {

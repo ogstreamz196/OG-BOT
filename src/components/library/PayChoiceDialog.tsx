@@ -80,7 +80,7 @@ export function PayChoiceDialog({
               to="/store"
               className="-mt-1 text-center text-xs font-bold text-amber-300 underline underline-offset-4"
             >
-              Top up coins in the OG Store
+              Top up O.G CA$H in the OG Store
             </Link>
           ) : null}
 
@@ -101,7 +101,7 @@ export function PayChoiceDialog({
                   Pay {cardPriceLabel} by card
                 </span>
                 <span className="block text-xs text-muted-foreground">
-                  Card, Apple Pay or Google Pay. Coins stay untouched.
+                  Card, Apple Pay or Google Pay. O.G CA$H stay untouched.
                 </span>
               </span>
             </button>

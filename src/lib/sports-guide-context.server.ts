@@ -184,7 +184,7 @@ export async function quickSportsReply(
 ): Promise<string> {
   const { data: access } = await admin.rpc("has_sports_guide_access", { _user: userId });
   if (!access)
-    return "🔒 Oi, nice try! The <b>OG Sports Guide</b> is locked, mate.\n\n🏆 Unlock it in the Store for just <b>10 O.G CA$H</b> — or go <b>PRO</b> and it's included free.\n\n💸 Skint? Earn coins by inviting your mates with your OG code or smashing Battle Zone. Or stop being tight and just buy some — <b>5 coins is only 99p</b>.\n\n👉 https://www.ogbot.co.uk/buy-coins";
+    return "🔒 Oi, nice try! The <b>OG Sports Guide</b> is locked, mate.\n\n🏆 Unlock it in the Store for just <b>10 O.G CA$H</b> — or go <b>PRO</b> and it's included free.\n\n💸 Skint? Earn O.G CA$H by inviting your mates with your OG code or smashing Battle Zone. Or stop being tight and just buy some — <b>5 O.G CA$H is only 99p</b>.\n\n👉 https://www.ogbot.co.uk/buy-coins";
   const { searchListing } = await import("./sports-listing");
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);
   const listings = await loadListingsCached(admin);

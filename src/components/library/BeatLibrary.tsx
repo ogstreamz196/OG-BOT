@@ -322,7 +322,7 @@ export function BeatLibrary({
                       type="button"
                       size="sm"
                       onClick={() => onRemix(b)}
-                      aria-label={`New vocals over ${b.name} for ${remixCost} coins`}
+                      aria-label={`New vocals over ${b.name} for ${remixCost} O.G CA$H`}
                       className="h-8 shrink-0 gap-1.5 bg-gradient-brand px-2.5 text-xs font-black uppercase tracking-wide text-primary-foreground sm:px-3"
                     >
                       <Wand2 className="h-3.5 w-3.5" />
@@ -369,7 +369,7 @@ export function BeatLibrary({
                       {status}
                     </span>
                     <span className="rounded-full border border-amber-400/40 px-1.5 py-px font-black text-amber-300">
-                      {remixCost} coins to remix
+                      {remixCost} O.G CA$H to remix
                     </span>
                     {size ? <span>{size}</span> : null}
                   </p>

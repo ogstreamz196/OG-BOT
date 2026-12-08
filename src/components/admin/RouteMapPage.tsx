@@ -126,7 +126,7 @@ const ROUTES: RouteEntry[] = [
     path: "/admin/coin-audit",
     file: "_authenticated/admin.coin-audit.tsx",
     guard: "admin",
-    note: "Redirects to Money (Coin check)",
+    note: "Redirects to Money (O.G CA$H check)",
   },
   {
     path: "/admin/webhooks",

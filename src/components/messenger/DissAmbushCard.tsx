@@ -62,7 +62,7 @@ export function DissAmbushCard({
         },
       });
       const lyrics = (lyr?.lyrics ?? "").toString();
-      if (lyrErr || !lyrics) throw new Error("OG B0T choked on the bars — coins returned, try again.");
+      if (lyrErr || !lyrics) throw new Error("OG B0T choked on the bars — O.G CA$H returned, try again.");
       const { data: row, error: insErr } = await supabase
         .from("songs")
         .insert({
@@ -77,11 +77,11 @@ export function DissAmbushCard({
         } as never)
         .select("id")
         .single();
-      if (insErr || !row?.id) throw new Error("Couldn't save the track — coins returned.");
+      if (insErr || !row?.id) throw new Error("Couldn't save the track — O.G CA$H returned.");
       const { data: gen, error: genErr } = await supabase.functions.invoke("suno-generate", {
         body: { song_id: row.id, prompt: title, lyrics, title, style: `${style}, diss track`, language: "English", vocal: "Male voice", target_duration_sec: 120 },
       });
-      if (genErr || gen?.accepted === false) throw new Error("Studio's busy — coins returned, try again soon.");
+      if (genErr || gen?.accepted === false) throw new Error("Studio's busy — O.G CA$H returned, try again soon.");
       charged = false; // track started; charge stands
       onResolve(`🔥 Cooking your ${style} diss track now. Brace yourself.`);
       toast.success("Your diss track is cooking");
@@ -128,16 +128,16 @@ export function DissAmbushCard({
         {canAfford ? (
           <Button onClick={cook} disabled={busy} variant="destructive" className="w-full">
             {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Coins className="h-4 w-4" />}
-            Cook it — {DISS_TRACK_COST} coins
+            Cook it — {DISS_TRACK_COST} O.G CA$H
           </Button>
         ) : (
           <Button onClick={() => navigate({ to: "/buy-coins" })} variant="destructive" className="w-full">
-            <CreditCard className="h-4 w-4" /> Get {DISS_TRACK_COST} coins — {DISS_TRACK_PRICE_GBP}
+            <CreditCard className="h-4 w-4" /> Get {DISS_TRACK_COST} O.G CA$H — {DISS_TRACK_PRICE_GBP}
           </Button>
         )}
         {canAfford && (
           <Button onClick={() => navigate({ to: "/buy-coins" })} variant="outline" className="w-full" disabled={busy}>
-            <CreditCard className="h-4 w-4" /> Top up — {DISS_TRACK_PRICE_GBP} for {DISS_TRACK_COST} coins
+            <CreditCard className="h-4 w-4" /> Top up — {DISS_TRACK_PRICE_GBP} for {DISS_TRACK_COST} O.G CA$H
           </Button>
         )}
         <Button

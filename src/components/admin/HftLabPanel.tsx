@@ -188,7 +188,7 @@ function RapidFire({ rows, gold }: { rows: RapidRow[]; gold: boolean }) {
               <span className={best.perTrade > 0 ? "text-emerald-400" : "text-rose-400"}>
                 {sp(best.perTrade)} spreads a trade ({usd(best.dollars)} over {best.n} trades)
               </span>
-              {yard ? `; the coin flip makes ${sp(yard.perTrade)}` : ""}.
+              {yard ? `; the O.G CA$H flip makes ${sp(yard.perTrade)}` : ""}.
             </p>
           )}
           <div className="mt-2 overflow-x-auto">

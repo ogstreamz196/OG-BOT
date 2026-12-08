@@ -42,7 +42,7 @@ export function BattleCapDialog({
         </DialogHeader>
         <div className="rounded-lg border border-border bg-muted/40 p-3">
           <p className="text-xs uppercase tracking-wide text-muted-foreground">
-            Fresh coins start dropping again in
+            Fresh O.G CA$H start dropping again in
           </p>
           <p className="mt-1 font-mono text-2xl font-bold tabular-nums">{left}</p>
         </div>

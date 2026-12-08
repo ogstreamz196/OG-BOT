@@ -79,7 +79,7 @@ function TrustPage() {
 
           <Section icon={Lock} title="Data protection">
             <p>
-              Songs, lyrics, preferences and coin balances are stored per-user behind row-level
+              Songs, lyrics, preferences and O.G CA$H balances are stored per-user behind row-level
               security so one account cannot read another account's records. Internal bot
               configuration and admin tooling are restricted to signed-in users and admin roles.
             </p>

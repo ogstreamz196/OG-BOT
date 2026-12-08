@@ -21,7 +21,7 @@ export const purchaseOwnerTrack = createServerFn({ method: "POST" })
     if (error)
       throw new Error(
         /insufficient_coins/i.test(error.message)
-          ? "Not enough coins"
+          ? "Not enough O.G CA$H"
           : "Could not unlock this track. Please try again.",
       );
     return result as {
@@ -54,7 +54,7 @@ export const prepayTrack = createServerFn({ method: "POST" })
     if (error)
       throw new Error(
         /insufficient/i.test(error.message)
-          ? "Not enough coins"
+          ? "Not enough O.G CA$H"
           : "Payment failed. Please try again.",
       );
     return result as unknown as {

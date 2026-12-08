@@ -31,7 +31,7 @@ const SECTIONS: { title: string; fields: FieldRule[] }[] = [
         key: "coins_per_full_unlock",
         label: "Unlock a full track",
         help: "Owner's HQ download. Includes the bonus take.",
-        unit: "coins",
+        unit: "O.G CA$H",
         min: 0,
         max: 100000,
       },
@@ -39,7 +39,7 @@ const SECTIONS: { title: string; fields: FieldRule[] }[] = [
         key: "coins_per_remake",
         label: "Reveal a bonus take",
         help: "Opening the second version of a song on its own.",
-        unit: "coins",
+        unit: "O.G CA$H",
         min: 1,
         max: 1000,
       },
@@ -47,7 +47,7 @@ const SECTIONS: { title: string; fields: FieldRule[] }[] = [
         key: "coins_per_lyric_video",
         label: "Unlock a lyric video",
         help: "One-off charge per song.",
-        unit: "coins",
+        unit: "O.G CA$H",
         min: 0,
         max: 10000,
       },
@@ -59,8 +59,8 @@ const SECTIONS: { title: string; fields: FieldRule[] }[] = [
       {
         key: "signup_credits",
         label: "Welcome O.G CA$H",
-        help: "Given once to every new account. 20 covers 4 tracks at 5 coins each.",
-        unit: "coins",
+        help: "Given once to every new account. 20 covers 4 tracks at 5 O.G CA$H each.",
+        unit: "O.G CA$H",
         min: 0,
         max: 1000,
       },
@@ -201,7 +201,7 @@ export function PricingControls() {
 
       <p className="text-xs text-muted-foreground">
         Making a song and writing lyrics are free, so they have no price here. Editing a finished
-        track costs 2 coins (fixed in the music engine).
+        track costs 2 O.G CA$H (fixed in the music engine).
       </p>
 
       <div className="flex flex-wrap items-center justify-end gap-2">

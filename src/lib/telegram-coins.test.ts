@@ -57,7 +57,7 @@ describe("Telegram coin packs", () => {
       "buy:coins_240",
       "buy:coins_600",
     ]);
-    expect(buttons[1].text).toBe("🪙 120 coins · £9.99");
+    expect(buttons[1].text).toBe("🪙 120 O.G CA$H · £9.99");
   });
 
   it("makes a checkout the payments webhook will credit, back to the bot after", async () => {

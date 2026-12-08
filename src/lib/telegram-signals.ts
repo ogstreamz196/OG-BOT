@@ -19,12 +19,12 @@ export function withoutOneMinute(text: string): string {
 // mode it's in, so nothing has to be remembered.
 export const SIGNALS_TEXT =
   "📈 <b>Signals</b>\n" +
-  "Tap a coin for a live ⚡ <b>scalp</b>: 5-minute chart, quick in and out.\n" +
+  "Tap a O.G CA$H for a live ⚡ <b>scalp</b>: 5-minute chart, quick in and out.\n" +
   "🕐 <b>Holding</b> switches to 1-hour signals you hold for hours.";
 
 export const HOLDING_TEXT =
   "🕐 <b>Holding signals</b>\n" +
-  "Tap a coin for a 1-hour signal you hold for hours.\n" +
+  "Tap a O.G CA$H for a 1-hour signal you hold for hours.\n" +
   "⚡ <b>Scalp</b> switches back to quick 5-minute ones.";
 
 /** Back from the signal buttons to the normal bottom bar. */
