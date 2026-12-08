@@ -34,7 +34,7 @@ export const getDailyDropStatus = createServerFn({ method: "GET" })
   .handler(async ({ context }): Promise<DailyDropStatus> => {
     const { data, error } = await context.supabase
       .from("daily_drops")
-      .select("O.G CA$H, drop_date")
+      .select("coins, drop_date")
       .eq("user_id", context.userId)
       .order("drop_date", { ascending: false })
       .limit(1)

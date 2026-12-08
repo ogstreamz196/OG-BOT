@@ -19,7 +19,7 @@
  * new signal goes the other way. Needs the SIGNALS_BOT_TOKEN and
  * SIGNALS_CHANNEL_ID secrets; without them the scan does nothing.
  */
-import { priorityRotating } from "./signal-markets";
+import { priorityRotating, type SignalMarket } from "./signal-markets";
 import { signalRequest, type SignalPair, type SignalTimeframe } from "@/lib/telegram-signals";
 import type { CalendarEvent } from "./trade-signal-extras";
 import { DEFAULT_ENGINE_CONFIG, type ConcurrencyConfig } from "./engine-config";
@@ -780,7 +780,8 @@ export async function maybeFloodFill(admin: Admin, deps: ScanDeps): Promise<stri
           .catch(() => null),
       ),
     );
-    type FloodPlan = NonNullable<Built["plan"]> & {
+    type FloodPlan = Omit<NonNullable<Built["plan"]>, "market"> & {
+      market: SignalMarket;
       stop: number;
       targets: number[];
       decimals?: number;
@@ -790,7 +791,7 @@ export async function maybeFloodFill(admin: Admin, deps: ScanDeps): Promise<stri
     // take profit and stop, and lays flood's grid of limits at the range's top and bottom (rangeGrid).
     const { brokerCandles } = await import("./broker-candles.server");
     const spreads = await mt5.currentSpreads(admin).catch(() => ({}) as Record<string, number>);
-    const boxes = new Map<string, import("./flood-rules").RangeBox & { last: number }>();
+    const boxes = new Map<SignalMarket, import("./flood-rules").RangeBox & { last: number }>();
     for (const m of markets.filter((x) => rules.GRID_MARKETS.includes(x))) {
       const cs = (await brokerCandles(mt5.brokerSymbol(m), "1m", rules.RANGE_CANDLES + 2)).filter(
         (c) => c.t + 60_000 <= Date.now(),
