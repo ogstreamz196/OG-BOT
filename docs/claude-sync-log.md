@@ -367,7 +367,7 @@ merged work, not open work.
 
 ## Log
 
-### 2026-12-08: The Boss's copy switch is the master for every bot (#PRNUM)
+### 2026-12-08: The Boss's copy switch is the master for every bot (#528)
 The Boss asked that if he doesn't copy, nobody does. His copy on/off now pauses every member's OG SIGNAL BOT (open trades still managed, nothing new opens) and stops the cloud copies opening anything. When he switches copy on, each member's own switch decides as before.
 
 ### 2026-12-08: O.G CA$H rename, second pass: plain "coins" too (#527)
