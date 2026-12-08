@@ -779,9 +779,7 @@ export const COPY_ONLY_KEYBOARD = {
  * The reply to one of the option buttons, or null when it isn't one. Pure. Links open the website (the
  * signals app), so the bot and the site stay one product.
  */
-export function memberOptionReply(
-  text: string,
-): {
+export function memberOptionReply(text: string): {
   text: string;
   reply_markup: { inline_keyboard: { text: string; url?: string; callback_data?: string }[][] };
 } | null {
@@ -857,7 +855,9 @@ export function memberSettings<
   if (!k) return shared;
   return {
     ...shared,
-    paused: false,
+    // The Boss's copy switch is the master (the Boss, 2026-12-08: "If I dont copy no1 does"): off for him
+    // is off for every member; on lets each member's own switch decide (the feed adds theirs).
+    paused: !!shared.paused,
     ...(k.lotSize ? { lotBand: k.lotSize } : {}),
     ...(k.pairs === "core" ? { markets: CORE_MARKETS.slice() } : {}),
     ...(k.maxOpen ? { maxOpen: k.maxOpen } : {}),
@@ -1020,7 +1020,9 @@ export function mySettingsPanel(k: CopierKey): KeysPanel {
 }
 
 export type MySetting =
-  { lotSize: MemberBand | null } | { pairs: MemberPairs } | { maxOpen: MemberMaxOpen | null };
+  | { lotSize: MemberBand | null }
+  | { pairs: MemberPairs }
+  | { maxOpen: MemberMaxOpen | null };
 
 export type MyTap = "pause" | "resume" | "refresh" | "settings" | MySetting;
 
