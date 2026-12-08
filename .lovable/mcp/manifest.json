@@ -19,7 +19,7 @@
       {
         "name": "get_profile",
         "title": "Get my profile",
-        "description": "Return the signed-in user's OG Studio profile: display name, email, coin balance, referral code, and Telegram link status.",
+        "description": "Return the signed-in user's OG Studio profile: display name, email, O.G CA$H balance, referral code, and Telegram link status.",
         "annotations": {
           "readOnlyHint": true,
           "idempotentHint": true,
@@ -34,8 +34,8 @@
       },
       {
         "name": "get_coin_balance",
-        "title": "Get OG coin balance",
-        "description": "Return the signed-in user's current OG coin balance.",
+        "title": "Get O.G CA$H balance",
+        "description": "Return the signed-in user's current O.G CA$H balance.",
         "annotations": {
           "readOnlyHint": true,
           "idempotentHint": true,
