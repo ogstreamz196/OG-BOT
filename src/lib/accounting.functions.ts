@@ -29,7 +29,7 @@ function categorise(c: any): string {
   if (bundle.startsWith("store:")) return "Store item";
   if (bundle.includes("vip") || d.includes("vip") || d.includes("subscription") || c.invoice)
     return "PRO subscription";
-  if (bundle.startsWith("coins") || d.includes("coin")) return "Coin pack";
+  if (bundle.startsWith("coins") || d.includes("coin")) return "O.G CA$H pack";
   return "Other";
 }
 

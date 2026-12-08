@@ -31,7 +31,7 @@ export function DeleteMyAccount() {
       <div>
         <h2 className="font-semibold text-destructive">Delete account</h2>
         <p className="text-xs text-muted-foreground">
-          Permanently deletes your account, songs, coins and linked data. Purchases are not
+          Permanently deletes your account, songs, O.G CA$H and linked data. Purchases are not
           refundable after deletion. This cannot be undone.
         </p>
       </div>

@@ -396,7 +396,7 @@ export const postCommunityMessage = createServerFn({ method: "POST" })
         const lines: string[] = [];
         if (rec?.rounds)
           lines.push(
-            `${displayName} has fought ${rec.rounds} rounds, ${rec.streak_days ?? 0}-day streak, won ${rec.total_awarded_coins ?? 0} coins off you. Use it — veteran = respect-cuss, rookie = fresh meat.`,
+            `${displayName} has fought ${rec.rounds} rounds, ${rec.streak_days ?? 0}-day streak, won ${rec.total_awarded_coins ?? 0} O.G CA$H off you. Use it — veteran = respect-cuss, rookie = fresh meat.`,
           );
         const phrases = (mine ?? []).map((r) => r.phrase).filter(Boolean);
         if (phrases.length && useFoul)

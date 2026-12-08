@@ -151,7 +151,7 @@ export function LyricVideoSection({ songId, songTitle, mp3Unlocked, onBalanceCha
     setError(null);
     setStatus("queued");
     setProgress(1);
-    setStage("Charging coins");
+    setStage("Charging O.G CA$H");
     try {
       const { data, error: err } = await supabase.functions.invoke("lyric-video", {
         body: { song_id: songId, action: "unlock" },
@@ -161,7 +161,7 @@ export function LyricVideoSection({ songId, songTitle, mp3Unlocked, onBalanceCha
       setVideoUnlocked(true);
       setStatus("completed");
       setProgress(100);
-      if (data?.cost) toast.success(`Full video unlocked · -${data.cost} coins`);
+      if (data?.cost) toast.success(`Full video unlocked · -${data.cost} O.G CA$H`);
       else toast.success("Full video ready");
       refetchProfile?.();
       onBalanceChange?.();
@@ -247,7 +247,7 @@ export function LyricVideoSection({ songId, songTitle, mp3Unlocked, onBalanceCha
           <p className="mt-3 text-sm text-muted-foreground">
             Watch a free <span className="font-bold text-foreground">30-second preview</span> with
             the <span className="font-bold text-foreground">PREVIEW</span> watermark, then unlock
-            the full lyric video for <span className="font-bold text-foreground">{cost} coins</span>
+            the full lyric video for <span className="font-bold text-foreground">{cost} O.G CA$H</span>
             .
           </p>
           <div className="mt-3 grid gap-2 sm:grid-cols-2">
@@ -269,10 +269,10 @@ export function LyricVideoSection({ songId, songTitle, mp3Unlocked, onBalanceCha
               ) : (
                 <Unlock className="mr-2 h-4 w-4" />
               )}
-              {balance < cost ? "Not enough coins" : `Unlock full · ${cost} coins`}
+              {balance < cost ? "Not enough O.G CA$H" : `Unlock full · ${cost} O.G CA$H`}
             </Button>
           </div>
-          <p className="mt-2 text-center text-xs text-muted-foreground">Balance: {balance} coins</p>
+          <p className="mt-2 text-center text-xs text-muted-foreground">Balance: {balance} O.G CA$H</p>
         </>
       )}
 

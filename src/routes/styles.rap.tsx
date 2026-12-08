@@ -121,7 +121,7 @@ function RapLandingPage() {
           <h2 className="mt-3 text-2xl font-bold">Earn O.G CA$H while you're at it</h2>
           <p className="mx-auto mt-2 max-w-xl text-muted-foreground">
             Battle OG B0T in the Battle Zone, grab daily drops and earn lifetime referral
-            commission — coins you can spend on more tracks. 2 tracks for the price of 1 on
+            commission — O.G CA$H you can spend on more tracks. 2 tracks for the price of 1 on
             your first unlock.
           </p>
           <Button asChild size="lg" className="mt-6">

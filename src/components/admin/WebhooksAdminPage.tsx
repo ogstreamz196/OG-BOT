@@ -110,7 +110,7 @@ export function WebhooksAdminPage() {
           <CardContent className="text-sm">
             {!lastSuccess ? (
               <p className="text-muted-foreground">
-                No webhook event has resulted in a confirmed coin credit yet.
+                No webhook event has resulted in a confirmed O.G CA$H credit yet.
               </p>
             ) : (
               <div className="space-y-2">
@@ -123,7 +123,7 @@ export function WebhooksAdminPage() {
                 </div>
                 <p>
                   <span className="text-muted-foreground">Credited:</span>{" "}
-                  <span className="font-semibold">+{lastSuccess.credited!.amount} coins</span> to{" "}
+                  <span className="font-semibold">+{lastSuccess.credited!.amount} O.G CA$H</span> to{" "}
                   <span className="font-mono">
                     {lastSuccess.credited!.userEmail ?? lastSuccess.credited!.userId}
                   </span>
@@ -166,7 +166,7 @@ export function WebhooksAdminPage() {
                         {formatDistanceToNow(new Date(e.receivedAt), { addSuffix: true })}
                         {" · "}
                         {e.environment}
-                        {e.credited ? ` · +${e.credited.amount} coins` : ""}
+                        {e.credited ? ` · +${e.credited.amount} O.G CA$H` : ""}
                       </p>
                     </div>
                   </li>

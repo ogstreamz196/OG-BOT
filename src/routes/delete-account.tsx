@@ -53,13 +53,13 @@ function DeleteAccountPage() {
       </p>
       <h2 className="mt-8 text-xl font-semibold">What is deleted</h2>
       <p className="mt-2 text-sm">
-        Your profile, sign-in details, songs, lyrics, messages, coin balance, referrals and settings
+        Your profile, sign-in details, songs, lyrics, messages, O.G CA$H balance, referrals and settings
         are deleted immediately.
       </p>
       <h2 className="mt-8 text-xl font-semibold">What is kept</h2>
       <p className="mt-2 text-sm">
         Payment and refund records are kept for up to 6 years where required by UK tax and
-        accounting law, then deleted. Unused coins and active subscriptions are forfeited — cancel
+        accounting law, then deleted. Unused O.G CA$H and active subscriptions are forfeited — cancel
         Google Play subscriptions in the Play Store first.
       </p>
     </main>

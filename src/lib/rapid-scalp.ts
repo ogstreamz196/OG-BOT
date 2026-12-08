@@ -38,7 +38,7 @@ export const RAPID_VARIANTS: readonly RapidVariant[] = [
   },
   {
     id: "coin",
-    label: "Coin flip, ½ spread, stop 3 (the yardstick)",
+    label: "O.G CA$H flip, ½ spread, stop 3 (the yardstick)",
     tp: 0.5,
     sl: 3,
     maxHold: 60,

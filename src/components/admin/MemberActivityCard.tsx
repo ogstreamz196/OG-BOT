@@ -30,7 +30,7 @@ export function MemberActivityCard({ userId }: { userId: string }) {
         <Activity className="h-4 w-4 text-primary" />
         <div>
           <h3 className="font-semibold">Recent activity</h3>
-          <p className="text-sm text-muted-foreground">Sign-ins, tracks and coin moves.</p>
+          <p className="text-sm text-muted-foreground">Sign-ins, tracks and O.G CA$H moves.</p>
         </div>
       </header>
 
@@ -94,10 +94,10 @@ export function MemberActivityCard({ userId }: { userId: string }) {
 
           <div className="min-w-0 space-y-2">
             <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-              Coin moves
+              O.G CA$H moves
             </p>
             {q.data.coins.length === 0 ? (
-              <p className="text-xs text-muted-foreground">No coin history.</p>
+              <p className="text-xs text-muted-foreground">No O.G CA$H history.</p>
             ) : (
               <ul className="space-y-1 text-xs">
                 {q.data.coins.map((c) => (

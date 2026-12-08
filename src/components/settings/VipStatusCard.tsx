@@ -61,7 +61,7 @@ export function VipStatusCard({ className }: { className?: string } = {}) {
           <Crown className="h-4 w-4 text-primary" /> OG B0T PRO membership
         </CardTitle>
         <CardDescription>
-          £5 / month — foul-mouth OG B0T, priority replies, and a 10-coin daily safety net.
+          £5 / month — foul-mouth OG B0T, priority replies, and a 10 O.G CA$H daily safety net.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">

@@ -43,10 +43,10 @@ const goTo = (path: string) => {
 /** Below the 5-coin minimum: refuse with ways to fix the balance. */
 function refuseForBalance(terms: GenerationTerms): boolean {
   toast.error(
-    `A track costs ${terms.min_balance} O.G CA$H (or £0.99 by card on ogbot.co.uk). Top up or earn coins to carry on.`,
+    `A track costs ${terms.min_balance} O.G CA$H (or £0.99 by card on ogbot.co.uk). Top up or earn O.G CA$H to carry on.`,
     {
       duration: 12000,
-      action: { label: "Get coins", onClick: () => goTo("/buy-coins") },
+      action: { label: "Get O.G CA$H", onClick: () => goTo("/buy-coins") },
       cancel: { label: "Earn free", onClick: () => goTo("/referrals") },
     },
   );
@@ -67,7 +67,7 @@ function confirmPaidSample(terms: GenerationTerms): Promise<boolean> {
       {
         duration: Infinity,
         closeButton: true,
-        action: { label: `Cook it — ${terms.sample_cost} coins`, onClick: () => finish(true) },
+        action: { label: `Cook it — ${terms.sample_cost} O.G CA$H`, onClick: () => finish(true) },
         cancel: { label: "Not now", onClick: () => finish(false) },
         onDismiss: () => finish(false),
       },

@@ -49,7 +49,7 @@ Deno.serve(async (req) => {
       });
       if (pErr) {
         if (/insufficient_coins/i.test(pErr.message)) {
-          return jsonResponse({ error: "Insufficient coins", code: "insufficient_coins" }, 402);
+          return jsonResponse({ error: "Insufficient O.G CA$H", code: "insufficient_coins" }, 402);
         }
         if (/not_revealed/i.test(pErr.message)) {
           return jsonResponse({ error: "Song not available", code: "not_revealed" }, 404);
@@ -91,7 +91,7 @@ Deno.serve(async (req) => {
     if (error) {
       const insufficient = /insufficient_coins/i.test(error.message);
       return jsonResponse({
-        error: insufficient ? "Insufficient coins" : "Could not unlock track",
+        error: insufficient ? "Insufficient O.G CA$H" : "Could not unlock track",
         code: insufficient ? "insufficient_coins" : "unlock_failed",
       }, insufficient ? 402 : 409);
     }

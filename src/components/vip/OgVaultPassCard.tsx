@@ -48,7 +48,7 @@ export function OgVaultPassCard() {
         </p>
         <Button asChild variant="outline" className="mt-3 w-full gap-2 font-bold">
           <Link to="/store">
-            <ShoppingCart className="h-4 w-4" /> Get Vault Pass · £10 or 50 Coins
+            <ShoppingCart className="h-4 w-4" /> Get Vault Pass · £10 or 50 O.G CA$H
           </Link>
         </Button>
       </div>

@@ -13,8 +13,8 @@ export function ogErrorMessage(err: unknown): string {
     return "🔐 You've been logged out, bruv. Sign back in and I'm all yours.";
   if (code === 403 || /forbidden|not allowed|permission/.test(s))
     return "🚫 That's above your pay grade, mate — that bit's locked for your account.";
-  if (code === 402 || /insufficient|not enough coins|balance/.test(s))
-    return "🪙 You're skint on coins for that one. Top up in the Store or earn some in Battle Zone.";
+  if (code === 402 || /insufficient|not enough coins|not enough o\.g ca\$h|balance/.test(s))
+    return "🪙 You're skint on O.G CA$H for that one. Top up in the Store or earn some in Battle Zone.";
   if (code === 429 || /rate limit|too many|busy/.test(s))
     return "🥵 I'm getting rinsed with messages right now. Give me a minute and try again.";
   if (code === 413 || /too large|too big/.test(s))

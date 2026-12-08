@@ -75,7 +75,7 @@ async function creditCoinsForSession(session: any, env: StripeEnv) {
   const pack = findCoinPackByBundleId(bundleId);
   const coins = Number.isFinite(metaCoins) && metaCoins > 0 ? metaCoins : (pack?.coins ?? 0);
   if (!coins || coins <= 0) {
-    log("warn", "unknown bundle or zero coins", { bundleId });
+    log("warn", "unknown bundle or zero O.G CA$H", { bundleId });
     return;
   }
 
@@ -105,24 +105,24 @@ async function creditCoinsForSession(session: any, env: StripeEnv) {
     },
   );
   if (creditErr) {
-    log("error", "coin credit failed", { userId, reference, err: creditErr.message });
+    log("error", "O.G CA$H credit failed", { userId, reference, err: creditErr.message });
     // Throw so the webhook releases its idempotency marker and answers non-2xx;
     // Stripe then retries and the idempotent credit runs again.
-    throw new Error(`coin credit failed: ${creditErr.message}`);
+    throw new Error(`O.G CA$H credit failed: ${creditErr.message}`);
   }
 
   const credited = Boolean((result as { credited?: boolean } | null)?.credited);
   const newBalance = Number((result as { balance?: number } | null)?.balance ?? 0);
-  if (credited) log("info", "coins credited", { userId, coins, reference, newBalance });
+  if (credited) log("info", "O.G CA$H credited", { userId, coins, reference, newBalance });
   // Bought from Telegram: OG B0T confirms it there (never blocks the credit).
   if (credited && meta.source === "telegram") {
     try {
       const { confirmTelegramCoins } = await import("@/lib/telegram-coins.server");
       await confirmTelegramCoins(supabase as never, userId, coins, newBalance);
     } catch (e) {
-      log("warn", "telegram coin confirmation failed", { userId, err: String(e) });
+      log("warn", "telegram O.G CA$H confirmation failed", { userId, err: String(e) });
     }
-  } else log("info", "coins already credited", { userId, coins, reference, newBalance });
+  } else log("info", "O.G CA$H already credited", { userId, coins, reference, newBalance });
 }
 
 // ─── VIP role + subscription mirror ────────────────────────────────────────
@@ -410,7 +410,7 @@ async function clawbackCoinsForRefund(opts: {
     throw new Error(`clawback failed: ${error.message}`);
   }
   const result = data as { clawed_back?: boolean; reason?: string; coins?: number } | null;
-  log("info", result?.clawed_back ? "coins clawed back" : "clawback skipped", {
+  log("info", result?.clawed_back ? "O.G CA$H clawed back" : "clawback skipped", {
     userId: opts.userId,
     purchaseRef,
     refundId: opts.refundId,
@@ -552,7 +552,7 @@ async function fulfilStoreItemCheckout(session: any, env: StripeEnv) {
       _type: "stripe_purchase",
       _reference: reference,
     });
-    if (creditErr) log("error", "store coin reward failed", { reference, err: creditErr.message });
+    if (creditErr) log("error", "store O.G CA$H reward failed", { reference, err: creditErr.message });
   } else {
     // Still log a zero-amount ledger row so the idempotency check works.
     await supabase.from("coin_transactions").insert({
