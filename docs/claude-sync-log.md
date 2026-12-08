@@ -367,7 +367,7 @@ merged work, not open work.
 
 ## Log
 
-### 2026-12-08: O.G CA$H rename, second pass: plain "coins" too (#PRNUM)
+### 2026-12-08: O.G CA$H rename, second pass: plain "coins" too (#527)
 The Boss's Settings screenshots still showed "20 COINS", "Coin activity", "PRO, coins & invites", "£10 or 50 Coins", "You earn coins…". #523 only renamed "OG Coins". This pass renames every plain coin(s) word members or the Boss read (strings with spaces, JSX text including multi-line text and one-word labels, Telegram buttons, Edge Function messages), ~94 files. Kept: identifiers, CSS (`text-coin`), routes (`/buy-coins`, `/admin/coins`), query keys, "coin flip", comments. Error matchers (og-error-message.ts, JobQueuePanel) also match "o.g ca$h"; telegram-coins test updated. Checks couldn't run here.
 
 ### 2026-12-07: Flood range grid: limits at the top and bottom of the range, levels sized from it (#526)
