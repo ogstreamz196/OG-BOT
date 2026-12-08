@@ -16,6 +16,7 @@ import { Route as AppReturnRouteImport } from './routes/app-return'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as CarromConnectRouteImport } from './routes/carrom-connect'
 import { Route as CarromReturnRouteImport } from './routes/carrom-return'
+import { Route as CashPayRouteImport } from './routes/cash-pay'
 import { Route as DashboardRouteImport } from './routes/dashboard'
 import { Route as DeleteAccountRouteImport } from './routes/delete-account'
 import { Route as HomeRouteImport } from './routes/home'
@@ -139,6 +140,11 @@ const CarromConnectRoute = CarromConnectRouteImport.update({
 const CarromReturnRoute = CarromReturnRouteImport.update({
   id: '/carrom-return',
   path: '/carrom-return',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CashPayRoute = CashPayRouteImport.update({
+  id: '/cash-pay',
+  path: '/cash-pay',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DashboardRoute = DashboardRouteImport.update({
@@ -667,6 +673,7 @@ export interface FileRoutesByFullPath {
   '/auth': typeof AuthRoute
   '/carrom-connect': typeof CarromConnectRoute
   '/carrom-return': typeof CarromReturnRoute
+  '/cash-pay': typeof CashPayRoute
   '/dashboard': typeof DashboardRoute
   '/delete-account': typeof DeleteAccountRoute
   '/home': typeof HomeRoute
@@ -769,6 +776,7 @@ export interface FileRoutesByTo {
   '/auth': typeof AuthRoute
   '/carrom-connect': typeof CarromConnectRoute
   '/carrom-return': typeof CarromReturnRoute
+  '/cash-pay': typeof CashPayRoute
   '/dashboard': typeof DashboardRoute
   '/delete-account': typeof DeleteAccountRoute
   '/home': typeof HomeRoute
@@ -874,6 +882,7 @@ export interface FileRoutesById {
   '/auth': typeof AuthRoute
   '/carrom-connect': typeof CarromConnectRoute
   '/carrom-return': typeof CarromReturnRoute
+  '/cash-pay': typeof CashPayRoute
   '/dashboard': typeof DashboardRoute
   '/delete-account': typeof DeleteAccountRoute
   '/home': typeof HomeRoute
@@ -980,6 +989,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/carrom-connect'
     | '/carrom-return'
+    | '/cash-pay'
     | '/dashboard'
     | '/delete-account'
     | '/home'
@@ -1082,6 +1092,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/carrom-connect'
     | '/carrom-return'
+    | '/cash-pay'
     | '/dashboard'
     | '/delete-account'
     | '/home'
@@ -1186,6 +1197,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/carrom-connect'
     | '/carrom-return'
+    | '/cash-pay'
     | '/dashboard'
     | '/delete-account'
     | '/home'
@@ -1291,6 +1303,7 @@ export interface RootRouteChildren {
   AuthRoute: typeof AuthRoute
   CarromConnectRoute: typeof CarromConnectRoute
   CarromReturnRoute: typeof CarromReturnRoute
+  CashPayRoute: typeof CashPayRoute
   DashboardRoute: typeof DashboardRoute
   DeleteAccountRoute: typeof DeleteAccountRoute
   HomeRoute: typeof HomeRoute
@@ -1383,6 +1396,13 @@ declare module '@tanstack/react-router' {
       path: '/carrom-return'
       fullPath: '/carrom-return'
       preLoaderRoute: typeof CarromReturnRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/cash-pay': {
+      id: '/cash-pay'
+      path: '/cash-pay'
+      fullPath: '/cash-pay'
+      preLoaderRoute: typeof CashPayRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/dashboard': {
@@ -2178,6 +2198,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthRoute: AuthRoute,
   CarromConnectRoute: CarromConnectRoute,
   CarromReturnRoute: CarromReturnRoute,
+  CashPayRoute: CashPayRoute,
   DashboardRoute: DashboardRoute,
   DeleteAccountRoute: DeleteAccountRoute,
   HomeRoute: HomeRoute,

@@ -1,5 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { capRoom, cashForPence, cleanAppId, cleanOrderId, parseApps, uuidFromHex } from "./og-cash";
+import {
+  capRoom,
+  cashForPence,
+  cleanAppId,
+  cleanOrderId,
+  cleanPayRequest,
+  cleanReturnUrl,
+  parseApps,
+  returnUrlOf,
+  uuidFromHex,
+} from "./og-cash";
 
 describe("O.G CA$H for apps", () => {
   it("prices 5 O.G CA$H per £0.99, rounded up", () => {
@@ -32,5 +42,23 @@ describe("O.G CA$H for apps", () => {
     );
     expect(Object.keys(apps)).toEqual(["squishi"]);
     expect(apps.squishi.dailyCap).toBe(2000);
+  });
+
+  it("only sends buyers back to https pages", () => {
+    expect(cleanReturnUrl("https://squishy.city/grownups")).toBe("https://squishy.city/grownups");
+    expect(cleanReturnUrl("http://squishy.city/")).toBeNull();
+    expect(cleanReturnUrl("javascript:alert(1)")).toBeNull();
+    expect(returnUrlOf("squishi", {})).toBe("https://squishy.city/grownups");
+    expect(returnUrlOf("other", {})).toBeNull();
+  });
+  it("checks what the pay page is asked for", () => {
+    const c = "a".repeat(43);
+    expect(
+      cleanPayRequest({ app: "squishi", amount: "5", item: "small", label: "Small <b>pack", c }),
+    ).toEqual({ app: "squishi", amount: 5, item: "small", label: "Small bpack", challenge: c });
+    expect(cleanPayRequest({ app: "squishi", amount: 0, item: "small", label: "x", c })).toBeNull();
+    expect(
+      cleanPayRequest({ app: "squishi", amount: 5, item: "small", label: "x", c: "short" }),
+    ).toBeNull();
   });
 });
