@@ -91,6 +91,7 @@ import { Route as ApiPublicCopierRfsRouteImport } from './routes/api/public/copi
 import { Route as ApiPublicCopierStatusRouteImport } from './routes/api/public/copier-status'
 import { Route as ApiPublicCopyFeedRouteImport } from './routes/api/public/copy-feed'
 import { Route as ApiPublicNewUserAlertRouteImport } from './routes/api/public/new-user-alert'
+import { Route as ApiPublicOgcashRouteImport } from './routes/api/public/ogcash'
 import { Route as ApiPublicSignalScanRouteImport } from './routes/api/public/signal-scan'
 import { Route as ApiPublicSongAudioRouteImport } from './routes/api/public/song-audio'
 import { Route as ApiPublicSportsGuideRemindersRouteImport } from './routes/api/public/sports-guide-reminders'
@@ -544,6 +545,11 @@ const ApiPublicNewUserAlertRoute = ApiPublicNewUserAlertRouteImport.update({
   path: '/api/public/new-user-alert',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicOgcashRoute = ApiPublicOgcashRouteImport.update({
+  id: '/api/public/ogcash',
+  path: '/api/public/ogcash',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicSignalScanRoute = ApiPublicSignalScanRouteImport.update({
   id: '/api/public/signal-scan',
   path: '/api/public/signal-scan',
@@ -733,6 +739,7 @@ export interface FileRoutesByFullPath {
   '/api/public/copier-status': typeof ApiPublicCopierStatusRoute
   '/api/public/copy-feed': typeof ApiPublicCopyFeedRoute
   '/api/public/new-user-alert': typeof ApiPublicNewUserAlertRoute
+  '/api/public/ogcash': typeof ApiPublicOgcashRoute
   '/api/public/signal-scan': typeof ApiPublicSignalScanRoute
   '/api/public/song-audio': typeof ApiPublicSongAudioRoute
   '/api/public/sports-guide-reminders': typeof ApiPublicSportsGuideRemindersRoute
@@ -835,6 +842,7 @@ export interface FileRoutesByTo {
   '/api/public/copier-status': typeof ApiPublicCopierStatusRoute
   '/api/public/copy-feed': typeof ApiPublicCopyFeedRoute
   '/api/public/new-user-alert': typeof ApiPublicNewUserAlertRoute
+  '/api/public/ogcash': typeof ApiPublicOgcashRoute
   '/api/public/signal-scan': typeof ApiPublicSignalScanRoute
   '/api/public/song-audio': typeof ApiPublicSongAudioRoute
   '/api/public/sports-guide-reminders': typeof ApiPublicSportsGuideRemindersRoute
@@ -939,6 +947,7 @@ export interface FileRoutesById {
   '/api/public/copier-status': typeof ApiPublicCopierStatusRoute
   '/api/public/copy-feed': typeof ApiPublicCopyFeedRoute
   '/api/public/new-user-alert': typeof ApiPublicNewUserAlertRoute
+  '/api/public/ogcash': typeof ApiPublicOgcashRoute
   '/api/public/signal-scan': typeof ApiPublicSignalScanRoute
   '/api/public/song-audio': typeof ApiPublicSongAudioRoute
   '/api/public/sports-guide-reminders': typeof ApiPublicSportsGuideRemindersRoute
@@ -1043,6 +1052,7 @@ export interface FileRouteTypes {
     | '/api/public/copier-status'
     | '/api/public/copy-feed'
     | '/api/public/new-user-alert'
+    | '/api/public/ogcash'
     | '/api/public/signal-scan'
     | '/api/public/song-audio'
     | '/api/public/sports-guide-reminders'
@@ -1145,6 +1155,7 @@ export interface FileRouteTypes {
     | '/api/public/copier-status'
     | '/api/public/copy-feed'
     | '/api/public/new-user-alert'
+    | '/api/public/ogcash'
     | '/api/public/signal-scan'
     | '/api/public/song-audio'
     | '/api/public/sports-guide-reminders'
@@ -1248,6 +1259,7 @@ export interface FileRouteTypes {
     | '/api/public/copier-status'
     | '/api/public/copy-feed'
     | '/api/public/new-user-alert'
+    | '/api/public/ogcash'
     | '/api/public/signal-scan'
     | '/api/public/song-audio'
     | '/api/public/sports-guide-reminders'
@@ -1315,6 +1327,7 @@ export interface RootRouteChildren {
   ApiPublicCopierStatusRoute: typeof ApiPublicCopierStatusRoute
   ApiPublicCopyFeedRoute: typeof ApiPublicCopyFeedRoute
   ApiPublicNewUserAlertRoute: typeof ApiPublicNewUserAlertRoute
+  ApiPublicOgcashRoute: typeof ApiPublicOgcashRoute
   ApiPublicSignalScanRoute: typeof ApiPublicSignalScanRoute
   ApiPublicSongAudioRoute: typeof ApiPublicSongAudioRoute
   ApiPublicSportsGuideRemindersRoute: typeof ApiPublicSportsGuideRemindersRoute
@@ -1904,6 +1917,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicNewUserAlertRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/ogcash': {
+      id: '/api/public/ogcash'
+      path: '/api/public/ogcash'
+      fullPath: '/api/public/ogcash'
+      preLoaderRoute: typeof ApiPublicOgcashRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/signal-scan': {
       id: '/api/public/signal-scan'
       path: '/api/public/signal-scan'
@@ -2195,6 +2215,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicCopierStatusRoute: ApiPublicCopierStatusRoute,
   ApiPublicCopyFeedRoute: ApiPublicCopyFeedRoute,
   ApiPublicNewUserAlertRoute: ApiPublicNewUserAlertRoute,
+  ApiPublicOgcashRoute: ApiPublicOgcashRoute,
   ApiPublicSignalScanRoute: ApiPublicSignalScanRoute,
   ApiPublicSongAudioRoute: ApiPublicSongAudioRoute,
   ApiPublicSportsGuideRemindersRoute: ApiPublicSportsGuideRemindersRoute,

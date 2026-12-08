@@ -8,6 +8,7 @@ import { BossTabs, type BossTab } from "@/components/admin/BossTabs";
 import { OgCoinsPanel } from "@/components/admin/OgCoinsPanel";
 import { WebhooksAdminPage } from "@/components/admin/WebhooksAdminPage";
 import { PricingControls } from "@/components/admin/PricingControls";
+import { CashAppsPanel } from "@/components/admin/CashAppsPanel";
 import { AccountantLogPanel } from "@/components/admin/AccountantLogPanel";
 import { StoreAdminPanel } from "@/components/admin/StoreAdminPanel";
 import { CoinAuditPage } from "@/components/admin/CoinAuditPage";
@@ -43,6 +44,12 @@ function PricesAndStore() {
         desc="What members pay in O.G CA$H. Only settings the app really charges are shown."
       >
         <PricingControls />
+      </ToolSection>
+      <ToolSection
+        title="Apps that take O.G CA$H"
+        desc="Other OGSTREAMZ apps that let members pay with O.G CA$H, and their keys."
+      >
+        <CashAppsPanel />
       </ToolSection>
       <ToolSection title="Store" desc="OG Store categories, items, prices and stock.">
         <StoreAdminPanel />

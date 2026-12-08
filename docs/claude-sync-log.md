@@ -30,7 +30,7 @@ add to it before merging. See `CLAUDE.md` for the routine.
   7. **Check live** after #479: the Get started card ticks off on /signals; Quick controls open first on /admin/signals; the signals pages look like ogbot.co.uk (blue edge, silver accent, no green chrome).
 
 - **O.G CA$H: one currency for every OGSTREAMZ app (the Boss, 2026-12-07).** Exact spelling **O.G CA$H**. It's OG B0T's main currency beside card payments (Stripe). The rename is done (#523). The value is already 5 O.G CA$H = £0.99 (`CUSTOM_COIN_UNIT`; the packs are bulk deals on top). Every new account is universal and gets 20 O.G CA$H, set by the Boss in Pricing controls ("Welcome O.G CA$H", app_settings `signup_credits`, already wired through `grant_welcome_bonus`). Other apps can't earn it yet (the Boss decides later): for now it is a payment method only. Next, in order:
-  1. **Hub function `ogstreamz-cash`** (OGSTREAMZ hub, beside `ogstreamz-meshy`): `balance`, `spend {user, amount, app, order_id}` (idempotent on app + order_id), `refund {app, order_id}`. Each app calls it from its own server with its own app key, never from a browser. It moves O.G CA$H through OG B0T's existing ledger (`coin_transactions`, the deduct/mint RPCs), so the balance always equals its ledger. A per-app daily spend cap; the Boss has no limit. No cash-out, ever.
+  1. ~~**Hub function `ogstreamz-cash`**~~ DONE as `POST /api/public/ogcash` on ogbot.co.uk (#529; the ledger lives in OG B0T's database). Original plan: (OGSTREAMZ hub, beside `ogstreamz-meshy`): `balance`, `spend {user, amount, app, order_id}` (idempotent on app + order_id), `refund {app, order_id}`. Each app calls it from its own server with its own app key, never from a browser. It moves O.G CA$H through OG B0T's existing ledger (`coin_transactions`, the deduct/mint RPCs), so the balance always equals its ledger. A per-app daily spend cap; the Boss has no limit. No cash-out, ever.
   2. **squishi.city (repo `squishy-game-no-ads`): O.G CA$H as the 2nd payment option**, beside the card checkout, on the website only (hidden in the phone apps: `useIsNativeApp`, store rules). It is separate from the coins players earn in the game, which stay as they are. The player links their OG B0T account with "Sign in with OG BOT" (same flow as OG CARROM, `src/routes/carrom-connect.tsx`), sees their O.G CA$H balance at checkout, and pays through `ogstreamz-cash` at 5 O.G CA$H per £0.99 of the item's price (round up).
   3. Other apps follow the same pattern once the Boss says how they earn it.
 
@@ -366,6 +366,10 @@ merged work, not open work.
   progress).
 
 ## Log
+
+### 2026-12-08: O.G CA$H wallet API for other apps (#529)
+
+The Boss: "Do number 5". Step 1 of 2: other OGSTREAMZ apps can now check a member's O.G CA$H, take it for an order and refund it, through `POST /api/public/ogcash` (key header `x-ogcash-key`). Spends are idempotent on app + order id (via `deduct_coins`), refunds happen once, each app has a daily cap, the Boss has none. Keys are made in Coins → Prices → "Apps that take O.G CA$H" and shown once. Next: squishi.city checkout (repo `squishy-game-no-ads`): add the app there as `squishi`, put its key in that app's server secrets as `OGCASH_APP_KEY`.
 
 ### 2026-12-08: The Boss's copy switch is the master for every bot (#528)
 The Boss asked that if he doesn't copy, nobody does. His copy on/off now pauses every member's OG SIGNAL BOT (open trades still managed, nothing new opens) and stops the cloud copies opening anything. When he switches copy on, each member's own switch decides as before.
