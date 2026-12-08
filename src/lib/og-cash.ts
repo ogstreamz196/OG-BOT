@@ -10,7 +10,51 @@ export const CASH_PER_UNIT = 5;
 export const UNIT_PENCE = 99;
 export const DEFAULT_DAILY_CAP = 2000;
 
-export type AppEntry = { name: string; hash: string; dailyCap: number; createdAt: string };
+export type AppEntry = {
+  name: string;
+  hash: string;
+  dailyCap: number;
+  createdAt: string;
+  /** Where the pay page sends the member back to (https only). */
+  returnUrl?: string;
+};
+
+/** Return pages for apps OG B0T already knows, used when the Boss hasn't set one. */
+export const KNOWN_RETURN: Record<string, string> = {
+  squishi: "https://squishy.city/grownups",
+};
+
+/** An https return address, or null. Pure. */
+export function cleanReturnUrl(v: unknown): string | null {
+  try {
+    const u = new URL(String(v ?? ""));
+    return u.protocol === "https:" && !u.hash && String(v).length <= 200 ? u.toString() : null;
+  } catch {
+    return null;
+  }
+}
+
+/** The page an app's buyers go back to. Pure. */
+export const returnUrlOf = (id: string, app: Pick<AppEntry, "returnUrl">) =>
+  cleanReturnUrl(app.returnUrl) ?? KNOWN_RETURN[id] ?? null;
+
+/** A device challenge: the base64url SHA-256 of a secret the app keeps. Pure. */
+export const isChallenge = (c: unknown): c is string =>
+  typeof c === "string" && /^[A-Za-z0-9_-]{43}$/.test(c);
+
+/** What an app asks the member to pay for on the pay page. Pure. */
+export function cleanPayRequest(raw: Record<string, unknown>) {
+  const app = cleanAppId(raw.app);
+  const amount = Math.floor(Number(raw.amount));
+  const item = String(raw.item ?? "");
+  const label = String(raw.label ?? "")
+    .replace(/[^\p{L}\p{N} .,'&()+-]/gu, "")
+    .trim()
+    .slice(0, 60);
+  if (!app || !isChallenge(raw.c) || !(amount >= 1 && amount <= 500)) return null;
+  if (!/^[a-z0-9-]{1,30}$/.test(item) || !label) return null;
+  return { app, amount, item, label, challenge: raw.c as string };
+}
 
 /** O.G CA$H for a price in pence: 5 per £0.99, rounded up. Pure. */
 export function cashForPence(pence: number): number {
@@ -44,6 +88,7 @@ export function parseApps(raw: unknown): Record<string, AppEntry> {
         hash: e.hash,
         dailyCap: Number(e.dailyCap) > 0 ? Math.floor(Number(e.dailyCap)) : DEFAULT_DAILY_CAP,
         createdAt: String(e.createdAt ?? ""),
+        ...(cleanReturnUrl(e.returnUrl) ? { returnUrl: cleanReturnUrl(e.returnUrl)! } : {}),
       };
     }
     return out;

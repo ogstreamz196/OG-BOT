@@ -18,11 +18,19 @@ export function CashAppsPanel() {
   const [id, setId] = useState("");
   const [name, setName] = useState("");
   const [cap, setCap] = useState("2000");
+  const [back, setBack] = useState("");
   const [shown, setShown] = useState<{ id: string; key: string } | null>(null);
 
   const create = useMutation({
     mutationFn: (appId: string) =>
-      make({ data: { id: appId, name: name || appId, dailyCap: Number(cap) || undefined } }),
+      make({
+        data: {
+          id: appId,
+          name: name || appId,
+          dailyCap: Number(cap) || undefined,
+          returnUrl: back || undefined,
+        },
+      }),
     onSuccess: (r, appId) => {
       if (!r.ok) return toast.error(r.message);
       setShown({ id: appId, key: r.key });
@@ -87,6 +95,9 @@ export function CashAppsPanel() {
               <p className="text-xs text-muted-foreground">
                 {a.id} · up to {a.dailyCap} O.G CA$H a day
               </p>
+              {a.returnUrl && (
+                <p className="truncate text-xs text-muted-foreground">Back to {a.returnUrl}</p>
+              )}
             </div>
             <Button
               size="sm"
@@ -95,6 +106,7 @@ export function CashAppsPanel() {
               onClick={() => {
                 setName(a.name);
                 setCap(String(a.dailyCap));
+                setBack(a.returnUrl ?? "");
                 create.mutate(a.id);
               }}
             >
@@ -139,6 +151,15 @@ export function CashAppsPanel() {
             min={1}
             value={cap}
             onChange={(e) => setCap(e.target.value)}
+          />
+        </div>
+        <div className="sm:col-span-4">
+          <Label htmlFor="cash-app-back">Return page (optional, https)</Label>
+          <Input
+            id="cash-app-back"
+            placeholder="https://squishy.city/grownups"
+            value={back}
+            onChange={(e) => setBack(e.target.value)}
           />
         </div>
         <div className="flex items-end">
