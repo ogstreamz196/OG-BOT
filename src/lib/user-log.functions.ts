@@ -154,7 +154,7 @@ async function buildUserSnapshot(
       ],
     },
     {
-      heading: "=== COIN TRANSACTIONS ===",
+      heading: "=== O.G CA$H TRANSACTIONS ===",
       columns: ["created_at", "type", "amount", "reference"],
       rows: (txRes.data ?? []).map(
         (r: { created_at: string; type: string; amount: number; reference: string | null }) => [

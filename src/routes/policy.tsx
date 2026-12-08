@@ -148,7 +148,7 @@ function PolicyPage() {
               </li>
               <li>
                 <strong className="text-foreground">Managed Postgres backend</strong> — accounts,
-                songs, coins, and settings storage.
+                songs, O.G CA$H, and settings storage.
               </li>
               <li>
                 <strong className="text-foreground">AI gateway (Gemini)</strong> — lyric writing,
@@ -159,7 +159,7 @@ function PolicyPage() {
                 lyrics into audio tracks.
               </li>
               <li>
-                <strong className="text-foreground">Stripe</strong> — payment processing for coin
+                <strong className="text-foreground">Stripe</strong> — payment processing for O.G CA$H
                 packs, subscriptions, and track unlocks.
               </li>
               <li>

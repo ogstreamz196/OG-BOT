@@ -33,7 +33,7 @@ export const packPrice = (pack: CoinPack) =>
 /** One button per pack: "🪙 100 coins · £9.99". */
 export function coinPackButtons(packs: CoinPack[]) {
   return packs.map((p) => [
-    { text: `🪙 ${p.coins} coins · ${packPrice(p)}`, callback_data: `buy:${p.bundleId}` },
+    { text: `🪙 ${p.coins} O.G CA$H · ${packPrice(p)}`, callback_data: `buy:${p.bundleId}` },
   ]);
 }
 
@@ -110,7 +110,7 @@ export async function createTelegramCoinCheckout(
     if (!session.url) return { error: "Stripe didn't give a payment page. Try again." };
     return { url: session.url, pack };
   } catch (error) {
-    console.error("[telegram] coin checkout failed", error);
+    console.error("[telegram] O.G CA$H checkout failed", error);
     return { error: "Couldn't open the payment page. Try again in a minute." };
   }
 }

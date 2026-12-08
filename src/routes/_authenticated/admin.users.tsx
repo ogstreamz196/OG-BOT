@@ -204,7 +204,7 @@ function AdminUsersPage() {
             />
             <StatCard
               icon={<Coins className="h-4 w-4" />}
-              label="Coins held"
+              label="O.G CA$H held"
               value={totalCoins}
               accent="coin"
             />
@@ -258,7 +258,7 @@ function AdminUsersPage() {
                   <option value="joined:desc">Newest first</option>
                   <option value="seen:desc">Recently signed in</option>
                   <option value="spend:desc">Top spenders</option>
-                  <option value="balance:desc">Most coins</option>
+                  <option value="balance:desc">Most O.G CA$H</option>
                   <option value="name:asc">Name A to Z</option>
                 </select>
               ) : null}
@@ -634,7 +634,7 @@ function UserRow({ user }: { user: ProfileRow }) {
                 <div className="mt-1 rounded-md border border-border/40 bg-background/40 px-2 py-1 text-xs text-muted-foreground">
                   Lifetime:{" "}
                   <span className="font-mono tabular-nums text-coin">
-                    {user.spent_coins.toLocaleString()} coins
+                    {user.spent_coins.toLocaleString()} O.G CA$H
                   </span>{" "}
                   across {user.purchase_count} purchase{user.purchase_count === 1 ? "" : "s"}.
                 </div>
@@ -958,7 +958,7 @@ function CoinsPopover({ userId, balance }: { userId: string; balance: number }) 
       return { newBal: newBalance, delta: applied };
     },
     onSuccess: ({ newBal, delta }) => {
-      toast.success(`${delta > 0 ? "+" : ""}${delta} coins · ${newBal}`);
+      toast.success(`${delta > 0 ? "+" : ""}${delta} O.G CA$H · ${newBal}`);
       setAmount("");
       setOpen(false);
       qc.invalidateQueries({ queryKey: ["admin-users-list"] });
@@ -978,17 +978,17 @@ function CoinsPopover({ userId, balance }: { userId: string; balance: number }) 
               size="icon"
               variant="ghost"
               className="h-8 w-8"
-              aria-label="Grant or remove coins"
+              aria-label="Grant or remove O.G CA$H"
             >
               <Coins className="h-3.5 w-3.5 text-coin" />
             </Button>
           </PopoverTrigger>
         </TooltipTrigger>
-        <TooltipContent>Grant or remove coins</TooltipContent>
+        <TooltipContent>Grant or remove O.G CA$H</TooltipContent>
       </Tooltip>
       <PopoverContent align="end" className="w-[min(18rem,calc(100vw-2rem))] space-y-3">
         <div>
-          <p className="text-sm font-semibold">Add or take away coins</p>
+          <p className="text-sm font-semibold">Add or take away O.G CA$H</p>
           <p className="text-xs text-muted-foreground">
             The number you type is added to (or taken from) their balance.
           </p>
@@ -1001,8 +1001,8 @@ function CoinsPopover({ userId, balance }: { userId: string; balance: number }) 
           min={1}
           value={amount}
           onChange={(e) => setAmount(e.target.value)}
-          placeholder="How many coins?"
-          aria-label="How many coins to add or take away"
+          placeholder="How many O.G CA$H?"
+          aria-label="How many O.G CA$H to add or take away"
           autoFocus
         />
         {valid && (

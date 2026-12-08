@@ -367,6 +367,9 @@ merged work, not open work.
 
 ## Log
 
+### 2026-12-08: O.G CA$H rename, second pass: plain "coins" too (#527)
+The Boss's Settings screenshots still showed "20 COINS", "Coin activity", "PRO, coins & invites", "£10 or 50 Coins", "You earn coins…". #523 only renamed "OG Coins". This pass renames every plain coin(s) word members or the Boss read (strings with spaces, JSX text including multi-line text and one-word labels, Telegram buttons, Edge Function messages), ~94 files. Kept: identifiers, CSS (`text-coin`), routes (`/buy-coins`, `/admin/coins`), query keys, "coin flip", comments. Error matchers (og-error-message.ts, JobQueuePanel) also match "o.g ca$h"; telegram-coins test updated. Checks couldn't run here.
+
 ### 2026-12-07: Flood range grid: limits at the top and bottom of the range, levels sized from it (#526)
 The Boss: "Sometimes the range changes so make the tp and sl appropriate and when in flood mode just add loads in both direction at tops and bottoms of range." New `rangeBox`/`rangeGrid` (flood-rules.ts) on BTC and gold 1-minute candles; up to 3 sell limits under the top and 3 buy limits over the bottom per market, stop 0.2 and take profit 0.4 of the range height; ranging flood picks size TP from the range too. PENDING_PER_SIDE 2 → 3 (tests updated). Checks couldn't run here. **To watch:** grid fill and win rate after spread, MetaApi candle reads (2 extra a minute), and whether the 3-per-side cap is "loads" enough for the Boss.
 

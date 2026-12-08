@@ -66,8 +66,8 @@ function formatElapsed(ms: number): string {
 function friendlyError(raw?: string | null): string {
   if (!raw) return "Generation failed — tap retry to try again.";
   const msg = raw.toLowerCase();
-  if (msg.includes("insufficient") || msg.includes("balance") || msg.includes("coins"))
-    return "Not enough coins — top up and retry.";
+  if (msg.includes("insufficient") || msg.includes("balance") || msg.includes("coins") || msg.includes("o.g ca$h"))
+    return "Not enough O.G CA$H — top up and retry.";
   if (msg.includes("timeout") || msg.includes("timed out") || msg.includes("stuck"))
     return "Provider timed out — safe to retry, you weren't charged.";
   if (msg.includes("rate") || msg.includes("429")) return "Rate limited — wait a moment and retry.";
@@ -504,7 +504,7 @@ function JobDetailsDrawer({
     try {
       const result = await buyOwnerTrack({ data: { songId: song.id } });
       setUnlocked(true);
-      toast.success(`Unlocked + Take 2 free · -${result.cost} coins`);
+      toast.success(`Unlocked + Take 2 free · -${result.cost} O.G CA$H`);
       refetchProfile?.();
       const { data: full } = await supabase.functions.invoke("song-url", {
         body: { song_id: song.id, mode: "full" },
@@ -618,7 +618,7 @@ function JobDetailsDrawer({
                 <p className="text-sm font-bold uppercase tracking-wider">Locked</p>
               </div>
               <p className="mt-2 text-sm text-muted-foreground">
-                Spend <span className="font-bold text-foreground">{unlockCost} coins</span> to
+                Spend <span className="font-bold text-foreground">{unlockCost} O.G CA$H</span> to
                 unlock the full track and get the download link.
               </p>
               <Button
@@ -631,10 +631,10 @@ function JobDetailsDrawer({
                 ) : (
                   <Unlock className="mr-2 h-4 w-4" />
                 )}
-                {balance < unlockCost ? "Not enough coins" : `Unlock for ${unlockCost} coins`}
+                {balance < unlockCost ? "Not enough O.G CA$H" : `Unlock for ${unlockCost} O.G CA$H`}
               </Button>
               <p className="mt-2 text-center text-xs text-muted-foreground">
-                Balance: {balance} coins
+                Balance: {balance} O.G CA$H
               </p>
             </div>
           ) : (

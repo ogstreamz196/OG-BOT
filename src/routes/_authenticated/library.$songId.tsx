@@ -312,7 +312,7 @@ function PlayerCard({ song, onRefresh }: { song: FullSong; onRefresh: () => void
     try {
       const data = await buyOwnerTrack({ data: { songId: song.id } });
       if (!data?.already) {
-        toast.success(`Full track unlocked + Take 2 free · -${data?.cost ?? fullUnlockCost} coins`);
+        toast.success(`Full track unlocked + Take 2 free · -${data?.cost ?? fullUnlockCost} O.G CA$H`);
       }
       setOwnerUnlockOpen(false);
       await Promise.all([
@@ -506,10 +506,10 @@ function PlayerCard({ song, onRefresh }: { song: FullSong; onRefresh: () => void
                   {(communityMode || unlocked) && !song.audio_path
                     ? "Download pending…"
                     : communityMode
-                      ? "Download · 3 coins"
+                      ? "Download · 3 O.G CA$H"
                       : unlocked
                         ? "Download HQ"
-                        : `Unlock · ${fullUnlockCost} coins`}
+                        : `Unlock · ${fullUnlockCost} O.G CA$H`}
                 </Button>
                 {unlocked && !communityMode && (
                   <SendToTelegramButton
@@ -525,7 +525,7 @@ function PlayerCard({ song, onRefresh }: { song: FullSong; onRefresh: () => void
                 <div className="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-2 text-xs leading-relaxed text-muted-foreground">
                   <Lock className="mt-0.5 h-3 w-3 shrink-0" />
                   {communityMode
-                    ? "Free to play · 3 coins to download"
+                    ? "Free to play · 3 O.G CA$H to download"
                     : unlocked
                       ? "Full track unlocked"
                       : `${sampleSeconds}s preview`}

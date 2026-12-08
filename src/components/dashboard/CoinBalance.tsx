@@ -20,7 +20,7 @@ export function CoinBalance({ className }: { className?: string }) {
     return (
       <div
         role="status"
-        aria-label="Loading coin balance"
+        aria-label="Loading O.G CA$H balance"
         aria-busy="true"
         data-coin-balance-pill
         tabIndex={-1}
@@ -72,7 +72,7 @@ export function CoinBalance({ className }: { className?: string }) {
         <span className="hidden sm:inline">{full}</span>
       </span>
       <span className="hidden text-[0.7rem] font-bold uppercase tracking-[0.14em] text-coin/80 sm:inline">
-        OG&nbsp;coins
+        O.G&nbsp;CA$H
       </span>
       <span
         aria-hidden

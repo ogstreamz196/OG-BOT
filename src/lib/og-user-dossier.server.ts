@@ -24,7 +24,7 @@ const ago = (iso: string | null | undefined) => {
 };
 
 const TX_LABEL: Record<string, string> = {
-  purchase: "bought coins",
+  purchase: "bought O.G CA$H",
   generation: "made a track",
   refund: "refund",
   battle_reward: "Battle Zone reward",
@@ -81,7 +81,7 @@ export async function loadUserDossier(admin: AnyClient, userId: string): Promise
   const p = prof.data ?? {};
   const roleList: string[] = (roles.data ?? []).map((r: { role: string }) => r.role);
   const lines: string[] = [
-    "LIVE ACCOUNT FACTS for this user (authoritative — use these to answer account, PRO, coin and track questions; never invent beyond them):",
+    "LIVE ACCOUNT FACTS for this user (authoritative — use these to answer account, PRO, O.G CA$H and track questions; never invent beyond them):",
   ];
 
   lines.push(`- Name: ${p.display_name ?? "unknown"} · Member since ${fmtDate(p.created_at)}`);
@@ -146,7 +146,7 @@ export async function loadUserDossier(admin: AnyClient, userId: string): Promise
   // Coins
   (txs.data ?? []).forEach((t: any) =>
     lines.push(
-      `- Coin activity: ${Number(t.amount) > 0 ? "+" : ""}${t.amount} (${TX_LABEL[t.type] ?? t.type}) ${ago(t.created_at)}`,
+      `- O.G CA$H activity: ${Number(t.amount) > 0 ? "+" : ""}${t.amount} (${TX_LABEL[t.type] ?? t.type}) ${ago(t.created_at)}`,
     ),
   );
 
@@ -191,12 +191,12 @@ export async function loadUserDossier(admin: AnyClient, userId: string): Promise
   );
   const earned = (refEarn?.data ?? []).reduce((a: number, r: any) => a + Number(r.amount || 0), 0);
   lines.push(
-    `- Referral circle: ${refs?.count ?? 0} friends invited, ${earned} coins earned lifetime (rate: ${isVipNow ? "13% PRO" : "6% free"} of friends' coin spends)`,
+    `- Referral circle: ${refs?.count ?? 0} friends invited, ${earned} O.G CA$H earned lifetime (rate: ${isVipNow ? "13% PRO" : "6% free"} of friends' O.G CA$H spends)`,
   );
   const b = battle?.data;
   lines.push(
     b
-      ? `- Battle Zone: ${b.rounds} rounds, current streak ${b.streak_days} day(s), ${Number(b.total_awarded_coins)} coins won${b.last_battle_date ? `, last battled ${fmtDate(b.last_battle_date)}` : ""}`
+      ? `- Battle Zone: ${b.rounds} rounds, current streak ${b.streak_days} day(s), ${Number(b.total_awarded_coins)} O.G CA$H won${b.last_battle_date ? `, last battled ${fmtDate(b.last_battle_date)}` : ""}`
       : "- Battle Zone: hasn't battled yet",
   );
 

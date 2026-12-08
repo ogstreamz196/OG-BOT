@@ -40,7 +40,7 @@ function PricesAndStore() {
     <div className="space-y-8">
       <ToolSection
         title="Prices & limits"
-        desc="What members pay in coins. Only settings the app really charges are shown."
+        desc="What members pay in O.G CA$H. Only settings the app really charges are shown."
       >
         <PricingControls />
       </ToolSection>
@@ -59,7 +59,7 @@ function Payments() {
       </ToolSection>
       <ToolSection
         title="Stripe events"
-        desc="Stripe events as they arrive, and whether coins were credited."
+        desc="Stripe events as they arrive, and whether O.G CA$H were credited."
       >
         <WebhooksAdminPage />
       </ToolSection>
@@ -71,8 +71,8 @@ function Checks() {
   return (
     <div className="space-y-8">
       <ToolSection
-        title="Coin check"
-        desc="Compares every balance with its coin history and flags mismatches."
+        title="O.G CA$H check"
+        desc="Compares every balance with its O.G CA$H history and flags mismatches."
       >
         <CoinAuditPage />
       </ToolSection>
@@ -91,14 +91,14 @@ const TABS: readonly BossTab[] = [
     value: "overview",
     label: "Overview",
     Icon: Coins,
-    hint: "How many coins exist, who holds them and where they came from.",
+    hint: "How many O.G CA$H exist, who holds them and where they came from.",
     Panel: OgCoinsPanel,
   },
   {
     value: "prices",
     label: "Prices & store",
     Icon: Tags,
-    hint: "Coin prices and limits, and the OG Store's items and stock.",
+    hint: "O.G CA$H prices and limits, and the OG Store's items and stock.",
     Panel: PricesAndStore,
   },
   {
@@ -112,7 +112,7 @@ const TABS: readonly BossTab[] = [
     value: "checks",
     label: "Checks",
     Icon: Scale,
-    hint: "The coin balance check and the referrals record.",
+    hint: "The O.G CA$H balance check and the referrals record.",
     Panel: Checks,
   },
 ];

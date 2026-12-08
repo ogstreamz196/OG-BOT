@@ -56,12 +56,12 @@ export const Route = createFileRoute("/_authenticated/settings")({
       { title: "Settings | OG B0T — AI Songs & Diss Tracks" },
       {
         name: "description",
-        content: "Your OG B0T account: profile, PRO, Vault pass, coins and preferences.",
+        content: "Your OG B0T account: profile, PRO, Vault pass, O.G CA$H and preferences.",
       },
       { property: "og:title", content: "Settings | OG B0T — AI Songs & Diss Tracks" },
       {
         property: "og:description",
-        content: "Your OG B0T account: profile, PRO, Vault pass, coins and preferences.",
+        content: "Your OG B0T account: profile, PRO, Vault pass, O.G CA$H and preferences.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -104,7 +104,7 @@ function txLabel(type: string, ref: string | null): string {
     t.includes("revenuecat") ||
     t.includes("pack")
   )
-    return "Bought coins";
+    return "Bought O.G CA$H";
   if (t.includes("vip")) return "PRO";
   if (t.includes("sports")) return "OG Sports Guide";
   if (t.includes("vault")) return "OG Vault pass";
@@ -306,7 +306,7 @@ function SettingsPage() {
               <Coins className="h-5 w-5 text-coin" />
               <span className="text-lg tabular-nums">{profile?.coin_balance ?? 0}</span>
               <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                coins
+                O.G CA$H
               </span>
             </span>
             <Button asChild size="sm">
@@ -423,9 +423,9 @@ function SettingsPage() {
           {hasVipRole && <VipRequestCard />}
           <SettingsCard
             icon={<Coins className="h-5 w-5 text-coin" />}
-            title="Coin activity"
+            title="O.G CA$H activity"
             tone="gold"
-            hint="Where your coins came from and went."
+            hint="Where your O.G CA$H came from and went."
           >
             <div className="grid grid-cols-2 gap-2">
               <div className="rounded-xl border border-border bg-background/40 p-3">
@@ -511,7 +511,7 @@ function SettingsPage() {
               icon={<Gift className="h-5 w-5" />}
               title="Invite friends"
               tone="emerald"
-              hint="You earn coins when friends join and spend."
+              hint="You earn O.G CA$H when friends join and spend."
             >
               <div className="flex gap-2">
                 <Input readOnly value={referralLink} aria-label="Invite link" />
@@ -664,9 +664,9 @@ const SECTIONS: {
   },
   {
     id: "membership",
-    short: "PRO & coins",
-    title: "PRO, coins & invites",
-    about: "Your PRO plan, your coins and your invite link.",
+    short: "PRO & O.G CA$H",
+    title: "PRO, O.G CA$H & invites",
+    about: "Your PRO plan, your O.G CA$H and your invite link.",
     icon: <Crown className="h-3.5 w-3.5" />,
     chip: "border-rose-400/40 bg-rose-500/15",
   },

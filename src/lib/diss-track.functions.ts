@@ -24,7 +24,7 @@ export const chargeDissTrack = createServerFn({ method: "POST" })
       .eq("id", context.userId)
       .maybeSingle();
     if (Number(prof?.coin_balance ?? 0) < DISS_TRACK_COST)
-      throw new Error(`Not enough coins — a diss track costs ${DISS_TRACK_COST}.`);
+      throw new Error(`Not enough O.G CA$H — a diss track costs ${DISS_TRACK_COST}.`);
     const { error } = await (supabaseAdmin.rpc as unknown as Rpc)("deduct_coins", {
       p_user: context.userId,
       p_amount: DISS_TRACK_COST,
@@ -34,7 +34,7 @@ export const chargeDissTrack = createServerFn({ method: "POST" })
       throw new Error(
         /insufficient/i.test(error.message)
           ? "Not enough coins."
-          : "Couldn't take the coins, try again.",
+          : "Couldn't take the O.G CA$H, try again.",
       );
     return { ok: true };
   });
