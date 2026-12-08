@@ -367,6 +367,9 @@ merged work, not open work.
 
 ## Log
 
+### 2026-12-08: The Boss's copy switch is the master for every bot (#PRNUM)
+The Boss asked that if he doesn't copy, nobody does. His copy on/off now pauses every member's OG SIGNAL BOT (open trades still managed, nothing new opens) and stops the cloud copies opening anything. When he switches copy on, each member's own switch decides as before.
+
 ### 2026-12-08: O.G CA$H rename, second pass: plain "coins" too (#527)
 The Boss's Settings screenshots still showed "20 COINS", "Coin activity", "PRO, coins & invites", "£10 or 50 Coins", "You earn coins…". #523 only renamed "OG Coins". This pass renames every plain coin(s) word members or the Boss read (strings with spaces, JSX text including multi-line text and one-word labels, Telegram buttons, Edge Function messages), ~94 files. Kept: identifiers, CSS (`text-coin`), routes (`/buy-coins`, `/admin/coins`), query keys, "coin flip", comments. Error matchers (og-error-message.ts, JobQueuePanel) also match "o.g ca$h"; telegram-coins test updated. Checks couldn't run here.
 
