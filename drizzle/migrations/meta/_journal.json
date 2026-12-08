@@ -337,6 +337,34 @@
       "when": 1796375124496,
       "tag": "0047_signal_shadows_covering_idx",
       "breakpoints": true
+    },
+    {
+      "idx": 48,
+      "version": "7",
+      "when": 1796690929476,
+      "tag": "0048_cron_log_cleanup",
+      "breakpoints": true
+    },
+    {
+      "idx": 49,
+      "version": "7",
+      "when": 1796690941541,
+      "tag": "0049_signal_scan_every_2_minutes",
+      "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1796690951849,
+      "tag": "0050_song_retry_live_url",
+      "breakpoints": true
+    },
+    {
+      "idx": 51,
+      "version": "7",
+      "when": 1796690962961,
+      "tag": "0051_stagger_cron_jobs",
+      "breakpoints": true
     }
   ]
 }
