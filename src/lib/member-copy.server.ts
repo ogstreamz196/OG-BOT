@@ -236,6 +236,14 @@ export async function copyToMembers(
   if ((plan.feeds as { bias?: boolean } | undefined)?.bias) return 0;
   let placed = 0;
   try {
+    // The Boss's copy switch is the master (the Boss, 2026-12-08): off for him, nobody copies.
+    const { data: cs } = await admin
+      .from("site_content")
+      .select("value")
+      .eq("key", "copy.settings")
+      .maybeSingle();
+    const { copySettings } = await import("./copy-feed");
+    if (copySettings((cs as { value?: string } | null)?.value).paused) return 0;
     const members = await allOn(admin);
     if (!members.length) return 0;
     const { tradeRequest, brokerSymbol } = await import("./mt5-autotrade.server");
@@ -383,14 +391,20 @@ export async function memberCopyPanel(admin: Admin, chatId: number, fresh = fals
 export async function memberCopyTap(admin: Admin, fromId: number, data: string) {
   // Unlink Telegram from the Copy Trader B0T's menu (the Boss, 2026-12-06).
   if (data === "mc:unlinkyes" || data === "mc:unlinkno") {
-    if (data === "mc:unlinkno") return { toast: "Kept linked", panel: { text: "👍 Still linked.", reply_markup: { inline_keyboard: [] } } };
+    if (data === "mc:unlinkno")
+      return {
+        toast: "Kept linked",
+        panel: { text: "👍 Still linked.", reply_markup: { inline_keyboard: [] } },
+      };
     const { unlinkTelegramChat } = await import("./telegram-unlink.server");
     const done = await unlinkTelegramChat(admin, fromId).catch(() => false);
     return {
       toast: done ? "Unlinked" : "This Telegram wasn't linked",
       panel: {
         text: "🔓 Unlinked. To link an account, open Settings on ogbot.co.uk (signed in to the account you want), tap Connect Telegram, then START.",
-        reply_markup: { inline_keyboard: [[{ text: "🌐 Open Settings", url: "https://ogbot.co.uk/settings" }]] },
+        reply_markup: {
+          inline_keyboard: [[{ text: "🌐 Open Settings", url: "https://ogbot.co.uk/settings" }]],
+        },
       },
     };
   }

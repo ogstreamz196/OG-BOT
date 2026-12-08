@@ -80,8 +80,8 @@ export const Route = createFileRoute("/api/public/copy-feed")({
           who.kind === "user" &&
           (who.access.status === "limited" ||
             (who.access.status === "ok" && !!who.access.key.paused));
-        // A member's copier: the Boss's lots and pairs, their own copy switch
-        // (the Boss's copy switch is his alone).
+        // A member's copier: the Boss's lots and pairs, their own copy switch,
+        // and the Boss's copy switch over all of them (off for him is off for everyone).
         const { memberSettings } = await import("@/lib/copier-keys");
         const own = who.kind === "user" && who.access.status !== "refused" ? who.access.key : null;
         const mine = memberSettings(shared, own);

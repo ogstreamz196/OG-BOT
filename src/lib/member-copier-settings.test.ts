@@ -21,8 +21,17 @@ import {
 const NOW = Date.parse("2026-12-06T12:00:00Z");
 const key = () => newKey("a".repeat(64), "Sam", 30, NOW);
 const datas = (p: ReturnType<typeof myPanel>) =>
-  p.reply_markup.inline_keyboard.flat().map((b) => b.callback_data).filter(Boolean);
-const hello = { stick: "disk-1", account: "123456", instance: "run-1", balance: 812.5, health: { autoUpdate: true } };
+  p.reply_markup.inline_keyboard
+    .flat()
+    .map((b) => b.callback_data)
+    .filter(Boolean);
+const hello = {
+  stick: "disk-1",
+  account: "123456",
+  instance: "run-1",
+  balance: 812.5,
+  health: { autoUpdate: true },
+};
 const seenKey = (k: CopierKey, at: number) => {
   const a = checkAccess(k, hello, at);
   if (a.status === "refused") throw new Error("refused");
@@ -38,7 +47,9 @@ describe("members' status card (the Boss, 2026-12-06: confirmation the bot is co
     expect(live).toMatch(/MT5 account 123456/);
     expect(live).toMatch(/Balance: 812.50/);
     expect(live).toMatch(/All good/);
-    expect(myPanel(seen, NOW + 10 * 60_000).text).toMatch(/🔴 NOT CONNECTED: last check-in 10 min ago/);
+    expect(myPanel(seen, NOW + 10 * 60_000).text).toMatch(
+      /🔴 NOT CONNECTED: last check-in 10 min ago/,
+    );
   });
 
   it("lists what to fix, and stays pinned", () => {
@@ -60,13 +71,21 @@ describe("members' status card (the Boss, 2026-12-06: confirmation the bot is co
     const a = seenKey(key(), NOW);
     const b = { ...a, balance: 900 };
     // The part checked at every check-in ignores the balance and the time…
-    expect(statusCore(statusSignature(a, NOW + 1000))).toBe(statusCore(statusSignature(b, NOW + 20_000)));
+    expect(statusCore(statusSignature(a, NOW + 1000))).toBe(
+      statusCore(statusSignature(b, NOW + 20_000)),
+    );
     // …but not the connection or the settings.
-    expect(statusCore(statusSignature(a, NOW + 1000))).not.toBe(statusCore(statusSignature(a, NOW + 10 * 60_000)));
-    expect(statusCore(statusSignature(a, NOW))).not.toBe(statusCore(statusSignature({ ...a, lotSize: "small" }, NOW)));
+    expect(statusCore(statusSignature(a, NOW + 1000))).not.toBe(
+      statusCore(statusSignature(a, NOW + 10 * 60_000)),
+    );
+    expect(statusCore(statusSignature(a, NOW))).not.toBe(
+      statusCore(statusSignature({ ...a, lotSize: "small" }, NOW)),
+    );
     // The whole signature (the minute sweep) moves with the balance to the dollar and every 5 minutes.
     expect(statusSignature(a, NOW + 1000)).not.toBe(statusSignature(b, NOW + 1000));
-    expect(statusSignature(a, NOW + 1000)).toBe(statusSignature({ ...a, balance: 812.9 }, NOW + 2000));
+    expect(statusSignature(a, NOW + 1000)).toBe(
+      statusSignature({ ...a, balance: 812.9 }, NOW + 2000),
+    );
     expect(statusSignature(a, NOW + 1000)).not.toBe(statusSignature(a, NOW + 301_000));
     expect(parseKey(JSON.stringify({ ...a, statusOffered: true }))?.statusOffered).toBe(true);
   });
@@ -93,18 +112,21 @@ describe("members' own settings (the Boss, 2026-12-06: give them some settings)"
     k = applySettingTap(k, { maxOpen: 3 }).key;
     const stored = parseKey(JSON.stringify(k))!;
     expect([stored.lotSize, stored.pairs, stored.maxOpen]).toEqual(["medium", "core", 3]);
-    const back = applySettingTap(applySettingTap(stored, { lotSize: null }).key, { pairs: "all" }).key;
+    const back = applySettingTap(applySettingTap(stored, { lotSize: null }).key, {
+      pairs: "all",
+    }).key;
     expect(back.lotSize).toBeUndefined();
     expect(back.pairs).toBeUndefined();
   });
 
-  it("the feed gives a member their own settings, never the Boss's copy switch", () => {
+  it("the feed gives a member their own settings, with the Boss's copy switch as the master", () => {
     const shared = { paused: true, lotBand: "large", markets: ["XAUUSD"], maxOpen: 6, hft: true };
     expect(memberSettings(shared, null)).toEqual(shared);
-    expect(memberSettings(shared, {})).toEqual({ ...shared, paused: false });
+    expect(memberSettings(shared, {})).toEqual({ ...shared, paused: true });
+    expect(memberSettings({ ...shared, paused: false }, {}).paused).toBe(false);
     expect(memberSettings(shared, { lotSize: "small", pairs: "core", maxOpen: 10 })).toEqual({
       ...shared,
-      paused: false,
+      paused: true,
       lotBand: "small",
       markets: ["XAUUSD", "BTCUSD"],
       maxOpen: 10,
@@ -112,7 +134,7 @@ describe("members' own settings (the Boss, 2026-12-06: give them some settings)"
     // An old lot range or pair choice is ignored.
     expect(memberSettings(shared, { lotBand: "small", markets: ["BTCUSD"] } as never)).toEqual({
       ...shared,
-      paused: false,
+      paused: true,
     });
     expect(copiesEveryMarket({})).toBe(true);
     expect(copiesEveryMarket({ pairs: "core" })).toBe(false);
