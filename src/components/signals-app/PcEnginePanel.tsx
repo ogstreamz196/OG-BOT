@@ -135,6 +135,12 @@ export function PcEnginePanel() {
                     {b.practice.setups.toLocaleString("en-GB")} setups practised; never posted)
                   </p>
                 )}
+                {b?.records && (
+                  <p className="text-xs text-muted-foreground">
+                    Market records (30 days, after the spread): {b.records.good} market-sessions
+                    proven, {b.records.bad} held back, {b.records.learning} still learning
+                  </p>
+                )}
                 {b?.powerAt && (
                   <p className="text-xs text-amber-400">
                     Power change at {new Date(b.powerAt).toLocaleTimeString("en-GB")}
