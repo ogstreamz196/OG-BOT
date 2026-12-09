@@ -369,7 +369,7 @@ merged work, not open work.
 
 ## Log
 
-### 2026-12-09: OG B0T's "I'm bored" messages switched off (#PRNUM)
+### 2026-12-09: OG B0T's "I'm bored" messages switched off (#534)
 The Boss: "Stop the ogbot telegram sending im bored messages." The minute watcher no longer calls `maybeSignalsChatNudge` (code kept in og-idle-nudge.server.ts), and the Sports Guide banter line about being bored is reworded.
 
 ### 2026-12-09: OG SIGNAL ENGINE: one install for every future build (#533)
