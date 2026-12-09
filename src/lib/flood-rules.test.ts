@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BTC_FLOOD, closerTp, floodCard, floodLevels, floodPicks, floodSlots, rangeBox, rangeFloodStop, rangeFloodUsd, rangeGrid } from "./flood-rules";
+import { BTC_FLOOD, closerTp, floodCard, floodLevels, floodPicks, floodSlots, breakEvenStop, floodHoursOk, floodSessionOff, floodSpreadOk, rangeBox, rangeFloodStop, rangeFloodUsd, rangeGrid, trendAllows } from "./flood-rules";
 
 const plan = {
   direction: "BUY" as const,
@@ -211,5 +211,41 @@ describe("range box and grid (the Boss, 2026-12-07)", () => {
   });
   it("lays nothing when the spread eats the move", () => {
     expect(rangeGrid({ top: 110, bottom: 100, height: 10 }, 105, 2, 2)).toEqual([]);
+  });
+});
+
+describe("flood quality (the Boss, 2026-12-09)", () => {
+  const at = (h: number) => Date.UTC(2026, 11, 9, h, 30);
+  it("trades gold flood only in London hours", () => {
+    expect(floodHoursOk("XAUUSD", at(9))).toBe(true);
+    expect(floodHoursOk("XAUUSD", at(3))).toBe(false);
+    expect(floodHoursOk("XAUUSD", at(18))).toBe(false);
+    expect(floodHoursOk("BTCUSD", at(3))).toBe(true);
+  });
+  it("skips wide spreads", () => {
+    expect(floodSpreadOk("XAUUSD", 0.5)).toBe(true);
+    expect(floodSpreadOk("XAUUSD", 0.9)).toBe(false);
+  });
+  it("only trades with a clean 15-minute trend", () => {
+    expect(trendAllows("BUY", { direction: "SELL", quality: "Clean" })).toBe(false);
+    expect(trendAllows("BUY", { direction: "SELL", quality: "Choppy" })).toBe(true);
+    expect(trendAllows("SELL", null)).toBe(true);
+  });
+  it("switches off a market-session that keeps losing", () => {
+    const sess = (ms: number) => (new Date(ms).getUTCHours() < 7 ? "asia" : "day");
+    const rows = Array.from({ length: 30 }, (_, i) => ({
+      market: "XAUUSD",
+      opened_at: new Date(Date.UTC(2026, 11, 1 + (i % 7), 3)).toISOString(),
+      profit: i % 3 === 0 ? 5 : -4,
+    }));
+    expect(floodSessionOff(rows, "XAUUSD", sess, at(3))).toBe(true);
+    expect(floodSessionOff(rows, "XAUUSD", sess, at(10))).toBe(false);
+    expect(floodSessionOff(rows.slice(0, 10), "XAUUSD", sess, at(3))).toBe(false);
+  });
+  it("moves the stop to break-even plus the spread once up by the stop distance", () => {
+    expect(breakEvenStop({ direction: "BUY", entry: 100, stop: 98 }, 101, 0.5)).toBeNull();
+    expect(breakEvenStop({ direction: "BUY", entry: 100, stop: 98 }, 102, 0.5)).toBe(100.5);
+    expect(breakEvenStop({ direction: "SELL", entry: 100, stop: 102 }, 98, 0.5)).toBe(99.5);
+    expect(breakEvenStop({ direction: "BUY", entry: 100, stop: 100.5 }, 105, 0.5)).toBeNull();
   });
 });
