@@ -2,8 +2,16 @@
 // (the same code as ogbot.co.uk, built fresh from each deploy), with no 50-second limit, and writes a heartbeat so
 // the cloud's timed runs stand aside. Started by bootstrap.mjs, which pairs the PC once and keeps this file up to
 // date. Exit code 75 asks bootstrap for the new version.
-import { readFileSync, appendFileSync, statSync, renameSync } from "node:fs";
-import { hostname } from "node:os";
+import {
+  readFileSync,
+  appendFileSync,
+  statSync,
+  renameSync,
+  writeFileSync,
+  existsSync,
+} from "node:fs";
+import { hostname, networkInterfaces } from "node:os";
+import { execFile } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import path from "node:path";
 
@@ -81,14 +89,34 @@ async function timed(name: string, fn: Handler): Promise<Last> {
   }
 }
 
+/** This PC's network card (for Wake-on-LAN) and its address on the home network. */
+function nic(): { mac?: string; lanIp?: string } {
+  for (const list of Object.values(networkInterfaces()))
+    for (const n of list ?? [])
+      if (!n.internal && n.family === "IPv4" && n.mac && n.mac !== "00:00:00:00:00:00")
+        return { mac: n.mac.toUpperCase(), lanIp: n.address };
+  return {};
+}
+
+let stopped = false;
+/** A shutdown or restart this PC has scheduled: the cloud takes the signals straight away. */
+let powerAt: string | undefined;
+let cmdDone: string | undefined;
+let cmdNote: string | undefined;
+
 async function beat() {
   try {
-    paused = await eng.engineStopped(supabaseAdmin);
+    stopped = await eng.engineStopped(supabaseAdmin);
+    paused = stopped || !!powerAt;
     await eng.writeBeat(supabaseAdmin, {
       at: new Date().toISOString(),
       host: hostname(),
       version: VERSION,
       paused,
+      ...nic(),
+      cmdDone,
+      cmdNote,
+      powerAt,
       scan: lastScan,
       watch: lastWatch,
     });
@@ -122,7 +150,119 @@ async function checkUpdate() {
   }
 }
 
+/* ── Orders (website, Telegram /pc, the desktop app) ─────────────────────────── */
+
+const run = (file: string, args: string[]) =>
+  new Promise<boolean>((r) => execFile(file, args, { windowsHide: true }, (e) => r(!e)));
+
+/** Runs one order on this PC and says what happened. */
+async function runOrder(cmd: string): Promise<string> {
+  const win = process.platform === "win32";
+  if (cmd === "scan") {
+    lastScan = await timed("scan", runScan);
+    return lastScan.ok ? "scan done" : "scan failed";
+  }
+  if (cmd === "update") {
+    setTimeout(() => process.exit(75), 1_500);
+    return "updating: back in a few seconds";
+  }
+  if (cmd === "shutdown" || cmd === "restart") {
+    if (!win) return "power orders only work on Windows";
+    const ok = await run("shutdown", [
+      cmd === "shutdown" ? "/s" : "/r",
+      "/t",
+      "60",
+      "/c",
+      `OG B0T: ${cmd === "shutdown" ? "shutting down" : "restarting"} in 60 seconds (Cancel shutdown to stop it).`,
+    ]);
+    if (!ok) return `${cmd} refused by Windows`;
+    powerAt = new Date(Date.now() + 60_000).toISOString();
+    await beat(); // paused at once: the cloud takes the signals
+    return `${cmd} in 60 seconds`;
+  }
+  if (cmd === "cancel") {
+    const ok = win ? await run("shutdown", ["/a"]) : false;
+    powerAt = undefined;
+    await beat();
+    return ok ? "shutdown cancelled" : "nothing to cancel";
+  }
+  return "unknown order";
+}
+
+async function checkOrders() {
+  try {
+    const { orderToRun } = await import("../../src/lib/signal-engine");
+    const order = orderToRun(await eng.readEngineOrder(supabaseAdmin), cmdDone);
+    if (!order) return;
+    cmdDone = order.id;
+    writeFileSync(path.join(DIR, "last-order.txt"), order.id);
+    cmdNote = `${order.cmd} (${order.by ?? "?"}): ${await runOrder(order.cmd)}`;
+    log(`order ${cmdNote}`);
+    await beat();
+  } catch (e) {
+    log(`orders failed: ${(e as Error).message}`);
+  }
+}
+
+// Orders already there when this starts (e.g. the restart that just happened) are never run again.
+cmdDone = existsSync(path.join(DIR, "last-order.txt"))
+  ? readFileSync(path.join(DIR, "last-order.txt"), "utf8").trim()
+  : undefined;
+{
+  const o = await eng.readEngineOrder(supabaseAdmin).catch(() => null);
+  if (o) cmdDone = o.id;
+}
+
+/* ── The desktop app (OG B0T Control) ──────────────────────────────────────── */
+
+const started = Date.now();
+const TOKEN_FILE = path.join(DIR, "control-key.txt");
+const uiToken = existsSync(TOKEN_FILE)
+  ? readFileSync(TOKEN_FILE, "utf8").trim()
+  : randomBytes(24).toString("hex");
+if (!existsSync(TOKEN_FILE)) writeFileSync(TOKEN_FILE, uiToken);
+const { startExplorer, EXPLORER_PORT } = await import("./explorer");
+startExplorer(uiToken, {
+  admin: supabaseAdmin,
+  dir: DIR,
+  logFile: LOG,
+  local: () => ({
+    version: VERSION,
+    paused,
+    uptime: `${Math.round((Date.now() - started) / 60_000)} min`,
+  }),
+  order: async (cmd) => {
+    const note = await runOrder(cmd);
+    cmdNote = `${cmd} (desktop): ${note}`;
+    void beat();
+    return note;
+  },
+  setConnection: async (on) => {
+    await eng.setEngineStopped(supabaseAdmin, !on);
+    await beat();
+  },
+});
+
+/** The desktop icon: an app window (Edge) on the shared desktop, so it's there whoever signs in. */
+async function desktopIcon() {
+  if (process.platform !== "win32") return;
+  const url = `http://127.0.0.1:${EXPLORER_PORT}/?k=${uiToken}`;
+  const edge = "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe";
+  const lnk = "C:\\Users\\Public\\Desktop\\OG B0T Control.lnk";
+  const ps = existsSync(edge)
+    ? `$s=(New-Object -ComObject WScript.Shell).CreateShortcut('${lnk}');$s.TargetPath='${edge}';$s.Arguments='--app=${url}';$s.Description='OG B0T Control';$s.Save()`
+    : "";
+  const ok = ps ? await run("powershell.exe", ["-NoProfile", "-Command", ps]) : false;
+  if (!ok)
+    writeFileSync(
+      "C:\\Users\\Public\\Desktop\\OG B0T Control.url",
+      `[InternetShortcut]\r\nURL=${url}\r\n`,
+    );
+}
+
 log(`OG SIGNAL ENGINE ${VERSION} started on ${hostname()}`);
+await desktopIcon().catch((e) => log(`desktop icon: ${(e as Error).message}`));
+setInterval(() => void checkOrders(), 10_000);
 await beat();
 setInterval(() => void beat(), BEAT_EVERY_MS);
 setInterval(() => void checkUpdate(), UPDATE_EVERY_MS);

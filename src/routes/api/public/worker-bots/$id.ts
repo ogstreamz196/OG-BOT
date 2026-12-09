@@ -57,6 +57,7 @@ export const Route = createFileRoute("/api/public/worker-bots/$id")({
               press.data?.startsWith("ck:") ||
               press.data?.startsWith("ct:") ||
               press.data?.startsWith("rs:") ||
+              press.data?.startsWith("pc:") ||
               press.data?.startsWith("mc:")) &&
             press.message
           ) {
@@ -64,6 +65,33 @@ export const Route = createFileRoute("/api/public/worker-bots/$id")({
               .from("telegram_worker_updates")
               .insert({ worker_id: bot.id, update_id: update?.update_id as number });
             if (dup) return Response.json({ ok: true });
+            // "pc:" is the Boss's /pc card: the OG SIGNAL ENGINE on his PC.
+            if (press.data.startsWith("pc:")) {
+              const { pcTap } = await import("@/lib/pc-engine-bot.server");
+              const out = await pcTap(admin, press.from.id, press.data).catch(() => ({
+                toast: "⚠️ Something went wrong. Try again.",
+                panel: null,
+              }));
+              await f.fleetApi(
+                bot.id,
+                "answerCallbackQuery",
+                { callback_query_id: press.id, text: out.toast.slice(0, 190) },
+                key,
+              );
+              if (out.panel)
+                await f.fleetApi(
+                  bot.id,
+                  "editMessageText",
+                  {
+                    chat_id: press.message.chat.id,
+                    message_id: press.message.message_id,
+                    text: out.panel.text,
+                    reply_markup: out.panel.reply_markup,
+                  },
+                  key,
+                );
+              return Response.json({ ok: true });
+            }
             // "rs:" is the signals group's purge & reset card (Boss only). "Yes"
             // queues the purge; the next watch run does it and edits this card.
             if (press.data.startsWith("rs:")) {
@@ -311,12 +339,19 @@ export const Route = createFileRoute("/api/public/worker-bots/$id")({
               await f.fleetApi(
                 bot.id,
                 "pinChatMessage",
-                { chat_id: msg.chat.id, message_id: sent.result.message_id, disable_notification: true },
+                {
+                  chat_id: msg.chat.id,
+                  message_id: sent.result.message_id,
+                  disable_notification: true,
+                },
                 key,
               );
               const { rememberStatusMessage } = await import("@/lib/copier-keys.server");
-              await rememberStatusMessage(admin, msg.chat.id, sent.result.message_id, (method, body) =>
-                f.fleetApi(bot.id, method, body, key) as never,
+              await rememberStatusMessage(
+                admin,
+                msg.chat.id,
+                sent.result.message_id,
+                (method, body) => f.fleetApi(bot.id, method, body, key) as never,
               ).catch(() => undefined);
             };
             if (mc.isCopyCommand(msg.text)) {
@@ -389,6 +424,18 @@ export const Route = createFileRoute("/api/public/worker-bots/$id")({
                 bot.id,
                 "sendMessage",
                 { chat_id: msg.chat.id, text: closing.text, reply_markup: closing.reply_markup },
+                key,
+              );
+              return Response.json({ ok: true });
+            }
+            // The Boss's /pc card: the OG SIGNAL ENGINE on his PC.
+            const { pcReply } = await import("@/lib/pc-engine-bot.server");
+            const pc = await pcReply(admin, msg.chat.id, msg.text).catch(() => null);
+            if (pc) {
+              await f.fleetApi(
+                bot.id,
+                "sendMessage",
+                { chat_id: msg.chat.id, text: pc.text, reply_markup: pc.reply_markup },
                 key,
               );
               return Response.json({ ok: true });

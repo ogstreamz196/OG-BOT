@@ -4,6 +4,7 @@
 import { createHash, randomBytes, timingSafeEqual } from "crypto";
 import {
   ENGINE_AUTH_KEY,
+  ENGINE_CMD_KEY,
   ENGINE_BEAT_KEY,
   ENGINE_ENV,
   ENGINE_LINK_PREFIX,
@@ -14,6 +15,8 @@ import {
   linkCode,
   parseBeat,
   type EngineBeat,
+  type EngineCmd,
+  type EngineOrder,
 } from "./signal-engine";
 import { KEY_ALIASES } from "./key-names";
 
@@ -165,4 +168,40 @@ export async function engineBundle(): Promise<{ code: string; version: string } 
   } catch {
     return null;
   }
+}
+
+/* ── Orders ──────────────────────────────────────────────────────────────── */
+
+export async function sendEngineOrder(
+  admin: Admin,
+  cmd: EngineCmd,
+  by: string,
+): Promise<EngineOrder> {
+  const order: EngineOrder = {
+    id: randomBytes(6).toString("hex"),
+    cmd,
+    at: new Date().toISOString(),
+    by,
+  };
+  await writeValue(admin, ENGINE_CMD_KEY, order);
+  return order;
+}
+
+export async function readEngineOrder(admin: Admin): Promise<EngineOrder | null> {
+  try {
+    return JSON.parse((await readValue(admin, ENGINE_CMD_KEY)) ?? "null") as EngineOrder | null;
+  } catch {
+    return null;
+  }
+}
+
+/** Everything the website, Telegram and the desktop app show about the PC. */
+export async function engineState(admin: Admin) {
+  const [beat, stopped, paired, order] = await Promise.all([
+    readBeat(admin),
+    engineStopped(admin),
+    enginePaired(admin),
+    readEngineOrder(admin),
+  ]);
+  return { beat, running: engineHolds(beat), stopped, paired, order };
 }
