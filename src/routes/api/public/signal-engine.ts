@@ -19,10 +19,22 @@ export const Route = createFileRoute("/api/public/signal-engine")({
               ? f.RUN_BAT
               : file === "setup"
                 ? f.SETUP_PS1
-                : null;
+                : file === "install"
+                  ? f.INSTALL_BAT
+                  : null;
         if (!text) return new Response("Not found", { status: 404 });
+        // The installer comes as a file to save (the PC engine panel's Download button links here).
+        const save: Record<string, string> =
+          file === "install"
+            ? { "content-disposition": 'attachment; filename="INSTALL-OG-SIGNAL-ENGINE.bat"' }
+            : {};
         return new Response(file === "bootstrap" ? text : text.replace(/\n/g, "\r\n"), {
-          headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" },
+          headers: {
+            "content-type":
+              file === "install" ? "application/octet-stream" : "text/plain; charset=utf-8",
+            "cache-control": "no-store",
+            ...save,
+          },
         });
       },
       POST: async ({ request }) => {
