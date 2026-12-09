@@ -50,6 +50,8 @@ export type EngineBeat = {
   records?: { good: number; bad: number; learning: number; at: string };
   /** The free AI on the PC (local-ai.ts): ready or why not, and how long its test answer took. */
   ai?: { ok: boolean; note: string; model?: string; ms?: number; at: string };
+  /** The last fix the PC made by itself (tools/signal-engine/self-fix.ts); the cloud tells the Boss once each. */
+  fix?: { at: string; issue: string; action: string; ok: boolean; note?: string };
 };
 
 export function parseBeat(raw: unknown): EngineBeat | null {

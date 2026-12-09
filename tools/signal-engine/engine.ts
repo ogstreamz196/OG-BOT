@@ -126,6 +126,8 @@ let localAiRunner: ReturnType<typeof import("./local-ai").startLocalAi> | null =
 /** Practice (signal plan step 3): every other Vantage market, read nonstop for its record, never posted. */
 /** Step 5: how many market-sessions are proven / held back (market-record.ts), refreshed every 15 minutes. */
 let records: { good: number; bad: number; learning: number; at: string } | undefined;
+/** The last fix this PC made by itself (self-fix.ts), sent in the heartbeat. */
+let lastFix: { at: string; issue: string; action: string; ok: boolean; note?: string } | undefined;
 let practice: { markets: number; round: number; read: number; setups: number; at?: string } = {
   markets: 0,
   round: 0,
@@ -154,6 +156,7 @@ async function beat() {
       ai: localAiRunner?.state(),
       practice: practice.markets ? practice : undefined,
       records,
+      fix: lastFix,
     });
   } catch (e) {
     log(`heartbeat failed: ${(e as Error).message}`);
@@ -373,12 +376,66 @@ try {
 await beat();
 setInterval(() => void beat(), BEAT_EVERY_MS);
 setInterval(() => void checkUpdate(), UPDATE_EVERY_MS);
+// Self-fixing counters (self-fix.ts, below).
+let scanFails = 0;
+let watchFails = 0;
+let mt5WasOk = false;
+let mt5DownSince = 0;
+let lastFixAt = 0;
+let lastRestartAt = Date.now();
 void loop(WATCH_EVERY_MS, async () => {
   lastWatch = await timed("watch", runWatch);
+  watchFails = lastWatch.ok ? 0 : watchFails + 1;
 });
 void loop(SCAN_EVERY_MS, async () => {
   lastScan = await timed("scan", runScan);
+  scanFails = lastScan.ok ? 0 : scanFails + 1;
 });
+// Self-fixing (the Boss, 2026-12-09, self-fix.ts): when something keeps failing, the PC's free AI picks one safe
+// action from a fixed list (or a simple rule does). The cloud tells the Boss what it did.
+async function selfFix() {
+  const sf = await import("./self-fix");
+  const m = mt5Bridge?.state();
+  if (m?.ok) {
+    mt5WasOk = true;
+    mt5DownSince = 0;
+  } else if (m && mt5WasOk && !mt5DownSince) mt5DownSince = Date.now();
+  const sym = {
+    scanFails,
+    watchFails,
+    mt5DownMin: mt5DownSince ? Math.floor((Date.now() - mt5DownSince) / 60_000) : 0,
+    aiDown: !localAiRunner?.state().ok,
+  };
+  const issue = sf.issueOf(sym);
+  if (!issue || paused || Date.now() - lastFixAt < sf.FIX_GAP_MS) return;
+  lastFixAt = Date.now();
+  const answer = await sf.askLocalAi(issue, sf.recentLog(LOG));
+  const action = sf.pickFix(answer, sym, lastRestartAt);
+  const by = answer ? "the PC's AI" : "the built-in rule";
+  log(`self-fix: ${issue} -> ${action} (${by})`);
+  lastFix = {
+    at: new Date().toISOString(),
+    issue,
+    action: sf.FIX_ACTIONS[action],
+    ok: action !== "wait",
+    note: `Chosen by ${by}.`,
+  };
+  if (action === "restart-mt5-bridge" && mt5Bridge) {
+    mt5Bridge.stop();
+    const { startMt5Bridge } = await import("./mt5-bridge");
+    mt5Bridge = startMt5Bridge({ log, python: () => pcCheck?.python });
+    mt5DownSince = Date.now();
+  } else if (action === "restart-local-ai" && localAiRunner) {
+    localAiRunner.stop();
+    const { startLocalAi } = await import("./local-ai");
+    localAiRunner = startLocalAi({ log, dir: PATHS.localAi });
+  } else if (action === "restart-engine") {
+    lastRestartAt = Date.now();
+    await beat(); // tell the cloud first, so the Boss hears why
+    setTimeout(() => process.exit(75), 1_500);
+  }
+}
+setInterval(() => void selfFix().catch((e) => log(`self-fix: ${(e as Error).message}`)), 60_000).unref();
 // Step 5: each market's record in each session, from this PC's shadow trades, every 15 minutes.
 async function refreshRecords() {
   const mr = await import("../../src/lib/market-record");
