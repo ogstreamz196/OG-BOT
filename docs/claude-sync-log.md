@@ -369,7 +369,7 @@ merged work, not open work.
 
 ## Log
 
-### 2026-12-09: PC check-up: what the Boss's PC has, for the next signal steps (#PRNUM)
+### 2026-12-09: PC check-up: what the Boss's PC has, for the next signal steps (#542)
 
 - Boss's Claude. The Boss: "Lets go with all steps to make this the ultimate signal generator and hft trade machine". Before step 2 (prices from the Boss's own MT5) and step 7 (a local AI), the engine now checks the PC: `src/lib/pc-check.ts` (PowerShell `PC_CHECK_PS`, pure `parsePcCheck`, tested) finds MetaTrader 5 installs (Program Files, C:\ and D:\, and each user's `MetaQuotes\Terminal\*\origin.txt`), whether `terminal64` is running, the graphics cards (nvidia-smi memory when there), Python, processor and memory. Run at start and hourly, sent in the heartbeat as `pc`, shown on the PC engine panel as "This PC: ...".
 - Where things stand: once deployed, the PC updates itself within 5 minutes and the heartbeat says what's there. Step 2 is built on that answer.
