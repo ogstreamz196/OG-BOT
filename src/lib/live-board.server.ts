@@ -111,6 +111,10 @@ async function readAccount(admin: Admin, now: number) {
   const today = done.filter((t) => t.closed_at && Date.parse(t.closed_at) >= dayStart);
   const todayProfit = today.reduce((a, t) => a + (num(t.profit) ?? 0), 0);
   const won = done.filter((t) => (num(t.profit) ?? 0) > 0).length;
+  const gross = (sign: 1 | -1) =>
+    done.reduce((a, t) => a + Math.max(0, sign * (num(t.profit) ?? 0)), 0);
+  // No losing trades yet: nothing to divide by, so it shows "—" rather than an endless number.
+  const profitFactor = gross(-1) > 0 ? gross(1) / gross(-1) : null;
   // Each recent result as a % of the balance at the time, walking back from today's balance.
   const recent: LiveResult[] = [];
   let bal = balance;
@@ -131,6 +135,7 @@ async function readAccount(admin: Admin, now: number) {
       growthPct: balance != null && start ? (balance / start - 1) * 100 : null,
       todayPct: balance != null && balance - todayProfit > 0 ? pctOf(todayProfit, balance - todayProfit) : null,
       winRatePct: done.length ? (won / done.length) * 100 : null,
+      profitFactor,
       closed7d: done.length,
       open: open.filter((t) => t.status === "open").length,
       pending: open.filter((t) => t.status === "pending").length,
@@ -210,6 +215,7 @@ export async function loadLiveBoard(admin: Admin, now = Date.now()): Promise<Liv
       growthPct: null,
       todayPct: null,
       winRatePct: null,
+      profitFactor: null,
       closed7d: 0,
       open: 0,
       pending: 0,

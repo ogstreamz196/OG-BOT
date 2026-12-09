@@ -297,7 +297,11 @@ function Footer({ board, now }: { board: LiveBoard | null; now: Date }) {
           <span className="text-xs font-semibold text-muted-foreground">(shown in %)</span>
         </div>
         <div className="grid grid-cols-4 gap-3">
-          <Stat label="Growth" value={signedPct(a?.growthPct)} tone={toneOf(a?.growthPct)} />
+          <Stat
+            label="Profit factor 7d"
+            value={a?.profitFactor != null ? a.profitFactor.toFixed(2) : "—"}
+            tone={a?.profitFactor == null ? undefined : a.profitFactor >= 1 ? "emerald" : "rose"}
+          />
           <Stat label="Today" value={signedPct(a?.todayPct)} tone={toneOf(a?.todayPct)} />
           <Stat
             label="Win rate 7d"

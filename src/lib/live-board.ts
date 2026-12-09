@@ -51,8 +51,11 @@ export type LiveBoard = {
   at: string;
   markets: LiveMarket[];
   account: {
-    /** Growth since the start the Boss set (mt5.growthStart), in %. */
+    /** Growth since the start the Boss set (mt5.growthStart), in %. Not shown: deposits and withdrawals
+     *  move it (it read -28.8% and +48.2% the same evening). */
     growthPct: number | null;
+    /** Last 7 days: money won ÷ money lost on closed trades. Deposits and withdrawals don't touch it. */
+    profitFactor: number | null;
     /** Today's closed trades as a % of the balance at the start of the day (UK day). */
     todayPct: number | null;
     /** Last 7 days: closed trades won, in %, and how many closed. */
