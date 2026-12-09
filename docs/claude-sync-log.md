@@ -370,7 +370,7 @@ merged work, not open work.
 
 ## Log
 
-### 2026-12-09: Live page published; gold price fallback (#PRNUM)
+### 2026-12-09: Live page published; gold price fallback (#551)
 /live works live (the partner's #548 regenerated the route list). First run: Bitcoin drew, gold said "Waiting for prices" (no 1-minute candles from the PC or MetaApi at that moment), so the live board now falls back to the signal engine's own price feeds (`candles(inst, "1m")`); account tiles no longer wrap the % sign.
 
 ### 2026-12-09: Signal plan step 7 closed: no local AI, the desk keeps the shared AI keys (#550)
