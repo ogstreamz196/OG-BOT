@@ -177,6 +177,40 @@ export function channelCard(reply: string, _confidencePct = TOP_CONFIDENCE): str
   return compactCard(reply);
 }
 
+/**
+ * Practice (signal plan step 3, on the PC only): reads markets the main scan doesn't post on and records what
+ * it would have done as shadow trades ("practice", or the wait's own reason). It has no way to post or trade:
+ * it is given only the reader and the shadow recorder. Never throws.
+ */
+export async function practiceScan(deps: {
+  build: (ask: string) => Promise<Built>;
+  shadow: (signal: Built, reason: import("./signal-shadows.server").ShadowReason) => Promise<void>;
+  markets: readonly string[];
+  frames: readonly string[];
+}): Promise<{ read: number; setups: number; failed: number }> {
+  const { waitReasonKind } = await import("./signal-shadows.server");
+  let read = 0;
+  let setups = 0;
+  let failed = 0;
+  for (const market of deps.markets)
+    for (const frame of deps.frames) {
+      try {
+        const signal = await deps.build(`${market} signal ${frame}`);
+        read++;
+        if (signal.plan) {
+          setups++;
+          await deps.shadow(signal, "practice");
+        } else {
+          const why = waitReasonKind(signal.summary?.waitReason);
+          if (why) await deps.shadow(signal, why);
+        }
+      } catch {
+        failed++;
+      }
+    }
+  return { read, setups, failed };
+}
+
 export async function scanAndBroadcast(
   admin: Admin,
   deps: ScanDeps,
@@ -202,6 +236,7 @@ export async function scanAndBroadcast(
         frame,
         ask: signalRequest(pair, frame),
       })),
+      // A few pairs a pass, in turn, so the pass stays inside its time; practice (the PC) reads the rest.
       ...extraScanAsks(SIGNAL_MARKETS, frame, pairsOn, Math.floor(Date.now() / 60_000)).map(
         (ask) => ({
           pair: ask.split(" ")[0],

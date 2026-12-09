@@ -261,6 +261,17 @@ export async function candles(
       },
     ]);
   }
+  // On the PC with the Boss's MT5 (signal plan step 3): Vantage's own candles for every forex pair, index and
+  // commodity that has no Vantage symbol set, before the free feeds. Crypto and gold keep their exchange charts.
+  if (!inst.broker && ["forex", "index", "commodity"].includes(inst.asset)) {
+    const { localMt5, localName } = await import("./local-mt5");
+    const local = localMt5();
+    if (local)
+      tries.push([
+        "Vantage",
+        async () => clean(await local.candles(localName(inst.code), interval, limit)),
+      ]);
+  }
   // The real market's perpetual first (gold), then the proxy token.
   if (futures) tries.push([FUTURES_SOURCE, () => fromBinanceFutures(futures, interval, limit)]);
   if (binance) {

@@ -121,6 +121,13 @@ let cmdNote: string | undefined;
 let pcCheck: import("../../src/lib/pc-check").PcCheck | undefined;
 /** The read-only MT5 price helper (mt5-bridge.ts): Vantage prices from this PC. */
 let mt5Bridge: ReturnType<typeof import("./mt5-bridge").startMt5Bridge> | null = null;
+/** Practice (signal plan step 3): every other Vantage market, read nonstop for its record, never posted. */
+let practice: { markets: number; round: number; read: number; setups: number; at?: string } = {
+  markets: 0,
+  round: 0,
+  read: 0,
+  setups: 0,
+};
 
 async function beat() {
   try {
@@ -140,6 +147,7 @@ async function beat() {
       store: store?.stats(),
       pc: pcCheck,
       mt5: mt5Bridge?.state(),
+      practice: practice.markets ? practice : undefined,
     });
   } catch (e) {
     log(`heartbeat failed: ${(e as Error).message}`);
@@ -358,4 +366,69 @@ void loop(WATCH_EVERY_MS, async () => {
 void loop(SCAN_EVERY_MS, async () => {
   lastScan = await timed("scan", runScan);
 });
+// Practice: nonstop, a few markets at a time, while this PC's MT5 is giving prices.
+void (async () => {
+  const { localMt5, setLocalNames } = await import("../../src/lib/local-mt5");
+  const ws = await import("../../src/lib/wide-scan");
+  const { SIGNAL_MARKETS, RETIRED_MARKETS } = await import("../../src/lib/signal-markets");
+  const { BROKER_SYMBOLS, parseInstrument } = await import("../../src/lib/trade-signal");
+  const { buildTradeSignal } = await import("../../src/lib/trade-signal-context.server");
+  const { recordShadow } = await import("../../src/lib/signal-shadows.server");
+  const { practiceScan } = await import("../../src/lib/signal-broadcast.server");
+  const { engineConfig } = await import("../../src/lib/engine-config.server");
+  let list: string[] = [];
+  let listAt = 0;
+  let cursor = 0;
+  for (;;) {
+    try {
+      const local = localMt5();
+      if (paused || !local) {
+        await new Promise((r) => setTimeout(r, 30_000));
+        continue;
+      }
+      if (!list.length || Date.now() - listAt > 60 * 60_000) {
+        const symbols = await local.symbols();
+        const names = new Map<string, string>();
+        for (const s of symbols) {
+          const code = ws.codeForVantage(s.name, BROKER_SYMBOLS);
+          if (code && !names.has(code)) names.set(code, s.name);
+        }
+        setLocalNames(names);
+        const pairsOn = Boolean((await engineConfig()).group.pairs);
+        // The main scan posts gold and bitcoin, and the other signal markets while "pairs" is on.
+        const posted = new Set<string>(["XAUUSD", "BTCUSD", ...(pairsOn ? SIGNAL_MARKETS : [])]);
+        const skip = new Set<string>([...posted, ...RETIRED_MARKETS]);
+        list = ws.practiceMarkets(symbols, {
+          brokerSymbols: BROKER_SYMBOLS,
+          skip,
+          understood: (code) => parseInstrument(`${code} signal`)?.code === code,
+        });
+        // The signal markets not being posted are practised too, even if MT5 lists them under another path.
+        for (const m of SIGNAL_MARKETS) if (!skip.has(m) && !list.includes(m)) list.push(m);
+        listAt = Date.now();
+        practice.markets = list.length;
+        log(`practice: ${list.length} markets`);
+      }
+      const { batch, cursor: next } = ws.nextBatch(list, cursor, 4);
+      if (next <= cursor) practice.round++;
+      cursor = next;
+      const r = await practiceScan({
+        build: buildTradeSignal as never,
+        shadow: (s, why) => recordShadow(supabaseAdmin, (s as { summary?: never }).summary, why),
+        markets: batch,
+        frames: ws.PRACTICE_FRAMES,
+      });
+      practice = {
+        ...practice,
+        read: practice.read + r.read,
+        setups: practice.setups + r.setups,
+        at: new Date().toISOString(),
+      };
+    } catch (e) {
+      log(`practice: ${(e as Error).message}`);
+      await new Promise((r) => setTimeout(r, 30_000));
+    }
+    await new Promise((r) => setTimeout(r, 2_000));
+  }
+})();
 process.on("unhandledRejection", (e) => log(`unhandled: ${(e as Error)?.message ?? e}`));
