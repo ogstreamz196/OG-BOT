@@ -369,6 +369,10 @@ merged work, not open work.
 
 ## Log
 
+### 2026-12-09: OG SIGNAL ENGINE: one install for every future build (#PRNUM)
+
+The Boss: "make the app so its self updating and only requires 1 install for all future builds". RUN.bat (fixed) fetches the latest starter every start; the starter updates the engine and the desktop app (checked every 5 minutes) and rolls back a version that crashes on start. A test builds the engine and syntax-checks the starter so nothing that breaks them can merge; CLAUDE.md has the rule.
+
 ### 2026-12-09: OG B0T Control desktop app + PC power and connection from the website and Telegram (#532)
 
 The Boss: "Build the perfect app for me to open on desktop and manage all stored data … controls for signal engine … connection status inside same signal settings tab … turn connection on or off, power down the pc, turn on via lan". The engine now serves **OG B0T Control** on the PC (desktop icon): dashboard, data explorer (read-only, CSV export), log, and the same controls as the website panel and Telegram `/pc`: connection on/off, scan now, update, restart, shut down (60 s, cancellable). Wake-on-LAN: the website can't send the packet from the internet; the panel shows the PC's MAC for the router's Wake-on-LAN page or a phone app on the home Wi-Fi. Waiting on the Boss: install the engine (PC engine panel).
