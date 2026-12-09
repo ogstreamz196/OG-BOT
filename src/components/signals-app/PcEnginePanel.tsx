@@ -40,14 +40,26 @@ export function PcEnginePanel() {
   const [code, setCode] = useState("");
   const refresh = () => qc.invalidateQueries({ queryKey: ["pc-engine"] });
 
+  // The answer shows under the button too: the PC's setup window can cover the pop-up messages.
+  const [said, setSaid] = useState<{ good: boolean; text: string } | null>(null);
   const ok = useMutation({
-    mutationFn: () => approve({ data: { code } }),
+    mutationFn: () => approve({ data: { code: code.trim() } }),
+    onMutate: () => setSaid(null),
     onSuccess: (r) => {
+      const msg = r.ok
+        ? "Approved. The PC finishes setting up in a few seconds."
+        : "That code isn't waiting (codes last 15 minutes). Run the installer again for a new one.";
+      setSaid({ good: r.ok, text: msg });
       if (r.ok) {
-        toast.success("Approved. The PC finishes setting up in a few seconds.");
+        toast.success(msg);
         setCode("");
-      } else toast.error("That code isn't waiting (it lasts 15 minutes). Run the installer again.");
+      } else toast.error(msg);
       refresh();
+    },
+    onError: (e: Error) => {
+      const msg = `Approve didn't go through: ${e.message || "no answer"}. Try again, or send /pc ${code.trim()} to the Copy Trader B0T.`;
+      setSaid({ good: false, text: msg });
+      toast.error(msg);
     },
   });
   const toggle = useMutation({
@@ -210,10 +222,21 @@ export function PcEnginePanel() {
             value={code}
             onChange={(e) => setCode(e.target.value)}
           />
-          <Button disabled={!code || ok.isPending} onClick={() => ok.mutate()}>
+          <Button type="button" disabled={!code || ok.isPending} onClick={() => ok.mutate()}>
+            {ok.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
             Approve
           </Button>
         </div>
+        {said && (
+          <p
+            className={`mt-2 text-sm font-semibold ${said.good ? "text-emerald-400" : "text-rose-400"}`}
+          >
+            {said.text}
+          </p>
+        )}
+        <p className="mt-2 text-xs text-muted-foreground">
+          Or send <b>/pc</b> and the code (e.g. /pc 72PL-7AYT) to the Copy Trader B0T.
+        </p>
         <p className="mt-3 text-xs text-muted-foreground">
           While the PC's heartbeat is fresh the cloud's timed scans stand aside; if the PC goes
           quiet for 2½ minutes (or the connection is off) the cloud takes over by itself, so the
