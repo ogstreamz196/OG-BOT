@@ -81,6 +81,8 @@ export type Mt5Trade = {
   opened_at: string | null;
   closed_at: string | null;
   created_at: string;
+  /** A flood or HFT order (copy bot only, never a signal). */
+  flood?: boolean | null;
 };
 
 /* ── MetaApi ──────────────────────────────────────────────────────────── */
@@ -1590,7 +1592,7 @@ export async function guardHiddenStops(admin: Admin, now = Date.now()): Promise<
 
 /* ── Following trades ─────────────────────────────────────────────────── */
 
-type Position = { id: string; profit?: number; swap?: number };
+type Position = { id: string; profit?: number; swap?: number; currentPrice?: number };
 type Order = { id: string };
 type Deal = {
   positionId?: string;
@@ -1694,6 +1696,32 @@ export async function followAutoTrades(admin: Admin, now = Date.now()): Promise<
         gone.add(t.id);
       }
       if (gone.size) trades = trades.filter((t) => !gone.has(t.id));
+    }
+    // Flood break-even (the Boss, 2026-12-09, flood-rules.ts breakEvenStop): up by its stop distance, the stop
+    // goes to the entry plus the spread at Vantage, and the bot's own stop with it. Once per trade.
+    {
+      const { breakEvenStop } = await import("./flood-rules");
+      const price = new Map(positions.data.map((p) => [String(p.id), Number(p.currentPrice)]));
+      const floods = trades.filter((t) => t.flood && t.status === "open" && t.ticket && price.has(t.ticket));
+      const spreadsNow = floods.length ? await currentSpreads(admin).catch(() => ({}) as Record<string, number>) : {};
+      for (const t of floods.slice(0, 20)) {
+        const be = breakEvenStop(
+          { direction: t.direction, entry: Number(t.entry), stop: Number(t.stop_loss) },
+          price.get(t.ticket as string) as number,
+          Number(spreadsNow[t.market] ?? 0),
+        );
+        if (be == null) continue;
+        const dp = String(t.entry).split(".")[1]?.length ?? 2;
+        const sl = round(be, Math.max(dp, 2));
+        const res = await metaApi<TradeReply>("/trade", {
+          method: "POST",
+          body: { actionType: "POSITION_MODIFY", positionId: t.ticket, stopLoss: sl, takeProfit: Number(t.take_profit) },
+        });
+        if (res.ok && DONE.has(res.data?.stringCode ?? "")) {
+          t.stop_loss = sl;
+          await admin.from(MT5_TABLE).update({ stop_loss: sl, updated_at: new Date(now).toISOString() }).eq("id", t.id);
+        }
+      }
     }
     // Each open trade's value on its "I have placed…" message, every minute (the Boss, 2026-12-01).
     const value = new Map(

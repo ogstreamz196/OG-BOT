@@ -370,6 +370,9 @@ merged work, not open work.
 
 ## Log
 
+### 2026-12-09: Flood quality: gold London only, trend confluence, losing sessions off, break-even, more markets (#PRNUM)
+The Boss asked how to win more often, then "do all" and "dont reduce the frequency, scan all pairs". See AGENTS.md "Flood quality". Touches flood-rules.ts, maybeFloodFill (signal-broadcast.server.ts) and followAutoTrades (mt5-autotrade.server.ts). Logic checked with bun; full checks couldn't run here. **To watch:** flood win rate and net per market-session over the next few days, and how many trades the proven extra markets add.
+
 ### 2026-12-09: PC engine watchdog on Telegram, and self-fixing with the PC's AI (#556)
 The Boss: Telegram from OG B0T when the PC goes quiet, saying what's happening and a fix, and self-fixing with the local AI. See AGENTS.md "PC engine watchdog and self-fixing". Touches tools/signal-engine/engine.ts (counters, `selfFix`, beat.fix) and the cloud branch of trade-signal-watch.ts. Checks: only a syntax build per file and the pure logic run with bun (no package registry); `engine-watchdog.test.ts` added. **Partner's Claude:** please run the full checks on your next pass (signal-engine.test.ts builds the engine).
 
