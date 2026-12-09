@@ -13,7 +13,7 @@
 // - commission: Raw/Pro ECN accounts pay a commission per lot as well
 //   (site_content "mt5.commissionPerLot", USD per 1.0 lot round turn; 0 on a
 //   Standard account), turned into price by the contract size.
-import { localMt5 } from "./local-mt5";
+import { localMt5, localName } from "./local-mt5";
 import { rotating, SIGNAL_MARKETS } from "./signal-markets";
 
 type Admin = any;
@@ -62,7 +62,8 @@ export async function brokerQuote(market: string): Promise<Quote | null> {
   // The Boss's own MT5 on the PC first (signal plan step 2): no API call, no rate limit.
   const local = localMt5();
   if (local) {
-    const lq = await local.quote(brokerSymbol(market)).catch(() => null);
+    const sym = brokerSymbol(market);
+    const lq = await local.quote(sym === market ? localName(market) : sym).catch(() => null);
     if (lq) {
       const value = {
         bid: lq.bid,

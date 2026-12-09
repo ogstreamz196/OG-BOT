@@ -128,6 +128,13 @@ export function PcEnginePanel() {
                       : `${b.mt5.note}; using the cloud's prices meanwhile`}
                   </p>
                 )}
+                {b?.practice && (
+                  <p className="text-xs text-muted-foreground">
+                    Practice: {b.practice.markets} more Vantage markets read nonstop (round{" "}
+                    {b.practice.round}, {b.practice.read.toLocaleString("en-GB")} charts,{" "}
+                    {b.practice.setups.toLocaleString("en-GB")} setups practised; never posted)
+                  </p>
+                )}
                 {b?.powerAt && (
                   <p className="text-xs text-amber-400">
                     Power change at {new Date(b.powerAt).toLocaleTimeString("en-GB")}

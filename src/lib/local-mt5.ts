@@ -31,6 +31,17 @@ export function localMt5(): LocalMt5 | null {
   return (globalThis as G)[KEY] ?? null;
 }
 
+const NAMES = "__ogLocalMt5Names";
+type GN = { [NAMES]?: Map<string, string> };
+/** OG B0T code → Vantage's own symbol name on this PC (filled from the MT5 symbol list by the engine). */
+export function setLocalNames(m: Map<string, string>): void {
+  (globalThis as GN)[NAMES] = m;
+}
+/** Vantage's name for a code on this PC, else the code itself. */
+export function localName(code: string): string {
+  return (globalThis as GN)[NAMES]?.get(code) ?? code;
+}
+
 const num = (x: unknown) => (typeof x === "number" ? x : Number(x));
 
 /** A bridge quote, or null when it isn't a sane bid/ask. Pure. */
