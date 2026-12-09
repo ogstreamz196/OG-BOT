@@ -166,6 +166,55 @@ async function askAny(
   return null;
 }
 
+/**
+ * One answer from the PC's free AI (local-ai.ts), if it's there and not busy, within its own time limit.
+ * Null means "ask online" (also on the website, where there is no local AI). Never throws.
+ */
+async function askLocal(
+  system: string,
+  user: string,
+  outer: AbortSignal,
+  deadline: number,
+): Promise<Record<string, unknown> | null> {
+  const { leaseLocalAi, trimForLocal, localTimeLeft } = await import("./local-ai");
+  const lease = leaseLocalAi();
+  if (!lease) return null;
+  // Only when it can finish with time to spare for the rest of the desk.
+  const ms = localTimeLeft(lease.ai.timeoutMs, deadline);
+  if (ms === null) {
+    lease.release();
+    return null;
+  }
+  try {
+    const signal = AbortSignal.any([outer, AbortSignal.timeout(ms)]);
+    const res = await fetch(lease.ai.url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model: lease.ai.model,
+        temperature: 0.3,
+        max_tokens: 120,
+        messages: [
+          { role: "system", content: system },
+          { role: "user", content: trimForLocal(user) },
+        ],
+      }),
+      signal,
+    });
+    if (!res.ok) return null;
+    const data = (await res.json().catch(() => null)) as {
+      choices?: { message?: { content?: string } }[];
+    } | null;
+    const out = parseJsonReply(data?.choices?.[0]?.message?.content ?? "");
+    if (out) logAiUsage({ feature: "signal_desk", provider: "local", model: lease.ai.model });
+    return out;
+  } catch {
+    return null;
+  } finally {
+    lease.release();
+  }
+}
+
 /** Each role's preferred model first, then the rest of the free models. */
 function rolesWithTargets(free: AiChatTarget[]) {
   return DESK_ROLES.map((role) => {
@@ -229,6 +278,7 @@ export async function runDesk(
   );
   if (!free.length) return null;
   const outer = AbortSignal.timeout(DESK_BUDGET_MS);
+  const deadline = Date.now() + DESK_BUDGET_MS;
   const roles = rolesWithTargets(free);
   const data = `CHART DATA\n${chartData.slice(0, 6000)}`;
 
@@ -237,17 +287,17 @@ export async function runDesk(
       await Promise.all(
         roles
           .filter((r) => ids.includes(r.role.id))
-          .map(async ({ role, targets }) =>
-            toFinding(
+          .map(async ({ role, targets }) => {
+            const user = earlier.length
+              ? `${data}\n\nTHE DESK SO FAR\n${findingsText(earlier)}`
+              : data;
+            // The PC's own free AI takes one seat while it's free (local-ai.ts); else the online keys.
+            const mine = await askLocal(analystPrompt(role, market), user, outer, deadline);
+            return toFinding(
               role.id,
-              await askAny(
-                targets,
-                analystPrompt(role, market),
-                earlier.length ? `${data}\n\nTHE DESK SO FAR\n${findingsText(earlier)}` : data,
-                outer,
-              ),
-            ),
-          ),
+              mine ?? (await askAny(targets, analystPrompt(role, market), user, outer)),
+            );
+          }),
       )
     ).filter((f): f is DeskFinding => !!f);
 

@@ -141,6 +141,14 @@ export function PcEnginePanel() {
                     proven, {b.records.bad} held back, {b.records.learning} still learning
                   </p>
                 )}
+                {b?.ai && (
+                  <p className="text-xs text-muted-foreground">
+                    Free AI on this PC:{" "}
+                    {b.ai.ok
+                      ? `ready, answers in ${((b.ai.ms ?? 0) / 1000).toFixed(1)}s (takes desk seats so fewer online AI calls are used)`
+                      : `${b.ai.note} (the desk uses the online AI meanwhile)`}
+                  </p>
+                )}
                 {b?.powerAt && (
                   <p className="text-xs text-amber-400">
                     Power change at {new Date(b.powerAt).toLocaleTimeString("en-GB")}
