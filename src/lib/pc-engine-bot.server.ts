@@ -24,6 +24,14 @@ const POWER: Record<string, string> = {
 /** "/pc" or the 🖥️ PC button. Pure. */
 export const isPcAsk = (text: string) => /^\/pc(@\w+)?\b|^🖥️\s*PC\b/i.test(text.trim());
 
+/** The pairing code in "/pc 72PL-7AYT", if any. Pure. */
+export function pairCodeIn(text: string): string | null {
+  const m = /^\/pc(?:@\w+)?\s+([A-Za-z0-9]{4}[-\s]?[A-Za-z0-9]{4})\s*$/i.exec(text.trim());
+  if (!m) return null;
+  const s = (m[1] ?? "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+  return /^[A-HJ-NP-Z2-9]{8}$/.test(s) ? `${s.slice(0, 4)}-${s.slice(4)}` : null;
+}
+
 async function bossOk(admin: Admin, id: number) {
   const { isBossChat } = await import("./copy-settings-bot.server");
   return (await isBossChat(admin, id).catch(() => ({ ok: false }))).ok === true;
@@ -72,6 +80,17 @@ export async function pcPanel(admin: Admin, ask?: "shutdown" | "restart"): Promi
 /** "/pc" from the Boss: the card. Null for anyone else. */
 export async function pcReply(admin: Admin, chatId: number, text: string): Promise<PcPanel | null> {
   if (!isPcAsk(text) || !(await bossOk(admin, chatId))) return null;
+  // "/pc 72PL-7AYT": approves the code the installer shows on the PC (same as Approve on the website).
+  const code = pairCodeIn(text);
+  if (code) {
+    const { approveLink } = await import("./signal-engine.server");
+    const ok = await approveLink(admin, code);
+    const panel = await pcPanel(admin);
+    return {
+      ...panel,
+      text: `${ok ? `✅ Approved ${code}: the PC finishes setting up in a few seconds.` : `⚠️ ${code} isn't waiting (codes last 15 minutes). Run the installer again for a new one.`}\n\n${panel.text}`,
+    };
+  }
   return pcPanel(admin);
 }
 
