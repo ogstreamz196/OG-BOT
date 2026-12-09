@@ -98,6 +98,78 @@ export function rangeGrid(box: RangeBox, price: number, spread: number, dp: numb
   return out;
 }
 
+/* ── Flood quality (the Boss, 2026-12-09: "How would you increase the frequency of winning trades… do all") ──
+ * Seven days of flood results: gold won 30% at night and 27% in New York (−$424 of −$525), and in London both
+ * markets won over half their trades but lost money because the average loss was bigger than the average win. */
+
+/** Gold flood only in London and the London–New York overlap (07:00–16:00 UTC). Other markets any time. Pure. */
+export const FLOOD_GOLD_UTC = { from: 7, to: 16 } as const;
+export function floodHoursOk(market: string, now = Date.now()): boolean {
+  if (!market.startsWith("XAU")) return true;
+  const h = new Date(now).getUTCHours();
+  return h >= FLOOD_GOLD_UTC.from && h < FLOOD_GOLD_UTC.to;
+}
+
+/** A spread wider than this means a flood trade starts too far behind (gold's is usually about 0.47–0.52). */
+export const FLOOD_MAX_SPREAD: Record<string, number> = { XAUUSD: 0.6, BTCUSD: 25 };
+export function floodSpreadOk(market: string, spread: number | null | undefined): boolean {
+  const max = FLOOD_MAX_SPREAD[market];
+  return !max || !(Number(spread) > max);
+}
+
+/**
+ * The bigger picture agrees (LuxAlgo-style confluence): when the 15-minute chart is a clean trend, flood only
+ * trades its way. Mixed or choppy 15 minutes: both ways (a range). Unknown: allowed. Pure.
+ */
+export function trendAllows(
+  direction: "BUY" | "SELL",
+  htf: { direction: "BUY" | "SELL"; quality: string } | null | undefined,
+): boolean {
+  return !htf || htf.quality !== "Clean" || htf.direction === direction;
+}
+
+/**
+ * Flood's own record per market and session (real results after the spread, from mt5_trades): a market-session
+ * that lost money on both its older 70% and its newest 30% of at least FLOOD_REC_MIN trades in FLOOD_REC_DAYS is
+ * switched off for flood, the same "holds on unseen data" rule as the signal plan's market records. Pure.
+ */
+export const FLOOD_REC_DAYS = 14;
+export const FLOOD_REC_MIN = 25;
+export type FloodResult = { market: string; opened_at: string | null; profit: number | null };
+export function floodSessionOff(
+  rows: FloodResult[],
+  market: string,
+  session: (ms: number) => string,
+  now = Date.now(),
+): boolean {
+  const here = session(now);
+  const mine = rows
+    .filter((r) => r.market === market && r.opened_at && Number.isFinite(Number(r.profit)))
+    .filter((r) => session(Date.parse(r.opened_at as string)) === here)
+    .sort((a, b) => Date.parse(a.opened_at as string) - Date.parse(b.opened_at as string));
+  if (mine.length < FLOOD_REC_MIN) return false;
+  const cut = Math.floor(mine.length * 0.7);
+  const avg = (xs: FloodResult[]) => xs.reduce((a, r) => a + Number(r.profit), 0) / xs.length;
+  return avg(mine.slice(0, cut)) < 0 && avg(mine.slice(cut)) < 0;
+}
+
+/**
+ * Break-even (so losers become small or free): once a flood trade is up by its stop distance, its stop moves to
+ * the entry plus the spread (a buy closes on the bid, a sell on the ask). Null when it isn't time, or the stop is
+ * already at or past the entry. Pure.
+ */
+export function breakEvenStop(
+  t: { direction: "BUY" | "SELL"; entry: number; stop: number },
+  price: number,
+  spread: number,
+): number | null {
+  const side = t.direction === "BUY" ? 1 : -1;
+  const risk = (t.entry - t.stop) * side;
+  if (!(risk > 0) || !Number.isFinite(price)) return null;
+  if ((price - t.entry) * side < risk) return null;
+  return t.entry + side * Math.max(0, spread || 0);
+}
+
 /** The confidence a flood signal needs (the same floor as every trade on the account). */
 export const FLOOD_MIN_CONFIDENCE = 70;
 
