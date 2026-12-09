@@ -5,7 +5,7 @@ export const ENGINE_DIR = "C:\\OG-SIGNAL-ENGINE";
 
 /** bootstrap.mjs: pairs the PC once (--pair), then keeps engine.mjs up to date and runs it. */
 export const BOOTSTRAP_JS = `// OG SIGNAL ENGINE starter. Pairs this PC with OG B0T once, then runs the engine and keeps it up to date.
-import { existsSync, readFileSync, writeFileSync, renameSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync, renameSync, copyFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { spawn } from "node:child_process";
@@ -63,26 +63,55 @@ if (!existsSync(CONFIG)) {
   process.exit(1);
 }
 const { engineKey } = JSON.parse(readFileSync(CONFIG, "utf8"));
-let version = existsSync(path.join(DIR, "version.txt")) ? readFileSync(path.join(DIR, "version.txt"), "utf8") : "";
+const read = (f) => (existsSync(f) ? readFileSync(f, "utf8").trim() : "");
+const VER = path.join(DIR, "version.txt");
+const PREV = path.join(DIR, "engine.prev.mjs");
+const PREV_VER = path.join(DIR, "version.prev.txt");
+// A version that crashed straight away is skipped until a newer one is published.
+const BAD = path.join(DIR, "bad-version.txt");
+const OUT = path.join(DIR, "engine-out.log");
+try {
+  if (existsSync(OUT) && statSync(OUT).size > 5000000) renameSync(OUT, OUT + ".old");
+} catch {}
+let version = read(VER);
 try {
   const want = (await (await api({ action: "version" }, engineKey)).json()).version;
-  if (!existsSync(ENGINE) || want !== version) version = await update(engineKey);
+  if (want && (!existsSync(ENGINE) || (want !== version && want !== read(BAD)))) {
+    if (existsSync(ENGINE) && version) {
+      copyFileSync(ENGINE, PREV);
+      writeFileSync(PREV_VER, version);
+    }
+    version = await update(engineKey);
+  }
 } catch (e) {
   console.error("Update check failed (" + e.message + "), running what's here.");
   if (!existsSync(ENGINE)) process.exit(1);
 }
+const started = Date.now();
 const child = spawn(process.execPath, [ENGINE], {
   cwd: DIR,
   stdio: "inherit",
   env: { ...process.env, OG_ENGINE_DIR: DIR, OG_ENGINE_VERSION: version },
 });
-child.on("exit", (code) => process.exit(code ?? 1));
+child.on("exit", (code) => {
+  // A new version that stops within 2 minutes (not an update restart): go back to the last good one.
+  const prev = read(PREV_VER);
+  if (code !== 75 && Date.now() - started < 120000 && existsSync(PREV) && prev && prev !== version) {
+    console.error("Version " + version + " stopped straight away: going back to " + prev);
+    writeFileSync(BAD, version);
+    copyFileSync(PREV, ENGINE);
+    writeFileSync(VER, prev);
+  }
+  process.exit(code ?? 1);
+});
 `;
 
-/** RUN.bat: started by Windows at boot; restarts the engine if it ever stops (and after updates). */
+/** RUN.bat: started by Windows at boot; never changes. Each start it fetches the latest starter (so the starter
+ * updates itself too), then runs it; it restarts the engine if it ever stops and after every update. */
 export const RUN_BAT = `@echo off
 cd /d ${ENGINE_DIR}
 :loop
+curl -fsSL -o bootstrap.new "https://ogbot.co.uk/api/public/signal-engine?file=bootstrap" && move /y bootstrap.new bootstrap.mjs >nul
 "%ProgramFiles%\\nodejs\\node.exe" bootstrap.mjs >> engine-out.log 2>&1
 timeout /t 10 /nobreak >nul
 goto loop
