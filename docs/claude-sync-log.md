@@ -370,7 +370,7 @@ merged work, not open work.
 
 ## Log
 
-### 2026-12-09: Live page: @ogbotsignalz channel and the Wanna'B Traderz logo (#PRNUM)
+### 2026-12-09: Live page: @ogbotsignalz channel and the Wanna'B Traderz logo (#549)
 The Boss gave the channel (https://t.me/ogbotsignalz, now the default for the stream's Telegram panel and QR) and the Wanna'B Traderz "powered by OG BOT" logo (src/assets/wannab-traderz-256/512.webp), now spinning in the header. **Still open:** /live and /api/public/live-board are 404 live because `routeTree.gen.ts` hasn't been regenerated (no package registry here; hand edits are against the house rule). Whoever next runs the build: regenerate and commit it.
 
 ### 2026-12-09: Market records count practice setups only (fix for #545) (#548)
