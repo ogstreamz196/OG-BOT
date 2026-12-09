@@ -19,6 +19,9 @@ export const Route = createFileRoute("/api/public/trade-signal-watch")({
             p_token: token,
           });
           if (!ok) return new Response("Forbidden", { status: 403 });
+          // The cloud's minute run watches the PC engine either way, so a quiet PC still gets reported
+          // (the Boss, 2026-12-09: "If pc goes quiet then send me notifications on telegram og bot").
+          await (await import("@/lib/engine-watchdog.server")).watchEngine(supabaseAdmin).catch(() => null);
           // The OG SIGNAL ENGINE on the Boss's PC is watching: stand aside until its heartbeat goes quiet.
           if (await engine.pcEngineHolds(supabaseAdmin))
             return Response.json({ ok: true, skipped: "engine_on_pc" });
