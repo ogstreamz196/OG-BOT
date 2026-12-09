@@ -1037,6 +1037,31 @@ export async function placeAutoTrade(admin: Admin, plan: SignalPlan): Promise<st
     // waiting at the broker: up to 2 per pair, no total cap (strongest first; the Boss, 2026-12-02).
     const { FLOOD_MAX_OPEN } = await import("./copy-feed");
     const flood = await floodOn(admin);
+    // Flood quality on every trade while HFT is on (the Boss, 2026-12-09): every order on the account counts as
+    // flood then, from every strategy, so gold's London-hours rule, the spread cap and the losing-session switch
+    // apply here, not only to flood fill (flood-rules.ts). The signals themselves still post as before.
+    if (flood) {
+      const fq = await import("./flood-rules");
+      if (!fq.floodHoursOk(plan.market)) return "skipped: gold trades London hours only (07:00–16:00 UTC)";
+      const { cached } = await import("./server-cache");
+      const spreadsNow = await cached("flood-gate-spreads", 30_000, () => currentSpreads(admin)).catch(
+        () => ({}) as Record<string, number>,
+      );
+      if (!fq.floodSpreadOk(plan.market, spreadsNow[plan.market])) return "skipped: the spread is wide right now";
+      const rows = await cached("flood-record", 5 * 60_000, async () => {
+        const { data } = await admin
+          .from(MT5_TABLE)
+          .select("market, opened_at, profit")
+          .eq("flood", true)
+          .eq("status", "closed")
+          .gte("closed_at", new Date(Date.now() - fq.FLOOD_REC_DAYS * 86_400_000).toISOString())
+          .limit(2000);
+        return (data ?? []) as import("./flood-rules").FloodResult[];
+      }).catch(() => [] as import("./flood-rules").FloodResult[]);
+      const { sessionOf } = await import("./market-record");
+      if (fq.floodSessionOff(rows, plan.market, sessionOf))
+        return "skipped: this market keeps losing in this session (switches back on when it improves)";
+    }
     const waitingOrder = plan.entryType !== "market";
     let replaceOrder: { id: string; ticket: string | null } | null = null;
     if (waitingOrder) {
