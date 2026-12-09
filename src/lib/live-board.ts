@@ -36,6 +36,8 @@ export type LiveMarket = {
   pair: string;
   decimals: number;
   price: number | null;
+  /** The broker's spread now (Vantage), for the MT5-style SELL/BUY boxes. */
+  spread: number | null;
   /** Change over the candles shown, in %. */
   changePct: number | null;
   candles: LiveCandle[];
