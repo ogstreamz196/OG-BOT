@@ -73,6 +73,7 @@ export async function pcPanel(admin: Admin, ask?: "shutdown" | "restart"): Promi
           { text: "✖️ Cancel shutdown", callback_data: "pc:do:cancel" },
           { text: "↻ Refresh", callback_data: "pc:refresh" },
         ],
+        [{ text: "📊 Market records", callback_data: "pc:rec:show" }],
       ];
   return { text: lines.join("\n"), reply_markup: { inline_keyboard: rows } };
 }
@@ -103,6 +104,23 @@ export async function pcTap(
   if (!(await bossOk(admin, fromId))) return { toast: "Boss only.", panel: null };
   const eng = await import("./signal-engine.server");
   const [, kind, arg] = data.split(":");
+  // The daily market records card (signal plan step 8): show it, or the Boss's allow / stop / undo.
+  if (kind === "rec") {
+    const mr = await import("./market-record.server");
+    const { parseRecTap } = await import("./market-record");
+    const tap = parseRecTap(data);
+    if (tap) await mr.setOverride(admin, tap.market, tap.session, tap.kind);
+    return {
+      toast: !tap
+        ? "Market records"
+        : tap.kind === "auto"
+          ? `${tap.market}: back on automatic.`
+          : tap.kind === "on"
+            ? `${tap.market}: allowed in that session.`
+            : `${tap.market}: stopped in that session.`,
+      panel: await mr.recordsPanel(admin),
+    };
+  }
   if (kind === "on" || kind === "off") {
     await eng.setEngineStopped(admin, kind === "off");
     return {

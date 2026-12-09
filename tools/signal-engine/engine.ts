@@ -397,6 +397,10 @@ async function refreshRecords() {
     at: recs.at,
   };
   log(`records: ${rows.length} trades, ${records.good} proven, ${records.bad} held back`);
+  // Step 8: the morning report to the Boss (once a day from 08:00 UK).
+  const { maybeSendDailyRecords } = await import("../../src/lib/market-record.server");
+  const sent = await maybeSendDailyRecords(supabaseAdmin);
+  if (sent.startsWith("sent") || sent.startsWith("failed")) log(`daily records: ${sent}`);
 }
 const recordsTick = () =>
   void refreshRecords().catch((e) => log(`records: ${(e as Error).message}`));
