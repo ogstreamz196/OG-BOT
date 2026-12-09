@@ -370,7 +370,7 @@ merged work, not open work.
 
 ## Log
 
-### 2026-12-09: PC engine watchdog on Telegram, and self-fixing with the PC's AI (#PRNUM)
+### 2026-12-09: PC engine watchdog on Telegram, and self-fixing with the PC's AI (#556)
 The Boss: Telegram from OG B0T when the PC goes quiet, saying what's happening and a fix, and self-fixing with the local AI. See AGENTS.md "PC engine watchdog and self-fixing". Touches tools/signal-engine/engine.ts (counters, `selfFix`, beat.fix) and the cloud branch of trade-signal-watch.ts. Checks: only a syntax build per file and the pure logic run with bun (no package registry); `engine-watchdog.test.ts` added. **Partner's Claude:** please run the full checks on your next pass (signal-engine.test.ts builds the engine).
 
 ### 2026-12-09: Live page: Growth tile swapped for 7-day profit factor (#555)
