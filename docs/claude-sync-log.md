@@ -19,7 +19,7 @@ add to it before merging. See `CLAUDE.md` for the routine.
 
 ## To-do list (handover)
 
-- **The ultimate signal generator (the Boss, 2026-12-09: "Yes" to the plan, step 1 first).** Step 1 is done: the shadow trades live on the PC (#535). Step 2 done (#543, PC check-up #542): Vantage prices from the Boss's MT5 on the PC. Step 3 done (#544): every Vantage market practised nonstop on the PC. Steps 4 and 5 done (#545): records per market and session from the shadow trades, judged on the newest (unseen) trades too, hold losers back and let proven practice markets in. Step 6 was already there (choppy filter, news blackout). Step 8 done (#546): daily records report with allow/stop/undo. Step 7 (local AI) parked: the PC has Intel graphics only; ask the Boss before buying a graphics card for it.
+- **The ultimate signal generator (the Boss, 2026-12-09: "Yes" to the plan, step 1 first).** Step 1 is done: the shadow trades live on the PC (#535). Step 2 done (#543, PC check-up #542): Vantage prices from the Boss's MT5 on the PC. Step 3 done (#544): every Vantage market practised nonstop on the PC. Steps 4 and 5 done (#545): records per market and session from the shadow trades, judged on the newest (unseen) trades too, hold losers back and let proven practice markets in. Step 6 was already there (choppy filter, news blackout). Step 8 done (#546): daily records report with allow/stop/undo. Step 7 closed (the Boss, 2026-12-09: "U dont need to make it sole local coz i need internet to trade anyway so continue to use any ai api currently linked to supabase secrets"): no local AI. The AI check stays the existing desk (deskConfirmer, the double-check switch) on the shared AI keys in the secret stores, with its daily budget and no OpenRouter for automatic runs. All steps of the plan are done.
 
 - **OG Signals app (signals.ogbot.co.uk) improvements (the Boss, 2026-12-05: "add all to my to do list").** Done in #479: 2 (guided start) and the simple control room. Remaining, in this order:
   1. Done in #482. **Every Windows-bot trade gets its stop loss AND take profit at the broker** (CLAUDE.md "Balance first" rule). `tools/mt5-copier/og_copier.py` `open_trade` sets `sl` only when `USE_BROKER_STOP` (config/remote `useBrokerStop`) and never `tp`. Change: always send `sl = stopNow` and `tp` = the signal's first target (check the feed field name in `src/lib/copy-feed.ts`), keep `hiddenStop` trades as they are, keep the bot's own trail/half close via `move_stop`. Ask the Boss yes/no first (asked 2026-12-05, no answer yet). Then fix the README line in `universalReadMe` (copier-starter.ts) that says to keep it running.
@@ -369,6 +369,10 @@ merged work, not open work.
   progress).
 
 ## Log
+
+### 2026-12-09: Signal plan step 7 closed: no local AI, the desk keeps the shared AI keys (#PRNUM)
+
+- Boss's Claude. The Boss: "U dont need to make it sole local coz i need internet to trade anyway so continue to use any ai api currently linked to supabase secrets". No code change: the AI check is the existing desk (deskConfirmer, `group.deskCheck`) on the shared AI keys in the secret stores (`envKey()`), with its daily budget and no OpenRouter for automatic runs. To-do updated: every step of the ultimate signal generator plan is done.
 
 ### 2026-12-09: Live page: @ogbotsignalz channel and the Wanna'B Traderz logo (#549)
 The Boss gave the channel (https://t.me/ogbotsignalz, now the default for the stream's Telegram panel and QR) and the Wanna'B Traderz "powered by OG BOT" logo (src/assets/wannab-traderz-256/512.webp), now spinning in the header. **Still open:** /live and /api/public/live-board are 404 live because `routeTree.gen.ts` hasn't been regenerated (no package registry here; hand edits are against the house rule). Whoever next runs the build: regenerate and commit it.
