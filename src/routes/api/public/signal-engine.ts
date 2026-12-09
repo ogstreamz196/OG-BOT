@@ -12,9 +12,16 @@ export const Route = createFileRoute("/api/public/signal-engine")({
       GET: async ({ request }) => {
         const file = new URL(request.url).searchParams.get("file");
         const f = await import("@/lib/signal-engine-files");
-        const text = file === "bootstrap" ? f.BOOTSTRAP_JS : file === "run" ? f.RUN_BAT : null;
+        const text =
+          file === "bootstrap"
+            ? f.BOOTSTRAP_JS
+            : file === "run"
+              ? f.RUN_BAT
+              : file === "setup"
+                ? f.SETUP_PS1
+                : null;
         if (!text) return new Response("Not found", { status: 404 });
-        return new Response(file === "run" ? text.replace(/\n/g, "\r\n") : text, {
+        return new Response(file === "bootstrap" ? text : text.replace(/\n/g, "\r\n"), {
           headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" },
         });
       },

@@ -54,6 +54,7 @@ pre{white-space:pre-wrap;word-break:break-word;font:12px/1.5 Consolas,monospace;
 <button class="btn o" data-cmd="cancel">Cancel shutdown</button></div></div>
 <div class="card"><h2>Last 7 days</h2><div class="tiles" id="week"></div></div>
 <div class="card"><h2>Stored data</h2><div class="tiles" id="counts"></div></div>
+<div class="card"><h2>Storage on this PC</h2><p class="muted" id="stor"></p><div class="tbl" style="max-height:none"><table id="folders"></table></div></div>
 </section>
 <section id="data" hidden>
 <h1>Data explorer</h1>
@@ -89,6 +90,10 @@ async function loadOverview(){try{const o=await api("/api/overview"),T=await tab
  const wins=(o.week.win||0)+(o.week.tp||0)+(o.week.tp1||0)+(o.week.tp2||0)+(o.week.tp3||0),loss=(o.week.loss||0)+(o.week.sl||0);
  for(const[k,v]of Object.entries(o.week))add(k,v,/win|tp/.test(k)?"good":/loss|sl/.test(k)?"bad":"");
  add("Pips",o.pips,o.pips>=0?"good":"bad"); if(wins+loss)add("Win rate",Math.round(wins*100/(wins+loss))+"%","")}catch(e){}}
+async function loadStorage(){try{const s=await api("/api/storage"),f=$("#folders"),h=el("tr");for(const c of ["Folder","Where","Files","Size"])h.append(el("th",c));const rows=[h];
+ for(const x of s.folders){const tr=el("tr");tr.append(el("td",x.name),el("td",x.path),el("td",x.files.toLocaleString("en-GB")),el("td",x.mb+" MB"));tr.onclick=()=>{navigator.clipboard?.writeText(x.path);toast("Folder path copied")};rows.push(tr)}
+ f.replaceChildren(...rows);const st=s.store,c=s.cloud;
+ $("#stor").textContent=(st?"Learning data: "+st.shadows.toLocaleString("en-GB")+" shadow trades · last backup "+ago(st.backupAt):"Learning data: in the cloud (this PC's Node can't open a database)")+(c?" · cloud copy "+ago(c.liveAt)+" · every table copied "+ago(c.nightlyAt):"")+". Tap a folder to copy its path."}catch(e){}}
 $("#conn").onclick=async()=>{const on=!!state?.stopped;await api("/api/cmd",{method:"POST",body:JSON.stringify({cmd:on?"connection-on":"connection-off"})});toast(on?"Connection on":"Connection off: the cloud takes over");loadState()};
 document.querySelectorAll("[data-cmd]").forEach(b=>b.onclick=async()=>{if(b.dataset.ask&&!confirm(b.dataset.ask))return;b.disabled=true;
  try{const r=await api("/api/cmd",{method:"POST",body:JSON.stringify({cmd:b.dataset.cmd})});toast(r.note||"Done")}catch(e){toast(e.message)}b.disabled=false;loadState()});
@@ -108,5 +113,5 @@ $("#go").onclick=()=>{grid.page=0;search()};$("#q").onkeydown=e=>{if(e.key==="En
 $("#prev").onclick=()=>{grid.page--;search()};$("#next").onclick=()=>{grid.page++;search()};
 $("#csv").onclick=()=>{location.href="/api/export?"+params()};$("#close").onclick=()=>$("#drawer").classList.remove("on");
 async function loadLog(){try{$("#logtxt").textContent=(await api("/api/log"))||"Nothing logged yet."}catch(e){}}
-loadState();loadOverview();setInterval(loadState,5000);setInterval(loadOverview,60000);setInterval(()=>{if(!$("#log").hidden)loadLog()},5000);
+loadState();loadOverview();loadStorage();setInterval(loadState,5000);setInterval(loadOverview,60000);setInterval(loadStorage,60000);setInterval(()=>{if(!$("#log").hidden)loadLog()},5000);
 </script></body></html>`;

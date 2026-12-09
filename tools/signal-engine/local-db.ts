@@ -1,4 +1,4 @@
-// OG SIGNAL ENGINE stage 2: the signals' learning data lives on the PC (C:\OG-SIGNAL-ENGINE\data\signals.db).
+// OG SIGNAL ENGINE stage 2: the signals' learning data lives on the PC (<Data>\Database\signals.db).
 // Every `admin.from("signal_shadows")` in the engine (the scan, the trade watch, the learners, the desktop app)
 // goes to this file instead of the cloud. The cloud's own rows stay where they are (nothing is ever deleted):
 // they are copied in once and then every 10 minutes (anything the cloud wrote while the PC was off), and the
@@ -16,14 +16,14 @@ import {
   SHADOW_SUMMARY_KEY,
   type SqlDb,
 } from "../../src/lib/local-table";
+import { KEEP, oldCopies, type DataPaths } from "../../src/lib/signal-engine-layout";
 
 type Log = (line: string) => void;
 type Cloud = (rel: string) => any;
 
 const SYNC_EVERY_MS = 10 * 60_000;
 const SUMMARY_EVERY_MS = 15 * 60_000;
-const BACKUP_EVERY_MS = 24 * 3_600_000;
-const BACKUPS_KEPT = 7;
+const BACKUP_CHECK_MS = 3_600_000;
 const PAGE = 1000;
 
 export type LocalStore = {
@@ -58,16 +58,16 @@ const setMeta = (db: SqlDb, k: string, v: string) =>
  * the database client is built from (its `from` is swapped for the tables kept here).
  */
 export async function startLocalStore(opts: {
-  dir: string;
+  paths: DataPaths;
   log: Log;
   SupabaseClient: { prototype: { from: (rel: string) => unknown } };
   admin: { from: (rel: string) => any };
   periods: readonly number[];
   retired: string[];
 }): Promise<LocalStore | null> {
-  const dataDir = path.join(opts.dir, "data");
-  mkdirSync(dataDir, { recursive: true });
-  const file = path.join(dataDir, "signals.db");
+  for (const d of [opts.paths.database, opts.paths.daily, opts.paths.weekly])
+    mkdirSync(d, { recursive: true });
+  const file = path.join(opts.paths.database, "signals.db");
   const db = openDb(file);
   if (!db) {
     opts.log("local database unavailable (Node too old?): learning data stays in the cloud");
@@ -136,19 +136,30 @@ export async function startLocalStore(opts: {
     }
   }
 
-  // A daily copy of the whole file beside it (the newest 7 kept), so a bad disk write can't lose the history.
+  // Copies of the whole file: one a day in Backups\Daily (newest 14 kept) and one a week in Backups\Weekly
+  // (newest 12 kept), so a bad disk write can't lose the history. Checked every hour.
   function backup() {
-    try {
-      const dir = path.join(dataDir, "backups");
+    const day = new Date().toISOString().slice(0, 10);
+    const copy = (dir: string, name: string) => {
       mkdirSync(dir, { recursive: true });
-      const out = path.join(dir, `signals-${new Date().toISOString().slice(0, 10)}.db`);
+      const out = path.join(dir, name);
       if (!existsSync(out)) db!.exec(`VACUUM INTO '${out.replace(/'/g, "''")}'`);
+    };
+    try {
+      copy(opts.paths.daily, `signals-${day}.db`);
+      const weeks = readdirSync(opts.paths.weekly).filter((f) =>
+        /^signals-week-\d{4}-\d{2}-\d{2}\.db$/.test(f),
+      );
+      const lastWeek = weeks.sort().at(-1)?.slice(13, 23);
+      if (!lastWeek || Date.now() - Date.parse(lastWeek) >= 7 * 86_400_000)
+        copy(opts.paths.weekly, `signals-week-${day}.db`);
       setMeta(db!, "backup_at", new Date().toISOString());
-      const old = readdirSync(dir)
-        .filter((f) => /^signals-\d{4}-\d{2}-\d{2}\.db$/.test(f))
-        .sort()
-        .slice(0, -BACKUPS_KEPT);
-      for (const f of old) unlinkSync(path.join(dir, f)); // old copies only; the live file keeps everything
+      // Old copies only; the live file keeps everything.
+      for (const [dir, re, keep] of [
+        [opts.paths.daily, /^signals-\d{4}-\d{2}-\d{2}\.db$/, KEEP.daily],
+        [opts.paths.weekly, /^signals-week-\d{4}-\d{2}-\d{2}\.db$/, KEEP.weekly],
+      ] as const)
+        for (const f of oldCopies(readdirSync(dir), re, keep)) unlinkSync(path.join(dir, f));
     } catch (e) {
       opts.log(`backup failed: ${(e as Error).message}`);
     }
@@ -162,7 +173,7 @@ export async function startLocalStore(opts: {
       .catch((e) => opts.log(`cloud copy failed: ${(e as Error).message}`));
   }, SYNC_EVERY_MS).unref();
   setInterval(() => void summary(), SUMMARY_EVERY_MS).unref();
-  setInterval(backup, BACKUP_EVERY_MS).unref();
+  setInterval(backup, BACKUP_CHECK_MS).unref();
 
   return {
     file,

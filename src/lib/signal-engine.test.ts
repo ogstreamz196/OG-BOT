@@ -10,7 +10,7 @@ import {
 } from "./signal-engine";
 import { isPcAsk } from "./pc-engine-bot.server";
 import { isSecretKey, toCsv } from "../../tools/signal-engine/explorer";
-import { BOOTSTRAP_JS, INSTALL_BAT, RUN_BAT } from "./signal-engine-files";
+import { BOOTSTRAP_JS, INSTALL_BAT, RUN_BAT, SETUP_PS1 } from "./signal-engine-files";
 
 describe("OG SIGNAL ENGINE on the Boss's PC", () => {
   const now = Date.parse("2026-12-09T12:00:00Z");
@@ -28,7 +28,7 @@ describe("OG SIGNAL ENGINE on the Boss's PC", () => {
     expect(cleanLinkCode("ABCD-123")).toBeNull();
   });
   it("ships no secrets in the PC's files", () => {
-    for (const f of [BOOTSTRAP_JS, INSTALL_BAT, RUN_BAT])
+    for (const f of [BOOTSTRAP_JS, INSTALL_BAT, RUN_BAT, SETUP_PS1])
       expect(f).not.toMatch(/eyJ|sk_live|service_role|bot\d+:/i);
   });
 
@@ -47,6 +47,25 @@ describe("OG SIGNAL ENGINE on the Boss's PC", () => {
     ).toMatch(/OG-PC/);
     expect(engineSummary(null, true, true, now)).toMatch(/Connection off/);
     expect(engineSummary(null, false, false, now)).toMatch(/No PC/);
+  });
+  it("asks where things go and makes every data folder", () => {
+    expect(SETUP_PS1).toMatch(/Where should the program go/);
+    expect(SETUP_PS1).toMatch(/Where should the data and backups go/);
+    for (const f of [
+      "Database",
+      "Cloud-Copy",
+      "Backups\\Daily",
+      "Backups\\Weekly",
+      "Backups\\Cloud-Nightly",
+      "Exports",
+      "Logs",
+    ])
+      expect(SETUP_PS1).toContain(`'${f}'`);
+    // Plain ASCII, so Windows PowerShell reads it right; RUN.bat works from any folder.
+    expect([...(SETUP_PS1 + INSTALL_BAT + RUN_BAT)].every((c) => c.charCodeAt(0) < 127)).toBe(true);
+    expect(RUN_BAT).toContain('cd /d "%~dp0"');
+    // No limit on how long the engine's task runs (Windows' default stops it after 3 days).
+    expect(SETUP_PS1).toContain("-ExecutionTimeLimit ([TimeSpan]::Zero)");
   });
   it("knows the /pc command", () => {
     expect(isPcAsk("/pc")).toBe(true);

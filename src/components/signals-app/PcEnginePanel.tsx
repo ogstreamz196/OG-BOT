@@ -194,7 +194,11 @@ export function PcEnginePanel() {
         <p className="font-semibold">Set up the PC (once)</p>
         <ol className="mt-2 list-decimal space-y-1 pl-5 text-muted-foreground">
           <li>On the PC, download the installer below.</li>
-          <li>Right-click it and choose Run as administrator. It installs Node.js if needed.</li>
+          <li>
+            Double-click it and say Yes when Windows asks. It asks where the program and the data go
+            (any drive in the PC), installs Node.js, and makes folders for the database, backups,
+            exports and logs.
+          </li>
           <li>It shows a code: type it here and tap Approve.</li>
           <li>
             The desktop gets an <b>OG B0T Control</b> icon: your data explorer and engine controls.
