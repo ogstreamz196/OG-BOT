@@ -66,8 +66,8 @@ export type LiveBoard = {
   telegram: { url: string; name: string };
 };
 
-/** Default channel when the Boss hasn't set one (site_content `live.telegram`). */
-export const LIVE_TELEGRAM_DEFAULT = { url: "https://t.me/OGB0T_bot", name: "@OGB0T_bot" };
+/** The OG B0T signals channel (the Boss, 2026-12-09); site_content `live.telegram` can point elsewhere. */
+export const LIVE_TELEGRAM_DEFAULT = { url: "https://t.me/ogbotsignalz", name: "@ogbotsignalz" };
 
 /** % with a sign and one decimal: "+2.4%", "-0.8%". Pure. */
 export function signedPct(n: number | null | undefined): string {
