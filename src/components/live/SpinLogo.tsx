@@ -39,7 +39,7 @@ export function SpinLogo({
           alt={alt}
           width={size}
           height={size}
-          className="h-full w-full rounded-full object-contain"
+          className="h-full w-full rounded-2xl object-contain"
           style={{ filter: `drop-shadow(0 0 14px ${glow})` }}
         />
         <img
@@ -48,7 +48,7 @@ export function SpinLogo({
           aria-hidden
           width={size}
           height={size}
-          className="h-full w-full rounded-full object-contain"
+          className="h-full w-full rounded-2xl object-contain"
           style={{ filter: `drop-shadow(0 0 14px ${glow})` }}
         />
       </div>

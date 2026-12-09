@@ -4,7 +4,7 @@ import { QRCodeSVG } from "qrcode.react";
 import { Send, Timer, TrendingDown, TrendingUp, Minus } from "lucide-react";
 import ogStreamzLogo from "@/assets/og-streamz-presentz-288.webp";
 import signalsLogo from "@/assets/og-signals-480.webp";
-import ogBotLogo from "@/assets/og-bot-master-logo-900.webp";
+import wannabLogo from "@/assets/wannab-traderz-256.webp";
 import mascot from "@/assets/ogbot-384.webp";
 import { LiveChart } from "@/components/live/LiveChart";
 import { SPIN_CSS, SpinLogo } from "@/components/live/SpinLogo";
@@ -137,7 +137,7 @@ function Header({ uk }: { uk: string }) {
             OG B0T <span className="text-coin">LIVE</span>
           </h1>
           <div className="mt-1 text-lg font-bold text-foreground/80">
-            Gold & Bitcoin, every entry live · OG COPY TRADE B0T
+            Wanna'B Traderz · Gold & Bitcoin, every entry live · OG COPY TRADE B0T
           </div>
         </div>
       </div>
@@ -150,7 +150,7 @@ function Header({ uk }: { uk: string }) {
           <div className="text-sm font-bold uppercase tracking-widest text-muted-foreground">UK time</div>
         </div>
         <SpinLogo src={signalsLogo} alt="OG SIGNALS" size={104} seconds={12} glow="rgba(16,185,129,0.5)" />
-        <SpinLogo src={ogBotLogo} alt="OG B0T" size={104} seconds={8} glow="rgba(225,29,72,0.55)" />
+        <SpinLogo src={wannabLogo} alt="Wanna'B Traderz, powered by OG B0T" size={120} seconds={8} glow="rgba(225,29,72,0.55)" />
       </div>
     </header>
   );
@@ -286,14 +286,14 @@ function Footer({ board }: { board: LiveBoard | null }) {
       </div>
       <div className="flex items-center gap-4 rounded-3xl border border-emerald-400/50 bg-card/80 p-4 shadow-[0_10px_40px_-20px_rgba(16,185,129,0.7)]">
         <div className="rounded-2xl bg-white p-2">
-          <QRCodeSVG value={board?.telegram.url ?? "https://t.me/OGB0T_bot"} size={128} />
+          <QRCodeSVG value={board?.telegram.url ?? "https://t.me/ogbotsignalz"} size={128} />
         </div>
         <div className="min-w-0">
           <div className="inline-flex items-center gap-2 text-sm font-black uppercase tracking-[0.25em] text-emerald-300">
             <Send className="h-4 w-4" /> Free signals on Telegram
           </div>
           <div className="mt-1 font-display text-3xl font-black leading-tight">Join the channel</div>
-          <div className="truncate text-xl font-black text-coin">{board?.telegram.name ?? "@OGB0T_bot"}</div>
+          <div className="truncate text-xl font-black text-coin">{board?.telegram.name ?? "@ogbotsignalz"}</div>
           <div className="mt-1 text-sm font-semibold text-foreground/70">Scan the code · signals.ogbot.co.uk</div>
           <div className="mt-1 text-[11px] text-muted-foreground">
             Trading is risky and you can lose money. Not financial advice.
