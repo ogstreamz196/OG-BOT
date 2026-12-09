@@ -18,6 +18,8 @@ add to it before merging. See `CLAUDE.md` for the routine.
 
 ## To-do list (handover)
 
+- **OG SIGNAL ENGINE stage 2:** move the signals' learning data (`signal_shadows` 39 MB, scan logs) onto the Boss's PC disk (a local database in `C:\OG-SIGNAL-ENGINE`), keep what the website, copy feed and members' bots read in the cloud. Stage 1 (#531) moved the work itself.
+
 - **OG Signals app (signals.ogbot.co.uk) improvements (the Boss, 2026-12-05: "add all to my to do list").** Done in #479: 2 (guided start) and the simple control room. Remaining, in this order:
   1. Done in #482. **Every Windows-bot trade gets its stop loss AND take profit at the broker** (CLAUDE.md "Balance first" rule). `tools/mt5-copier/og_copier.py` `open_trade` sets `sl` only when `USE_BROKER_STOP` (config/remote `useBrokerStop`) and never `tp`. Change: always send `sl = stopNow` and `tp` = the signal's first target (check the feed field name in `src/lib/copy-feed.ts`), keep `hiddenStop` trades as they are, keep the bot's own trail/half close via `move_stop`. Ask the Boss yes/no first (asked 2026-12-05, no answer yet). Then fix the README line in `universalReadMe` (copier-starter.ts) that says to keep it running.
   2. Done in #483. **Live bot health on the Bot page** (`MyCopierPage`): "Running on PC · MT5 account · last check-in Ns ago" and plain problems with the fix next to each (Algo Trading off, MT5 not logged in, days running out). The bot writes `copier_status.json` locally only: send `error` and `trade_allowed` in the feed check-in headers (`fetch()` in og_copier.py), store them on the key (`copier-keys.ts` lastSeen row), show them in `getMyCopier`.
@@ -366,6 +368,10 @@ merged work, not open work.
   progress).
 
 ## Log
+
+### 2026-12-09: OG SIGNAL ENGINE: signals run on the Boss's PC (#531)
+
+The Boss: "Move everything to do with signals on to that pc" (same PC as MT5, on 24/7, its own disk). Stage 1: the scan, the trade watch and all their learning and scouting run on the PC (`tools/signal-engine`), the same code as the website, built fresh each deploy and auto-updated. The cloud's timed runs stand aside while the PC's heartbeat is fresh and take over if it stops. Pairing hands the PC its settings once after the Boss approves a code (Signals control room → PC engine). Waiting on the Boss: run the installer on the PC and approve the code. **Stage 2 (to do):** the learning data (`signal_shadows`, scan logs) on the PC's disk instead of the cloud database, with summaries kept in the cloud for the website; never deleting any of it.
 
 ### 2026-12-08: Squishy City coin packs paid with O.G CA$H (#530)
 

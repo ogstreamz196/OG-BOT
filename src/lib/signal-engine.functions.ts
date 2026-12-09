@@ -1,0 +1,62 @@
+import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+
+// The Boss's controls for the OG SIGNAL ENGINE on his PC (signal-engine.server.ts).
+async function bossAdmin(userId: string) {
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { data } = await supabaseAdmin.rpc("has_role", { _user_id: userId, _role: "boss" });
+  if (data !== true) throw new Error("Forbidden");
+  return supabaseAdmin;
+}
+
+export const getEngineStatus = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const admin = await bossAdmin(context.userId);
+    const eng = await import("./signal-engine.server");
+    const { engineHolds } = await import("./signal-engine");
+    const [beat, stopped, paired] = await Promise.all([
+      eng.readBeat(admin),
+      eng.engineStopped(admin),
+      eng.enginePaired(admin),
+    ]);
+    return { beat, running: engineHolds(beat), stopped, paired };
+  });
+
+export const approveEngine = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((d: unknown) => z.object({ code: z.string().max(20) }).parse(d))
+  .handler(async ({ context, data }) => {
+    const admin = await bossAdmin(context.userId);
+    const { approveLink } = await import("./signal-engine.server");
+    return { ok: await approveLink(admin, data.code) };
+  });
+
+export const setEngineStop = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((d: unknown) => z.object({ stop: z.boolean() }).parse(d))
+  .handler(async ({ context, data }) => {
+    const admin = await bossAdmin(context.userId);
+    const { setEngineStopped } = await import("./signal-engine.server");
+    await setEngineStopped(admin, data.stop);
+    return { ok: true };
+  });
+
+export const unpairEngineFn = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const admin = await bossAdmin(context.userId);
+    const { unpairEngine } = await import("./signal-engine.server");
+    await unpairEngine(admin);
+    return { ok: true };
+  });
+
+/** The one-time installer (no secrets in it). */
+export const getEngineInstaller = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    await bossAdmin(context.userId);
+    const { INSTALL_BAT } = await import("./signal-engine-files");
+    return { text: INSTALL_BAT.replace(/\n/g, "\r\n") };
+  });

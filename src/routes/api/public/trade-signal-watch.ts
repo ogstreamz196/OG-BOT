@@ -12,8 +12,17 @@ export const Route = createFileRoute("/api/public/trade-signal-watch")({
       POST: async ({ request }) => {
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
         const token = request.headers.get("x-ogbot-retry-token") ?? "";
-        const { data: ok } = await supabaseAdmin.rpc("verify_song_retry_token", { p_token: token });
-        if (!ok) return new Response("Forbidden", { status: 403 });
+        const engine = await import("@/lib/signal-engine.server");
+        const local = engine.isLocalEngineCall(request);
+        if (!local) {
+          const { data: ok } = await supabaseAdmin.rpc("verify_song_retry_token", {
+            p_token: token,
+          });
+          if (!ok) return new Response("Forbidden", { status: 403 });
+          // The OG SIGNAL ENGINE on the Boss's PC is watching: stand aside until its heartbeat goes quiet.
+          if (await engine.pcEngineHolds(supabaseAdmin))
+            return Response.json({ ok: true, skipped: "engine_on_pc" });
+        }
         const { watchSignals } = await import("@/lib/trade-signal-tracker.server");
         const { repeatWithin } = await import("@/lib/repeat-within");
         // pg_net gives up after 50 seconds: the whole run finishes inside this.
