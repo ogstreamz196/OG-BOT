@@ -54,7 +54,15 @@ export type MarketRecord = {
   recent: number;
   v: Verdict;
 };
-export type Records = { at: string; days: number; rows: MarketRecord[] };
+export type Records = {
+  at: string;
+  days: number;
+  rows: MarketRecord[];
+  /** The Boss's own calls from the daily report ("on" lets it through, "off" holds it back), by "MARKET|session". */
+  overrides?: Record<string, "on" | "off">;
+};
+export const OVERRIDES_KEY = "signals.records.overrides";
+export const overrideKey = (m: string, s: SessionId) => `${m}|${s}`;
 
 /** One trade's result in R: a win pays its target's distance over its risk, a stop costs 1, a flat 0. */
 export function rowR(r: RecRow): number | null {
@@ -130,9 +138,13 @@ export function heldBySession(
   now = Date.now(),
 ): string | null {
   const s = sessionOf(now);
+  const label = SESSIONS.find((x) => x.id === s)?.label ?? s;
+  const o = recs?.overrides?.[overrideKey(market, s)];
+  if (o === "on") return null;
+  if (o === "off")
+    return `${market} is switched off in the ${label} session (your call in the daily report)`;
   const row = recs?.rows.find((r) => r.m === market && r.s === s);
   if (!row || row.v !== "bad") return null;
-  const label = SESSIONS.find((x) => x.id === s)?.label ?? s;
   return `${market} loses in the ${label} session (${row.n} trades, ${row.e}R a trade, also on the newest ones)`;
 }
 
@@ -144,9 +156,103 @@ export function provenNow(
   max = 4,
 ): string[] {
   const s = sessionOf(now);
+  const o = (m: string) => recs?.overrides?.[overrideKey(m, s)];
   return (recs?.rows ?? [])
-    .filter((r) => r.s === s && r.v === "good" && !skip.has(r.m))
+    .filter(
+      (r) => r.s === s && !skip.has(r.m) && o(r.m) !== "off" && (r.v === "good" || o(r.m) === "on"),
+    )
     .sort((a, b) => b.e - a.e)
     .slice(0, max)
     .map((r) => r.m);
+}
+
+/* ── The daily report (signal plan step 8) ─────────────────────────────── */
+
+export type ReportButton = { text: string; callback_data: string };
+const sessLabel = (s: SessionId) =>
+  ({ asia: "Asia", london: "London", overlap: "London+NY", ny: "New York", late: "Late" })[s];
+const fmtR = (e: number) => `${e >= 0 ? "+" : ""}${e.toFixed(2)}R`;
+
+/** The Boss's records card: proven and held-back market-sessions, what changed, and a button for each. Pure. */
+export function recordsCard(
+  recs: Records | null,
+  prev: Record<string, Verdict> | null,
+  now = Date.now(),
+): { text: string; buttons: ReportButton[][] } {
+  if (!recs)
+    return {
+      text: "📊 Market records\nNothing yet: the PC works them out every 15 minutes once it's running.",
+      buttons: [[{ text: "↻ Refresh", callback_data: "pc:rec:show" }]],
+    };
+  const o = recs.overrides ?? {};
+  const good = recs.rows.filter((r) => r.v === "good").sort((a, b) => b.e - a.e);
+  const bad = recs.rows.filter((r) => r.v === "bad").sort((a, b) => a.e - b.e);
+  const line = (r: MarketRecord) =>
+    `${r.m} ${sessLabel(r.s)} ${fmtR(r.e)} (${r.n} trades, ${Math.round((100 * r.w) / r.n)}% won)`;
+  const changes: string[] = [];
+  if (prev)
+    for (const r of recs.rows) {
+      const was = prev[overrideKey(r.m, r.s)];
+      if (r.v === was || (r.v !== "good" && r.v !== "bad")) continue;
+      changes.push(
+        `${r.v === "good" ? "✅ now proven" : "⛔ now held back"}: ${r.m} ${sessLabel(r.s)} ${fmtR(r.e)}`,
+      );
+    }
+  const calls = Object.entries(o);
+  const text = [
+    `📊 Market records, ${new Date(now).toLocaleDateString("en-GB", { timeZone: "Europe/London" })}`,
+    `Last ${recs.days} days of practice and held-back setups, fills on Vantage's bid and ask. A verdict holds on the newest trades too.`,
+    "",
+    `✅ Proven (${good.length}): let into the group in that session`,
+    ...good.slice(0, 8).map((r) => `• ${line(r)}`),
+    "",
+    `⛔ Held back (${bad.length}): not posted in that session`,
+    ...bad.slice(0, 8).map((r) => `• ${line(r)}`),
+    ...(changes.length ? ["", "Since yesterday:", ...changes.slice(0, 8)] : []),
+    ...(calls.length
+      ? [
+          "",
+          "Your calls:",
+          ...calls.map(
+            ([k, v]) => `• ${k.replace("|", " ")}: ${v === "on" ? "allowed" : "switched off"}`,
+          ),
+        ]
+      : []),
+    "",
+    'Your call wins: ✅ Allow or ⛔ Stop one, ↩️ Undo to put it back on automatic. (Practice markets join the group only while "pairs" is on.)',
+  ].join("\n");
+  const buttons: ReportButton[][] = [];
+  for (const [k] of calls.slice(0, 6)) {
+    const [m, s] = k.split("|");
+    buttons.push([
+      { text: `↩️ Undo ${m} ${sessLabel(s as SessionId)}`, callback_data: `pc:rec:auto:${m}:${s}` },
+    ]);
+  }
+  for (const r of bad.slice(0, 4))
+    if (!o[overrideKey(r.m, r.s)])
+      buttons.push([
+        { text: `✅ Allow ${r.m} ${sessLabel(r.s)}`, callback_data: `pc:rec:on:${r.m}:${r.s}` },
+      ]);
+  for (const r of good.slice(0, 4))
+    if (!o[overrideKey(r.m, r.s)])
+      buttons.push([
+        { text: `⛔ Stop ${r.m} ${sessLabel(r.s)}`, callback_data: `pc:rec:off:${r.m}:${r.s}` },
+      ]);
+  buttons.push([{ text: "↻ Refresh", callback_data: "pc:rec:show" }]);
+  return { text: text.slice(0, 4000), buttons };
+}
+
+/** The verdicts as "MARKET|session" → verdict, kept to show tomorrow what changed. Pure. */
+export const verdictMap = (recs: Records): Record<string, Verdict> =>
+  Object.fromEntries(recs.rows.map((r) => [overrideKey(r.m, r.s), r.v]));
+
+/** A tap "pc:rec:<on|off|auto>:<market>:<session>", checked. Pure. */
+export function parseRecTap(
+  data: string,
+): { kind: "on" | "off" | "auto"; market: string; session: SessionId } | null {
+  const [, rec, kind, market, session] = data.split(":");
+  if (rec !== "rec" || !["on", "off", "auto"].includes(kind)) return null;
+  if (!/^[A-Z0-9]{3,10}$/.test(market ?? "") || !SESSIONS.some((x) => x.id === session))
+    return null;
+  return { kind: kind as "on" | "off" | "auto", market, session: session as SessionId };
 }

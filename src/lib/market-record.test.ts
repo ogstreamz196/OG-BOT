@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
   heldBySession,
   marketRecords,
+  parseRecTap,
+  recordsCard,
   parseRecords,
   provenNow,
   rowR,
@@ -68,5 +70,76 @@ describe("market records", () => {
     expect(parseRecords(JSON.stringify(recs), Date.parse(at(2)))).not.toBeNull();
     expect(parseRecords(JSON.stringify(recs), Date.parse(at(1, 5)))).toBeNull();
     expect(parseRecords("nope")).toBeNull();
+  });
+});
+
+describe("daily records report", () => {
+  const base = (rows: import("./market-record").MarketRecord[], overrides = {}) => ({
+    at: at(9, 26),
+    days: 30,
+    rows,
+    overrides,
+  });
+  const good = {
+    m: "GBPCAD",
+    s: "london" as const,
+    n: 40,
+    w: 30,
+    e: 0.3,
+    old: 0.2,
+    recent: 0.4,
+    v: "good" as const,
+  };
+  const bad = {
+    m: "USDZAR",
+    s: "london" as const,
+    n: 40,
+    w: 8,
+    e: -0.4,
+    old: -0.3,
+    recent: -0.5,
+    v: "bad" as const,
+  };
+  const now = Date.parse(at(9, 26));
+
+  it("the Boss's calls win over the record", () => {
+    expect(heldBySession(base([bad], { "USDZAR|london": "on" }), "USDZAR", now)).toBeNull();
+    expect(heldBySession(base([good], { "GBPCAD|london": "off" }), "GBPCAD", now)).toMatch(
+      /switched off/,
+    );
+    expect(provenNow(base([good], { "GBPCAD|london": "off" }), new Set(), now)).toEqual([]);
+    expect(
+      provenNow(base([{ ...bad, v: "neutral" }], { "USDZAR|london": "on" }), new Set(), now),
+    ).toEqual(["USDZAR"]);
+  });
+  it("builds the card with allow, stop and undo buttons and what changed", () => {
+    const card = recordsCard(
+      base([good, bad], { "AUDCAD|asia": "off" }),
+      { "GBPCAD|london": "neutral" },
+      now,
+    );
+    expect(card.text).toContain("GBPCAD London +0.30R (40 trades, 75% won)");
+    expect(card.text).toContain("USDZAR London -0.40R");
+    expect(card.text).toContain("✅ now proven: GBPCAD London");
+    expect(card.text).toContain("AUDCAD asia: switched off");
+    const data = card.buttons.flat().map((b) => b.callback_data);
+    expect(data).toEqual([
+      "pc:rec:auto:AUDCAD:asia",
+      "pc:rec:on:USDZAR:london",
+      "pc:rec:off:GBPCAD:london",
+      "pc:rec:show",
+    ]);
+    expect(data.every((d) => d.length <= 64)).toBe(true);
+    expect(recordsCard(null, null).text).toContain("Nothing yet");
+  });
+  it("reads taps safely", () => {
+    expect(parseRecTap("pc:rec:on:GBPCAD:london")).toEqual({
+      kind: "on",
+      market: "GBPCAD",
+      session: "london",
+    });
+    expect(parseRecTap("pc:rec:show")).toBeNull();
+    expect(parseRecTap("pc:rec:on:gbp;x:london")).toBeNull();
+    expect(parseRecTap("pc:rec:on:GBPCAD:mars")).toBeNull();
   });
 });
