@@ -17,15 +17,13 @@ export const sessionOf = (ms: number): SessionId => {
   return (SESSIONS.find((s) => h >= s.from && h < s.to) ?? SESSIONS[0]).id;
 };
 
-/** Setups that stand for what the engine would post (not the filters' own waits: spread, blackout, quiet...). */
-export const RECORD_REASONS = [
-  "practice",
-  "below_alert",
-  "floor",
-  "losing_record",
-  "desk_no",
-  "trial_check",
-];
+/**
+ * Only practice shadows count: the raw setups of markets the group doesn't get. Shadows the filters held back
+ * (below the bar, the floor, a losing record, the desk's no) are the losers by selection, so a market judged on
+ * them looked like it always loses (gold came out "bad" in every session, 2026-12-09). The markets the group
+ * does get are judged on their real posted results by the gate (signal-gate.ts) instead.
+ */
+export const RECORD_REASONS = ["practice"];
 export const RECORD_DAYS = 30;
 export const MIN_TRADES = 30;
 export const GOOD_EDGE = 0.05;
