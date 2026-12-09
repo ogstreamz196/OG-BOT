@@ -369,7 +369,7 @@ merged work, not open work.
 
 ## Log
 
-### 2026-12-09: PC engine pairing: Approve shows its answer, and /pc CODE in Telegram (#PRNUM)
+### 2026-12-09: PC engine pairing: Approve shows its answer, and /pc CODE in Telegram (#539)
 
 - The Boss typed the code and pressed Approve; nothing happened and the link row stayed unapproved (the code matched the waiting row). The mutation had no error handler and the answer only showed as a pop-up at the top, which the setup window covered. Now the result or the error shows under the button, and `/pc 72PL-7AYT` to the Copy Trader B0T approves too (`pairCodeIn`, `pcReply`). If the website still fails, the message under the button says why.
 
