@@ -48,6 +48,8 @@ export type EngineBeat = {
   practice?: { markets: number; round: number; read: number; setups: number; at?: string };
   /** Step 5: market-sessions proven, held back and still learning (signals.records). */
   records?: { good: number; bad: number; learning: number; at: string };
+  /** The free AI on the PC (local-ai.ts): ready or why not, and how long its test answer took. */
+  ai?: { ok: boolean; note: string; model?: string; ms?: number; at: string };
 };
 
 export function parseBeat(raw: unknown): EngineBeat | null {

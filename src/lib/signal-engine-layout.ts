@@ -18,6 +18,8 @@ export const DATA_LAYOUT = {
   exports: ["Exports"],
   /** The engine's own log. */
   logs: ["Logs"],
+  /** The PC's free AI (Ollama and its model), downloaded once. */
+  localAi: ["Local-AI"],
 } as const;
 
 export type DataPlace = keyof typeof DATA_LAYOUT;
