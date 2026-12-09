@@ -141,6 +141,10 @@ sync. Follow this every time.
 - **Pending limit orders may be cleared at any time without asking (the Boss, 2026-12-05: "u have
   permission to clear pending limit orders at anytime. Even if its open. Dont ask me").** Cancel or
   hand back to the bot any waiting order, and fix the book, as soon as it's wrong; markets move first.
+- **The signals run on the Boss's PC (OG SIGNAL ENGINE, the Boss, 2026-12-09), installed once, forever.** The PC runs the
+  signal scan and watch code built from each deploy (`tools/signal-engine`) and updates itself within 5 minutes, its
+  starter too, rolling back a version that crashes on start. Keep it building (`src/lib/signal-engine.test.ts` fails
+  otherwise) and never require a reinstall: change `RUN.bat` or the installer only if there is no other way.
 - **Never stop trading at the weekend (the Boss, 2026-12-05).** Forex is shut, so trade what's open
   (crypto) and add pairs Vantage offers when they're the best setups.
 - **Balance first, and every trade carries its stop loss and take profit at the broker (the Boss, 2026-11-30: "change rule").** Protect

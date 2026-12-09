@@ -20,7 +20,7 @@ const LOG = path.join(DIR, "engine.log");
 const SCAN_EVERY_MS = 60_000;
 const WATCH_EVERY_MS = 20_000;
 const BEAT_EVERY_MS = 30_000;
-const UPDATE_EVERY_MS = 30 * 60_000;
+const UPDATE_EVERY_MS = 5 * 60_000;
 
 function log(line: string) {
   try {
@@ -141,7 +141,10 @@ async function checkUpdate() {
       body: JSON.stringify({ action: "version" }),
     });
     const j = (await r.json().catch(() => null)) as { version?: string } | null;
-    if (j?.version && VERSION !== "dev" && j.version !== VERSION) {
+    const bad = existsSync(path.join(DIR, "bad-version.txt"))
+      ? readFileSync(path.join(DIR, "bad-version.txt"), "utf8").trim()
+      : "";
+    if (j?.version && VERSION !== "dev" && j.version !== VERSION && j.version !== bad) {
       log(`new version ${j.version} (running ${VERSION}): restarting to update`);
       process.exit(75);
     }

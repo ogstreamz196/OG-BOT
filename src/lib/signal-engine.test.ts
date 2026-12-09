@@ -64,4 +64,21 @@ describe("OG SIGNAL ENGINE on the Boss's PC", () => {
       ]),
     ).toBe('a,b,c\n1,"x,""y""",\n2,,"{""d"":1}"');
   });
+
+  // One install for every future build: a change that stops the PC engine building, or breaks its starter,
+  // fails here before it can be merged.
+  it("the PC engine and its starter still build", async () => {
+    const { buildEngine } = await import("../../tools/signal-engine/build.mjs");
+    const code = await buildEngine();
+    expect(code.length).toBeGreaterThan(200_000);
+    const { mkdtempSync, writeFileSync } = await import("node:fs");
+    const { tmpdir } = await import("node:os");
+    const { join } = await import("node:path");
+    const { execFileSync } = await import("node:child_process");
+    const dir = mkdtempSync(join(tmpdir(), "og-engine-"));
+    writeFileSync(join(dir, "bootstrap.mjs"), BOOTSTRAP_JS);
+    writeFileSync(join(dir, "engine.mjs"), code);
+    execFileSync(process.execPath, ["--check", join(dir, "bootstrap.mjs")]);
+    execFileSync(process.execPath, ["--check", join(dir, "engine.mjs")]);
+  }, 120_000);
 });
