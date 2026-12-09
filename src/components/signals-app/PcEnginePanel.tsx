@@ -107,6 +107,13 @@ export function PcEnginePanel() {
                   {b?.version && ` · version ${b.version}`}
                   {b?.lanIp && ` · ${b.lanIp}`}
                 </p>
+                {b?.store && (
+                  <p className="text-xs text-muted-foreground">
+                    Learning data on the PC: {b.store.shadows.toLocaleString("en-GB")} shadow trades
+                    · {b.store.mb} MB
+                    {b.store.backupAt ? ` · backed up ${ago(b.store.backupAt)}` : ""}
+                  </p>
+                )}
                 {b?.powerAt && (
                   <p className="text-xs text-amber-400">
                     Power change at {new Date(b.powerAt).toLocaleTimeString("en-GB")}
