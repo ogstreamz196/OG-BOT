@@ -122,6 +122,8 @@ let pcCheck: import("../../src/lib/pc-check").PcCheck | undefined;
 /** The read-only MT5 price helper (mt5-bridge.ts): Vantage prices from this PC. */
 let mt5Bridge: ReturnType<typeof import("./mt5-bridge").startMt5Bridge> | null = null;
 /** Practice (signal plan step 3): every other Vantage market, read nonstop for its record, never posted. */
+/** Step 5: how many market-sessions are proven / held back (market-record.ts), refreshed every 15 minutes. */
+let records: { good: number; bad: number; learning: number; at: string } | undefined;
 let practice: { markets: number; round: number; read: number; setups: number; at?: string } = {
   markets: 0,
   round: 0,
@@ -148,6 +150,7 @@ async function beat() {
       pc: pcCheck,
       mt5: mt5Bridge?.state(),
       practice: practice.markets ? practice : undefined,
+      records,
     });
   } catch (e) {
     log(`heartbeat failed: ${(e as Error).message}`);
@@ -366,6 +369,40 @@ void loop(WATCH_EVERY_MS, async () => {
 void loop(SCAN_EVERY_MS, async () => {
   lastScan = await timed("scan", runScan);
 });
+// Step 5: each market's record in each session, from this PC's shadow trades, every 15 minutes.
+async function refreshRecords() {
+  const mr = await import("../../src/lib/market-record");
+  const { saveRecords } = await import("../../src/lib/market-record.server");
+  const since = new Date(Date.now() - mr.RECORD_DAYS * 86_400_000).toISOString();
+  const rows: import("../../src/lib/market-record").RecRow[] = [];
+  for (let from = 0; from < 1_000_000; from += 20_000) {
+    const { data, error } = await (supabaseAdmin as any)
+      .from("signal_shadows")
+      .select("market, outcome, entry, stop, tp, created_at")
+      .gte("created_at", since)
+      .in("reason", mr.RECORD_REASONS)
+      .in("outcome", ["win", "loss", "flat"])
+      .order("created_at", { ascending: true })
+      .range(from, from + 19_999);
+    if (error) throw new Error(error.message);
+    rows.push(...((data ?? []) as typeof rows));
+    if (!data || data.length < 20_000) break;
+  }
+  const recs = mr.marketRecords(rows);
+  await saveRecords(supabaseAdmin, recs);
+  records = {
+    good: recs.rows.filter((r) => r.v === "good").length,
+    bad: recs.rows.filter((r) => r.v === "bad").length,
+    learning: recs.rows.filter((r) => r.v === "learning").length,
+    at: recs.at,
+  };
+  log(`records: ${rows.length} trades, ${records.good} proven, ${records.bad} held back`);
+}
+const recordsTick = () =>
+  void refreshRecords().catch((e) => log(`records: ${(e as Error).message}`));
+setTimeout(recordsTick, 60_000).unref();
+setInterval(recordsTick, 15 * 60_000).unref();
+
 // Practice: nonstop, a few markets at a time, while this PC's MT5 is giving prices.
 void (async () => {
   const { localMt5, setLocalNames } = await import("../../src/lib/local-mt5");

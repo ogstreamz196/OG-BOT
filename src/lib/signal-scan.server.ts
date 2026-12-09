@@ -148,6 +148,14 @@ export async function buildScanDeps(
 
   const gate: NonNullable<ScanDeps["gate"]> = async (s) => {
     if (!s.plan || !s.summary) return null;
+    // Signal plan step 5: a market that loses in this trading session (its record on the PC, checked on the
+    // newest trades too) is held back in that session.
+    {
+      const { heldBySession } = await import("./market-record");
+      const { loadRecords } = await import("./market-record.server");
+      const why = heldBySession(await loadRecords(), s.plan.market);
+      if (why) return why;
+    }
     const pa = await import("./paper-account.server");
     const rnd = await import("./signal-random.server");
     const { postDecision } = await import("./signal-gate");

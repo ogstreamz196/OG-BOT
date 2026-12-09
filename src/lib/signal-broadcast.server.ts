@@ -228,7 +228,18 @@ export async function scanAndBroadcast(
       pairsOn = false;
     }
   }
-  const { SIGNAL_MARKETS } = await import("./signal-markets");
+  const { SIGNAL_MARKETS, RETIRED_MARKETS } = await import("./signal-markets");
+  // Signal plan step 5: practice markets proven in this session (their record on the PC, on unseen trades
+  // too) join the pairs' scan while the "pairs" switch is on.
+  let proven: string[] = [];
+  if (pairsOn) {
+    const { provenNow } = await import("./market-record");
+    const { loadRecords } = await import("./market-record.server");
+    proven = provenNow(
+      await loadRecords().catch(() => null),
+      new Set<string>([...SIGNAL_MARKETS, ...RETIRED_MARKETS]),
+    );
+  }
   const scans = (deps.frames ?? ["5m"])
     .flatMap((frame) => [
       ...scanMarkets.map((pair) => ({
@@ -236,6 +247,7 @@ export async function scanAndBroadcast(
         frame,
         ask: signalRequest(pair, frame),
       })),
+      ...proven.map((m) => ({ pair: m, frame, ask: `${m} signal ${frame}` })),
       // A few pairs a pass, in turn, so the pass stays inside its time; practice (the PC) reads the rest.
       ...extraScanAsks(SIGNAL_MARKETS, frame, pairsOn, Math.floor(Date.now() / 60_000)).map(
         (ask) => ({

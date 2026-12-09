@@ -18,7 +18,7 @@ add to it before merging. See `CLAUDE.md` for the routine.
 
 ## To-do list (handover)
 
-- **The ultimate signal generator (the Boss, 2026-12-09: "Yes" to the plan, step 1 first).** Step 1 is done: the shadow trades live on the PC (#535). Step 2 done (#543, PC check-up #542): Vantage prices from the Boss's MT5 on the PC. Step 3 done (#544): every Vantage market practised nonstop on the PC. Next, in order: 4. backtest settings on the PC on past data and only use ones that also win on unseen data; 5. per market/session expectancy after spread, switching losers off; 6. regime detection and news pauses; 7. a free local AI check if the PC has a decent graphics card; 8. a daily Telegram report with undo buttons.
+- **The ultimate signal generator (the Boss, 2026-12-09: "Yes" to the plan, step 1 first).** Step 1 is done: the shadow trades live on the PC (#535). Step 2 done (#543, PC check-up #542): Vantage prices from the Boss's MT5 on the PC. Step 3 done (#544): every Vantage market practised nonstop on the PC. Steps 4 and 5 done (#545): records per market and session from the shadow trades, judged on the newest (unseen) trades too, hold losers back and let proven practice markets in. Next, in order: 6. regime detection and news pauses; 7. a free local AI check if the PC has a decent graphics card; 8. a daily Telegram report with undo buttons.
 
 - **OG Signals app (signals.ogbot.co.uk) improvements (the Boss, 2026-12-05: "add all to my to do list").** Done in #479: 2 (guided start) and the simple control room. Remaining, in this order:
   1. Done in #482. **Every Windows-bot trade gets its stop loss AND take profit at the broker** (CLAUDE.md "Balance first" rule). `tools/mt5-copier/og_copier.py` `open_trade` sets `sl` only when `USE_BROKER_STOP` (config/remote `useBrokerStop`) and never `tp`. Change: always send `sl = stopNow` and `tp` = the signal's first target (check the feed field name in `src/lib/copy-feed.ts`), keep `hiddenStop` trades as they are, keep the bot's own trail/half close via `move_stop`. Ask the Boss yes/no first (asked 2026-12-05, no answer yet). Then fix the README line in `universalReadMe` (copier-starter.ts) that says to keep it running.
@@ -368,6 +368,11 @@ merged work, not open work.
   progress).
 
 ## Log
+
+### 2026-12-09: Signal plan steps 4 and 5: each market's record per session, checked on unseen trades, decides what posts (#545)
+
+- Boss's Claude. `src/lib/market-record.ts` (pure, tested): from the shadow trades (reasons that stand for a postable setup: practice, below_alert, floor, losing_record, desk_no, trial_check; 30 days; filled ones only) each market's record in each session (Asia 00-07, London 07-12, London + New York 12-16, New York 16-21, Late 21-24 UTC), in R (a win pays target over risk, a stop -1, a flat 0; fills judged on Vantage's bid/ask by followShadows). Verdict after 30 trades: **good** at +0.05R a trade or better that is also positive on the older 70% AND on the newest 30% (the unseen part, step 4's check), **bad** at -0.1R or worse that is also negative on both, else neutral. The PC works it out every 15 minutes from signals.db (`refreshRecords` in engine.ts) and saves site_content `signals.records` (used while under 2 days old). The gate (`buildScanDeps` → `heldBySession`) holds back a market that is **bad in the current session** (shadowed as losing_record, the reason shown in the scan log); with "pairs" on, the main scan adds up to 4 practice markets **good in the current session** (`provenNow`). Panel: "Market records ...: N proven, N held back, N still learning" (heartbeat `records`).
+- Where things stand: next, step 6 (regime detection and news pauses).
 
 ### 2026-12-09: Signal plan step 3: every Vantage market read nonstop on the PC, as practice (#544)
 

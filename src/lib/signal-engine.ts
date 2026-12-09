@@ -46,6 +46,8 @@ export type EngineBeat = {
   };
   /** Practice markets (signal plan step 3): how many, rounds done, charts read, setups shadowed. */
   practice?: { markets: number; round: number; read: number; setups: number; at?: string };
+  /** Step 5: market-sessions proven, held back and still learning (signals.records). */
+  records?: { good: number; bad: number; learning: number; at: string };
 };
 
 export function parseBeat(raw: unknown): EngineBeat | null {
