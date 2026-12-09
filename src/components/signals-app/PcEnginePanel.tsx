@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { engineSummary } from "@/lib/signal-engine";
+import { pcCheckLine } from "@/lib/pc-check";
 import {
   approveEngine,
   getEngineStatus,
@@ -115,6 +116,9 @@ export function PcEnginePanel() {
                     · {b.store.mb} MB
                     {b.store.backupAt ? ` · backed up ${ago(b.store.backupAt)}` : ""}
                   </p>
+                )}
+                {pcCheckLine(b?.pc) && (
+                  <p className="text-xs text-muted-foreground">This PC: {pcCheckLine(b?.pc)}</p>
                 )}
                 {b?.powerAt && (
                   <p className="text-xs text-amber-400">

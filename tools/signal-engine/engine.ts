@@ -11,7 +11,7 @@ import {
   existsSync,
   mkdirSync,
 } from "node:fs";
-import { hostname, networkInterfaces } from "node:os";
+import { hostname, networkInterfaces, cpus, totalmem } from "node:os";
 import { execFile } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import path from "node:path";
@@ -117,6 +117,8 @@ let cloudCopy: import("./cloud-copy").CloudCopy | null = null;
 let powerAt: string | undefined;
 let cmdDone: string | undefined;
 let cmdNote: string | undefined;
+/** What this PC has (MT5, graphics card, Python), checked at start and every hour (pc-check.ts). */
+let pcCheck: import("../../src/lib/pc-check").PcCheck | undefined;
 
 async function beat() {
   try {
@@ -134,6 +136,7 @@ async function beat() {
       scan: lastScan,
       watch: lastWatch,
       store: store?.stats(),
+      pc: pcCheck,
     });
   } catch (e) {
     log(`heartbeat failed: ${(e as Error).message}`);
@@ -166,6 +169,27 @@ async function checkUpdate() {
   } catch {
     /* offline: keep running what we have */
   }
+}
+
+/** The PC check-up: PowerShell reads the hardware and MetaTrader 5 installs; never stops the engine. */
+async function checkPc() {
+  const { PC_CHECK_PS, parsePcCheck } = await import("../../src/lib/pc-check");
+  const extra = { cores: cpus().length, ramBytes: totalmem() };
+  if (process.platform !== "win32") {
+    pcCheck = parsePcCheck("{}", extra);
+    return;
+  }
+  const enc = Buffer.from(PC_CHECK_PS, "utf16le").toString("base64");
+  const out = await new Promise<string>((r) =>
+    execFile(
+      "powershell.exe",
+      ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-EncodedCommand", enc],
+      { windowsHide: true, timeout: 120_000, maxBuffer: 1_000_000 },
+      (_e, stdout) => r(String(stdout ?? "")),
+    ),
+  );
+  pcCheck = parsePcCheck(out, extra);
+  log(`pc check: ${JSON.stringify(pcCheck)}`);
 }
 
 /* ── Orders (website, Telegram /pc, the desktop app) ─────────────────────────── */
@@ -313,6 +337,8 @@ cloudCopy = await startCloudCopy({
 });
 await desktopIcon().catch((e) => log(`desktop icon: ${(e as Error).message}`));
 setInterval(() => void checkOrders(), 10_000);
+await checkPc().catch((e) => log(`pc check: ${(e as Error).message}`));
+setInterval(() => void checkPc().catch(() => {}), 60 * 60_000).unref();
 await beat();
 setInterval(() => void beat(), BEAT_EVERY_MS);
 setInterval(() => void checkUpdate(), UPDATE_EVERY_MS);

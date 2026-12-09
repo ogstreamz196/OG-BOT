@@ -369,6 +369,11 @@ merged work, not open work.
 
 ## Log
 
+### 2026-12-09: PC check-up: what the Boss's PC has, for the next signal steps (#542)
+
+- Boss's Claude. The Boss: "Lets go with all steps to make this the ultimate signal generator and hft trade machine". Before step 2 (prices from the Boss's own MT5) and step 7 (a local AI), the engine now checks the PC: `src/lib/pc-check.ts` (PowerShell `PC_CHECK_PS`, pure `parsePcCheck`, tested) finds MetaTrader 5 installs (Program Files, C:\ and D:\, and each user's `MetaQuotes\Terminal\*\origin.txt`), whether `terminal64` is running, the graphics cards (nvidia-smi memory when there), Python, processor and memory. Run at start and hourly, sent in the heartbeat as `pc`, shown on the PC engine panel as "This PC: ...".
+- Where things stand: once deployed, the PC updates itself within 5 minutes and the heartbeat says what's there. Step 2 is built on that answer.
+
 ### 2026-12-09: The Boss is recognised everywhere: admin or boss (#541)
 
 - No account has the `boss` role (the Boss is `admin`), so every check of `boss` alone treated him as a member. New `isBossUser` (`src/lib/boss-role.ts`, admin or boss) now used by: the copier link's master token (`copier-link.server.ts`, both paths), the remote screen and remote files as "master", `bossFreeCheckout` (£0 Stripe checkout), the copier keys page's Boss check, O.G CA$H's no-daily-cap for the Boss, and the O.G CA$H apps page (making the `squishi` key would have said Forbidden). **Use `isBossUser` for any new Boss check.**

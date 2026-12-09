@@ -33,6 +33,8 @@ export type EngineBeat = {
   watch?: { at: string; ok: boolean; ms: number; note?: string };
   /** The learning data kept on the PC (stage 2): rows, file size, last copy from the cloud, last backup. */
   store?: { shadows: number; mb: number; syncedAt?: string | null; backupAt?: string | null };
+  /** The PC check-up (pc-check.ts): MT5, graphics card, Python, memory. */
+  pc?: import("./pc-check").PcCheck;
 };
 
 export function parseBeat(raw: unknown): EngineBeat | null {
