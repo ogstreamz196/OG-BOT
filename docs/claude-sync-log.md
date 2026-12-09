@@ -370,6 +370,9 @@ merged work, not open work.
 
 ## Log
 
+### 2026-12-09: Free AI on the Boss's PC takes AI desk seats (#PRNUM)
+The Boss: "U can add a local free ai to help ease of usuage on online usuage", then chose the automatic install. The engine downloads Ollama once (official GitHub release) into `<data>\Local-AI`, runs it on 127.0.0.1:11435, pulls qwen2.5:1.5b and times it hourly; when it answers in under 8 s the AI desk gives it one analyst seat per wave, only with 10 s of the desk's budget to spare. Otherwise the online keys answer as before. Panel line "Free AI on this PC". Files: `src/lib/local-ai.ts`, `tools/signal-engine/local-ai.ts`, `signal-desk.server.ts`, engine heartbeat `ai`.
+
 ### 2026-12-09: Live page published; gold price fallback (#551)
 /live works live (the partner's #548 regenerated the route list). First run: Bitcoin drew, gold said "Waiting for prices" (no 1-minute candles from the PC or MetaApi at that moment), so the live board now falls back to the signal engine's own price feeds (`candles(inst, "1m")`); account tiles no longer wrap the % sign.
 
