@@ -11,6 +11,7 @@ import { SignalsChatResetPanel } from "@/components/admin/SignalsChatResetPanel"
 import { Mt5Panel } from "@/components/admin/Mt5Panel";
 import { TradingSwitchesPanel } from "@/components/admin/TradingSwitchesPanel";
 import { CopyBotControls } from "@/components/signals-app/CopyBotControls";
+import { PcEnginePanel } from "@/components/signals-app/PcEnginePanel";
 import { HftLabPanel } from "@/components/admin/HftLabPanel";
 import { LossAutopsyPanel } from "@/components/admin/LossAutopsyPanel";
 import { ToolSection } from "@/components/admin/ToolSection";
@@ -62,6 +63,7 @@ const SignalsBacktestPanel = lazy(() =>
 
 type SectionKey =
   | "quick"
+  | "engine"
   | "switches"
   | "reset"
   | "mt5"
@@ -86,6 +88,12 @@ const SECTIONS: { key: SectionKey; title: string; hint: string; body: () => Reac
     title: "Quick controls",
     hint: "Big on/off switches and range pickers for the copy bot and the signals.",
     body: () => <CopyBotControls />,
+  },
+  {
+    key: "engine",
+    title: "PC engine",
+    hint: "Run the signals scanner, watch and learning on your own PC.",
+    body: () => <PcEnginePanel />,
   },
   {
     key: "switches",
