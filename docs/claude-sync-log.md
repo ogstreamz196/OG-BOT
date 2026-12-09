@@ -370,7 +370,7 @@ merged work, not open work.
 
 ## Log
 
-### 2026-12-09: Live page: Growth tile swapped for 7-day profit factor (#PRNUM)
+### 2026-12-09: Live page: Growth tile swapped for 7-day profit factor (#555)
 The Growth tile compared the balance with `mt5.growthStart`, so deposits and withdrawals moved it (-28.8% then +48.2% the same evening): misleading on a public stream. The Boss OK'd replacing it: "Profit factor 7d" = money won ÷ money lost on closed trades.
 
 ### 2026-12-09: Live page polish: trade pop-ups, ticker, sessions, countdown, cleaner charts (#554)
