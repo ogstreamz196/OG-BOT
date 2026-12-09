@@ -66,11 +66,13 @@ export function cell(type: ColType | undefined, v: unknown): string | number | n
   if (v === null || v === undefined || v === "") return null;
   if (type === "real") {
     const n = Number(v);
-    return Number.isFinite(n) ? n : null;
+    if (Number.isFinite(n) && typeof v !== "object") return n;
+    // Not a number after all (a copied column that changed): keep what it says rather than lose it.
+    return typeof v === "object" ? JSON.stringify(v) : String(v);
   }
   if (type === "ts") {
     const t = Date.parse(String(v));
-    return Number.isFinite(t) ? new Date(t).toISOString() : null;
+    return Number.isFinite(t) ? new Date(t).toISOString() : String(v);
   }
   return typeof v === "object" ? JSON.stringify(v) : String(v);
 }
@@ -446,4 +448,85 @@ export function parseShadowSummary(v: unknown, now = Date.now()): ShadowSummary 
   const at = Date.parse(s.at);
   if (!Number.isFinite(at) || now - at > SHADOW_SUMMARY_MAX_AGE_MS) return null;
   return s;
+}
+
+/* ── The PC's copy of the cloud's tables (Cloud-Copy\cloud.db) ─────────────────────────────────────────── */
+
+/** A column's type from the values seen in it. Pure. */
+export function inferType(values: unknown[]): ColType {
+  const v = values.find((x) => x !== null && x !== undefined);
+  if (typeof v === "number" || typeof v === "boolean") return "real";
+  if (typeof v === "string" && /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}/.test(v)) return "ts";
+  return "text";
+}
+
+/**
+ * Makes sure the PC has a table for these cloud rows, adding any new columns, and returns its shape.
+ * The shape is kept in `_cols` so the copy knows each column's type between runs.
+ */
+export function ensureCopyTable(
+  db: SqlDb,
+  name: string,
+  rows: Record<string, unknown>[],
+  key: string | null,
+): TableSpec {
+  db.exec(
+    "CREATE TABLE IF NOT EXISTS _cols (tbl TEXT, col TEXT, type TEXT, PRIMARY KEY (tbl, col))",
+  );
+  const known = new Map(
+    (
+      db.prepare("SELECT col, type FROM _cols WHERE tbl = ?").all(name) as {
+        col: string;
+        type: ColType;
+      }[]
+    ).map((r) => [r.col, r.type]),
+  );
+  const seen = [...new Set(rows.flatMap((r) => Object.keys(r)))];
+  const fresh = !known.size;
+  if (fresh) {
+    const cols = seen.map(
+      (c) =>
+        `${q(c)} ${inferType(rows.map((r) => r[c])) === "real" ? "REAL" : "TEXT"}${c === key ? " PRIMARY KEY" : ""}`,
+    );
+    if (!cols.length) cols.push(`${q(key ?? "id")} TEXT`);
+    db.exec(`CREATE TABLE IF NOT EXISTS ${q(name)} (${cols.join(", ")})`);
+  }
+  const add = db.prepare("INSERT OR IGNORE INTO _cols (tbl, col, type) VALUES (?, ?, ?)");
+  for (const c of seen) {
+    if (known.has(c)) continue;
+    const t = inferType(rows.map((r) => r[c]));
+    if (!fresh)
+      db.exec(`ALTER TABLE ${q(name)} ADD COLUMN ${q(c)} ${t === "real" ? "REAL" : "TEXT"}`);
+    add.run(name, c, t);
+    known.set(c, t);
+  }
+  for (const c of ["created_at", "updated_at"])
+    if (known.has(c))
+      db.exec(`CREATE INDEX IF NOT EXISTS ${q(`${name}_${c}`)} ON ${q(name)} (${q(c)})`);
+  return { name, key: key ?? "", cols: Object.fromEntries(known) };
+}
+
+/** Writes cloud rows into the PC's copy: replaced by key when the table has one, else added. */
+export function upsertRows(db: SqlDb, spec: TableSpec, rows: Record<string, unknown>[]): number {
+  if (!rows.length) return 0;
+  const cols = Object.keys(spec.cols);
+  const set = cols.filter((c) => c !== spec.key);
+  const tail =
+    spec.key && set.length
+      ? ` ON CONFLICT(${q(spec.key)}) DO UPDATE SET ${set.map((c) => `${q(c)} = excluded.${q(c)}`).join(", ")}`
+      : "";
+  const ins = db.prepare(
+    `INSERT INTO ${q(spec.name)} (${cols.map(q).join(", ")}) VALUES (${cols.map(() => "?").join(", ")})${tail}`,
+  );
+  let n = 0;
+  db.exec("BEGIN");
+  try {
+    for (const r of rows)
+      n += Number(ins.run(...cols.map((c) => cell(spec.cols[c], r[c]))).changes);
+    db.exec("COMMIT");
+  } catch (e) {
+    db.exec("ROLLBACK");
+    throw e;
+  }
+  return n;
 }

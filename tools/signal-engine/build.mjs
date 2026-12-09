@@ -4,12 +4,37 @@
 import { build } from "esbuild";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
+import { createRequire } from "node:module";
+
+const require_ = createRequire(import.meta.url);
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, "../..");
 
+/** Every table in the cloud database, from its generated types (for the PC's nightly copy of every table). */
+export function cloudTables() {
+  const fs = require_("node:fs");
+  const lines = fs
+    .readFileSync(path.join(root, "src/integrations/supabase/types.ts"), "utf8")
+    .split("\n");
+  const out = [];
+  let inPublic = false;
+  let inTables = false;
+  for (const l of lines) {
+    if (/^  public: \{$/.test(l)) inPublic = true;
+    else if (inPublic && /^    Tables: \{$/.test(l)) inTables = true;
+    else if (inTables && /^    Views: \{$/.test(l)) break;
+    else if (inTables) {
+      const m = /^      ([a-z0-9_]+): \{$/.exec(l);
+      if (m) out.push(m[1]);
+    }
+  }
+  return out;
+}
+
 export async function buildEngine() {
   const r = await build({
+    define: { __OG_TABLES__: JSON.stringify(cloudTables()) },
     entryPoints: [path.join(here, "engine.ts")],
     bundle: true,
     platform: "node",

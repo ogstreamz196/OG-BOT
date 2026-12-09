@@ -3,7 +3,9 @@
 // http://127.0.0.1:7777 only, opened from the desktop icon (which carries this PC's own key). Read-only for the
 // stored trade and learning data (house rule: never deleted, by anyone); the controls are the engine's.
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
-import { readFileSync, existsSync } from "node:fs";
+import { readFileSync, existsSync, readdirSync, statSync, writeFileSync } from "node:fs";
+import path from "node:path";
+import type { DataPaths } from "../../src/lib/signal-engine-layout";
 import { timingSafeEqual } from "node:crypto";
 import { EXPLORER_HTML } from "./explorer-ui";
 
@@ -139,7 +141,14 @@ async function overview(admin: Admin) {
 }
 
 export type ExplorerHooks = {
+  /** The cloud (engine state, orders). */
   admin: Admin;
+  /** Where the stored data is read from (the PC's own copies). */
+  read: Admin;
+  /** The data folder's places (signal-engine-layout.ts). */
+  paths: DataPaths;
+  /** The PC's databases: rows, size, last copies. */
+  storage: () => Record<string, unknown>;
   dir: string;
   logFile: string;
   /** Local state: version, paused, uptime, last runs. */
@@ -148,6 +157,46 @@ export type ExplorerHooks = {
   order: (cmd: string) => Promise<string>;
   setConnection: (on: boolean) => Promise<void>;
 };
+
+/** Size and file count of a folder and everything in it. */
+function folderSize(dir: string): { mb: number; files: number } {
+  let bytes = 0;
+  let files = 0;
+  const walk = (d: string, depth: number) => {
+    if (depth > 4) return;
+    for (const e of readdirSync(d, { withFileTypes: true })) {
+      const p = path.join(d, e.name);
+      if (e.isDirectory()) walk(p, depth + 1);
+      else {
+        files++;
+        bytes += statSync(p).size;
+      }
+    }
+  };
+  try {
+    walk(dir, 0);
+  } catch {
+    /* missing or locked */
+  }
+  return { mb: Math.round((bytes / 1_048_576) * 10) / 10, files };
+}
+
+const PLACE_NAMES: Record<string, string> = {
+  database: "Learning database",
+  cloudCopy: "Cloud copy (live)",
+  daily: "Backups · daily",
+  weekly: "Backups · weekly",
+  cloudNightly: "Backups · every table nightly",
+  exports: "Exports (CSV)",
+  logs: "Logs",
+};
+function folders(paths: DataPaths) {
+  return Object.entries(PLACE_NAMES).map(([k, name]) => ({
+    name,
+    path: paths[k as keyof DataPaths],
+    ...folderSize(paths[k as keyof DataPaths]),
+  }));
+}
 
 function tail(file: string, lines = 300) {
   try {
@@ -194,7 +243,9 @@ export function startExplorer(token: string, h: ExplorerHooks) {
       const { engineState } = await import("../../src/lib/signal-engine.server");
       if (url.pathname === "/api/state")
         return send(res, 200, { ...(await engineState(h.admin)), local: h.local() });
-      if (url.pathname === "/api/overview") return send(res, 200, await overview(h.admin));
+      if (url.pathname === "/api/overview") return send(res, 200, await overview(h.read));
+      if (url.pathname === "/api/storage")
+        return send(res, 200, { ...h.storage(), folders: folders(h.paths) });
       if (url.pathname === "/api/tables")
         return send(
           res,
@@ -209,19 +260,27 @@ export function startExplorer(token: string, h: ExplorerHooks) {
         to: url.searchParams.get("to") ?? undefined,
         page: Number(url.searchParams.get("page")) || 0,
       };
-      if (url.pathname === "/api/rows") return send(res, 200, await query(h.admin, p, 100));
+      if (url.pathname === "/api/rows") return send(res, 200, await query(h.read, p, 100));
       if (url.pathname === "/api/export") {
         const all: Record<string, unknown>[] = [];
         for (let page = 0; page < 20; page++) {
-          const r = await query(h.admin, { ...p, page }, 1000);
+          const r = await query(h.read, { ...p, page }, 1000);
           all.push(...r.rows);
           if (r.rows.length < 1000) break;
         }
+        const csv = toCsv(all);
+        const name = `${p.table}-${new Date().toISOString().slice(0, 16).replace(/[T:]/g, "-")}.csv`;
+        // A copy also goes in the data folder's Exports.
+        try {
+          writeFileSync(path.join(h.paths.exports, name), csv);
+        } catch {
+          /* the download still works */
+        }
         res.writeHead(200, {
           "content-type": "text/csv; charset=utf-8",
-          "content-disposition": `attachment; filename="${p.table}-${new Date().toISOString().slice(0, 10)}.csv"`,
+          "content-disposition": `attachment; filename="${name}"`,
         });
-        return res.end(toCsv(all));
+        return res.end(csv);
       }
       if (url.pathname === "/api/log")
         return send(res, 200, tail(h.logFile), "text/plain; charset=utf-8");

@@ -9,6 +9,7 @@ import {
   renameSync,
   writeFileSync,
   existsSync,
+  mkdirSync,
 } from "node:fs";
 import { hostname, networkInterfaces } from "node:os";
 import { execFile } from "node:child_process";
@@ -16,7 +17,16 @@ import { randomBytes } from "node:crypto";
 import path from "node:path";
 
 const DIR = process.env.OG_ENGINE_DIR ?? process.cwd();
-const LOG = path.join(DIR, "engine.log");
+// The data folder the Boss chose in the installer (settings.json); <program>\Data if none.
+const { dataPaths, readSettings } = await import("../../src/lib/signal-engine-layout");
+const SETTINGS = path.join(DIR, "settings.json");
+const PATHS = dataPaths(
+  readSettings(existsSync(SETTINGS) ? readFileSync(SETTINGS, "utf8") : null).dataDir ??
+    path.join(DIR, "Data"),
+  path.join,
+);
+for (const d of Object.values(PATHS)) mkdirSync(d, { recursive: true });
+const LOG = path.join(PATHS.logs, "engine.log");
 const SCAN_EVERY_MS = 60_000;
 const WATCH_EVERY_MS = 20_000;
 const BEAT_EVERY_MS = 30_000;
@@ -102,6 +112,7 @@ function nic(): { mac?: string; lanIp?: string } {
 let stopped = false;
 /** The PC's own learning database (local-db.ts); null until it's open, or if this Node can't open one. */
 let store: import("./local-db").LocalStore | null = null;
+let cloudCopy: import("./cloud-copy").CloudCopy | null = null;
 /** A shutdown or restart this PC has scheduled: the cloud takes the signals straight away. */
 let powerAt: string | undefined;
 let cmdDone: string | undefined;
@@ -231,6 +242,11 @@ if (!existsSync(TOKEN_FILE)) writeFileSync(TOKEN_FILE, uiToken);
 const { startExplorer, EXPLORER_PORT } = await import("./explorer");
 startExplorer(uiToken, {
   admin: supabaseAdmin,
+  // The desktop app reads the PC's own copies (shadows: signals.db; the rest: Cloud-Copy), the cloud only
+  // for a table not copied yet.
+  read: { from: (rel: string) => cloudCopy?.from(rel) ?? supabaseAdmin.from(rel as never) },
+  paths: PATHS,
+  storage: () => ({ store: store?.stats() ?? null, cloud: cloudCopy?.stats() ?? null }),
   dir: DIR,
   logFile: LOG,
   local: () => ({
@@ -273,7 +289,7 @@ log(`OG SIGNAL ENGINE ${VERSION} started on ${hostname()}`);
 const { startLocalStore } = await import("./local-db");
 const { RETIRED_MARKETS } = await import("../../src/lib/signal-markets");
 store = await startLocalStore({
-  dir: DIR,
+  paths: PATHS,
   log,
   SupabaseClient,
   admin: supabaseAdmin,
@@ -281,6 +297,18 @@ store = await startLocalStore({
   retired: [...RETIRED_MARKETS],
 }).catch((e) => {
   log(`local database failed: ${(e as Error).message}`);
+  return null;
+});
+// The PC's copy of the cloud: live signal tables for the desktop app, and every table each night.
+const { startCloudCopy } = await import("./cloud-copy");
+const { isSecretKey } = await import("./explorer");
+cloudCopy = await startCloudCopy({
+  paths: PATHS,
+  log,
+  cloud: (rel) => (SupabaseClient.prototype as any).from.call(supabaseAdmin, rel),
+  isSecretKey,
+}).catch((e) => {
+  log(`cloud copy failed: ${(e as Error).message}`);
   return null;
 });
 await desktopIcon().catch((e) => log(`desktop icon: ${(e as Error).message}`));
