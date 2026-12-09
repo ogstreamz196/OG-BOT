@@ -370,7 +370,7 @@ merged work, not open work.
 
 ## Log
 
-### 2026-12-09: Flood quality applies to every trade on the account while HFT is on (#PRNUM)
+### 2026-12-09: Flood quality applies to every trade on the account while HFT is on (#558)
 After #557 a gold order still went in at 23:42 UTC: every strategy's trade is saved as flood while HFT is on (placeAutoTrade sets `flood = floodOn()`), and #557 only gated flood fill and the grid. placeAutoTrade now applies gold's London hours, the spread cap and the losing-session switch to every trade while HFT is on. Posting to the group is unchanged.
 
 ### 2026-12-09: Flood quality: gold London only, trend confluence, losing sessions off, break-even, more markets (#557)
