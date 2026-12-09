@@ -71,6 +71,15 @@ export function SubAppShell({ app, children }: { app: SubApp; children: ReactNod
             <SubAppMark app={app} />
           </Link>
           <div className="flex items-center gap-2">
+            {app.id === "og-signals" ? (
+              // The live stream page (the Boss, 2026-12-09: "Show live button inside app").
+              <Link
+                to="/live"
+                className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-primary px-3 text-xs font-black uppercase tracking-widest text-primary-foreground shadow"
+              >
+                <span className="h-2 w-2 animate-pulse rounded-full bg-primary-foreground" /> Live
+              </Link>
+            ) : null}
             {app.id === "og-signals" ? <ConnectCodeChip /> : null}
             <CoinBalance />
             <button

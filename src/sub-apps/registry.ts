@@ -208,6 +208,8 @@ export const OG_SIGNALS: SubApp = {
     "/welcome",
     "/signals",
     "/signals/",
+    // The live stream page (the Boss, 2026-12-09): public, for YouTube.
+    "/live",
     "/results",
     "/copy",
     "/copier",
