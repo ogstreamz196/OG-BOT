@@ -7,7 +7,6 @@ add to it before merging. See `CLAUDE.md` for the routine.
 
 <!-- One line per open task: who · branch · what · files it touches -->
 
-- Boss's Claude · claude/live-board · The live stream page signals.ogbot.co.uk/live (gold + BTC charts, entries, bias, account %, Telegram promo, spinning logos) and a Live button in the OG Signals header. Touches: new `src/routes/live.tsx`, new `src/routes/api/public/live-board.ts`, new `src/lib/live-board.server.ts`, new `src/components/live/*`, `src/sub-apps/registry.ts` (pages), `src/sub-apps/SubAppShell.tsx` (button). Reads only: no trading or engine code.
 
 
 - Boss's Claude · (not started) · Leaving Lovable, steps 3–5 (plan and the
@@ -370,6 +369,9 @@ merged work, not open work.
   progress).
 
 ## Log
+
+### 2026-12-09: Live stream page signals.ogbot.co.uk/live (#547)
+The Boss: a live dashboard of gold and BTC with every entry, the market bias and the account, to stream on YouTube without using much power, inside the signals app with a Live button, promoting the Telegram channel, themed like the main site with OG-STREAMZ PRESENTZ / OG COPY TRADE B0T and spinning 3D logos. Built as a public 1920×1080 page (AGENTS.md "Live stream page"). Account shown in % only (the stream is public). Reads only: no trading, engine or watcher code touched. New route files: the build regenerates `routeTree.gen.ts`. Checks couldn't run here. **Waiting on the Boss:** the Telegram channel's public link (site_content `live.telegram`, default @OGB0T_bot), a Copy Trade bot logo file if he wants it on the stream, and whether to stream via OBS, a Pi or a cloud box.
 
 ### 2026-12-09: Signal plan steps 4 and 5: each market's record per session, checked on unseen trades, decides what posts (#545)
 
