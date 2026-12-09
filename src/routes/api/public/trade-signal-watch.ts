@@ -166,12 +166,8 @@ export const Route = createFileRoute("/api/public/trade-signal-watch")({
                   "failed",
                 )
               : Promise.resolve("not its turn"),
-            // Signals chat quiet for an hour: OG B0T says it's bored, with a gold or BTC fact.
-            job(
-              async () =>
-                (await import("@/lib/og-idle-nudge.server")).maybeSignalsChatNudge(supabaseAdmin),
-              "failed",
-            ),
+            // The quiet-chat "I'm bored" message is off (the Boss, 2026-12-09: "Stop the ogbot telegram
+            // sending im bored messages"). og-idle-nudge.server.ts stays for if he wants it back.
             // Cheeky banter in the Sports Guide group about games coming up / just gone.
             job(
               async () =>

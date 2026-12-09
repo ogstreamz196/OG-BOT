@@ -184,7 +184,7 @@ const BANTER_FINISHED = [
   "That {event} result had a few of you very quiet, didn't it 💀",
 ];
 const BANTER_GENERAL = [
-  "😴 Quiet in here. Members get the full fixture list on tap — the rest of you get me being bored.",
+  "Members get the full fixture list on tap. The rest of you get the highlights 👀",
   "Reminder: the people getting every game and kickoff time are the ones who signed up. Just saying 👑",
   "Freeloaders lurking, members eating. Same as every day in here 😏",
 ];
