@@ -369,7 +369,7 @@ merged work, not open work.
 
 ## Log
 
-### 2026-12-09: OG SIGNAL ENGINE: one install for every future build (#PRNUM)
+### 2026-12-09: OG SIGNAL ENGINE: one install for every future build (#533)
 
 The Boss: "make the app so its self updating and only requires 1 install for all future builds". RUN.bat (fixed) fetches the latest starter every start; the starter updates the engine and the desktop app (checked every 5 minutes) and rolls back a version that crashes on start. A test builds the engine and syntax-checks the starter so nothing that breaks them can merge; CLAUDE.md has the rule.
 
