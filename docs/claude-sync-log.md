@@ -369,6 +369,10 @@ merged work, not open work.
 
 ## Log
 
+### 2026-12-09: Trade watch fix after #534 (#PRNUM)
+
+- #534 took the "I'm bored" job out of the trade watch's job list but left `idle` in the matching list of results, so TypeScript failed on lovable-sync and every result after it was filed under the wrong name (sports banter, learning, filters, autopsy, backup, copier status). Removed the leftover `idle` name; nothing else changed.
+
 ### 2026-12-09: OG SIGNAL ENGINE stage 2: learning data on the Boss's PC (#535)
 
 - The shadow trades (`signal_shadows`, by far the cloud database's biggest load) now live in a database file on the PC (`C:\OG-SIGNAL-ENGINE\data\signals.db`). Inside the engine only, `from("signal_shadows")` goes to the file (`tools/signal-engine/local-db.ts`, `src/lib/local-table.ts`); the scan, watch and learners need no change. The cloud's rows are copied in once, then every 10 minutes; nothing is deleted anywhere. The website's signal report and data room read the PC's summary (site_content `signals.engine.shadows`, every 15 minutes). Daily backups beside the file. Falls back to the cloud if the PC's Node can't open it.
