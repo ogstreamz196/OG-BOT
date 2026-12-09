@@ -1,0 +1,50 @@
+import { createFileRoute } from "@tanstack/react-router";
+
+// The OG SIGNAL ENGINE on the Boss's PC (signal-engine.server.ts). Public: the starter files (no secrets) and
+// pairing (the PC gets its settings once, only after the Boss approves its code). With the engine's key: the
+// engine program itself (built from the deployed code) and its version.
+const json = (b: unknown, status = 200) =>
+  Response.json(b, { status, headers: { "cache-control": "no-store" } });
+
+export const Route = createFileRoute("/api/public/signal-engine")({
+  server: {
+    handlers: {
+      GET: async ({ request }) => {
+        const file = new URL(request.url).searchParams.get("file");
+        const f = await import("@/lib/signal-engine-files");
+        const text = file === "bootstrap" ? f.BOOTSTRAP_JS : file === "run" ? f.RUN_BAT : null;
+        if (!text) return new Response("Not found", { status: 404 });
+        return new Response(file === "run" ? text.replace(/\n/g, "\r\n") : text, {
+          headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" },
+        });
+      },
+      POST: async ({ request }) => {
+        const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
+        const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+        const eng = await import("@/lib/signal-engine.server");
+        try {
+          if (body?.action === "link-start") return json(await eng.startLink(supabaseAdmin));
+          if (body?.action === "link-poll")
+            return json(await eng.pollLink(supabaseAdmin, body.code, body.poll));
+          const key = request.headers.get("x-og-engine-key");
+          if (!(await eng.engineKeyOk(supabaseAdmin, key)))
+            return json({ ok: false, reason: "not_paired" }, 401);
+          const bundle = await eng.engineBundle();
+          if (!bundle) return json({ ok: false, reason: "no_bundle" }, 503);
+          if (body?.action === "version") return json({ ok: true, version: bundle.version });
+          if (body?.action === "bundle")
+            return new Response(bundle.code, {
+              headers: {
+                "content-type": "text/javascript; charset=utf-8",
+                "cache-control": "no-store",
+                "x-og-engine-version": bundle.version,
+              },
+            });
+          return json({ ok: false, reason: "bad_action" }, 400);
+        } catch {
+          return json({ ok: false, reason: "failed" }, 503);
+        }
+      },
+    },
+  },
+});

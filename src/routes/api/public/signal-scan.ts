@@ -20,8 +20,15 @@ export const Route = createFileRoute("/api/public/signal-scan")({
       POST: async ({ request }) => {
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
         const token = request.headers.get("x-ogbot-retry-token") ?? "";
-        const { data: ok } = await supabaseAdmin.rpc("verify_song_retry_token", { p_token: token });
-        if (!ok) return new Response("Forbidden", { status: 403 });
+        // The OG SIGNAL ENGINE on the Boss's PC runs this same handler itself (signal-engine.server.ts).
+        const engine = await import("@/lib/signal-engine.server");
+        const local = engine.isLocalEngineCall(request);
+        if (!local) {
+          const { data: ok } = await supabaseAdmin.rpc("verify_song_retry_token", {
+            p_token: token,
+          });
+          if (!ok) return new Response("Forbidden", { status: 403 });
+        }
         const {
           scanAndBroadcast,
           maybeDeskScout,
@@ -93,6 +100,10 @@ export const Route = createFileRoute("/api/public/signal-scan")({
           const messageId = await postToSignalsChannel(PING_TEXT);
           return Response.json({ ok: messageId !== null, ping: messageId !== null });
         }
+        // The PC engine is running the signals: the cloud's timed run stands aside (it takes over by itself when
+        // the PC's heartbeat goes quiet).
+        if (!local && (await engine.pcEngineHolds(supabaseAdmin)))
+          return Response.json({ ok: true, skipped: "engine_on_pc" });
         // The switchboard (the Copy Trader B0T's card): posting off means no scan.
         const { engineConfig } = await import("@/lib/engine-config.server");
         if (!(await engineConfig()).group.posting) {

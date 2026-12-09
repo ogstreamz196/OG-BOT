@@ -1,0 +1,94 @@
+// OG SIGNAL ENGINE: the signals scanner, trade watch and learning running on the Boss's own PC (the Boss,
+// 2026-12-09: "Move everything to do with signals on to that pc"). The PC runs the website's own scan and watch
+// code in a loop and writes a heartbeat; while it's fresh the cloud's timed runs stand aside, and if the PC goes
+// quiet the cloud picks up again by itself. Pure helpers; the server side is signal-engine.server.ts.
+
+/** site_content: the PC engine's heartbeat. */
+export const ENGINE_BEAT_KEY = "signals.engine";
+/** site_content: the Boss's switch to stop the PC engine (the cloud takes over). */
+export const ENGINE_STOP_KEY = "signals.engine.stop";
+/** site_content: the paired engine's key (a hash only). */
+export const ENGINE_AUTH_KEY = "signals.engine.auth";
+/** site_content prefix: pairing requests (by the code's hash). */
+export const ENGINE_LINK_PREFIX = "signals.engine.link.";
+/** The cloud waits this long after the last heartbeat before it runs again. */
+export const ENGINE_STALE_MS = 150_000;
+/** A pairing code lasts this long. */
+export const LINK_TTL_MS = 15 * 60_000;
+
+export type EngineBeat = {
+  at: string;
+  host?: string;
+  version?: string;
+  paused?: boolean;
+  scan?: { at: string; ok: boolean; ms: number; note?: string };
+  watch?: { at: string; ok: boolean; ms: number; note?: string };
+};
+
+export function parseBeat(raw: unknown): EngineBeat | null {
+  try {
+    const v = typeof raw === "string" ? JSON.parse(raw) : raw;
+    return v && typeof v === "object" && typeof (v as EngineBeat).at === "string"
+      ? (v as EngineBeat)
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Whether the PC engine is running the signals right now (fresh heartbeat, not paused). Pure. */
+export function engineHolds(beat: EngineBeat | null, now = Date.now()): boolean {
+  if (!beat || beat.paused) return false;
+  const at = Date.parse(beat.at);
+  return Number.isFinite(at) && now - at < ENGINE_STALE_MS && at - now < 60_000;
+}
+
+/** A pairing code like K7QM-29XD (no look-alike letters). Pure, given random bytes. */
+export function linkCode(bytes: Uint8Array): string {
+  const abc = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  const s = Array.from(bytes.slice(0, 8), (b) => abc[b % abc.length]).join("");
+  return `${s.slice(0, 4)}-${s.slice(4, 8)}`;
+}
+
+export const cleanLinkCode = (v: unknown): string | null => {
+  const s = String(v ?? "")
+    .toUpperCase()
+    .replace(/[^A-Z0-9]/g, "");
+  return /^[A-HJ-NP-Z2-9]{8}$/.test(s) ? `${s.slice(0, 4)}-${s.slice(4)}` : null;
+};
+
+/** The settings the PC engine needs from the website's server (names only; values never leave a secret store
+ * except to the paired engine, once). */
+export const ENGINE_ENV = [
+  "SUPABASE_URL",
+  "SUPABASE_PUBLISHABLE_KEY",
+  "SUPABASE_SERVICE_ROLE_KEY",
+  "SIGNALS_BOT_TOKEN",
+  "SIGNALS_CHANNEL_ID",
+  "TELEGRAM_CREDENTIAL_KEY",
+  "TELEGRAM_API_KEY",
+  "OG_BOT_TOKEN",
+  "METAAPI_TOKEN",
+  "METAAPI_REGION",
+  "METAAPI_ACCOUNT_ID",
+  "OG_HUB_URL",
+  "OG_HUB_SERVICE_KEY",
+  "LOVABLE_API_KEY",
+  "GEMINI_MODEL",
+  "GEMINI_SEARCH_MODEL",
+  "GEMINI_FREE_MODEL",
+  "GEMINI_FREE_LITE_MODEL",
+  "GROQ_ROUTER_MODEL",
+  "OPENROUTER_FREE_MODEL",
+  "POLLINATIONS_NO_KEY",
+  "FREE_GROQ_API_KEY",
+  "FREE_GROQ_API_KEY_2",
+  "FREE_GEMINI_API_KEY_1",
+  "FREE_GEMINI_API_KEY_2",
+  "FREE_GEMINI_API_KEY_3",
+  "FREE_OPENROUTER_API_KEY",
+  "FREE_OPENROUTER_API_KEY_2",
+  "FREE_POLLINATIONS_API_KEY",
+  "FREE_POLLINATIONS_API_KEY_2",
+  "PAID_GEMINI_F196",
+] as const;
