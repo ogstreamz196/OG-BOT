@@ -18,7 +18,7 @@ add to it before merging. See `CLAUDE.md` for the routine.
 
 ## To-do list (handover)
 
-- **OG SIGNAL ENGINE stage 2:** move the signals' learning data (`signal_shadows` 39 MB, scan logs) onto the Boss's PC disk (a local database in `C:\OG-SIGNAL-ENGINE`), keep what the website, copy feed and members' bots read in the cloud. Stage 1 (#531) moved the work itself.
+- **The ultimate signal generator (the Boss, 2026-12-09: "Yes" to the plan, step 1 first).** Step 1 is done: the shadow trades live on the PC (#PRNUM). Next, in order: 2. read prices and spreads straight from the Boss's Vantage MT5 on the PC (no paid price feed); 3. scan every Vantage market nonstop; 4. backtest settings on the PC on past data and only use ones that also win on unseen data; 5. per market/session expectancy after spread, switching losers off; 6. regime detection and news pauses; 7. a free local AI check if the PC has a decent graphics card; 8. a daily Telegram report with undo buttons. Waiting on the Boss: install the engine on the PC (Signals control room → PC engine) and approve the code.
 
 - **OG Signals app (signals.ogbot.co.uk) improvements (the Boss, 2026-12-05: "add all to my to do list").** Done in #479: 2 (guided start) and the simple control room. Remaining, in this order:
   1. Done in #482. **Every Windows-bot trade gets its stop loss AND take profit at the broker** (CLAUDE.md "Balance first" rule). `tools/mt5-copier/og_copier.py` `open_trade` sets `sl` only when `USE_BROKER_STOP` (config/remote `useBrokerStop`) and never `tp`. Change: always send `sl = stopNow` and `tp` = the signal's first target (check the feed field name in `src/lib/copy-feed.ts`), keep `hiddenStop` trades as they are, keep the bot's own trail/half close via `move_stop`. Ask the Boss yes/no first (asked 2026-12-05, no answer yet). Then fix the README line in `universalReadMe` (copier-starter.ts) that says to keep it running.
@@ -368,6 +368,12 @@ merged work, not open work.
   progress).
 
 ## Log
+
+### 2026-12-09: OG SIGNAL ENGINE stage 2: learning data on the Boss's PC (#PRNUM)
+
+- The shadow trades (`signal_shadows`, by far the cloud database's biggest load) now live in a database file on the PC (`C:\OG-SIGNAL-ENGINE\data\signals.db`). Inside the engine only, `from("signal_shadows")` goes to the file (`tools/signal-engine/local-db.ts`, `src/lib/local-table.ts`); the scan, watch and learners need no change. The cloud's rows are copied in once, then every 10 minutes; nothing is deleted anywhere. The website's signal report and data room read the PC's summary (site_content `signals.engine.shadows`, every 15 minutes). Daily backups beside the file. Falls back to the cloud if the PC's Node can't open it.
+- Also fixed: the data room's shadow count asked for an `id` column the table doesn't have, so it showed 0.
+- Where things stand: works the moment the Boss installs the engine (nothing to apply; no migration, no secret). Next: step 2 of the plan in the to-do list (prices from the Boss's MT5).
 
 ### 2026-12-09: OG SIGNAL ENGINE: one install for every future build (#533)
 

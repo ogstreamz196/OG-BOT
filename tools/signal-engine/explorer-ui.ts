@@ -80,7 +80,7 @@ document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{document.query
 let state=null;
 async function loadState(){try{state=await api("/api/state");const b=state.beat||{},l=state.local||{};
  $("#st").textContent=state.running?"🟢 Running on this PC":state.stopped?"⏸️ Connection off: the cloud runs the signals":"🔴 Not holding the signals: the cloud runs them";
- $("#st2").textContent="Heartbeat "+ago(b.at)+(b.scan?" · scan "+ago(b.scan.at)+(b.scan.ok?"":" (failed)"):"")+(b.watch?" · watch "+ago(b.watch.at)+(b.watch.ok?"":" (failed)"):"")+" · version "+(l.version||"?")+" · up "+(l.uptime||"?");
+ $("#st2").textContent="Heartbeat "+ago(b.at)+(b.scan?" · scan "+ago(b.scan.at)+(b.scan.ok?"":" (failed)"):"")+(b.watch?" · watch "+ago(b.watch.at)+(b.watch.ok?"":" (failed)"):"")+" · version "+(l.version||"?")+" · up "+(l.uptime||"?")+(l.store?" · learning data on this PC: "+l.store.shadows.toLocaleString("en-GB")+" shadows, "+l.store.mb+" MB":" · learning data in the cloud");
  $("#st3").textContent=(b.powerAt?"Power change at "+new Date(b.powerAt).toLocaleTimeString("en-GB")+". ":"")+(b.cmdNote?"Last order: "+b.cmdNote:"");
  $("#conn").classList.toggle("on",!state.stopped);}catch(e){$("#st").textContent="Can't reach the engine: "+e.message}}
 async function loadOverview(){try{const o=await api("/api/overview"),T=await tables();const c=$("#counts");c.replaceChildren();

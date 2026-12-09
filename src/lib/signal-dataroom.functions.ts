@@ -49,9 +49,18 @@ export const getDataRoom = createServerFn({ method: "GET" })
         .select("id", { count: "exact", head: true })
         .gte("created_at", since),
       supabaseAdmin.from("signal_learn_samples").select("id", { count: "exact", head: true }),
-      supabaseAdmin.from("signal_shadows").select("id", { count: "exact", head: true }),
+      supabaseAdmin.from("signal_shadows").select("key", { count: "exact", head: true }),
       learningState(),
     ]);
+
+    // Once the Boss's PC keeps the shadows (OG SIGNAL ENGINE stage 2) its own count is the real one.
+    const { SHADOW_SUMMARY_KEY, parseShadowSummary } = await import("./local-table");
+    const { data: pcRow } = await supabaseAdmin
+      .from("site_content")
+      .select("value")
+      .eq("key", SHADOW_SUMMARY_KEY)
+      .maybeSingle();
+    const pcTotal = parseShadowSummary(pcRow?.value)?.total ?? 0;
 
     const learning = SIGNAL_MARKETS.map((code) => {
       const m = state.markets[code];
@@ -72,7 +81,7 @@ export const getDataRoom = createServerFn({ method: "GET" })
       counts: {
         entries: sigCount.count ?? 0,
         learnSamples: sampleCount.count ?? 0,
-        shadows: shadowCount.count ?? 0,
+        shadows: Math.max(shadowCount.count ?? 0, pcTotal),
       },
       learning,
     };
