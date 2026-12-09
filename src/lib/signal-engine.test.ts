@@ -1,5 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { ENGINE_STALE_MS, cleanLinkCode, engineHolds, linkCode } from "./signal-engine";
+import {
+  ENGINE_STALE_MS,
+  ORDER_MAX_AGE_MS,
+  cleanLinkCode,
+  engineHolds,
+  engineSummary,
+  linkCode,
+  orderToRun,
+} from "./signal-engine";
+import { isPcAsk } from "./pc-engine-bot.server";
+import { isSecretKey, toCsv } from "../../tools/signal-engine/explorer";
 import { BOOTSTRAP_JS, INSTALL_BAT, RUN_BAT } from "./signal-engine-files";
 
 describe("OG SIGNAL ENGINE on the Boss's PC", () => {
@@ -20,5 +30,38 @@ describe("OG SIGNAL ENGINE on the Boss's PC", () => {
   it("ships no secrets in the PC's files", () => {
     for (const f of [BOOTSTRAP_JS, INSTALL_BAT, RUN_BAT])
       expect(f).not.toMatch(/eyJ|sk_live|service_role|bot\d+:/i);
+  });
+
+  it("runs each order once, and never an old one", () => {
+    const o = { id: "a1", cmd: "restart" as const, at: new Date(now - 1000).toISOString() };
+    expect(orderToRun(o, undefined, now)?.id).toBe("a1");
+    expect(orderToRun(o, "a1", now)).toBeNull();
+    expect(
+      orderToRun({ ...o, at: new Date(now - ORDER_MAX_AGE_MS - 1).toISOString() }, undefined, now),
+    ).toBeNull();
+    expect(orderToRun({ ...o, cmd: "format" as never }, undefined, now)).toBeNull();
+  });
+  it("says where the signals run", () => {
+    expect(
+      engineSummary({ at: new Date(now).toISOString(), host: "OG-PC" }, false, true, now),
+    ).toMatch(/OG-PC/);
+    expect(engineSummary(null, true, true, now)).toMatch(/Connection off/);
+    expect(engineSummary(null, false, false, now)).toMatch(/No PC/);
+  });
+  it("knows the /pc command", () => {
+    expect(isPcAsk("/pc")).toBe(true);
+    expect(isPcAsk("/pc@OGCopyBot")).toBe(true);
+    expect(isPcAsk("/pcx")).toBe(false);
+  });
+  it("hides secrets and exports CSV in the desktop app", () => {
+    expect(isSecretKey("signals.engine.auth")).toBe(true);
+    expect(isSecretKey("copy.feedToken")).toBe(true);
+    expect(isSecretKey("signals.scanlog")).toBe(false);
+    expect(
+      toCsv([
+        { a: 1, b: 'x,"y"' },
+        { a: 2, c: { d: 1 } },
+      ]),
+    ).toBe('a,b,c\n1,"x,""y""",\n2,,"{""d"":1}"');
   });
 });

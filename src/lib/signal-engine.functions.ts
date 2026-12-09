@@ -14,14 +14,20 @@ export const getEngineStatus = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     const admin = await bossAdmin(context.userId);
-    const eng = await import("./signal-engine.server");
-    const { engineHolds } = await import("./signal-engine");
-    const [beat, stopped, paired] = await Promise.all([
-      eng.readBeat(admin),
-      eng.engineStopped(admin),
-      eng.enginePaired(admin),
-    ]);
-    return { beat, running: engineHolds(beat), stopped, paired };
+    const { engineState } = await import("./signal-engine.server");
+    return engineState(admin);
+  });
+
+/** Shut down, restart, cancel, scan now or update: the PC picks it up within 10 seconds. */
+export const sendEngineCmd = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((d: unknown) =>
+    z.object({ cmd: z.enum(["shutdown", "restart", "cancel", "scan", "update"]) }).parse(d),
+  )
+  .handler(async ({ context, data }) => {
+    const admin = await bossAdmin(context.userId);
+    const { sendEngineOrder } = await import("./signal-engine.server");
+    return sendEngineOrder(admin, data.cmd, "website");
   });
 
 export const approveEngine = createServerFn({ method: "POST" })
