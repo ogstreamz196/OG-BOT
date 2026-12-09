@@ -294,6 +294,6 @@ Subdirectories have their own AGENTS.md; read it before changing files there.
 
 - A public 1920×1080 page (`src/routes/live.tsx`, scaled to any window) for YouTube: gold and Bitcoin 1-minute candles (two hours, from the Boss's MT5 on the PC via `brokerCandles`) with every open trade and waiting order drawn on (entry, SL, TP; flood marked), the bot's 15-minute bias (`biasOf`: Clean trend = Bullish/Bearish, else Ranging), the account in % only (growth since `mt5.growthStart`, today, 7-day win rate, open/waiting, the last results; never a balance or money), the next-signal estimate, and the Telegram channel with a QR code. Spinning 3D logos (OG-STREAMZ PRESENTZ, OG SIGNALS, OG B0T) are CSS only; `?lite=1` stops all animation.
 - Data: `GET /api/public/live-board` (`src/lib/live-board.server.ts`), cached 5 s for everyone; candles 10 s, bias 2 min. The page polls every 5 s and stops while the tab is hidden.
-- The channel promoted: site_content `live.telegram` (a t.me link, or `{"url","name"}`), default @OGB0T_bot.
+- The channel promoted: site_content `live.telegram` (a t.me link, or `{"url","name"}`), default @ogbotsignalz (the Boss, 2026-12-09).
 - The OG Signals header has a Live button. On ogbot.co.uk/live the background music and install prompt stay off.
 
