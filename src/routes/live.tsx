@@ -216,7 +216,7 @@ function Stat({ label, value, tone }: { label: string; value: string; tone?: "em
       <div className="text-xs font-black uppercase tracking-[0.25em] text-muted-foreground">{label}</div>
       <div
         className={cn(
-          "font-display text-4xl font-black tabular-nums",
+          "whitespace-nowrap font-display text-3xl font-black tabular-nums",
           tone === "emerald" ? "text-emerald-400" : tone === "rose" ? "text-rose-400" : tone === "amber" ? "text-amber-300" : "text-foreground",
         )}
       >

@@ -46,7 +46,19 @@ async function readCandles(code: string): Promise<LiveCandle[]> {
     const { brokerCandles } = await import("./broker-candles.server");
     const { brokerSymbol } = await import("./mt5-autotrade.server");
     const cs = await brokerCandles(brokerSymbol(code), "1m", CANDLES).catch(() => []);
-    return cs.map((c) => ({ t: c.t, o: c.o, h: c.h, l: c.l, c: c.c }));
+    if (cs.length) return cs.map((c) => ({ t: c.t, o: c.o, h: c.h, l: c.l, c: c.c }));
+    // The PC or the broker had nothing (gold showed "Waiting for prices" on the first run): the signal
+    // engine's own price feeds, the same ones the bias reads.
+    try {
+      const { parseInstrument } = await import("./trade-signal");
+      const { candles } = await import("./trade-signal-context.server");
+      const inst = parseInstrument(code);
+      if (!inst) return [];
+      const { data } = await candles(inst, "1m");
+      return data.slice(-CANDLES).map((c) => ({ t: c.t, o: c.o, h: c.h, l: c.l, c: c.c }));
+    } catch {
+      return [];
+    }
   });
 }
 
