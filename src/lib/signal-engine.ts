@@ -35,6 +35,15 @@ export type EngineBeat = {
   store?: { shadows: number; mb: number; syncedAt?: string | null; backupAt?: string | null };
   /** The PC check-up (pc-check.ts): MT5, graphics card, Python, memory. */
   pc?: import("./pc-check").PcCheck;
+  /** Vantage prices from the PC's own MT5 (signal plan step 2). */
+  mt5?: {
+    ok: boolean;
+    note: string;
+    company?: string;
+    server?: string | null;
+    quotes?: number;
+    at: string;
+  };
 };
 
 export function parseBeat(raw: unknown): EngineBeat | null {

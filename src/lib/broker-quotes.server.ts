@@ -13,6 +13,7 @@
 // - commission: Raw/Pro ECN accounts pay a commission per lot as well
 //   (site_content "mt5.commissionPerLot", USD per 1.0 lot round turn; 0 on a
 //   Standard account), turned into price by the contract size.
+import { localMt5 } from "./local-mt5";
 import { rotating, SIGNAL_MARKETS } from "./signal-markets";
 
 type Admin = any;
@@ -46,6 +47,8 @@ let throttledUntil = 0;
  * MetaApi's rate limit, which then blocked the quotes the trades need (the Boss, 2026-12-01). Pure.
  */
 export function scannedMarkets(now = Date.now()): string[] {
+  // On the PC with the Boss's MT5 (local-mt5.ts) there's no rate limit: every signal market, every minute.
+  if (localMt5()) return [...SIGNAL_MARKETS];
   // Gold and bitcoin every minute; the other pairs a few at a time (MetaApi's rate limit).
   const extras = SIGNAL_MARKETS.filter((m) => m !== "XAUUSD" && m !== "BTCUSD");
   return ["XAUUSD", "BTCUSD", ...rotating(extras, Math.floor(now / 60_000))];
@@ -55,9 +58,24 @@ export function scannedMarkets(now = Date.now()): string[] {
 export async function brokerQuote(market: string): Promise<Quote | null> {
   const hit = quoteCache.get(market);
   if (hit && hit.exp > Date.now()) return hit.value;
+  const { metaApi, metaApiConfigured, brokerSymbol } = await import("./mt5-autotrade.server");
+  // The Boss's own MT5 on the PC first (signal plan step 2): no API call, no rate limit.
+  const local = localMt5();
+  if (local) {
+    const lq = await local.quote(brokerSymbol(market)).catch(() => null);
+    if (lq) {
+      const value = {
+        bid: lq.bid,
+        ask: lq.ask,
+        mid: (lq.bid + lq.ask) / 2,
+        spread: lq.ask - lq.bid,
+      };
+      quoteCache.set(market, { exp: Date.now() + 1_000, value });
+      return value;
+    }
+  }
   // MetaApi's rate limit (429): every quote waits it out instead of making it worse.
   if (throttledUntil > Date.now()) return null;
-  const { metaApi, metaApiConfigured, brokerSymbol } = await import("./mt5-autotrade.server");
   if (!metaApiConfigured()) return null;
   const res = await metaApi<{ bid?: number; ask?: number }>(
     `/symbols/${encodeURIComponent(brokerSymbol(market))}/current-price`,
@@ -221,29 +239,25 @@ export async function recordSpreads(admin: Admin, now = Date.now()): Promise<str
     if (nowNeedsSync(slice, now)) {
       const full = parseSpreads(await setting(admin, SPREADS_KEY));
       if (slice) mergeNow(full, slice);
-      await admin
-        .from("site_content")
-        .upsert(
-          {
-            key: SPREADS_KEY,
-            value: JSON.stringify(full),
-            updated_at: new Date(now).toISOString(),
-          },
-          { onConflict: "key" },
-        );
-      slice = nowSlice(full, now);
-    }
-    for (const [m, q] of live) addReading(slice!, m, q!.spread, now);
-    await admin
-      .from("site_content")
-      .upsert(
+      await admin.from("site_content").upsert(
         {
-          key: SPREADS_NOW_KEY,
-          value: JSON.stringify(slice),
+          key: SPREADS_KEY,
+          value: JSON.stringify(full),
           updated_at: new Date(now).toISOString(),
         },
         { onConflict: "key" },
       );
+      slice = nowSlice(full, now);
+    }
+    for (const [m, q] of live) addReading(slice!, m, q!.spread, now);
+    await admin.from("site_content").upsert(
+      {
+        key: SPREADS_NOW_KEY,
+        value: JSON.stringify(slice),
+        updated_at: new Date(now).toISOString(),
+      },
+      { onConflict: "key" },
+    );
     return live
       .map(([m, q]) => `${m} ${q!.spread.toFixed(m === "BTCUSD" || m === "ETHUSD" ? 1 : 4)}`)
       .join(", ");
