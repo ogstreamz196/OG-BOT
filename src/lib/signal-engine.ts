@@ -21,6 +21,14 @@ export type EngineBeat = {
   host?: string;
   version?: string;
   paused?: boolean;
+  /** For waking the PC (Wake-on-LAN) and showing where it is. */
+  mac?: string;
+  lanIp?: string;
+  /** The last order it ran (EngineOrder id) and what happened. */
+  cmdDone?: string;
+  cmdNote?: string;
+  /** A shutdown or restart the PC has scheduled (ISO time). */
+  powerAt?: string;
   scan?: { at: string; ok: boolean; ms: number; note?: string };
   watch?: { at: string; ok: boolean; ms: number; note?: string };
 };
@@ -92,3 +100,40 @@ export const ENGINE_ENV = [
   "FREE_POLLINATIONS_API_KEY_2",
   "PAID_GEMINI_F196",
 ] as const;
+
+/* ── Orders for the PC (website, Telegram, the desktop app) ─────────────────── */
+
+/** site_content: the latest order for the PC engine; it runs each id once. */
+export const ENGINE_CMD_KEY = "signals.engine.cmd";
+export const ENGINE_CMDS = ["shutdown", "restart", "cancel", "scan", "update"] as const;
+export type EngineCmd = (typeof ENGINE_CMDS)[number];
+export type EngineOrder = { id: string; cmd: EngineCmd; at: string; by?: string };
+/** An order older than this is ignored (a PC that was off doesn't shut down on waking). */
+export const ORDER_MAX_AGE_MS = 5 * 60_000;
+
+export const isEngineCmd = (v: unknown): v is EngineCmd =>
+  typeof v === "string" && (ENGINE_CMDS as readonly string[]).includes(v);
+
+/** The order the PC should run now, if any. Pure. */
+export function orderToRun(
+  order: EngineOrder | null,
+  lastDone: string | undefined,
+  now = Date.now(),
+): EngineOrder | null {
+  if (!order || !isEngineCmd(order.cmd) || order.id === lastDone) return null;
+  const at = Date.parse(order.at);
+  return Number.isFinite(at) && now - at < ORDER_MAX_AGE_MS ? order : null;
+}
+
+/** Plain words for a state line (website, Telegram, desktop). Pure. */
+export function engineSummary(
+  beat: EngineBeat | null,
+  stopped: boolean,
+  paired: boolean,
+  now = Date.now(),
+): string {
+  if (engineHolds(beat, now)) return `🟢 Running on your PC${beat?.host ? ` (${beat.host})` : ""}`;
+  if (stopped) return "⏸️ Connection off: the cloud is running the signals";
+  if (paired) return "🔴 PC not answering: the cloud is running the signals";
+  return "☁️ No PC paired: the cloud is running the signals";
+}
