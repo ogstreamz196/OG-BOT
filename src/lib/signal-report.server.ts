@@ -189,6 +189,8 @@ export type ShadowDone = {
   outcome: "win" | "loss" | "flat" | "unfilled";
   pips: number | null;
   pip: number | null;
+  /** How many shadows this line stands for (the PC's summary groups them; `pips` is then their total). */
+  n?: number;
 };
 
 const BANDS: [string, number, number][] = [
@@ -332,13 +334,14 @@ export function buildReport(
   for (const s of shadows ?? []) {
     const m = marketOf(s.market, s.label, s.pip);
     const t = m.shadows.get(s.reason) ?? empty();
-    if (s.outcome === "unfilled") t.unfilled++;
+    const n = Number(s.n) > 0 ? Number(s.n) : 1;
+    if (s.outcome === "unfilled") t.unfilled += n;
     else {
-      t.filled++;
+      t.filled += n;
       t.pips += Number(s.pips) || 0;
-      if (s.outcome === "win") t.wins++;
-      else if (s.outcome === "loss") t.losses++;
-      else t.flat++;
+      if (s.outcome === "win") t.wins += n;
+      else if (s.outcome === "loss") t.losses += n;
+      else t.flat += n;
     }
     m.shadows.set(s.reason, t);
   }
@@ -439,6 +442,24 @@ async function allRows<T>(
   return rows;
 }
 
+/** The PC's summary of its shadows for this period, or null to read the cloud's table. */
+async function pcShadows(admin: Admin, days: number, now: number): Promise<ShadowDone[] | null> {
+  try {
+    const { SHADOW_SUMMARY_KEY, parseShadowSummary } = await import("./local-table");
+    const { data } = await admin
+      .from("site_content")
+      .select("value")
+      .eq("key", SHADOW_SUMMARY_KEY)
+      .maybeSingle();
+    const groups = parseShadowSummary((data as { value?: unknown } | null)?.value, now)?.periods[
+      String(days)
+    ];
+    return groups ? (groups as ShadowDone[]) : null;
+  } catch {
+    return null;
+  }
+}
+
 /** The report for the last `days` days. */
 export async function signalReport(admin: Admin, days: number, now = Date.now()) {
   const since = new Date(now - days * 86_400_000).toISOString();
@@ -457,20 +478,24 @@ export async function signalReport(admin: Admin, days: number, now = Date.now())
       .range(a, b),
   );
   let shadows: ShadowDone[] | null = null;
-  try {
-    shadows = await allRows<ShadowDone>((a, b) =>
-      admin
-        .from("signal_shadows")
-        .select("market, label, reason, outcome, pips, pip")
-        .not("market", "in", RETIRED_IN)
-        .gte("created_at", since)
-        .not("outcome", "is", null)
-        .order("created_at", { ascending: true })
-        .range(a, b),
-    );
-  } catch {
-    shadows = null; // no shadow table yet
-  }
+  // Once the Boss's PC keeps the shadows (OG SIGNAL ENGINE stage 2), the report reads its summary.
+  const pc = await pcShadows(admin, days, now);
+  if (pc) shadows = pc;
+  else
+    try {
+      shadows = await allRows<ShadowDone>((a, b) =>
+        admin
+          .from("signal_shadows")
+          .select("market, label, reason, outcome, pips, pip")
+          .not("market", "in", RETIRED_IN)
+          .gte("created_at", since)
+          .not("outcome", "is", null)
+          .order("created_at", { ascending: true })
+          .range(a, b),
+      );
+    } catch {
+      shadows = null; // no shadow table yet
+    }
   // Vantage's measured cost per trade (spread plus any commission).
   const { costPerTrade } = await import("./broker-quotes.server");
   const costs = Object.fromEntries(

@@ -31,6 +31,8 @@ export type EngineBeat = {
   powerAt?: string;
   scan?: { at: string; ok: boolean; ms: number; note?: string };
   watch?: { at: string; ok: boolean; ms: number; note?: string };
+  /** The learning data kept on the PC (stage 2): rows, file size, last copy from the cloud, last backup. */
+  store?: { shadows: number; mb: number; syncedAt?: string | null; backupAt?: string | null };
 };
 
 export function parseBeat(raw: unknown): EngineBeat | null {

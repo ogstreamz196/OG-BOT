@@ -49,6 +49,7 @@ const { Route: scanRoute } = await import("../../src/routes/api/public/signal-sc
 const { Route: watchRoute } = await import("../../src/routes/api/public/trade-signal-watch");
 const { supabaseAdmin } = await import("../../src/integrations/supabase/client.server");
 const eng = await import("../../src/lib/signal-engine.server");
+const { SupabaseClient } = await import("@supabase/supabase-js");
 
 type Handler = (ctx: { request: Request }) => Promise<Response>;
 const handler = (r: unknown, url: string): Handler => {
@@ -99,6 +100,8 @@ function nic(): { mac?: string; lanIp?: string } {
 }
 
 let stopped = false;
+/** The PC's own learning database (local-db.ts); null until it's open, or if this Node can't open one. */
+let store: import("./local-db").LocalStore | null = null;
 /** A shutdown or restart this PC has scheduled: the cloud takes the signals straight away. */
 let powerAt: string | undefined;
 let cmdDone: string | undefined;
@@ -119,6 +122,7 @@ async function beat() {
       powerAt,
       scan: lastScan,
       watch: lastWatch,
+      store: store?.stats(),
     });
   } catch (e) {
     log(`heartbeat failed: ${(e as Error).message}`);
@@ -233,6 +237,7 @@ startExplorer(uiToken, {
     version: VERSION,
     paused,
     uptime: `${Math.round((Date.now() - started) / 60_000)} min`,
+    store: store?.stats() ?? null,
   }),
   order: async (cmd) => {
     const note = await runOrder(cmd);
@@ -264,6 +269,20 @@ async function desktopIcon() {
 }
 
 log(`OG SIGNAL ENGINE ${VERSION} started on ${hostname()}`);
+// Stage 2: the learning data (shadow trades) lives on this PC from here on; the cloud keeps its old rows.
+const { startLocalStore } = await import("./local-db");
+const { RETIRED_MARKETS } = await import("../../src/lib/signal-markets");
+store = await startLocalStore({
+  dir: DIR,
+  log,
+  SupabaseClient,
+  admin: supabaseAdmin,
+  periods: [7, 30, 90],
+  retired: [...RETIRED_MARKETS],
+}).catch((e) => {
+  log(`local database failed: ${(e as Error).message}`);
+  return null;
+});
 await desktopIcon().catch((e) => log(`desktop icon: ${(e as Error).message}`));
 setInterval(() => void checkOrders(), 10_000);
 await beat();
