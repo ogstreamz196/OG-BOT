@@ -17,6 +17,7 @@ import {
   uuidFromHex,
   type AppEntry,
 } from "./og-cash";
+import { isBossUser } from "./boss-role";
 
 type Admin = any;
 const sha = (s: string) => createHash("sha256").update(s).digest("hex");
@@ -128,7 +129,7 @@ export async function cashSpend(
   if (Array.isArray(done) && done.length)
     return { ok: true as const, charged: false, balance: (await balanceOf(admin, userId)) ?? 0 };
   // The app's daily cap (the Boss has no limit).
-  const { data: boss } = await admin.rpc("has_role", { _user_id: userId, _role: "boss" });
+  const boss = await isBossUser(admin, userId);
   const today = new Date().toISOString().slice(0, 10);
   const dayKey = `${CASH_DAY_PREFIX}${app.id}`;
   let day: { day?: string; spent?: number } | null = null;

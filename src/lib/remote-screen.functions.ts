@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { parseInputEvents } from "./remote-screen";
+import { isBossUser } from "./boss-role";
 
 // The member's dashboard viewing and driving their OWN bot's desktop: ask for a frame, fetch the frame's
 // link, send taps/scrolls/typing. Scoped to the member's key; frame bytes move through short-lived signed
@@ -9,7 +10,7 @@ import { parseInputEvents } from "./remote-screen";
 
 async function idFor(userId: string): Promise<{ admin: unknown; id: string } | null> {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  const { data } = await supabaseAdmin.rpc("has_role", { _user_id: userId, _role: "boss" });
+  const data = await isBossUser(supabaseAdmin, userId);
   if (data === true) return { admin: supabaseAdmin, id: "master" };
   const { keyIdOfUser } = await import("./copier-keys.server");
   const id = await keyIdOfUser(supabaseAdmin, userId).catch(() => null);

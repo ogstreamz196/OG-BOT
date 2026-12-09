@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { cleanPath, safeName, type RfsResult } from "./remote-fs";
+import { isBossUser } from "./boss-role";
 
 // The member's dashboard driving remote files on their OWN bot: switch it on, browse any drive on their PC,
 // pull a file to the phone, push one to the PC. Everything is scoped to the member's key; file bytes move
@@ -11,7 +12,7 @@ import { cleanPath, safeName, type RfsResult } from "./remote-fs";
 
 async function idFor(userId: string): Promise<{ admin: unknown; id: string } | null> {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  const { data } = await supabaseAdmin.rpc("has_role", { _user_id: userId, _role: "boss" });
+  const data = await isBossUser(supabaseAdmin, userId);
   if (data === true) return { admin: supabaseAdmin, id: "master" };
   const { keyIdOfUser } = await import("./copier-keys.server");
   const id = await keyIdOfUser(supabaseAdmin, userId).catch(() => null);

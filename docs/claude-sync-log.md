@@ -369,10 +369,14 @@ merged work, not open work.
 
 ## Log
 
+### 2026-12-09: The Boss is recognised everywhere: admin or boss (#541)
+
+- No account has the `boss` role (the Boss is `admin`), so every check of `boss` alone treated him as a member. New `isBossUser` (`src/lib/boss-role.ts`, admin or boss) now used by: the copier link's master token (`copier-link.server.ts`, both paths), the remote screen and remote files as "master", `bossFreeCheckout` (£0 Stripe checkout), the copier keys page's Boss check, O.G CA$H's no-daily-cap for the Boss, and the O.G CA$H apps page (making the `squishi` key would have said Forbidden). **Use `isBossUser` for any new Boss check.**
+
 ### 2026-12-09: PC engine panel lets the Boss in (#540)
 
 - Approve showed "Forbidden": the PC engine panel's server functions (`signal-engine.functions.ts` `bossAdmin`) only accepted the `boss` role, and no account has it (the Boss is `admin`; user_roles has admin, vip, og_bot, user). So status, Approve, the controls and the old download all failed. Now admin or boss, like every other Boss page.
-- **Same bug, not fixed here (check with the Boss):** `remote-screen.functions.ts` `idFor` (the Boss's remote screen as "master") and `stripe.server.ts` `bossFreeCheckout` (the £0 Boss checkout) also check only `boss`, so they treat the Boss as an ordinary member.
+- The same bug elsewhere was fixed in #541 (the Boss: "Yes").
 
 ### 2026-12-09: PC engine pairing: Approve shows its answer, and /pc CODE in Telegram (#539)
 

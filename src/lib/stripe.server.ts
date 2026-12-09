@@ -1,5 +1,6 @@
 import Stripe from "stripe";
 import { Buffer } from "node:buffer";
+import { isBossUser } from "./boss-role";
 
 const getEnv = (key: string): string => {
   const value = process.env[key];
@@ -170,7 +171,7 @@ export async function bossFreeCheckout(
   if (!userId) return {};
   try {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data: boss } = await supabaseAdmin.rpc("has_role", { _user_id: userId, _role: "boss" });
+    const boss = await isBossUser(supabaseAdmin, userId);
     if (boss !== true) return {};
     try {
       await stripe.coupons.retrieve(BOSS_FREE_COUPON);

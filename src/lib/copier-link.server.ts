@@ -22,6 +22,7 @@ import {
   parseMyCodeRow,
   type LinkRow,
 } from "./copier-link";
+import { isBossUser } from "./boss-role";
 
 type Admin = any;
 
@@ -246,7 +247,7 @@ export async function pollLink(admin: Admin, input: unknown, secret: unknown): P
     return { status: "waiting", pollSeconds: LINK_POLL_SECONDS };
   const userId = row.approvedBy;
   // The Boss: his own master token (no expiry, no device limit; the Boss, 2026-12-04).
-  const { data: bossRole } = await admin.rpc("has_role", { _user_id: userId, _role: "boss" });
+  const bossRole = await isBossUser(admin, userId);
   if (bossRole === true) {
     const { COPY_TOKEN_KEY } = await import("./mt5-account.server");
     const { data } = await admin
@@ -370,7 +371,7 @@ export async function redeemConnectCode(
   // Remember the labels the bot sent, so the dashboard can show which PC connected (best effort).
   void cleanLabel(hello.host); // host/account are bound on the key's first check-in, as the link flow does.
   // The Boss: his own master token (no expiry, no device limit; the Boss, 2026-12-04).
-  const { data: bossRole } = await admin.rpc("has_role", { _user_id: row.userId, _role: "boss" });
+  const bossRole = await isBossUser(admin, row.userId);
   if (bossRole === true) {
     const { COPY_TOKEN_KEY } = await import("./mt5-account.server");
     const { data: feedRow } = await admin
