@@ -369,7 +369,7 @@ merged work, not open work.
 
 ## Log
 
-### 2026-12-09: PC engine panel lets the Boss in (#PRNUM)
+### 2026-12-09: PC engine panel lets the Boss in (#540)
 
 - Approve showed "Forbidden": the PC engine panel's server functions (`signal-engine.functions.ts` `bossAdmin`) only accepted the `boss` role, and no account has it (the Boss is `admin`; user_roles has admin, vip, og_bot, user). So status, Approve, the controls and the old download all failed. Now admin or boss, like every other Boss page.
 - **Same bug, not fixed here (check with the Boss):** `remote-screen.functions.ts` `idFor` (the Boss's remote screen as "master") and `stripe.server.ts` `bossFreeCheckout` (the £0 Boss checkout) also check only `boss`, so they treat the Boss as an ordinary member.
