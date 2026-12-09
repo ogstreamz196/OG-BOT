@@ -370,7 +370,7 @@ merged work, not open work.
 
 ## Log
 
-### 2026-12-09: Live page in MetaTrader 5's look, mixed with the site theme (#PRNUM)
+### 2026-12-09: Live page in MetaTrader 5's look, mixed with the site theme (#553)
 The Boss: "Optimise the live page to look like its meta trader 5 theme and my theme mixed." Charts now look like MT5's dark chart (black, dotted grid, `XAUUSD,M1 O H L C`, time axis, bid and ask lines, entry dashed / SL / TP with right-axis price tags, labels no longer overlap) and each market has MT5's SELL / spread / BUY boxes (live spread from `currentSpreads`, cached 30 s). Header, bias, footer keep the site's theme.
 
 ### 2026-12-09: Free AI on the Boss's PC takes AI desk seats (#552)
