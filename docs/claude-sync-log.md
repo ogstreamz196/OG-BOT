@@ -369,6 +369,10 @@ merged work, not open work.
 
 ## Log
 
+### 2026-12-09: PC engine installer download fixed (#PRNUM)
+
+- The Boss pressed Download installer and nothing saved. The button built the file in the browser and cancelled its link straight after clicking, with no error shown. It's now a plain link to `/api/public/signal-engine?file=install` (saved as `INSTALL-OG-SIGNAL-ENGINE.bat`; no secrets in it), which every browser saves. `getEngineInstaller` stays but the panel no longer uses it.
+
 ### 2026-12-09: OG SIGNAL ENGINE: guided setup, sorted data folders, copy of the whole cloud (#537)
 
 - The Boss: "Optimise the set up flow asking me where I want to install everything an where to add the catagoried files. U separate all back ups ect. Let it synch with all db." The installer is now a double-click `.bat` that runs the latest guided setup (`SETUP_PS1`, `?file=setup`): it asks for the program folder and the data folder (any drive in the PC), installs Node.js, makes `Database`, `Cloud-Copy`, `Backups\Daily|Weekly|Cloud-Nightly`, `Exports`, `Logs`, pairs, starts with Windows (no 3-day limit) and keeps the PC awake for Wake-on-LAN. `RUN.bat` now works from any folder (`%~dp0`). RUN.bat and the installer changed under the CLAUDE.md "only if there is no other way" rule because nobody has installed yet; from here they stay fixed again.

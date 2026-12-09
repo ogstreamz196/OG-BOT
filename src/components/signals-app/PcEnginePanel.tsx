@@ -9,7 +9,6 @@ import { Switch } from "@/components/ui/switch";
 import { engineSummary } from "@/lib/signal-engine";
 import {
   approveEngine,
-  getEngineInstaller,
   getEngineStatus,
   sendEngineCmd,
   setEngineStop,
@@ -37,7 +36,6 @@ export function PcEnginePanel() {
   const stop = useServerFn(setEngineStop);
   const order = useServerFn(sendEngineCmd);
   const unpair = useServerFn(unpairEngineFn);
-  const installer = useServerFn(getEngineInstaller);
   const q = useQuery({ queryKey: ["pc-engine"], queryFn: () => status(), refetchInterval: 10_000 });
   const [code, setCode] = useState("");
   const refresh = () => qc.invalidateQueries({ queryKey: ["pc-engine"] });
@@ -66,14 +64,6 @@ export function PcEnginePanel() {
     onError: (e: Error) => toast.error(e.message),
   });
   const forget = useMutation({ mutationFn: () => unpair(), onSuccess: refresh });
-  const download = async () => {
-    const { text } = await installer();
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(new Blob([text], { type: "application/octet-stream" }));
-    a.download = "INSTALL-OG-SIGNAL-ENGINE.bat";
-    a.click();
-    URL.revokeObjectURL(a.href);
-  };
 
   const d = q.data;
   const b = d?.beat ?? null;
@@ -205,8 +195,14 @@ export function PcEnginePanel() {
           </li>
         </ol>
         <div className="mt-3 flex flex-wrap gap-2">
-          <Button variant="outline" onClick={() => void download()}>
-            <Download className="mr-2 h-4 w-4" /> Download installer
+          {/* A plain link to the file (no secrets in it), so every browser saves it. */}
+          <Button variant="outline" asChild>
+            <a
+              href="/api/public/signal-engine?file=install"
+              download="INSTALL-OG-SIGNAL-ENGINE.bat"
+            >
+              <Download className="mr-2 h-4 w-4" /> Download installer
+            </a>
           </Button>
           <Input
             className="w-36 font-mono uppercase"
