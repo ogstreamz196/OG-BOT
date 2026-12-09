@@ -120,6 +120,14 @@ export function PcEnginePanel() {
                 {pcCheckLine(b?.pc) && (
                   <p className="text-xs text-muted-foreground">This PC: {pcCheckLine(b?.pc)}</p>
                 )}
+                {b?.mt5 && (
+                  <p className={`text-xs ${b.mt5.ok ? "text-emerald-400" : "text-amber-400"}`}>
+                    Prices:{" "}
+                    {b.mt5.ok
+                      ? `${b.mt5.note}${b.mt5.server ? ` (${b.mt5.server})` : ""}`
+                      : `${b.mt5.note}; using the cloud's prices meanwhile`}
+                  </p>
+                )}
                 {b?.powerAt && (
                   <p className="text-xs text-amber-400">
                     Power change at {new Date(b.powerAt).toLocaleTimeString("en-GB")}

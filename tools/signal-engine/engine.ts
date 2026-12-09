@@ -119,6 +119,8 @@ let cmdDone: string | undefined;
 let cmdNote: string | undefined;
 /** What this PC has (MT5, graphics card, Python), checked at start and every hour (pc-check.ts). */
 let pcCheck: import("../../src/lib/pc-check").PcCheck | undefined;
+/** The read-only MT5 price helper (mt5-bridge.ts): Vantage prices from this PC. */
+let mt5Bridge: ReturnType<typeof import("./mt5-bridge").startMt5Bridge> | null = null;
 
 async function beat() {
   try {
@@ -137,6 +139,7 @@ async function beat() {
       watch: lastWatch,
       store: store?.stats(),
       pc: pcCheck,
+      mt5: mt5Bridge?.state(),
     });
   } catch (e) {
     log(`heartbeat failed: ${(e as Error).message}`);
@@ -339,6 +342,13 @@ await desktopIcon().catch((e) => log(`desktop icon: ${(e as Error).message}`));
 setInterval(() => void checkOrders(), 10_000);
 await checkPc().catch((e) => log(`pc check: ${(e as Error).message}`));
 setInterval(() => void checkPc().catch(() => {}), 60 * 60_000).unref();
+// Step 2 of the signal plan: Vantage prices straight from this PC's MT5 (falls back to MetaApi by itself).
+try {
+  const { startMt5Bridge } = await import("./mt5-bridge");
+  mt5Bridge = startMt5Bridge({ log, python: () => pcCheck?.python });
+} catch (e) {
+  log(`mt5 bridge: ${(e as Error).message}`);
+}
 await beat();
 setInterval(() => void beat(), BEAT_EVERY_MS);
 setInterval(() => void checkUpdate(), UPDATE_EVERY_MS);
