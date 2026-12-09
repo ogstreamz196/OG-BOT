@@ -369,7 +369,7 @@ merged work, not open work.
 
 ## Log
 
-### 2026-12-09: PC engine installer download fixed (#PRNUM)
+### 2026-12-09: PC engine installer download fixed (#538)
 
 - The Boss pressed Download installer and nothing saved. The button built the file in the browser and cancelled its link straight after clicking, with no error shown. It's now a plain link to `/api/public/signal-engine?file=install` (saved as `INSTALL-OG-SIGNAL-ENGINE.bat`; no secrets in it), which every browser saves. `getEngineInstaller` stays but the panel no longer uses it.
 
