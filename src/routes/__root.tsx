@@ -370,11 +370,12 @@ function RootComponent() {
           <DisplayPrefsBridge />
           <AuraBridge />
           <SingleAudioBridge />
-          {subApp ? null : <PersistentBackgroundMusic />}
+          {/* The live stream page (/live) stays clean: no music or install prompt on the stream. */}
+          {subApp || pathname === "/live" ? null : <PersistentBackgroundMusic />}
           <TrackUnlockReturnHandler />
           <UserActivityArchiver />
           <NativeAppLinkBridge />
-          {subApp ? null : <InstallAppPrompt />}
+          {subApp || pathname === "/live" ? null : <InstallAppPrompt />}
           {blocked ? null : <Outlet />}
           <TrackReadyNotifier />
           <Toaster position="top-center" offset={72} />
