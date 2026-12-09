@@ -370,7 +370,7 @@ merged work, not open work.
 
 ## Log
 
-### 2026-12-09: Flood quality: gold London only, trend confluence, losing sessions off, break-even, more markets (#PRNUM)
+### 2026-12-09: Flood quality: gold London only, trend confluence, losing sessions off, break-even, more markets (#557)
 The Boss asked how to win more often, then "do all" and "dont reduce the frequency, scan all pairs". See AGENTS.md "Flood quality". Touches flood-rules.ts, maybeFloodFill (signal-broadcast.server.ts) and followAutoTrades (mt5-autotrade.server.ts). Logic checked with bun; full checks couldn't run here. **To watch:** flood win rate and net per market-session over the next few days, and how many trades the proven extra markets add.
 
 ### 2026-12-09: PC engine watchdog on Telegram, and self-fixing with the PC's AI (#556)
