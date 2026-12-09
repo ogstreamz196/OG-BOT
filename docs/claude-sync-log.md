@@ -7,6 +7,8 @@ add to it before merging. See `CLAUDE.md` for the routine.
 
 <!-- One line per open task: who · branch · what · files it touches -->
 
+- Boss's Claude · claude/live-board · The live stream page signals.ogbot.co.uk/live (gold + BTC charts, entries, bias, account %, Telegram promo, spinning logos) and a Live button in the OG Signals header. Touches: new `src/routes/live.tsx`, new `src/routes/api/public/live-board.ts`, new `src/lib/live-board.server.ts`, new `src/components/live/*`, `src/sub-apps/registry.ts` (pages), `src/sub-apps/SubAppShell.tsx` (button). Reads only: no trading or engine code.
+
 
 - Boss's Claude · (not started) · Leaving Lovable, steps 3–5 (plan and the
   2026-11-18 notes in `docs/lovable-exit-plan.md`). **Taken over from the
