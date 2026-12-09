@@ -1,11 +1,12 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { isBossUser } from "./boss-role";
 
 // The Boss's list of OGSTREAMZ apps allowed to take O.G CA$H (og-cash.server.ts). Keys are shown once.
 async function bossAdmin(userId: string) {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  const { data } = await supabaseAdmin.rpc("has_role", { _user_id: userId, _role: "boss" });
+  const data = await isBossUser(supabaseAdmin, userId);
   if (data !== true) throw new Error("Forbidden");
   return supabaseAdmin;
 }
