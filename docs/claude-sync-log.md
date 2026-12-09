@@ -370,6 +370,9 @@ merged work, not open work.
 
 ## Log
 
+### 2026-12-09: Live page polish: trade pop-ups, ticker, sessions, countdown, cleaner charts (#PRNUM)
+The Boss: "Improve everything u can think of. Lets make it super appealing n tempting." Added (AGENTS.md "Live stream page"): open/close pop-ups, a scrolling CTA + results ticker, session badges, a next-signal countdown, price-tick pulses, and decluttered charts (open trades in full, nearest 2 limits each side). Real data only; the risk warnings stay on screen.
+
 ### 2026-12-09: Live page in MetaTrader 5's look, mixed with the site theme (#553)
 The Boss: "Optimise the live page to look like its meta trader 5 theme and my theme mixed." Charts now look like MT5's dark chart (black, dotted grid, `XAUUSD,M1 O H L C`, time axis, bid and ask lines, entry dashed / SL / TP with right-axis price tags, labels no longer overlap) and each market has MT5's SELL / spread / BUY boxes (live spread from `currentSpreads`, cached 30 s). Header, bias, footer keep the site's theme.
 

@@ -8,6 +8,7 @@ import wannabLogo from "@/assets/wannab-traderz-256.webp";
 import mascot from "@/assets/ogbot-384.webp";
 import { LiveChart } from "@/components/live/LiveChart";
 import { SPIN_CSS, SpinLogo } from "@/components/live/SpinLogo";
+import { Countdown, EXTRAS_CSS, Sessions, Ticker, TradePops, usePriceFlash } from "@/components/live/LiveExtras";
 import { signedPct, type LiveBoard, type LiveMarket } from "@/lib/live-board";
 import { cn } from "@/lib/utils";
 
@@ -94,7 +95,7 @@ function LivePage() {
 
   return (
     <div className={cn("fixed inset-0 overflow-hidden bg-black text-foreground", lite && "og-live-lite")}>
-      <style>{SPIN_CSS}</style>
+      <style>{SPIN_CSS + EXTRAS_CSS}</style>
       <div
         className="absolute left-1/2 top-1/2 origin-center"
         style={{ width: 1920, height: 1080, transform: `translate(-50%, -50%) scale(${scale})` }}
@@ -107,8 +108,9 @@ function LivePage() {
               "radial-gradient(1200px 600px at 10% -10%, rgba(225,29,72,0.28), transparent 60%), radial-gradient(1000px 600px at 110% 110%, rgba(250,204,21,0.18), transparent 60%), linear-gradient(180deg, #07070c 0%, #0b0b14 100%)",
           }}
         />
-        <div className="relative flex h-full flex-col gap-5 p-8">
-          <Header uk={uk} />
+        <TradePops board={board} />
+        <div className="relative flex h-full flex-col gap-4 p-7">
+          <Header uk={uk} now={now} />
           <div className="grid min-h-0 flex-1 grid-cols-2 gap-5">
             {(board?.markets ?? []).map((m) => (
               <MarketPanel key={m.code} m={m} />
@@ -119,14 +121,15 @@ function LivePage() {
               </div>
             )}
           </div>
-          <Footer board={board} />
+          <Footer board={board} now={now} />
+          <Ticker board={board} />
         </div>
       </div>
     </div>
   );
 }
 
-function Header({ uk }: { uk: string }) {
+function Header({ uk, now }: { uk: string; now: Date }) {
   return (
     <header className="flex items-center justify-between gap-6">
       <div className="flex items-center gap-5">
@@ -138,6 +141,9 @@ function Header({ uk }: { uk: string }) {
           </h1>
           <div className="mt-1 text-lg font-bold text-foreground/80">
             Wanna'B Traderz · Gold & Bitcoin, every entry live · OG COPY TRADE B0T
+          </div>
+          <div className="mt-2">
+            <Sessions now={now} />
           </div>
         </div>
       </div>
@@ -177,7 +183,16 @@ function BiasChip({ m }: { m: LiveMarket }) {
 }
 
 /** MT5's one-click price box: big last digits, like the terminal's SELL / BUY panel. */
-function PriceBox({ side, value, decimals }: { side: "SELL" | "BUY"; value: number | null; decimals: number }) {
+function PriceBox({
+  side,
+  value,
+  decimals,
+}: {
+  side: "SELL" | "BUY";
+  value: number | null;
+  decimals: number;
+}) {
+  const flash = usePriceFlash(value);
   const text = value != null ? value.toFixed(decimals) : "—";
   const head = text.slice(0, -3);
   const tail = text.slice(-3);
@@ -185,6 +200,7 @@ function PriceBox({ side, value, decimals }: { side: "SELL" | "BUY"; value: numb
     <div
       className={cn(
         "min-w-[190px] rounded-md px-3 py-1.5 font-mono leading-none text-white",
+        flash,
         side === "SELL" ? "bg-rose-600" : "bg-emerald-600",
       )}
     >
@@ -263,7 +279,7 @@ function Stat({ label, value, tone }: { label: string; value: string; tone?: "em
 
 const toneOf = (n: number | null | undefined) => (n == null ? undefined : n >= 0 ? "emerald" : "rose");
 
-function Footer({ board }: { board: LiveBoard | null }) {
+function Footer({ board, now }: { board: LiveBoard | null; now: Date }) {
   const a = board?.account;
   const next = board?.nextSignalAt
     ? new Date(board.nextSignalAt).toLocaleTimeString("en-GB", {
@@ -296,7 +312,7 @@ function Footer({ board }: { board: LiveBoard | null }) {
           <span className="text-sm font-black uppercase tracking-[0.3em] text-foreground/80">Latest results</span>
           {next && (
             <span className="inline-flex items-center gap-1.5 text-sm font-bold text-amber-200">
-              <Timer className="h-4 w-4" /> Next signal ~{next}
+              <Timer className="h-4 w-4" /> Next signal in <Countdown at={board?.nextSignalAt} now={now} /> (~{next})
             </span>
           )}
         </div>
