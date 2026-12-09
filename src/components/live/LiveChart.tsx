@@ -14,6 +14,8 @@ const UP = "#22c55e";
 const DOWN = "#ef4444";
 const GRID = "rgba(148,163,184,0.16)";
 const AXIS = "rgba(203,213,225,0.7)";
+/** Waiting limits drawn above and below the price; more are counted, not drawn. */
+const MAX_LIMITS = 2;
 
 type Tag = { y: number; label: string; price: string; color: string; dash?: string; width: number };
 
@@ -79,9 +81,20 @@ export function LiveChart({
   const fmt = (v: number) => v.toFixed(decimals);
   const last = candles[candles.length - 1];
 
+  // Keep it readable on a stream: every open trade with its SL and TP, and only the nearest waiting limits
+  // (MAX_LIMITS above and below the price, entry only); the rest are counted in a note.
+  const ref = price ?? last?.c ?? 0;
+  const pend = orders.filter((o) => o.status === "pending");
+  const nearest = (side: 1 | -1) =>
+    pend
+      .filter((o) => (o.entry - ref) * side >= 0)
+      .sort((a, b) => Math.abs(a.entry - ref) - Math.abs(b.entry - ref))
+      .slice(0, MAX_LIMITS);
+  const shown = [...orders.filter((o) => o.status === "open"), ...nearest(1), ...nearest(-1)];
+  const hidden = orders.length - shown.length;
   // MT5's order lines: entry dashed (green buy, red sell, amber waiting limit), SL red, TP green.
   const tags: Tag[] = [];
-  for (const o of orders) {
+  for (const o of shown) {
     const buy = o.direction === "BUY";
     const kind = `${o.flood ? "FLOOD " : ""}${o.direction}${o.status === "pending" ? " LIMIT" : ""}`;
     tags.push({
@@ -92,6 +105,7 @@ export function LiveChart({
       dash: "6 4",
       width: o.status === "open" ? 1.8 : 1.3,
     });
+    if (o.status !== "open") continue;
     if (o.tp != null) tags.push({ y: clampY(o.tp), label: "TP", price: fmt(o.tp), color: UP, width: 1.3 });
     if (o.stop != null) tags.push({ y: clampY(o.stop), label: "SL", price: fmt(o.stop), color: DOWN, width: 1.3 });
   }
@@ -195,6 +209,11 @@ export function LiveChart({
           </text>
         </g>
       ))}
+      {hidden > 0 && (
+        <text x={8} y={bottom - 8} fontSize="13" fontWeight={700} fill="#f59e0b" fontFamily="ui-monospace, monospace">
+          +{hidden} more waiting limit{hidden === 1 ? "" : "s"}
+        </text>
+      )}
       {/* MT5's top-left line: symbol, timeframe and the last candle's open, high, low and close. */}
       <rect x={0} y={0} width={plotW} height={PAD_T - 4} fill="rgba(0,0,0,0.75)" />
       <text x={8} y={19} fontSize="14" fontFamily="ui-monospace, monospace" fill="#e2e8f0">
