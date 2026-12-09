@@ -163,6 +163,13 @@ async function readTelegram(admin: Admin): Promise<LiveBoard["telegram"]> {
 }
 
 export async function loadLiveBoard(admin: Admin, now = Date.now()): Promise<LiveBoard> {
+  const spreads = await (async () => {
+    const { cached } = await import("./server-cache");
+    return cached("live-spreads", 30_000, async () => {
+      const { currentSpreads } = await import("./mt5-autotrade.server");
+      return currentSpreads(admin).catch(() => ({}) as Record<string, number>);
+    });
+  })().catch(() => ({}) as Record<string, number>);
   const [acct, nextSignalAt, telegram, ...per] = await Promise.all([
     readAccount(admin, now).catch(() => null),
     readNext(now),
@@ -189,6 +196,7 @@ export async function loadLiveBoard(admin: Admin, now = Date.now()): Promise<Liv
       pair: m.pair,
       decimals: m.decimals,
       price: last,
+      spread: Number(spreads[m.code]) > 0 ? Number(spreads[m.code]) : null,
       changePct: last != null && first ? (last / first - 1) * 100 : null,
       candles,
       orders,
