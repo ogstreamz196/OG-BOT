@@ -176,35 +176,70 @@ function BiasChip({ m }: { m: LiveMarket }) {
   );
 }
 
+/** MT5's one-click price box: big last digits, like the terminal's SELL / BUY panel. */
+function PriceBox({ side, value, decimals }: { side: "SELL" | "BUY"; value: number | null; decimals: number }) {
+  const text = value != null ? value.toFixed(decimals) : "—";
+  const head = text.slice(0, -3);
+  const tail = text.slice(-3);
+  return (
+    <div
+      className={cn(
+        "min-w-[190px] rounded-md px-3 py-1.5 font-mono leading-none text-white",
+        side === "SELL" ? "bg-rose-600" : "bg-emerald-600",
+      )}
+    >
+      <div className="text-xs font-black tracking-widest opacity-90">{side}</div>
+      <div className="mt-1 text-right tabular-nums">
+        <span className="text-2xl font-bold">{head}</span>
+        <span className="text-4xl font-black">{tail}</span>
+      </div>
+    </div>
+  );
+}
+
 function MarketPanel({ m }: { m: LiveMarket }) {
   const open = m.orders.filter((o) => o.status === "open").length;
   const waiting = m.orders.length - open;
   const up = (m.changePct ?? 0) >= 0;
+  const ask = m.price != null && m.spread ? m.price + m.spread : null;
   return (
-    <section className="relative flex min-h-0 flex-col overflow-hidden rounded-3xl border border-primary/30 bg-card/80 p-5 shadow-card backdrop-blur">
-      <div className="flex items-start justify-between gap-4">
+    <section className="relative flex min-h-0 flex-col overflow-hidden rounded-3xl border border-primary/30 bg-card/80 shadow-card backdrop-blur">
+      {/* The site's header for the market... */}
+      <div className="flex items-center justify-between gap-4 px-5 pt-4">
         <div>
-          <div className="text-sm font-black uppercase tracking-[0.3em] text-muted-foreground">{m.pair} · 1 min</div>
+          <div className="text-sm font-black uppercase tracking-[0.3em] text-muted-foreground">
+            {m.pair} · M1 · Vantage
+          </div>
           <div className="font-display text-5xl font-black uppercase italic leading-none">{m.label}</div>
+          <div className={cn("mt-1 text-lg font-black tabular-nums", up ? "text-emerald-400" : "text-rose-400")}>
+            {signedPct(m.changePct)} <span className="text-sm font-bold text-muted-foreground">last 2h</span>
+          </div>
         </div>
-        <div className="text-right">
-          <div className="font-display text-5xl font-black tabular-nums text-coin">
-            {m.price != null ? m.price.toFixed(m.decimals) : "—"}
+        {/* ...and MT5's SELL / BUY boxes with the spread between them. */}
+        <div className="flex items-stretch gap-1.5">
+          <PriceBox side="SELL" value={m.price} decimals={m.decimals} />
+          <div className="grid min-w-[64px] place-items-center rounded-md bg-black/70 px-2 font-mono text-sm font-bold text-slate-300">
+            {m.spread != null ? m.spread.toFixed(m.decimals) : "—"}
           </div>
-          <div className={cn("text-xl font-black tabular-nums", up ? "text-emerald-400" : "text-rose-400")}>
-            {signedPct(m.changePct)} <span className="text-sm font-bold text-muted-foreground">2h</span>
-          </div>
+          <PriceBox side="BUY" value={ask} decimals={m.decimals} />
         </div>
       </div>
-      <div className="mt-3 flex items-center justify-between gap-3">
+      <div className="mt-3 flex items-center justify-between gap-3 px-5">
         <BiasChip m={m} />
         <div className="text-lg font-bold text-foreground/80">
           <span className="text-emerald-300">{open} open</span> ·{" "}
           <span className="text-amber-200">{waiting} waiting</span>
         </div>
       </div>
-      <div className="mt-3 min-h-0 flex-1 rounded-2xl border border-white/10 bg-black/40 p-2">
-        <LiveChart candles={m.candles} orders={m.orders} decimals={m.decimals} price={m.price} />
+      <div className="mx-3 mb-3 mt-3 min-h-0 flex-1 overflow-hidden rounded-lg border border-slate-700/70 bg-black">
+        <LiveChart
+          symbol={m.code}
+          candles={m.candles}
+          orders={m.orders}
+          decimals={m.decimals}
+          price={m.price}
+          spread={m.spread}
+        />
       </div>
     </section>
   );
