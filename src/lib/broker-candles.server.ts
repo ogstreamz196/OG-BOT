@@ -2,6 +2,7 @@
 // Returns [] when the hub or MetaApi doesn't answer, so the candle chain falls through to the next source.
 
 import { hubFunction, hubMetaApiSet } from "./ai-keys.server";
+import { localMt5 } from "./local-mt5";
 import { BROKER_BACKOFF_MS, brokerMarketShut, parseCandles } from "./broker-candles";
 
 export const BROKER_SOURCE = "Vantage";
@@ -17,6 +18,12 @@ export async function brokerCandles(
   limit: number,
 ): Promise<{ t: number; o: number; h: number; l: number; c: number; v: number }[]> {
   try {
+    // The Boss's own MT5 on the PC first (signal plan step 2): the same Vantage candles, no MetaApi call.
+    const local = localMt5();
+    if (local) {
+      const mine = await local.candles(symbol, timeframe, limit).catch(() => []);
+      if (mine.length) return mine;
+    }
     if (!hubMetaApiSet()) return [];
     const now = Date.now();
     if (now < restUntil || brokerMarketShut(symbol, now)) return [];
