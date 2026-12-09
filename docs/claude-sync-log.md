@@ -369,7 +369,7 @@ merged work, not open work.
 
 ## Log
 
-### 2026-12-09: Trade watch fix after #534 (#PRNUM)
+### 2026-12-09: Trade watch fix after #534 (#536)
 
 - #534 took the "I'm bored" job out of the trade watch's job list but left `idle` in the matching list of results, so TypeScript failed on lovable-sync and every result after it was filed under the wrong name (sports banter, learning, filters, autopsy, backup, copier status). Removed the leftover `idle` name; nothing else changed.
 
