@@ -369,7 +369,7 @@ merged work, not open work.
 
 ## Log
 
-### 2026-12-09: OG SIGNAL ENGINE: guided setup, sorted data folders, copy of the whole cloud (#PRNUM)
+### 2026-12-09: OG SIGNAL ENGINE: guided setup, sorted data folders, copy of the whole cloud (#537)
 
 - The Boss: "Optimise the set up flow asking me where I want to install everything an where to add the catagoried files. U separate all back ups ect. Let it synch with all db." The installer is now a double-click `.bat` that runs the latest guided setup (`SETUP_PS1`, `?file=setup`): it asks for the program folder and the data folder (any drive in the PC), installs Node.js, makes `Database`, `Cloud-Copy`, `Backups\Daily|Weekly|Cloud-Nightly`, `Exports`, `Logs`, pairs, starts with Windows (no 3-day limit) and keeps the PC awake for Wake-on-LAN. `RUN.bat` now works from any folder (`%~dp0`). RUN.bat and the installer changed under the CLAUDE.md "only if there is no other way" rule because nobody has installed yet; from here they stay fixed again.
 - Synced with the whole database: a live copy of the signal tables every 5 minutes for OG B0T Control (it no longer reads the cloud), and every table every night as gzip files. Secret settings are never written to the PC.
