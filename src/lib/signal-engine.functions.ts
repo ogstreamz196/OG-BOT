@@ -5,8 +5,13 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 // The Boss's controls for the OG SIGNAL ENGINE on his PC (signal-engine.server.ts).
 async function bossAdmin(userId: string) {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  const { data } = await supabaseAdmin.rpc("has_role", { _user_id: userId, _role: "boss" });
-  if (data !== true) throw new Error("Forbidden");
+  // The Boss's account has the admin role (no account has "boss"); either one is let in, like every other
+  // Boss page.
+  const [admin, boss] = await Promise.all([
+    supabaseAdmin.rpc("has_role", { _user_id: userId, _role: "admin" }),
+    supabaseAdmin.rpc("has_role", { _user_id: userId, _role: "boss" }),
+  ]);
+  if (admin.data !== true && boss.data !== true) throw new Error("Forbidden");
   return supabaseAdmin;
 }
 
