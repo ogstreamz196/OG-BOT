@@ -8,7 +8,7 @@ import {
   linkCode,
   orderToRun,
 } from "./signal-engine";
-import { isPcAsk } from "./pc-engine-bot.server";
+import { isPcAsk, pairCodeIn } from "./pc-engine-bot.server";
 import { isSecretKey, toCsv } from "../../tools/signal-engine/explorer";
 import { BOOTSTRAP_JS, INSTALL_BAT, RUN_BAT, SETUP_PS1 } from "./signal-engine-files";
 
@@ -71,6 +71,11 @@ describe("OG SIGNAL ENGINE on the Boss's PC", () => {
     expect(isPcAsk("/pc")).toBe(true);
     expect(isPcAsk("/pc@OGCopyBot")).toBe(true);
     expect(isPcAsk("/pcx")).toBe(false);
+    expect(isPcAsk("/pc 72PL-7AYT")).toBe(true);
+    expect(pairCodeIn("/pc 72pl-7ayt")).toBe("72PL-7AYT");
+    expect(pairCodeIn("/pc@OGCopyBot 72PL7AYT")).toBe("72PL-7AYT");
+    expect(pairCodeIn("/pc")).toBeNull();
+    expect(pairCodeIn("/pc 10OI-ABCD")).toBeNull();
   });
   it("hides secrets and exports CSV in the desktop app", () => {
     expect(isSecretKey("signals.engine.auth")).toBe(true);
