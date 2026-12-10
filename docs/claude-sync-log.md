@@ -19,6 +19,8 @@ add to it before merging. See `CLAUDE.md` for the routine.
 
 ## To-do list (handover)
 
+- **Gemini exchange as a second crypto price check (the Boss, 2026-12-10).** The Boss's Gemini connector is read-only market data (ticker, candles, order book, recent trades; no trading). Idea: before a crypto signal posts (BTC, ETH, SOL, XRP, LTC…), compare Vantage's price with Gemini's public ticker and order book. Skip or warn when they disagree by more than the spread, and use Gemini's order-book depth as a liquidity hint for the weekend crypto trades. Gemini's public API needs no key, so it can run on the PC engine (`tools/signal-engine`) as a worker, with the cloud only as a fallback. Not started.
+
 - **Confirm before a limit fills (the Boss, 2026-12-10: "All"; too big for one go).** Gold buy limits won 32% and lost $288 in 7 days; losers die in 3-8 minutes (filled while price falls through the level). Plan: the Boss's own limit orders (and flood fill's) become watched levels instead of broker orders: the PC watch (every 20 s) waits for price to touch the level, then for a 1-minute candle to close back the trade's way off it, then sends a market order with the stop and take profit (all `placeAutoTrade` gates, `belowFloor`, the stacking cap). Expiry as the fill window; the live page and announcements show "waiting for confirmation". Results check and bench like every strategy (strategy `confirm`). Members' copier unchanged until it's proven.
 
 - **Gold's wins are smaller than its losses (2026-12-10).** Today's gold: 50% won, average win $2.50 vs loss $4.47. The flood trail (#568) changed on 2026-12-10, so judge it on a few days of trades before tuning FLOOD_TRAIL_START/KEEP; losers still take the full stop.
