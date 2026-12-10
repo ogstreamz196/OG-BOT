@@ -877,7 +877,12 @@ export async function maybeFloodFill(admin: Admin, deps: ScanDeps): Promise<stri
     const marketOk = (m: string) =>
       rules.floodHoursOk(m) &&
       rules.floodSpreadOk(m, spreads[m]) &&
-      !rules.floodSessionOff(floodRows, m, sessionOf);
+      // A losing market or session sits on the bench with a test trade every few hours (keep learning, 2026-12-10).
+      (!(rules.floodSessionOff(floodRows, m, sessionOf) || rules.marketBenched(floodRows, m)) ||
+        rules.probationDue(
+          Math.max(0, ...floodRows.filter((r) => r.market === m && r.opened_at).map((r) => Date.parse(r.opened_at as string))) ||
+            null,
+        ));
     let placed = 0;
     for (const s of rules.floodPicks(built as (Built & { plan?: FloodPlan })[])) {
       if (placed >= slots) break;
