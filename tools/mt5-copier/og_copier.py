@@ -1736,7 +1736,8 @@ def main():
         if time.time() - last_status >= 2:
             write_status(state, error)
             last_status = time.time()
-        time.sleep(0.5 if HFT else POLL_SECONDS)
+        # Once a second in HFT (was 0.5 s): half the requests for the website and its database (the Boss, 2026-12-10).
+        time.sleep(1.0 if HFT else POLL_SECONDS)
 
 
 if __name__ == "__main__":
