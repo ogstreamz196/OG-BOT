@@ -81,7 +81,16 @@ export function volumeNote(ratio: number): string | null {
 
 /* ── Economic calendar ─────────────────────────────────────────────────── */
 
-export type CalendarEvent = { title: string; currency: string; at: number; impact: string };
+export type CalendarEvent = {
+  title: string;
+  currency: string;
+  at: number;
+  impact: string;
+  /** The released number, once out (hub calendar, ogbot-news); the free feed never has it. */
+  actual?: string | null;
+  forecast?: string | null;
+  previous?: string | null;
+};
 
 /** New York's weekday (0 Sunday … 6 Saturday) and minutes since midnight at `t`. */
 function newYorkClock(t: number): { day: number; minutes: number } {
@@ -140,6 +149,121 @@ export function parseCalendar(json: unknown): CalendarEvent[] {
     out.push({ title, currency, at, impact });
   }
   return out;
+}
+
+/** The hub's calendar (ogbot-news GET) as calendar events. Empty when it isn't the expected shape. */
+export function parseHubCalendar(json: unknown): CalendarEvent[] {
+  const rows = (json as { events?: unknown } | null)?.events;
+  if (!Array.isArray(rows)) return [];
+  const out: CalendarEvent[] = [];
+  for (const r of rows as Record<string, unknown>[]) {
+    const at = Number(r?.at);
+    const title = String(r?.title ?? "").trim();
+    const currency = String(r?.currency ?? "").toUpperCase();
+    if (!Number.isFinite(at) || !title || !/^[A-Z]{3}$/.test(currency)) continue;
+    const str = (v: unknown) => (v == null || v === "" ? null : String(v));
+    out.push({ title, currency, at, impact: String(r?.impact ?? "High"), actual: str(r?.actual), forecast: str(r?.forecast), previous: str(r?.previous) });
+  }
+  return out;
+}
+
+/* ── News surprise: the released number against the forecast ──────────── */
+
+/** "3.49M", "-0.1%", "193K" -> 3.49, -0.1, 193 (both sides of a release use the same unit). NaN otherwise. */
+export function releaseNumber(v: string | null | undefined): number {
+  const m = /^\s*([-+]?\d+(?:[.,]\d+)?)\s*[%KMBT]?\s*$/i.exec(String(v ?? ""));
+  return m ? Number(m[1].replace(",", ".")) : NaN;
+}
+
+/** Releases that don't move the currency one clear way (speeches, auctions, oil stocks, minutes). */
+const NO_CLEAR_SIDE = /speak|speech|testif|press conference|statement|minutes|projections|auction|inventor|rig count|sentiment of/i;
+/** Releases where a higher number is bad news for the currency. */
+const LOWER_IS_BETTER = /unemployment|jobless|claims|deficit/i;
+/** A surprise this big (share of the forecast) or bigger counts. */
+export const SURPRISE_MIN = 0.05;
+/** How long after a release its surprise still steers trades (minutes). */
+export const SURPRISE_WINDOW_MIN = 60;
+
+export type Surprise = {
+  event: CalendarEvent;
+  /** +1: good for the currency (stronger), -1: bad (weaker). */
+  side: 1 | -1;
+  /** Size of the surprise as a share of the forecast (0.5 = 50%). */
+  size: number;
+  /** Plain words, e.g. "USD Core CPI (MoM) 0.4% vs 0.3% forecast: hotter than expected, good for USD". */
+  note: string;
+};
+
+/** What a released number means for its currency, or null when it's in line, unclear or not out yet. Pure. */
+export function surpriseOf(e: CalendarEvent): Surprise | null {
+  if (NO_CLEAR_SIDE.test(e.title)) return null;
+  const a = releaseNumber(e.actual);
+  const f = releaseNumber(e.forecast ?? e.previous);
+  if (!Number.isFinite(a) || !Number.isFinite(f) || a === f) return null;
+  const size = Math.abs(a - f) / Math.max(Math.abs(f), 0.1);
+  if (size < SURPRISE_MIN) return null;
+  const higher = a > f;
+  const side: 1 | -1 = higher !== LOWER_IS_BETTER.test(e.title) ? 1 : -1;
+  const what = higher ? "higher" : "lower";
+  return {
+    event: e,
+    side,
+    size,
+    note: `${e.currency} ${e.title} came in ${e.actual} vs ${e.forecast ?? e.previous} ${e.forecast ? "forecast" : "before"}: ${what} than expected, ${side > 0 ? "good" : "bad"} for ${e.currency}`,
+  };
+}
+
+/** Which way a currency's news pushes this market's price: +1 up, -1 down, 0 no clear link. Pure. */
+export function marketSideFor(inst: Instrument, currency: string, side: 1 | -1): -1 | 0 | 1 {
+  if (inst.asset === "forex") {
+    if (inst.code.slice(0, 3) === currency) return side;
+    if (inst.code.slice(3, 6) === currency) return side === 1 ? -1 : 1;
+    return 0;
+  }
+  // Gold, silver and crypto are priced in dollars: a stronger dollar pushes them down.
+  if ((inst.asset === "metal" || inst.asset === "crypto") && currency === "USD") return side === 1 ? -1 : 1;
+  return 0;
+}
+
+export type NewsSurprise = {
+  /** Releases from the last few hours with a clear surprise, newest first, in plain words. */
+  notes: string[];
+  /** Which way the fresh surprises (last SURPRISE_WINDOW_MIN) push this market: +1 up, -1 down, 0 none or mixed. */
+  push: -1 | 0 | 1;
+};
+
+/** Fresh surprises for this market's currencies. Pure. */
+export function newsSurprise(events: CalendarEvent[], inst: Instrument, now: number): NewsSurprise {
+  const ccys = new Set(newsCurrencies(inst));
+  const recent = events
+    .filter((e) => ccys.has(e.currency) && e.at <= now && e.at >= now - 3 * 3600_000)
+    .sort((a, b) => b.at - a.at)
+    .map(surpriseOf)
+    .filter((x): x is Surprise => !!x);
+  let score = 0;
+  for (const s of recent)
+    if (s.event.at >= now - SURPRISE_WINDOW_MIN * 60_000)
+      score += marketSideFor(inst, s.event.currency, s.side) * Math.min(1, s.size);
+  return { notes: recent.slice(0, 4).map((s) => s.note), push: score > 0.04 ? 1 : score < -0.04 ? -1 : 0 };
+}
+
+/** The news check for a trade: does the fresh surprise push the way it's going? Null when there's no fresh surprise. */
+export function newsVerdict(direction: "BUY" | "SELL", push: -1 | 0 | 1): "with" | "against" | null {
+  if (!push) return null;
+  return (direction === "BUY") === push > 0 ? "with" : "against";
+}
+
+/** Releases the bot is waiting on: high impact, out in the last 30 minutes (from 90 seconds), still no number. */
+export function awaitingActual(events: CalendarEvent[], now: number): boolean {
+  return events.some(
+    (e) =>
+      e.impact === "High" &&
+      !e.actual &&
+      !NO_CLEAR_SIDE.test(e.title) &&
+      (e.forecast || e.previous) &&
+      e.at <= now - 90_000 &&
+      e.at >= now - 30 * 60_000,
+  );
 }
 
 const INDEX_CCY: Record<string, string> = {
