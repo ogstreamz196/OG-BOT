@@ -38,8 +38,8 @@ add to it before merging. See `CLAUDE.md` for the routine.
   3. Other apps follow the same pattern once the Boss says how they earn it.
 
 - **Move database and cloud credit use onto the PC (the Boss, 2026-12-10, house rule in CLAUDE.md).** Found in pg_stat_statements (since 18 Nov) and the code, biggest first:
-  1. **Members' Windows copiers poll `/api/public/copy-feed` every 0.5 s in HFT mode** (`og_copier.py` main loop; 3 s otherwise): ~170,000 requests a day per running member, each a server run plus database reads. Fix: a long-poll or ETag/304 on copy-feed (answers only when something changed), poll 2–3 s, and the feed served from a cache the PC engine refreshes, so a request rarely touches the database. Copier change ships in its self-update.
-  2. **The cloud's cron still fires `trade-signal-watch` every minute and `signal-scan` every 2 minutes while the PC holds** (pg_net ~68k calls; each wakes a server run just to answer "engine_on_pc", plus the watchdog's reads). Fix: one pure-SQL cron that reads `signals.engine` and only calls the routes when the heartbeat is stale. Needs a migration Lovable applies (one short prompt); keep the watchdog's Telegram alert in that stale branch.
+  1. ✅ #PRNUM (shared reads + 1 s HFT poll). **Members' Windows copiers poll `/api/public/copy-feed` every 0.5 s in HFT mode** (`og_copier.py` main loop; 3 s otherwise): ~170,000 requests a day per running member, each a server run plus database reads. Fix: a long-poll or ETag/304 on copy-feed (answers only when something changed), poll 2–3 s, and the feed served from a cache the PC engine refreshes, so a request rarely touches the database. Copier change ships in its self-update.
+  2. ✅ #PRNUM (SQL gate applied live, migration recorded). **The cloud's cron still fires `trade-signal-watch` every minute and `signal-scan` every 2 minutes while the PC holds** (pg_net ~68k calls; each wakes a server run just to answer "engine_on_pc", plus the watchdog's reads). Fix: one pure-SQL cron that reads `signals.engine` and only calls the routes when the heartbeat is stale. Needs a migration Lovable applies (one short prompt); keep the watchdog's Telegram alert in that stale branch.
   3. **Realtime (WAL polling is the top query: 713k calls)**: 11 browser subscriptions (shared-realtime.ts, use-presence, app-settings-realtime, chat). Fix: one shared channel, drop subscriptions on pages that don't need live data, and stop presence when the tab is hidden.
   4. **`site_content` reads (3.5M) and upserts (530k)**: settings and state read per run. Fix: the PC engine keeps them in memory/its own DB and writes to the cloud only when a value changes.
   5. **`trade_signals` reads (98k+235k)**: the watcher's reads move to the PC's database copy (cloud-copy.ts already keeps the live signal tables), writing back only changes.
@@ -377,6 +377,9 @@ merged work, not open work.
   progress).
 
 ## Log
+
+### 2026-12-10: Copier feed shares its reads; cloud timers sleep while the PC runs (#PRNUM)
+Handover items 1 and 2 of "Move database and cloud credit use onto the PC" (AGENTS.md "Credits moved off the cloud"). The cron gate is migration 20261210010000, idempotent; I dry-ran both new commands inside a rolled-back transaction, then applied it live with query_database (cron.alter_job, no schema change), so Lovable applying the file later changes nothing. Items 3–5 stay on the handover.
 
 ### 2026-12-10: Trailing stop starts only once it locks a profit after the spread (#559)
 The Boss: the trail must be in profit first; the normal stop stays until then. tpTrailArm now returns null until 50% of the gain is more than 1.2 spreads; tp1-trail test updated (a 5 spread on a 9 gain no longer arms). Checked with bun; full checks couldn't run here.
