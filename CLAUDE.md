@@ -145,6 +145,12 @@ sync. Follow this every time.
   signal scan and watch code built from each deploy (`tools/signal-engine`) and updates itself within 5 minutes, its
   starter too, rolling back a version that crashes on start. Keep it building (`src/lib/signal-engine.test.ts` fails
   otherwise) and never require a reinstall: change `RUN.bat` or the installer only if there is no other way.
+- **Database and cloud credits go to the PC (the Boss, 2026-12-10: "Create workers on local pc from now if anything uses
+  database query credits" and "Same for cloud credits").** From now on, any repeating job, heavy read or polling loop is
+  built as a worker in the OG SIGNAL ENGINE on the Boss's PC (`tools/signal-engine`, reading and writing the PC's own
+  database where it can), with the cloud only as the fallback when the PC is quiet. Before adding anything that runs
+  on a timer or on every request in the cloud, say why it can't run on the PC. Members' apps and bots still talk to
+  the website, never to the Boss's home PC.
 - **Never stop trading at the weekend (the Boss, 2026-12-05).** Forex is shut, so trade what's open
   (crypto) and add pairs Vantage offers when they're the best setups.
 - **Balance first, and every trade carries its stop loss and take profit at the broker (the Boss, 2026-11-30: "change rule").** Protect
