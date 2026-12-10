@@ -134,7 +134,7 @@ export function AllPurchasesPanel() {
             </div>
             <div className="truncate text-xs text-muted-foreground">
               {q.data
-                ? `${items.length} purchases · ${totalUsers} buyers · ${totalCoins.toLocaleString()} coins`
+                ? `${items.length} purchases · ${totalUsers} buyers · ${totalCoins.toLocaleString()} O.G CA$H`
                 : "Tap to load every user's purchase history"}
             </div>
           </div>

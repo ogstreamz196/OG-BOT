@@ -1,0 +1,342 @@
+// The files the Boss's PC gets for the OG SIGNAL ENGINE (signal-engine.ts). No secrets in here: the PC gets its
+// settings only by pairing, after the Boss approves its code on ogbot.co.uk.
+
+import { WINDOWS_DATA_FOLDERS } from "./signal-engine-layout";
+
+/** Where the installer suggests the program goes (the Boss can choose another folder). */
+export const ENGINE_DIR = "C:\\OG-SIGNAL-ENGINE";
+
+/** bootstrap.mjs: pairs the PC once (--pair), then keeps engine.mjs up to date and runs it. */
+export const BOOTSTRAP_JS = `// OG SIGNAL ENGINE starter. Pairs this PC with OG B0T once, then runs the engine and keeps it up to date.
+import { existsSync, readFileSync, writeFileSync, renameSync, copyFileSync, statSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { spawn } from "node:child_process";
+
+const DIR = path.dirname(fileURLToPath(import.meta.url));
+const SITE = "https://ogbot.co.uk";
+const CONFIG = path.join(DIR, "config.json");
+const ENGINE = path.join(DIR, "engine.mjs");
+const api = async (body, key) => {
+  const r = await fetch(SITE + "/api/public/signal-engine", {
+    method: "POST",
+    headers: { "content-type": "application/json", ...(key ? { "x-og-engine-key": key } : {}) },
+    body: JSON.stringify(body),
+  });
+  if (!r.ok) throw new Error("OG B0T answered " + r.status);
+  return r;
+};
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+async function pair() {
+  const { code, poll } = await (await api({ action: "link-start" })).json();
+  console.log("");
+  console.log("  Your pairing code:   " + code);
+  console.log("");
+  console.log("  On ogbot.co.uk open Boss > Signals control room > PC engine,");
+  console.log("  type this code and tap Approve. Waiting...");
+  for (let i = 0; i < 180; i++) {
+    await sleep(5000);
+    const j = await (await api({ action: "link-poll", code, poll })).json();
+    if (j.status === "ok") {
+      writeFileSync(CONFIG, JSON.stringify({ engineKey: j.engineKey, env: j.env, site: SITE }));
+      console.log("  Paired. The engine will now run on this PC.");
+      return;
+    }
+    if (j.status === "expired") throw new Error("The code expired. Run the installer again.");
+  }
+  throw new Error("Not approved in time. Run the installer again.");
+}
+
+async function update(key) {
+  const r = await api({ action: "bundle" }, key);
+  const version = r.headers.get("x-og-engine-version") || "dev";
+  writeFileSync(ENGINE + ".new", await r.text());
+  renameSync(ENGINE + ".new", ENGINE);
+  writeFileSync(path.join(DIR, "version.txt"), version);
+  return version;
+}
+
+if (process.argv.includes("--pair")) {
+  await pair();
+  process.exit(0);
+}
+if (!existsSync(CONFIG)) {
+  console.error("Not paired yet: run the installer.");
+  process.exit(1);
+}
+const { engineKey } = JSON.parse(readFileSync(CONFIG, "utf8"));
+const read = (f) => (existsSync(f) ? readFileSync(f, "utf8").trim() : "");
+const VER = path.join(DIR, "version.txt");
+const PREV = path.join(DIR, "engine.prev.mjs");
+const PREV_VER = path.join(DIR, "version.prev.txt");
+// A version that crashed straight away is skipped until a newer one is published.
+const BAD = path.join(DIR, "bad-version.txt");
+const OUT = path.join(DIR, "Logs", "starter.log");
+try {
+  if (existsSync(OUT) && statSync(OUT).size > 5000000) renameSync(OUT, OUT + ".old");
+} catch {}
+let version = read(VER);
+try {
+  const want = (await (await api({ action: "version" }, engineKey)).json()).version;
+  if (want && (!existsSync(ENGINE) || (want !== version && want !== read(BAD)))) {
+    if (existsSync(ENGINE) && version) {
+      copyFileSync(ENGINE, PREV);
+      writeFileSync(PREV_VER, version);
+    }
+    version = await update(engineKey);
+  }
+} catch (e) {
+  console.error("Update check failed (" + e.message + "), running what's here.");
+  if (!existsSync(ENGINE)) process.exit(1);
+}
+const started = Date.now();
+const child = spawn(process.execPath, [ENGINE], {
+  cwd: DIR,
+  stdio: "inherit",
+  env: { ...process.env, OG_ENGINE_DIR: DIR, OG_ENGINE_VERSION: version },
+});
+child.on("exit", (code) => {
+  // A new version that stops within 2 minutes (not an update restart): go back to the last good one.
+  const prev = read(PREV_VER);
+  if (code !== 75 && Date.now() - started < 120000 && existsSync(PREV) && prev && prev !== version) {
+    console.error("Version " + version + " stopped straight away: going back to " + prev);
+    writeFileSync(BAD, version);
+    copyFileSync(PREV, ENGINE);
+    writeFileSync(VER, prev);
+  }
+  process.exit(code ?? 1);
+});
+`;
+
+/** RUN.bat: started by Windows at boot; never changes. It works from whatever folder it's in. Each start it
+ * fetches the latest starter (so the starter updates itself too), then runs it; it restarts the engine if it
+ * ever stops and after every update. */
+export const RUN_BAT = `@echo off
+cd /d "%~dp0"
+if not exist Logs mkdir Logs
+:loop
+curl -fsSL -o bootstrap.new "https://ogbot.co.uk/api/public/signal-engine?file=bootstrap" && move /y bootstrap.new bootstrap.mjs >nul
+"%ProgramFiles%\\nodejs\\node.exe" bootstrap.mjs >> Logs\\starter.log 2>&1
+timeout /t 10 /nobreak >nul
+goto loop
+`;
+
+const PS_FOLDERS = WINDOWS_DATA_FOLDERS.map((f) => `'${f}'`).join(", ");
+
+/** setup.ps1: the guided setup, downloaded fresh by the installer each time it runs (so it's always the latest).
+ * Asks where the program and the data go, installs or updates Node.js, makes the data folders, pairs the PC
+ * and sets the engine to start with Windows. Running it again updates the install and can move it. */
+export const SETUP_PS1 = `# OG SIGNAL ENGINE setup. Run by INSTALL-OG-SIGNAL-ENGINE.bat.
+$ErrorActionPreference = 'Stop'
+$Api = 'https://ogbot.co.uk/api/public/signal-engine'
+$Task = 'OG SIGNAL ENGINE'
+$Folders = @(${PS_FOLDERS})
+$Host.UI.RawUI.WindowTitle = 'OG SIGNAL ENGINE setup'
+Add-Type -AssemblyName System.Windows.Forms
+
+function Say($t, $c = 'Gray') { Write-Host $t -ForegroundColor $c }
+function Step($n, $t) { Say ''; Say ('  ' + $n + '. ' + $t) 'White' }
+function Fail($t) { Say ''; Say ('  ' + $t) 'Red'; Read-Host '  Press Enter to close' | Out-Null; exit 1 }
+
+$me = [Security.Principal.WindowsIdentity]::GetCurrent()
+if (-not ([Security.Principal.WindowsPrincipal]$me).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
+  Fail 'Run INSTALL-OG-SIGNAL-ENGINE.bat again and say Yes when Windows asks.'
+}
+
+function Pick-Folder($title, $start) {
+  $owner = New-Object System.Windows.Forms.Form -Property @{ TopMost = $true; ShowInTaskbar = $false }
+  $d = New-Object System.Windows.Forms.FolderBrowserDialog
+  $d.Description = $title
+  $d.ShowNewFolderButton = $true
+  if ($start -and (Test-Path $start)) { $d.SelectedPath = $start }
+  $r = $d.ShowDialog($owner)
+  $owner.Dispose()
+  if ($r -eq 'OK') { return $d.SelectedPath }
+  return $null
+}
+function Inside-PC($p) {
+  $root = [IO.Path]::GetPathRoot($p)
+  if (-not $root -or $root.StartsWith('\\\\')) { return $false }
+  $disk = Get-CimInstance Win32_LogicalDisk -Filter ("DeviceID='" + $root.Substring(0, 2) + "'")
+  return ($disk -and $disk.DriveType -eq 3)
+}
+function Show-Drives {
+  Get-CimInstance Win32_LogicalDisk -Filter 'DriveType=3' | ForEach-Object {
+    $label = ''
+    if ($_.VolumeName) { $label = '  (' + $_.VolumeName + ')' }
+    Say ('       ' + $_.DeviceID + '  ' + [math]::Round($_.FreeSpace / 1GB) + ' GB free of ' + [math]::Round($_.Size / 1GB) + ' GB' + $label)
+  }
+}
+function With-Name($p, $name) {
+  if ((Split-Path $p -Leaf) -eq $name) { return $p }
+  return (Join-Path $p $name)
+}
+function Ask-Place($question, $explain, $default, $name) {
+  Say ('     ' + $explain)
+  Say ('     [1] ' + $default + '   (recommended)') 'Green'
+  Say  '     [2] Choose another folder or drive...'
+  while ($true) {
+    $k = Read-Host '     Type 1 or 2, then Enter'
+    if ($k -eq '' -or $k -eq '1') { return $default }
+    if ($k -eq '2') {
+      $p = Pick-Folder $question (Split-Path $default)
+      if (-not $p) { Say '     Nothing chosen.' 'Yellow'; continue }
+      if (-not (Inside-PC $p)) { Say '     Choose a drive inside this PC (not a network drive): the engine starts before anyone signs in.' 'Yellow'; continue }
+      $p = With-Name $p $name
+      Say ('     Using ' + $p) 'Green'
+      return $p
+    }
+  }
+}
+
+Say ''
+Say '  ===============================================' 'White'
+Say '     OG SIGNAL ENGINE  -  the signals run on this PC' 'White'
+Say '  ===============================================' 'White'
+
+# An earlier install: its places are the defaults, and it's stopped while files change.
+$marker = Join-Path $env:ProgramData 'OG-SIGNAL-ENGINE\\install.json'
+$old = $null
+if (Test-Path $marker) { $old = Get-Content $marker -Raw | ConvertFrom-Json }
+if (-not $old -and (Test-Path '${ENGINE_DIR}\\config.json')) {
+  $old = [pscustomobject]@{ program = '${ENGINE_DIR}'; data = '' }
+}
+if ($old) { Say ('  Found the engine in ' + $old.program + ': this updates it.') 'Green' }
+
+Step 1 'Where should the program go?'
+$progDefault = '${ENGINE_DIR}'
+if ($old) { $progDefault = $old.program }
+$prog = Ask-Place 'Choose where OG SIGNAL ENGINE goes' 'The engine, its settings and this PC''s key (small, locked to administrators).' $progDefault 'OG-SIGNAL-ENGINE'
+
+Step 2 'Where should the data and backups go?'
+Say '     Drives in this PC:'
+Show-Drives
+$dataDefault = Join-Path (Split-Path $prog) 'OG-SIGNAL-DATA'
+if ($old -and $old.data) { $dataDefault = $old.data }
+$data = Ask-Place 'Choose where the signal data and backups go' 'The learning database, the copy of the cloud, daily / weekly / nightly backups, exports and logs. It grows over time, so a big drive is best.' $dataDefault 'OG-SIGNAL-DATA'
+
+Step 3 'Node.js (runs the engine)'
+$node = Join-Path $env:ProgramFiles 'nodejs\\node.exe'
+function Node-Ok {
+  if (-not (Test-Path $node)) { return $false }
+  $v = (& $node -p 'process.versions.node').Trim().Split('.')
+  return ([int]$v[0] -gt 22) -or ([int]$v[0] -eq 22 -and [int]$v[1] -ge 13)
+}
+if (Node-Ok) { Say ('     Node.js ' + (& $node -v) + ' is ready.') 'Green' }
+else {
+  Say '     Installing the latest Node.js LTS (a minute or two)...'
+  try { winget install -e --id OpenJS.NodeJS.LTS --scope machine --silent --accept-source-agreements --accept-package-agreements | Out-Null } catch {}
+  if (-not (Node-Ok)) { try { winget upgrade -e --id OpenJS.NodeJS.LTS --silent --accept-source-agreements --accept-package-agreements | Out-Null } catch {} }
+  if (-not (Node-Ok)) {
+    $arch = 'x64'
+    if ($env:PROCESSOR_ARCHITECTURE -eq 'ARM64') { $arch = 'arm64' }
+    $rel = (Invoke-RestMethod 'https://nodejs.org/dist/index.json' | Where-Object { $_.lts } | Select-Object -First 1).version
+    $msi = Join-Path $env:TEMP ('node-' + $rel + '-' + $arch + '.msi')
+    Invoke-WebRequest ('https://nodejs.org/dist/' + $rel + '/node-' + $rel + '-' + $arch + '.msi') -OutFile $msi -UseBasicParsing
+    Start-Process msiexec.exe -Wait -ArgumentList ('/i "' + $msi + '" /qn /norestart')
+  }
+  if (-not (Node-Ok)) { Fail 'Node.js did not install. Install the LTS version from nodejs.org, then run this again.' }
+  Say ('     Node.js ' + (& $node -v) + ' installed.') 'Green'
+}
+
+Step 4 'Folders'
+if (Get-ScheduledTask -TaskName $Task -ErrorAction SilentlyContinue) { Stop-ScheduledTask -TaskName $Task -ErrorAction SilentlyContinue }
+Get-CimInstance Win32_Process -Filter "Name='node.exe'" | Where-Object { $_.CommandLine -match 'bootstrap\\.mjs|engine\\.mjs' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+New-Item -ItemType Directory -Force -Path $prog | Out-Null
+New-Item -ItemType Directory -Force -Path (Join-Path $prog 'Logs') | Out-Null
+foreach ($f in $Folders) { New-Item -ItemType Directory -Force -Path (Join-Path $data $f) | Out-Null }
+# Moving: copy everything across (the old folder is left as it is: nothing is ever deleted).
+if ($old -and $old.program -ne $prog -and (Test-Path $old.program)) {
+  robocopy $old.program $prog /E /XD Data /R:1 /W:1 /NFL /NDL /NJH /NJS | Out-Null
+  Say ('     Copied the program from ' + $old.program) 'Green'
+}
+if ($old -and $old.data -and $old.data -ne $data -and (Test-Path $old.data)) {
+  robocopy $old.data $data /E /R:1 /W:1 /NFL /NDL /NJH /NJS | Out-Null
+  Say ('     Copied the data from ' + $old.data + ' (the old copy is still there)') 'Green'
+}
+# The program folder holds this PC's key: administrators only. The Boss can read the data folder; only the
+# engine and administrators change it, and Exports is his to use.
+# (SYSTEM and Administrators by their fixed ids, so it works in any Windows language.)
+icacls $prog /inheritance:r /grant:r '*S-1-5-18:(OI)(CI)F' '*S-1-5-32-544:(OI)(CI)F' | Out-Null
+icacls $data /inheritance:r /grant:r '*S-1-5-18:(OI)(CI)F' '*S-1-5-32-544:(OI)(CI)F' ($me.Name + ':(OI)(CI)RX') | Out-Null
+icacls (Join-Path $data 'Exports') /grant ($me.Name + ':(OI)(CI)M') | Out-Null
+$readme = @(
+  'OG SIGNAL ENGINE data folder',
+  '',
+  'Database\\signals.db         The learning data (shadow trades). The live file: never delete it.',
+  'Cloud-Copy\\cloud.db         A live copy of the cloud''s signal tables, refreshed every 5 minutes.',
+  'Backups\\Daily               signals.db once a day (newest 14 kept).',
+  'Backups\\Weekly              signals.db once a week (newest 12 kept).',
+  'Backups\\Cloud-Nightly       Every cloud table each night, one .jsonl.gz per table (newest 14 nights kept).',
+  'Exports                     CSV files saved from OG B0T Control.',
+  'Logs                        What the engine has been doing.',
+  '',
+  'Open OG B0T Control from the desktop icon to browse all of it.'
+)
+[IO.File]::WriteAllLines((Join-Path $data 'README.txt'), $readme)
+Say ('     Program: ' + $prog) 'Green'
+Say ('     Data:    ' + $data) 'Green'
+
+Step 5 'Engine files'
+Invoke-WebRequest ($Api + '?file=bootstrap') -OutFile (Join-Path $prog 'bootstrap.mjs') -UseBasicParsing
+Invoke-WebRequest ($Api + '?file=run') -OutFile (Join-Path $prog 'RUN.bat') -UseBasicParsing
+[IO.File]::WriteAllText((Join-Path $prog 'settings.json'), (@{ dataDir = $data } | ConvertTo-Json))
+New-Item -ItemType Directory -Force -Path (Split-Path $marker) | Out-Null
+[IO.File]::WriteAllText($marker, (@{ program = $prog; data = $data } | ConvertTo-Json))
+Say '     Up to date.' 'Green'
+
+Step 6 'Pair this PC with OG B0T'
+if (Test-Path (Join-Path $prog 'config.json')) { Say '     Already paired.' 'Green' }
+else {
+  Push-Location $prog
+  & $node 'bootstrap.mjs' --pair
+  $ok = $LASTEXITCODE -eq 0
+  Pop-Location
+  if (-not $ok) { Fail 'Pairing did not finish. Run the installer again to get a new code.' }
+}
+
+Step 7 'Start with Windows, stay awake'
+$run = Join-Path $prog 'RUN.bat'
+$action = New-ScheduledTaskAction -Execute 'cmd.exe' -Argument ('/c "' + $run + '"') -WorkingDirectory $prog
+$trigger = New-ScheduledTaskTrigger -AtStartup
+$who = New-ScheduledTaskPrincipal -UserId 'SYSTEM' -LogonType ServiceAccount -RunLevel Highest
+$set = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable -ExecutionTimeLimit ([TimeSpan]::Zero) -RestartCount 999 -RestartInterval (New-TimeSpan -Minutes 1) -MultipleInstances IgnoreNew
+Register-ScheduledTask -TaskName $Task -Action $action -Trigger $trigger -Principal $who -Settings $set -Force | Out-Null
+# On 24/7: no sleep or hibernate when plugged in, and fast startup off so Wake-on-LAN works after a shut down.
+powercfg /change standby-timeout-ac 0 | Out-Null
+powercfg /change hibernate-timeout-ac 0 | Out-Null
+reg add 'HKLM\\SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Power' /v HiberbootEnabled /t REG_DWORD /d 0 /f | Out-Null
+Get-NetAdapter -Physical -ErrorAction SilentlyContinue | Where-Object { $_.Status -eq 'Up' } | ForEach-Object {
+  try { Set-NetAdapterPowerManagement -Name $_.Name -WakeOnMagicPacket Enabled -ErrorAction Stop } catch {}
+}
+Start-ScheduledTask -TaskName $Task
+Say '     The engine is running and starts by itself whenever this PC boots.' 'Green'
+
+Say ''
+Say '  ===============================================' 'White'
+Say '     Done. Open "OG B0T Control" on the desktop in a minute.' 'White'
+Say '     Everything updates itself from now on: no need to run this again.' 'White'
+Say '  ===============================================' 'White'
+Start-Process explorer.exe $data
+Read-Host '  Press Enter to close' | Out-Null
+`;
+
+/** INSTALL-OG-SIGNAL-ENGINE.bat: double-click once (it asks Windows for administrator rights itself). It
+ * downloads the latest guided setup (setup.ps1) and runs it. */
+export const INSTALL_BAT = `@echo off
+title OG SIGNAL ENGINE setup
+net session >nul 2>&1
+if errorlevel 1 (
+  powershell -NoProfile -Command "Start-Process -FilePath '%~f0' -Verb RunAs"
+  exit /b
+)
+set "SETUP=%TEMP%\\og-signal-engine-setup.ps1"
+curl -fsSL -o "%SETUP%" "https://ogbot.co.uk/api/public/signal-engine?file=setup"
+if errorlevel 1 (
+  echo Couldn't reach ogbot.co.uk. Check the internet connection and run this again.
+  pause
+  exit /b 1
+)
+powershell -NoProfile -ExecutionPolicy Bypass -File "%SETUP%"
+`;

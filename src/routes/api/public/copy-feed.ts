@@ -54,7 +54,11 @@ export const Route = createFileRoute("/api/public/copy-feed")({
         const chat = await signalsChatId();
         if (chat == null) return Response.json({ ok: true, now: Date.now(), signals: [] });
         const since = new Date(Date.now() - 24 * 3600_000).toISOString();
-        const { data, error } = await supabaseAdmin
+        // Every member's bot asks this up to twice a second (the Boss, 2026-12-10: database and cloud credits).
+        // What's the same for everyone is read once per instance and shared for a second or two.
+        const { cached } = await import("@/lib/server-cache");
+        const { data, error } = await cached(`copy-feed:signals:${chat}`, 1_500, async () => {
+          const r = await supabaseAdmin
           .from("trade_signals")
           .select(
             "id, market, direction, entry, stop, tp1, tp3, status, best_target, entered_at, closed_at, created_at, confidence_pct, feeds, decimals",
@@ -64,14 +68,15 @@ export const Route = createFileRoute("/api/public/copy-feed")({
           .gte("created_at", since)
           .order("created_at", { ascending: false })
           .limit(100);
+          if (r.error) throw r.error;
+          return r;
+        }).catch((e: unknown) => ({ data: null, error: e }));
         if (error) return Response.json({ ok: false, error: "read failed" }, { status: 500 });
         const { copyFeed, copySettings, testSignal } = await import("@/lib/copy-feed");
         // Settings every copier follows (site_content "copy.settings").
-        const { data: remote } = await supabaseAdmin
-          .from("site_content")
-          .select("value")
-          .eq("key", "copy.settings")
-          .maybeSingle();
+        const { data: remote } = await cached("copy-feed:settings", 3_000, async () =>
+          supabaseAdmin.from("site_content").select("value").eq("key", "copy.settings").maybeSingle(),
+        );
         const shared = copySettings(remote?.value);
         // An expired or switched-off key still gets the feed, paused: open
         // trades are closed as usual, nothing new opens.
@@ -80,8 +85,8 @@ export const Route = createFileRoute("/api/public/copy-feed")({
           who.kind === "user" &&
           (who.access.status === "limited" ||
             (who.access.status === "ok" && !!who.access.key.paused));
-        // A member's copier: the Boss's lots and pairs, their own copy switch
-        // (the Boss's copy switch is his alone).
+        // A member's copier: the Boss's lots and pairs, their own copy switch,
+        // and the Boss's copy switch over all of them (off for him is off for everyone).
         const { memberSettings } = await import("@/lib/copier-keys");
         const own = who.kind === "user" && who.access.status !== "refused" ? who.access.key : null;
         const mine = memberSettings(shared, own);
@@ -96,11 +101,9 @@ export const Route = createFileRoute("/api/public/copy-feed")({
               }
             : undefined;
         // A copier-only test signal, when the Boss has one switched on.
-        const { data: test } = await supabaseAdmin
-          .from("site_content")
-          .select("value")
-          .eq("key", "copy.testSignal")
-          .maybeSingle();
+        const { data: test } = await cached("copy-feed:test", 5_000, async () =>
+          supabaseAdmin.from("site_content").select("value").eq("key", "copy.testSignal").maybeSingle(),
+        );
         const extra = testSignal(test?.value, Date.now());
         // A member's own manual trades (placed in the Copy Trader B0T): only
         // their copier gets them.
@@ -119,7 +122,9 @@ export const Route = createFileRoute("/api/public/copy-feed")({
         }
         // The Boss's "close half": copiers bank half of those trades.
         const { halfClosedIds } = await import("@/lib/close-trades.server");
-        const halves = await halfClosedIds(supabaseAdmin).catch(() => new Set<string>());
+        const halves = await cached("copy-feed:halves", 3_000, () => halfClosedIds(supabaseAdmin)).catch(
+          () => new Set<string>(),
+        );
         const fromSignals = copyFeed([...ownTrades, ...(data ?? [])] as never).map((s) =>
           halves.has(s.id) ? { ...s, halfClosed: true } : s,
         );
@@ -129,7 +134,8 @@ export const Route = createFileRoute("/api/public/copy-feed")({
         let fromAccount: ReturnType<typeof copyFeed> = [];
         if (who.kind === "user" && who.access.status !== "refused") {
           const { accountTradeSignals, signalSetupKey } = await import("@/lib/copy-feed");
-          const { data: acct } = await supabaseAdmin
+          const { data: acct } = await cached("copy-feed:account", 2_000, async () =>
+            supabaseAdmin
             .from("mt5_trades")
             .select(
               "id, setup_key, market, direction, volume, entry, stop_loss, take_profit, confidence_pct, status, opened_at, closed_at, created_at",
@@ -137,7 +143,8 @@ export const Route = createFileRoute("/api/public/copy-feed")({
             .in("status", ["open", "closed"])
             .gte("created_at", since)
             .order("created_at", { ascending: false })
-            .limit(100);
+            .limit(100),
+          );
           const keys = new Set(
             (
               (data ?? []) as {

@@ -93,13 +93,13 @@ export const Route = createFileRoute("/welcome")({
       {
         name: "description",
         content:
-          "Create a personalised AI diss track or song with OG B0T, then step into Battle Zone for savage cuss battles. Make music, trade disses and earn OG Coins.",
+          "Create a personalised AI diss track or song with OG B0T, then step into Battle Zone for savage cuss battles. Make music, trade disses and earn O.G CA$H.",
       },
       { property: "og:title", content: "OG B0T | AI Diss Track Maker & Battle Zone" },
       {
         property: "og:description",
         content:
-          "Create a personalised AI diss track or song with OG B0T, then step into Battle Zone for savage cuss battles. Make music, trade disses and earn OG Coins.",
+          "Create a personalised AI diss track or song with OG B0T, then step into Battle Zone for savage cuss battles. Make music, trade disses and earn O.G CA$H.",
       },
       { property: "og:image", content: SHARE_IMAGE },
       { property: "og:image:width", content: "1200" },
@@ -110,7 +110,7 @@ export const Route = createFileRoute("/welcome")({
       {
         name: "twitter:description",
         content:
-          "Create a personalised AI diss track or song with OG B0T, then step into Battle Zone for savage cuss battles. Make music, trade disses and earn OG Coins.",
+          "Create a personalised AI diss track or song with OG B0T, then step into Battle Zone for savage cuss battles. Make music, trade disses and earn O.G CA$H.",
       },
       { name: "twitter:image", content: SHARE_IMAGE },
     ],
@@ -882,11 +882,11 @@ function AuthModal() {
               <p className="font-display text-xl font-black">Your track is ready to cook 🎧</p>
               <p className="mt-1 text-sm">
                 <span className="font-bold">"{songTitle}"</span> is saved. Join free, grab your{" "}
-                {welcomeCoins} welcome coins and cook it in one tap.
+                {welcomeCoins} welcome O.G CA$H and cook it in one tap.
               </p>
               <ul className="mt-3 grid gap-1.5 text-sm font-semibold">
                 <li>
-                  🪙 {welcomeCoins} free welcome coins
+                  🪙 {welcomeCoins} free welcome O.G CA$H
                   {freeTracks > 1 ? `, enough for ${freeTracks} tracks` : " to cook it"}
                 </li>
                 <li>👑 15 days of PRO — every style unlocked</li>
@@ -905,7 +905,7 @@ function AuthModal() {
                 you're in. New here? Join free below. Already an OG? Sign in.
               </p>
               <ul className="mt-3 grid gap-1.5 text-sm font-semibold">
-                <li>🪙 Free welcome coins</li>
+                <li>🪙 Free welcome O.G CA$H</li>
                 <li>👑 15 days of PRO on us</li>
               </ul>
             </div>
@@ -916,7 +916,7 @@ function AuthModal() {
               <p className="mt-1 text-sm">Join free to keep battling — your chat comes with you.</p>
               <ul className="mt-3 grid gap-1.5 text-sm font-semibold">
                 <li>🔒 Unlock Private chat — just you &amp; OG B0T, nobody else sees a word</li>
-                <li>🪙 Earn OG Coins for every cuss you land</li>
+                <li>🪙 Earn O.G CA$H for every cuss you land</li>
                 <li>👑 15 days of PRO on us</li>
               </ul>
             </div>
@@ -1152,7 +1152,7 @@ function Hero() {
             eyebrow="Live now"
             live
             title="Battle Zone"
-            description="Cuss OG B0T. Bank coins for every hit."
+            description="Cuss OG B0T. Bank O.G CA$H for every hit."
             cta="Enter Battle Zone"
             onClick={openBattle}
           />

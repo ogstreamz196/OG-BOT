@@ -70,7 +70,7 @@ const routeTitles: Record<string, string> = {
   "/": "Home",
   "/library": "Music",
   "/messenger": "OG B0T",
-  "/buy-coins": "Buy Coins",
+  "/buy-coins": "Buy O.G CA$H",
   "/store": "OG Store",
   "/signals": "OG Signals",
   "/copier": "OG SIGNAL BOT",
@@ -260,7 +260,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                       </DropdownMenuItem>
                     )}
                     <DropdownMenuItem asChild>
-                      <Link to="/buy-coins">Buy coins</Link>
+                      <Link to="/buy-coins">Buy O.G CA$H</Link>
                     </DropdownMenuItem>
                     <DropdownMenuItem asChild>
                       <Link to="/settings">Settings</Link>

@@ -235,7 +235,7 @@ export const mergeAccounts = createServerFn({ method: "POST" })
         admin_notes: ref,
       });
       if (debitErr) {
-        notes.push(`Coins not moved: ${debitErr.message}`);
+        notes.push(`O.G CA$H not moved: ${debitErr.message}`);
       } else {
         const { error: creditErr } = await (context.supabase as any).rpc("mint_coins_admin", {
           target_user_id: primaryId,
@@ -244,7 +244,7 @@ export const mergeAccounts = createServerFn({ method: "POST" })
         });
         if (creditErr) {
           notes.push(
-            `${bal} coins were taken off the duplicate but not added to the main account (${creditErr.message}). Add them by hand.`,
+            `${bal} O.G CA$H were taken off the duplicate but not added to the main account (${creditErr.message}). Add them by hand.`,
           );
         } else coinsMoved = bal;
       }

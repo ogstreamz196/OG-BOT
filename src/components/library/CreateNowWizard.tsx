@@ -463,7 +463,7 @@ export function CreateNowWizard({
           <p className="text-xl font-bold tabular-nums leading-none">{targetMinutes} min</p>
           <p className="mt-1 text-xs font-medium text-muted-foreground">
             {targetMinutes > MIN_LENGTH
-              ? `+${targetMinutes - MIN_LENGTH} coin${targetMinutes - MIN_LENGTH === 1 ? "" : "s"}`
+              ? `+${targetMinutes - MIN_LENGTH} O.G CA$H`
               : "Included"}
           </p>
         </div>
@@ -1179,7 +1179,7 @@ function NasheedNotice() {
         vocals will be delivered.
       </p>
       <p className="mt-2 text-xs font-black uppercase tracking-wide text-coin">
-        Cost: {coins} OG Coins or {trackCardLabel(true)}
+        Cost: {coins} O.G CA$H or {trackCardLabel(true)}
       </p>
     </div>
   );

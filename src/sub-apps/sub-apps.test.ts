@@ -91,6 +91,7 @@ describe("OG Signals (the Boss, 2026-12-04)", () => {
       "/store",
       "/profile",
       "/admin/signals",
+      "/live",
     ])
       expect(subAppAllows(OG_SIGNALS, p)).toBe(true);
     for (const p of [

@@ -54,15 +54,42 @@ const STARTERS = [
 ];
 
 /**
- * One nudge, polite and short. `quietMs` is how long the chat has really been
- * quiet; without it, no opener names a time. Pure (given `rand`).
+ * Forex and gold are shut (the weekend): from Friday 10pm to Sunday 10pm UK time, when Vantage closes
+ * and reopens them. Crypto still trades. Pure.
  */
-export function pickNudge(rand: () => number = Math.random, quietMs?: number): string {
+export function forexWeekend(now = Date.now()): boolean {
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Europe/London",
+    weekday: "short",
+    hour: "2-digit",
+    hourCycle: "h23",
+  }).formatToParts(new Date(now));
+  const day = parts.find((p) => p.type === "weekday")?.value;
+  const hour = Number(parts.find((p) => p.type === "hour")?.value);
+  return day === "Sat" || (day === "Fri" && hour >= 22) || (day === "Sun" && hour < 22);
+}
+
+/**
+ * At the weekend the quiet message also says why it's quiet (the Boss, 2026-12-06: members asked where
+ * the signals were): forex and gold are shut, crypto is watched all weekend, and a signal only goes out
+ * when one clears the bar. Weekend holds were checked first: the blocked crypto trades lost on average,
+ * so the bar stays where it is.
+ */
+export const WEEKEND_LINE =
+  "It's the weekend, so gold and forex are shut until Sunday 10pm UK time. I'm watching crypto all weekend and only post a signal when one is good enough, so quiet means nothing has cleared the bar yet.";
+
+/**
+ * One nudge, polite and short. `quietMs` is how long the chat has really been
+ * quiet; without it, no opener names a time. At the weekend (`now`) it says
+ * why it's quiet. Pure (given `rand`).
+ */
+export function pickNudge(rand: () => number = Math.random, quietMs?: number, now?: number): string {
   const pick = <T>(a: T[]) => a[Math.floor(rand() * a.length) % a.length];
   const openers =
     quietMs != null && Number.isFinite(quietMs)
       ? OPENERS.map((o) => o.replace("{quiet}", quietFor(quietMs)))
       : OPENERS.filter((o) => !o.includes("{quiet}"));
+  if (now != null && forexWeekend(now)) return `${pick(openers)} ${WEEKEND_LINE} Random one for you: ${pick(FACTS)}`;
   return `${pick(openers)} Random one for you: ${pick(FACTS)} ${pick(STARTERS)}`;
 }
 
@@ -138,7 +165,7 @@ export async function maybeSignalsChatNudge(admin: Admin, now = Date.now()): Pro
     // Says how long it's really been quiet (since the last message, or since
     // the last nudge when that's more recent).
     const since = lastOf([lastActivity, Date.parse(prev?.at ?? "")]);
-    const text = pickNudge(Math.random, Number.isFinite(since) ? now - since : undefined);
+    const text = pickNudge(Math.random, Number.isFinite(since) ? now - since : undefined, now);
     const { telegramApi } = await import("./telegram-api.server");
     const sent = await telegramApi<{ message_id?: number }>("sendMessage", {
       chat_id: chatId,

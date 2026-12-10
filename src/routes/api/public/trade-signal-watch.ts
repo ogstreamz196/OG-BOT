@@ -12,8 +12,20 @@ export const Route = createFileRoute("/api/public/trade-signal-watch")({
       POST: async ({ request }) => {
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
         const token = request.headers.get("x-ogbot-retry-token") ?? "";
-        const { data: ok } = await supabaseAdmin.rpc("verify_song_retry_token", { p_token: token });
-        if (!ok) return new Response("Forbidden", { status: 403 });
+        const engine = await import("@/lib/signal-engine.server");
+        const local = engine.isLocalEngineCall(request);
+        if (!local) {
+          const { data: ok } = await supabaseAdmin.rpc("verify_song_retry_token", {
+            p_token: token,
+          });
+          if (!ok) return new Response("Forbidden", { status: 403 });
+          // The cloud's minute run watches the PC engine either way, so a quiet PC still gets reported
+          // (the Boss, 2026-12-09: "If pc goes quiet then send me notifications on telegram og bot").
+          await (await import("@/lib/engine-watchdog.server")).watchEngine(supabaseAdmin).catch(() => null);
+          // The OG SIGNAL ENGINE on the Boss's PC is watching: stand aside until its heartbeat goes quiet.
+          if (await engine.pcEngineHolds(supabaseAdmin))
+            return Response.json({ ok: true, skipped: "engine_on_pc" });
+        }
         const { watchSignals } = await import("@/lib/trade-signal-tracker.server");
         const { repeatWithin } = await import("@/lib/repeat-within");
         // pg_net gives up after 50 seconds: the whole run finishes inside this.
@@ -84,7 +96,6 @@ export const Route = createFileRoute("/api/public/trade-signal-watch")({
             shadows,
             stripeHub,
             microlab,
-            idle,
             sportsBanter,
             learning,
             filters,
@@ -157,12 +168,8 @@ export const Route = createFileRoute("/api/public/trade-signal-watch")({
                   "failed",
                 )
               : Promise.resolve("not its turn"),
-            // Signals chat quiet for an hour: OG B0T says it's bored, with a gold or BTC fact.
-            job(
-              async () =>
-                (await import("@/lib/og-idle-nudge.server")).maybeSignalsChatNudge(supabaseAdmin),
-              "failed",
-            ),
+            // The quiet-chat "I'm bored" message is off (the Boss, 2026-12-09: "Stop the ogbot telegram
+            // sending im bored messages"). og-idle-nudge.server.ts stays for if he wants it back.
             // Cheeky banter in the Sports Guide group about games coming up / just gone.
             job(
               async () =>
@@ -226,7 +233,6 @@ export const Route = createFileRoute("/api/public/trade-signal-watch")({
             mt5,
             testTrade,
             promo,
-            idle,
             sportsBanter,
             learning,
             filters,

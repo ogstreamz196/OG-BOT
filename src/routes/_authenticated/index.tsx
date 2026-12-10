@@ -78,7 +78,7 @@ export const Route = createFileRoute("/_authenticated/")({
       {
         name: "description",
         content:
-          "Your OG B0T studio: cook AI songs, cuss the bot in Battle Zone, and keep track of your coins and PRO.",
+          "Your OG B0T studio: cook AI songs, cuss the bot in Battle Zone, and keep track of your O.G CA$H and PRO.",
       },
       { property: "og:title", content: "AI Music Studio | OG B0T — AI Songs & Diss Tracks" },
       {
@@ -256,11 +256,11 @@ function DashboardHome() {
         <div className="grid grid-cols-2 gap-2 rounded-2xl border border-white/10 bg-white/[0.03] p-2 backdrop-blur-md sm:grid-cols-3 sm:gap-3 sm:p-3">
           <Link
             to="/store"
-            aria-label={`${balance} OG coins. Top up in the OG Store`}
+            aria-label={`${balance} O.G CA$H. Top up in the OG Store`}
             className="group flex flex-col justify-between rounded-xl border border-white/10 bg-background/50 p-2.5 transition hover:border-amber-400/50 hover:bg-white/5"
           >
             <span className="flex items-center justify-between text-muted-foreground">
-              <span className="text-[0.62rem] font-bold uppercase tracking-wider">OG Coins</span>
+              <span className="text-[0.62rem] font-bold uppercase tracking-wider">O.G CA$H</span>
               <Coins className="h-3.5 w-3.5 text-amber-400 transition-transform group-hover:scale-110" />
             </span>
             <span className="mt-1 flex items-baseline justify-between gap-2">
@@ -336,7 +336,7 @@ function DashboardHome() {
               title="Battle Zone"
               description={
                 isVip
-                  ? "Cuss OG B0T. Bank coins for every hit."
+                  ? "Cuss OG B0T. Bank O.G CA$H for every hit."
                   : "Cuss OG B0T. PRO lets him swear back."
               }
               cta="Enter Battle Zone"

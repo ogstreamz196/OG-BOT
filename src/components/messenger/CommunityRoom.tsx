@@ -406,7 +406,7 @@ export function CommunityRoom() {
           streakDays: award.streakDays ?? prev?.streakDays ?? 0,
         }));
         if (award.capHit) {
-          toast.success("Congrats — you banked 2 OG Coins today! 🏆");
+          toast.success("Congrats — you banked 2 O.G CA$H today! 🏆");
           setCapOpen(true);
         }
         if (award.earnedTenths > 0) {
@@ -447,7 +447,7 @@ export function CommunityRoom() {
       qc.invalidateQueries({ queryKey: ["coin-balance"] });
       if (res.coins > 0) {
         setCoinBurst((k) => k + 1);
-        toast.success(`Battle over — ${res.coins} OG Coin${res.coins === 1 ? "" : "s"} banked!`, {
+        toast.success(`Battle over — ${res.coins} O.G CA$H banked!`, {
           description: `${res.rounds} round${res.rounds === 1 ? "" : "s"} fought. Come back for more.`,
         });
       } else {

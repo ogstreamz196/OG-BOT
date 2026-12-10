@@ -32,9 +32,11 @@ describe("trailing as the take profit is about to hit", () => {
   it("keeps the gap at 2 spreads at least, and never under 50% of the gain", () => {
     // A 1.5 spread: gap 3 instead of 2.
     expect(arm(109, 1.5)).toEqual({ stop: 104.5, gap: 3, gainKeep: 0.5, cap: 130 });
-    // A huge spread can't drag the stop under the gain lock: 50% of the 9 gain
-    // from 100 to the 109 best = 104.5 (the Boss's rule, 2026-11-10).
-    expect(arm(109, 5)?.stop).toBe(104.5);
+    // A big spread: the trail waits until it locks more than the spread, so it can't stop out at a loss
+    // (the Boss, 2026-12-10: "Make sure its in profit first"). 4.5 locked < 1.2 × a 5 spread: not yet.
+    expect(arm(109, 5)).toBeNull();
+    // 4.5 locked > 1.2 × a 3 spread: it starts, still at 50% of the gain.
+    expect(arm(109, 3)?.stop).toBe(104.5);
   });
 
   it("works the other way round for a sell", () => {

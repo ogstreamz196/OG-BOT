@@ -1,0 +1,207 @@
+// The PC engine's server side (signal-engine.ts): the heartbeat lease the cloud's timed runs check, pairing the
+// PC once with the Boss's approval, and the engine's own key. The engine's settings are handed over once, only to
+// the paired PC, only after the Boss approves its code on ogbot.co.uk.
+import { createHash, randomBytes, timingSafeEqual } from "crypto";
+import {
+  ENGINE_AUTH_KEY,
+  ENGINE_CMD_KEY,
+  ENGINE_BEAT_KEY,
+  ENGINE_ENV,
+  ENGINE_LINK_PREFIX,
+  ENGINE_STOP_KEY,
+  LINK_TTL_MS,
+  cleanLinkCode,
+  engineHolds,
+  linkCode,
+  parseBeat,
+  type EngineBeat,
+  type EngineCmd,
+  type EngineOrder,
+} from "./signal-engine";
+import { KEY_ALIASES } from "./key-names";
+
+type Admin = any;
+const sha = (s: string) => createHash("sha256").update(s).digest("hex");
+
+async function readValue(admin: Admin, key: string): Promise<string | null> {
+  const { data } = await admin.from("site_content").select("value").eq("key", key).maybeSingle();
+  return (data as { value?: string } | null)?.value ?? null;
+}
+async function writeValue(admin: Admin, key: string, value: unknown) {
+  await admin
+    .from("site_content")
+    .upsert(
+      { key, value: JSON.stringify(value), updated_at: new Date().toISOString() },
+      { onConflict: "key" },
+    );
+}
+
+/** Inside the PC engine its own calls carry this process's secret (never set on the website). */
+export function isLocalEngineCall(request: Request): boolean {
+  const mine = process.env.OG_ENGINE_LOCAL_SECRET ?? "";
+  const got = request.headers.get("x-og-engine-local") ?? "";
+  if (mine.length < 32 || got.length !== mine.length) return false;
+  return timingSafeEqual(Buffer.from(mine), Buffer.from(got));
+}
+
+export async function readBeat(admin: Admin): Promise<EngineBeat | null> {
+  return parseBeat(await readValue(admin, ENGINE_BEAT_KEY));
+}
+
+/** True when the PC engine is running the signals, so the cloud's timed run stands aside. Never throws. */
+export async function pcEngineHolds(admin: Admin): Promise<boolean> {
+  try {
+    return engineHolds(await readBeat(admin));
+  } catch {
+    return false;
+  }
+}
+
+export async function writeBeat(admin: Admin, beat: EngineBeat) {
+  await writeValue(admin, ENGINE_BEAT_KEY, beat);
+}
+
+export async function engineStopped(admin: Admin): Promise<boolean> {
+  return (await readValue(admin, ENGINE_STOP_KEY)) === "true";
+}
+export async function setEngineStopped(admin: Admin, stop: boolean) {
+  await writeValue(admin, ENGINE_STOP_KEY, stop);
+}
+
+/* ── Pairing ─────────────────────────────────────────────────────────────── */
+
+type LinkRow = { poll: string; at: number; approved?: boolean; delivered?: boolean };
+
+/** The PC asks to pair: a code for the Boss to approve and a secret only the PC keeps for polling. */
+export async function startLink(admin: Admin): Promise<{ code: string; poll: string }> {
+  const code = linkCode(randomBytes(8));
+  const poll = randomBytes(24).toString("base64url");
+  await writeValue(admin, ENGINE_LINK_PREFIX + sha(code), {
+    poll: sha(poll),
+    at: Date.now(),
+  } satisfies LinkRow);
+  return { code, poll };
+}
+
+async function readLink(admin: Admin, code: string): Promise<LinkRow | null> {
+  try {
+    const row = JSON.parse((await readValue(admin, ENGINE_LINK_PREFIX + sha(code))) ?? "null");
+    return row && Date.now() - row.at < LINK_TTL_MS ? (row as LinkRow) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** The Boss approves the code shown on the PC. */
+export async function approveLink(admin: Admin, raw: string): Promise<boolean> {
+  const code = cleanLinkCode(raw);
+  const row = code ? await readLink(admin, code) : null;
+  if (!code || !row || row.delivered) return false;
+  await writeValue(admin, ENGINE_LINK_PREFIX + sha(code), { ...row, approved: true });
+  return true;
+}
+
+/** What the engine needs from the website's server: every setting it reads that is set here. */
+function engineEnv(): Record<string, string> {
+  const names = new Set<string>(ENGINE_ENV);
+  for (const [k, olds] of Object.entries(KEY_ALIASES)) [k, ...olds].forEach((n) => names.add(n));
+  const out: Record<string, string> = {};
+  for (const n of names) {
+    const v = process.env[n];
+    if (v) out[n] = v;
+  }
+  return out;
+}
+
+/** The PC polls; once approved it gets its key and settings, exactly once. */
+export async function pollLink(
+  admin: Admin,
+  rawCode: unknown,
+  poll: unknown,
+): Promise<
+  | { status: "waiting" | "expired" }
+  | { status: "ok"; engineKey: string; env: Record<string, string> }
+> {
+  const code = cleanLinkCode(rawCode);
+  const row = code ? await readLink(admin, code) : null;
+  if (!code || !row || typeof poll !== "string" || sha(poll) !== row.poll || row.delivered)
+    return { status: "expired" };
+  if (!row.approved) return { status: "waiting" };
+  // Mark delivered first: a second poll gets nothing.
+  await writeValue(admin, ENGINE_LINK_PREFIX + sha(code), { ...row, delivered: true });
+  const engineKey = `oge_${randomBytes(32).toString("base64url")}`;
+  await writeValue(admin, ENGINE_AUTH_KEY, { hash: sha(engineKey), at: new Date().toISOString() });
+  return { status: "ok", engineKey, env: engineEnv() };
+}
+
+/** Whether a request comes from the paired PC engine. */
+export async function engineKeyOk(admin: Admin, key: string | null): Promise<boolean> {
+  if (!key || !key.startsWith("oge_")) return false;
+  try {
+    const row = JSON.parse((await readValue(admin, ENGINE_AUTH_KEY)) ?? "null") as {
+      hash?: string;
+    } | null;
+    return !!row?.hash && row.hash === sha(key);
+  } catch {
+    return false;
+  }
+}
+
+export async function unpairEngine(admin: Admin) {
+  await writeValue(admin, ENGINE_AUTH_KEY, null);
+}
+
+export async function enginePaired(admin: Admin): Promise<boolean> {
+  try {
+    return !!JSON.parse((await readValue(admin, ENGINE_AUTH_KEY)) ?? "null")?.hash;
+  } catch {
+    return false;
+  }
+}
+
+/** The engine program, built from the deployed code (vite.config.ts), and its version. */
+export async function engineBundle(): Promise<{ code: string; version: string } | null> {
+  try {
+    const mod = (await import("virtual:signal-engine")) as { default: string };
+    if (!mod.default) return null;
+    return { code: mod.default, version: sha(mod.default).slice(0, 12) };
+  } catch {
+    return null;
+  }
+}
+
+/* ── Orders ──────────────────────────────────────────────────────────────── */
+
+export async function sendEngineOrder(
+  admin: Admin,
+  cmd: EngineCmd,
+  by: string,
+): Promise<EngineOrder> {
+  const order: EngineOrder = {
+    id: randomBytes(6).toString("hex"),
+    cmd,
+    at: new Date().toISOString(),
+    by,
+  };
+  await writeValue(admin, ENGINE_CMD_KEY, order);
+  return order;
+}
+
+export async function readEngineOrder(admin: Admin): Promise<EngineOrder | null> {
+  try {
+    return JSON.parse((await readValue(admin, ENGINE_CMD_KEY)) ?? "null") as EngineOrder | null;
+  } catch {
+    return null;
+  }
+}
+
+/** Everything the website, Telegram and the desktop app show about the PC. */
+export async function engineState(admin: Admin) {
+  const [beat, stopped, paired, order] = await Promise.all([
+    readBeat(admin),
+    engineStopped(admin),
+    enginePaired(admin),
+    readEngineOrder(admin),
+  ]);
+  return { beat, running: engineHolds(beat), stopped, paired, order };
+}

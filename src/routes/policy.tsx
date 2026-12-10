@@ -101,7 +101,7 @@ function PolicyPage() {
               settings).
             </p>
             <p>
-              <strong className="text-foreground">Coins &amp; payments:</strong> an in-app coin
+              <strong className="text-foreground">O.G CA$H &amp; payments:</strong> an in-app coin
               balance and transaction ledger records generations, unlocks, referral rewards, and
               purchases. Card payments are processed by Stripe; we receive your email, purchase
               amount, and payment status — never your full card number.
@@ -148,7 +148,7 @@ function PolicyPage() {
               </li>
               <li>
                 <strong className="text-foreground">Managed Postgres backend</strong> — accounts,
-                songs, coins, and settings storage.
+                songs, O.G CA$H, and settings storage.
               </li>
               <li>
                 <strong className="text-foreground">AI gateway (Gemini)</strong> — lyric writing,
@@ -159,7 +159,7 @@ function PolicyPage() {
                 lyrics into audio tracks.
               </li>
               <li>
-                <strong className="text-foreground">Stripe</strong> — payment processing for coin
+                <strong className="text-foreground">Stripe</strong> — payment processing for O.G CA$H
                 packs, subscriptions, and track unlocks.
               </li>
               <li>

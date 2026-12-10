@@ -24,7 +24,7 @@ const CAPABILITIES = [
   "Clipboard / Snippet Injection",
   "Domain Whitelist Enforcement",
   "Rate Limit & Quota Guard",
-  "OG Coin Metering",
+  "O.G CA$H Metering",
   "Embed Snippet Auto-Refresh",
   "Webhook Dispatch",
   "Persona Override Engine",

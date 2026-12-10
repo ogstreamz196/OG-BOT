@@ -256,7 +256,7 @@ export function StoreAdminPanel() {
       <div className="w-full min-w-0 space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="max-w-xl text-sm text-muted-foreground">
-            Add items across coins, subscriptions and random loot. Each item is checkout-ready.
+            Add items across O.G CA$H, subscriptions and random loot. Each item is checkout-ready.
           </p>
           <div className="flex gap-2">
             <Button variant="outline" size="sm" onClick={() => setCatDialog(true)}>
@@ -343,7 +343,7 @@ export function StoreAdminPanel() {
                         <TableHead>Price</TableHead>
                         <TableHead>Rarity</TableHead>
                         <TableHead>Stock</TableHead>
-                        <TableHead>Coins</TableHead>
+                        <TableHead>O.G CA$H</TableHead>
                         <TableHead>Perk</TableHead>
                         <TableHead>Active</TableHead>
                         <TableHead className="text-right">Actions</TableHead>
@@ -358,7 +358,7 @@ export function StoreAdminPanel() {
                           </TableCell>
                           <TableCell className="text-sm">
                             {it.coin_price != null
-                              ? `${it.coin_price} OG Coins`
+                              ? `${it.coin_price} O.G CA$H`
                               : `${(it.price_cents / 100).toFixed(2)} ${it.currency.toUpperCase()}`}
                             {it.recurring_interval && (
                               <span className="ml-1 text-xs text-muted-foreground">
@@ -534,7 +534,7 @@ export function StoreAdminPanel() {
                 />
               </div>
               <div>
-                <Label>OG Coin price (optional)</Label>
+                <Label>O.G CA$H price (optional)</Label>
                 <Input
                   type="number"
                   min="1"
@@ -591,7 +591,7 @@ export function StoreAdminPanel() {
                 />
               </div>
               <div>
-                <Label>Coin reward (optional)</Label>
+                <Label>O.G CA$H reward (optional)</Label>
                 <Input
                   type="number"
                   value={form.coin_reward}

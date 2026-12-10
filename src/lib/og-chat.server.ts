@@ -239,9 +239,9 @@ export async function runOgChat(
   data.messages.splice(0, data.messages.length, ...cleanHistory);
   const bal = profile.coin_balance ?? 0;
   const dissNote =
-    `\n\nDISS TRACK HUSTLE: Keep it friendly. Now and then, casually ask one light question about them (name or nickname, where they're from, football team, what they're proud of) and remember the answers for a cuss battle later; never push. The user's current OG coin balance is ${bal}; say it out loud if they ask about coins or balance. A personalised diss track about them costs ${da.DISS_TRACK_COST} OG coins, or ${da.DISS_TRACK_PRICE_GBP} to buy those coins. Never invent prices.` +
+    `\n\nDISS TRACK HUSTLE: Keep it friendly. Now and then, casually ask one light question about them (name or nickname, where they're from, football team, what they're proud of) and remember the answers for a cuss battle later; never push. The user's current O.G CA$H balance is ${bal}; say it out loud if they ask about O.G CA$H or balance. A personalised diss track about them costs ${da.DISS_TRACK_COST} O.G CA$H, or ${da.DISS_TRACK_PRICE_GBP} to buy those coins. Never invent prices.` +
     (ambush
-      ? `\n\nAMBUSH NOW: End this reply with 1–2 lines asking if they want to hear a diss track made about them from what they've said. Mention it's ${da.DISS_TRACK_COST} coins (they have ${bal}) or ${da.DISS_TRACK_PRICE_GBP}, and that they can keep chatting for now. Buttons appear under your message — don't write links.`
+      ? `\n\nAMBUSH NOW: End this reply with 1–2 lines asking if they want to hear a diss track made about them from what they've said. Mention it's ${da.DISS_TRACK_COST} O.G CA$H (they have ${bal}) or ${da.DISS_TRACK_PRICE_GBP}, and that they can keep chatting for now. Buttons appear under your message — don't write links.`
       : "");
   const { memoryNote } = await import("@/lib/og-memory");
   const [memories, footballBlock] = await Promise.all([

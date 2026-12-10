@@ -16,9 +16,11 @@ import { Route as AppReturnRouteImport } from './routes/app-return'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as CarromConnectRouteImport } from './routes/carrom-connect'
 import { Route as CarromReturnRouteImport } from './routes/carrom-return'
+import { Route as CashPayRouteImport } from './routes/cash-pay'
 import { Route as DashboardRouteImport } from './routes/dashboard'
 import { Route as DeleteAccountRouteImport } from './routes/delete-account'
 import { Route as HomeRouteImport } from './routes/home'
+import { Route as LiveRouteImport } from './routes/live'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as MPreviewRouteImport } from './routes/m-preview'
 import { Route as McpRouteImport } from './routes/mcp'
@@ -90,7 +92,10 @@ import { Route as ApiPublicCopierLoginRouteImport } from './routes/api/public/co
 import { Route as ApiPublicCopierRfsRouteImport } from './routes/api/public/copier-rfs'
 import { Route as ApiPublicCopierStatusRouteImport } from './routes/api/public/copier-status'
 import { Route as ApiPublicCopyFeedRouteImport } from './routes/api/public/copy-feed'
+import { Route as ApiPublicLiveBoardRouteImport } from './routes/api/public/live-board'
 import { Route as ApiPublicNewUserAlertRouteImport } from './routes/api/public/new-user-alert'
+import { Route as ApiPublicOgcashRouteImport } from './routes/api/public/ogcash'
+import { Route as ApiPublicSignalEngineRouteImport } from './routes/api/public/signal-engine'
 import { Route as ApiPublicSignalScanRouteImport } from './routes/api/public/signal-scan'
 import { Route as ApiPublicSongAudioRouteImport } from './routes/api/public/song-audio'
 import { Route as ApiPublicSportsGuideRemindersRouteImport } from './routes/api/public/sports-guide-reminders'
@@ -140,6 +145,11 @@ const CarromReturnRoute = CarromReturnRouteImport.update({
   path: '/carrom-return',
   getParentRoute: () => rootRouteImport,
 } as any)
+const CashPayRoute = CashPayRouteImport.update({
+  id: '/cash-pay',
+  path: '/cash-pay',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const DashboardRoute = DashboardRouteImport.update({
   id: '/dashboard',
   path: '/dashboard',
@@ -153,6 +163,11 @@ const DeleteAccountRoute = DeleteAccountRouteImport.update({
 const HomeRoute = HomeRouteImport.update({
   id: '/home',
   path: '/home',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LiveRoute = LiveRouteImport.update({
+  id: '/live',
+  path: '/live',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LoginRoute = LoginRouteImport.update({
@@ -539,9 +554,24 @@ const ApiPublicCopyFeedRoute = ApiPublicCopyFeedRouteImport.update({
   path: '/api/public/copy-feed',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicLiveBoardRoute = ApiPublicLiveBoardRouteImport.update({
+  id: '/api/public/live-board',
+  path: '/api/public/live-board',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicNewUserAlertRoute = ApiPublicNewUserAlertRouteImport.update({
   id: '/api/public/new-user-alert',
   path: '/api/public/new-user-alert',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicOgcashRoute = ApiPublicOgcashRouteImport.update({
+  id: '/api/public/ogcash',
+  path: '/api/public/ogcash',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicSignalEngineRoute = ApiPublicSignalEngineRouteImport.update({
+  id: '/api/public/signal-engine',
+  path: '/api/public/signal-engine',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiPublicSignalScanRoute = ApiPublicSignalScanRouteImport.update({
@@ -661,9 +691,11 @@ export interface FileRoutesByFullPath {
   '/auth': typeof AuthRoute
   '/carrom-connect': typeof CarromConnectRoute
   '/carrom-return': typeof CarromReturnRoute
+  '/cash-pay': typeof CashPayRoute
   '/dashboard': typeof DashboardRoute
   '/delete-account': typeof DeleteAccountRoute
   '/home': typeof HomeRoute
+  '/live': typeof LiveRoute
   '/login': typeof LoginRoute
   '/m-preview': typeof MPreviewRoute
   '/mcp': typeof McpRoute
@@ -732,7 +764,10 @@ export interface FileRoutesByFullPath {
   '/api/public/copier-rfs': typeof ApiPublicCopierRfsRoute
   '/api/public/copier-status': typeof ApiPublicCopierStatusRoute
   '/api/public/copy-feed': typeof ApiPublicCopyFeedRoute
+  '/api/public/live-board': typeof ApiPublicLiveBoardRoute
   '/api/public/new-user-alert': typeof ApiPublicNewUserAlertRoute
+  '/api/public/ogcash': typeof ApiPublicOgcashRoute
+  '/api/public/signal-engine': typeof ApiPublicSignalEngineRoute
   '/api/public/signal-scan': typeof ApiPublicSignalScanRoute
   '/api/public/song-audio': typeof ApiPublicSongAudioRoute
   '/api/public/sports-guide-reminders': typeof ApiPublicSportsGuideRemindersRoute
@@ -762,9 +797,11 @@ export interface FileRoutesByTo {
   '/auth': typeof AuthRoute
   '/carrom-connect': typeof CarromConnectRoute
   '/carrom-return': typeof CarromReturnRoute
+  '/cash-pay': typeof CashPayRoute
   '/dashboard': typeof DashboardRoute
   '/delete-account': typeof DeleteAccountRoute
   '/home': typeof HomeRoute
+  '/live': typeof LiveRoute
   '/login': typeof LoginRoute
   '/m-preview': typeof MPreviewRoute
   '/mcp': typeof McpRoute
@@ -834,7 +871,10 @@ export interface FileRoutesByTo {
   '/api/public/copier-rfs': typeof ApiPublicCopierRfsRoute
   '/api/public/copier-status': typeof ApiPublicCopierStatusRoute
   '/api/public/copy-feed': typeof ApiPublicCopyFeedRoute
+  '/api/public/live-board': typeof ApiPublicLiveBoardRoute
   '/api/public/new-user-alert': typeof ApiPublicNewUserAlertRoute
+  '/api/public/ogcash': typeof ApiPublicOgcashRoute
+  '/api/public/signal-engine': typeof ApiPublicSignalEngineRoute
   '/api/public/signal-scan': typeof ApiPublicSignalScanRoute
   '/api/public/song-audio': typeof ApiPublicSongAudioRoute
   '/api/public/sports-guide-reminders': typeof ApiPublicSportsGuideRemindersRoute
@@ -866,9 +906,11 @@ export interface FileRoutesById {
   '/auth': typeof AuthRoute
   '/carrom-connect': typeof CarromConnectRoute
   '/carrom-return': typeof CarromReturnRoute
+  '/cash-pay': typeof CashPayRoute
   '/dashboard': typeof DashboardRoute
   '/delete-account': typeof DeleteAccountRoute
   '/home': typeof HomeRoute
+  '/live': typeof LiveRoute
   '/login': typeof LoginRoute
   '/m-preview': typeof MPreviewRoute
   '/mcp': typeof McpRoute
@@ -938,7 +980,10 @@ export interface FileRoutesById {
   '/api/public/copier-rfs': typeof ApiPublicCopierRfsRoute
   '/api/public/copier-status': typeof ApiPublicCopierStatusRoute
   '/api/public/copy-feed': typeof ApiPublicCopyFeedRoute
+  '/api/public/live-board': typeof ApiPublicLiveBoardRoute
   '/api/public/new-user-alert': typeof ApiPublicNewUserAlertRoute
+  '/api/public/ogcash': typeof ApiPublicOgcashRoute
+  '/api/public/signal-engine': typeof ApiPublicSignalEngineRoute
   '/api/public/signal-scan': typeof ApiPublicSignalScanRoute
   '/api/public/song-audio': typeof ApiPublicSongAudioRoute
   '/api/public/sports-guide-reminders': typeof ApiPublicSportsGuideRemindersRoute
@@ -971,9 +1016,11 @@ export interface FileRouteTypes {
     | '/auth'
     | '/carrom-connect'
     | '/carrom-return'
+    | '/cash-pay'
     | '/dashboard'
     | '/delete-account'
     | '/home'
+    | '/live'
     | '/login'
     | '/m-preview'
     | '/mcp'
@@ -1042,7 +1089,10 @@ export interface FileRouteTypes {
     | '/api/public/copier-rfs'
     | '/api/public/copier-status'
     | '/api/public/copy-feed'
+    | '/api/public/live-board'
     | '/api/public/new-user-alert'
+    | '/api/public/ogcash'
+    | '/api/public/signal-engine'
     | '/api/public/signal-scan'
     | '/api/public/song-audio'
     | '/api/public/sports-guide-reminders'
@@ -1072,9 +1122,11 @@ export interface FileRouteTypes {
     | '/auth'
     | '/carrom-connect'
     | '/carrom-return'
+    | '/cash-pay'
     | '/dashboard'
     | '/delete-account'
     | '/home'
+    | '/live'
     | '/login'
     | '/m-preview'
     | '/mcp'
@@ -1144,7 +1196,10 @@ export interface FileRouteTypes {
     | '/api/public/copier-rfs'
     | '/api/public/copier-status'
     | '/api/public/copy-feed'
+    | '/api/public/live-board'
     | '/api/public/new-user-alert'
+    | '/api/public/ogcash'
+    | '/api/public/signal-engine'
     | '/api/public/signal-scan'
     | '/api/public/song-audio'
     | '/api/public/sports-guide-reminders'
@@ -1175,9 +1230,11 @@ export interface FileRouteTypes {
     | '/auth'
     | '/carrom-connect'
     | '/carrom-return'
+    | '/cash-pay'
     | '/dashboard'
     | '/delete-account'
     | '/home'
+    | '/live'
     | '/login'
     | '/m-preview'
     | '/mcp'
@@ -1247,7 +1304,10 @@ export interface FileRouteTypes {
     | '/api/public/copier-rfs'
     | '/api/public/copier-status'
     | '/api/public/copy-feed'
+    | '/api/public/live-board'
     | '/api/public/new-user-alert'
+    | '/api/public/ogcash'
+    | '/api/public/signal-engine'
     | '/api/public/signal-scan'
     | '/api/public/song-audio'
     | '/api/public/sports-guide-reminders'
@@ -1279,9 +1339,11 @@ export interface RootRouteChildren {
   AuthRoute: typeof AuthRoute
   CarromConnectRoute: typeof CarromConnectRoute
   CarromReturnRoute: typeof CarromReturnRoute
+  CashPayRoute: typeof CashPayRoute
   DashboardRoute: typeof DashboardRoute
   DeleteAccountRoute: typeof DeleteAccountRoute
   HomeRoute: typeof HomeRoute
+  LiveRoute: typeof LiveRoute
   LoginRoute: typeof LoginRoute
   MPreviewRoute: typeof MPreviewRoute
   McpRoute: typeof McpRoute
@@ -1314,7 +1376,10 @@ export interface RootRouteChildren {
   ApiPublicCopierRfsRoute: typeof ApiPublicCopierRfsRoute
   ApiPublicCopierStatusRoute: typeof ApiPublicCopierStatusRoute
   ApiPublicCopyFeedRoute: typeof ApiPublicCopyFeedRoute
+  ApiPublicLiveBoardRoute: typeof ApiPublicLiveBoardRoute
   ApiPublicNewUserAlertRoute: typeof ApiPublicNewUserAlertRoute
+  ApiPublicOgcashRoute: typeof ApiPublicOgcashRoute
+  ApiPublicSignalEngineRoute: typeof ApiPublicSignalEngineRoute
   ApiPublicSignalScanRoute: typeof ApiPublicSignalScanRoute
   ApiPublicSongAudioRoute: typeof ApiPublicSongAudioRoute
   ApiPublicSportsGuideRemindersRoute: typeof ApiPublicSportsGuideRemindersRoute
@@ -1372,6 +1437,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CarromReturnRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/cash-pay': {
+      id: '/cash-pay'
+      path: '/cash-pay'
+      fullPath: '/cash-pay'
+      preLoaderRoute: typeof CashPayRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/dashboard': {
       id: '/dashboard'
       path: '/dashboard'
@@ -1391,6 +1463,13 @@ declare module '@tanstack/react-router' {
       path: '/home'
       fullPath: '/home'
       preLoaderRoute: typeof HomeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/live': {
+      id: '/live'
+      path: '/live'
+      fullPath: '/live'
+      preLoaderRoute: typeof LiveRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/login': {
@@ -1897,11 +1976,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicCopyFeedRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/live-board': {
+      id: '/api/public/live-board'
+      path: '/api/public/live-board'
+      fullPath: '/api/public/live-board'
+      preLoaderRoute: typeof ApiPublicLiveBoardRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/new-user-alert': {
       id: '/api/public/new-user-alert'
       path: '/api/public/new-user-alert'
       fullPath: '/api/public/new-user-alert'
       preLoaderRoute: typeof ApiPublicNewUserAlertRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/ogcash': {
+      id: '/api/public/ogcash'
+      path: '/api/public/ogcash'
+      fullPath: '/api/public/ogcash'
+      preLoaderRoute: typeof ApiPublicOgcashRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/signal-engine': {
+      id: '/api/public/signal-engine'
+      path: '/api/public/signal-engine'
+      fullPath: '/api/public/signal-engine'
+      preLoaderRoute: typeof ApiPublicSignalEngineRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/signal-scan': {
@@ -2158,9 +2258,11 @@ const rootRouteChildren: RootRouteChildren = {
   AuthRoute: AuthRoute,
   CarromConnectRoute: CarromConnectRoute,
   CarromReturnRoute: CarromReturnRoute,
+  CashPayRoute: CashPayRoute,
   DashboardRoute: DashboardRoute,
   DeleteAccountRoute: DeleteAccountRoute,
   HomeRoute: HomeRoute,
+  LiveRoute: LiveRoute,
   LoginRoute: LoginRoute,
   MPreviewRoute: MPreviewRoute,
   McpRoute: McpRoute,
@@ -2194,7 +2296,10 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicCopierRfsRoute: ApiPublicCopierRfsRoute,
   ApiPublicCopierStatusRoute: ApiPublicCopierStatusRoute,
   ApiPublicCopyFeedRoute: ApiPublicCopyFeedRoute,
+  ApiPublicLiveBoardRoute: ApiPublicLiveBoardRoute,
   ApiPublicNewUserAlertRoute: ApiPublicNewUserAlertRoute,
+  ApiPublicOgcashRoute: ApiPublicOgcashRoute,
+  ApiPublicSignalEngineRoute: ApiPublicSignalEngineRoute,
   ApiPublicSignalScanRoute: ApiPublicSignalScanRoute,
   ApiPublicSongAudioRoute: ApiPublicSongAudioRoute,
   ApiPublicSportsGuideRemindersRoute: ApiPublicSportsGuideRemindersRoute,

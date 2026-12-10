@@ -1,0 +1,291 @@
+// O.G CA$H for other OGSTREAMZ apps, through OG B0T's own ledger (coin_transactions with deduct_coins /
+// credit_coin_transaction), so a balance always equals its ledger. Each app calls from its own server with its
+// own app key (made by the Boss in Pricing controls, stored only as a hash). Spends are idempotent on app +
+// order id; each app has a daily cap and the Boss has no limit. No cash-out, ever.
+import { createHash, createHmac, randomBytes, timingSafeEqual } from "crypto";
+import {
+  CASH_APPS_KEY,
+  CASH_DAY_PREFIX,
+  DEFAULT_DAILY_CAP,
+  capRoom,
+  cleanReturnUrl,
+  isChallenge,
+  returnUrlOf,
+  cleanAppId,
+  cleanOrderId,
+  parseApps,
+  uuidFromHex,
+  type AppEntry,
+} from "./og-cash";
+import { isBossUser } from "./boss-role";
+
+type Admin = any;
+const sha = (s: string) => createHash("sha256").update(s).digest("hex");
+
+async function readValue(admin: Admin, key: string): Promise<string | null> {
+  const { data } = await admin.from("site_content").select("value").eq("key", key).maybeSingle();
+  return (data as { value?: string } | null)?.value ?? null;
+}
+async function writeValue(admin: Admin, key: string, value: unknown) {
+  await admin
+    .from("site_content")
+    .upsert(
+      { key, value: JSON.stringify(value), updated_at: new Date().toISOString() },
+      { onConflict: "key" },
+    );
+}
+
+export async function listApps(admin: Admin): Promise<Record<string, AppEntry>> {
+  return parseApps(await readValue(admin, CASH_APPS_KEY));
+}
+
+/** The Boss makes (or remakes) an app's key; shown once. */
+export async function makeAppKey(
+  admin: Admin,
+  appId: string,
+  name: string,
+  dailyCap?: number,
+  returnUrl?: string,
+): Promise<{ ok: true; key: string } | { ok: false; message: string }> {
+  const id = cleanAppId(appId);
+  if (!id)
+    return { ok: false, message: "Use lower-case letters, digits and dashes for the app id." };
+  const key = `ogc_${id}_${randomBytes(24).toString("base64url")}`;
+  const apps = await listApps(admin);
+  apps[id] = {
+    name: name.trim().slice(0, 60) || id,
+    hash: sha(key),
+    dailyCap: dailyCap && dailyCap > 0 ? Math.floor(dailyCap) : DEFAULT_DAILY_CAP,
+    createdAt: new Date().toISOString(),
+    ...(cleanReturnUrl(returnUrl) || apps[id]?.returnUrl
+      ? { returnUrl: cleanReturnUrl(returnUrl) ?? apps[id]?.returnUrl }
+      : {}),
+  };
+  await writeValue(admin, CASH_APPS_KEY, apps);
+  return { ok: true, key };
+}
+
+export async function removeApp(admin: Admin, appId: string): Promise<void> {
+  const apps = await listApps(admin);
+  delete apps[appId];
+  await writeValue(admin, CASH_APPS_KEY, apps);
+}
+
+/** The app a key belongs to, or null. */
+export async function appOfKey(
+  admin: Admin,
+  key: string,
+): Promise<(AppEntry & { id: string }) | null> {
+  const m = /^ogc_([a-z0-9-]+)_/.exec(key);
+  if (!m) return null;
+  const app = (await listApps(admin))[m[1]];
+  return app && app.hash === sha(key) ? { ...app, id: m[1] } : null;
+}
+
+async function balanceOf(admin: Admin, userId: string): Promise<number | null> {
+  const { data } = await admin
+    .from("profiles")
+    .select("coin_balance")
+    .eq("id", userId)
+    .maybeSingle();
+  const b = (data as { coin_balance?: number } | null)?.coin_balance;
+  return typeof b === "number" ? b : null;
+}
+
+const refOf = (appId: string, orderId: string) => uuidFromHex(sha(`ogcash:${appId}:${orderId}`));
+const okUser = (v: unknown) =>
+  typeof v === "string" &&
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
+
+export async function cashBalance(admin: Admin, user: unknown) {
+  if (!okUser(user)) return { ok: false as const, reason: "bad_user" };
+  const balance = await balanceOf(admin, user as string);
+  return balance == null
+    ? { ok: false as const, reason: "no_account" }
+    : { ok: true as const, balance };
+}
+
+export async function cashSpend(
+  admin: Admin,
+  app: AppEntry & { id: string },
+  input: { user?: unknown; amount?: unknown; order_id?: unknown },
+) {
+  const user = input.user;
+  const amount = Math.floor(Number(input.amount));
+  const order = cleanOrderId(input.order_id);
+  if (!okUser(user)) return { ok: false as const, reason: "bad_user" };
+  if (!order) return { ok: false as const, reason: "bad_order_id" };
+  if (!(amount > 0 && amount <= 100_000)) return { ok: false as const, reason: "bad_amount" };
+  const userId = user as string;
+  const reference = refOf(app.id, order);
+  // Already paid: the same answer again, nothing taken twice.
+  const { data: done } = await admin
+    .from("coin_transactions")
+    .select("id")
+    .eq("user_id", userId)
+    .eq("reference", reference)
+    .eq("type", "generation")
+    .limit(1);
+  if (Array.isArray(done) && done.length)
+    return { ok: true as const, charged: false, balance: (await balanceOf(admin, userId)) ?? 0 };
+  // The app's daily cap (the Boss has no limit).
+  const boss = await isBossUser(admin, userId);
+  const today = new Date().toISOString().slice(0, 10);
+  const dayKey = `${CASH_DAY_PREFIX}${app.id}`;
+  let day: { day?: string; spent?: number } | null = null;
+  try {
+    day = JSON.parse((await readValue(admin, dayKey)) ?? "null");
+  } catch {
+    day = null;
+  }
+  const room = capRoom(day, today, amount, app.dailyCap);
+  if (boss !== true && !room.ok) return { ok: false as const, reason: "app_daily_cap" };
+  const { data: balance, error } = await admin.rpc("deduct_coins", {
+    p_user: userId,
+    p_amount: amount,
+    p_reference: reference,
+  });
+  if (error)
+    return {
+      ok: false as const,
+      reason: /insufficient/i.test(error.message ?? "") ? "not_enough" : "failed",
+    };
+  if (boss !== true) await writeValue(admin, dayKey, { day: today, spent: room.spent + amount });
+  return { ok: true as const, charged: true, balance: Number(balance) };
+}
+
+export async function cashRefund(
+  admin: Admin,
+  app: AppEntry & { id: string },
+  input: { order_id?: unknown },
+) {
+  const order = cleanOrderId(input.order_id);
+  if (!order) return { ok: false as const, reason: "bad_order_id" };
+  const reference = refOf(app.id, order);
+  const { data: spent } = await admin
+    .from("coin_transactions")
+    .select("user_id, amount")
+    .eq("reference", reference)
+    .eq("type", "generation")
+    .limit(1);
+  const row = (spent as { user_id: string; amount: number }[] | null)?.[0];
+  if (!row) return { ok: false as const, reason: "no_such_order" };
+  const refundRef = `ogcash-refund:${reference}`;
+  const { data: back } = await admin
+    .from("coin_transactions")
+    .select("id")
+    .eq("reference", refundRef)
+    .limit(1);
+  if (Array.isArray(back) && back.length)
+    return {
+      ok: true as const,
+      refunded: false,
+      balance: (await balanceOf(admin, row.user_id)) ?? 0,
+    };
+  const { data, error } = await admin.rpc("credit_coin_transaction", {
+    _user_id: row.user_id,
+    _amount: Math.abs(Number(row.amount)),
+    _type: "refund",
+    _reference: refundRef,
+  });
+  if (error) return { ok: false as const, reason: "failed" };
+  return {
+    ok: true as const,
+    refunded: true,
+    balance: Number((data as { balance?: number } | null)?.balance ?? 0),
+  };
+}
+
+/* ── Pay page receipts ─────────────────────────────────────────────────────── */
+// An app sends the member to ogbot.co.uk/cash-pay with a price and a device challenge. The member pays there,
+// signed in to OG B0T, and goes back with a receipt (in the #fragment). The app's server claims it once with its
+// app key and the device secret, then gives the item. Nothing that can spend O.G CA$H ever sits in the app.
+
+const RECEIPT_TTL_S = 30 * 60;
+const b64url = (b: Buffer) => b.toString("base64url");
+function receiptSig(payload: string) {
+  const secret = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!secret) throw new Error("Server key missing");
+  return b64url(createHmac("sha256", `ogcash-receipt:${secret}`).update(payload).digest());
+}
+
+type Receipt = { a: string; o: string; u: number; i: string; c: string; e: number };
+
+function signReceipt(r: Omit<Receipt, "e">, now = Date.now()) {
+  const payload = b64url(
+    Buffer.from(JSON.stringify({ ...r, e: Math.floor(now / 1000) + RECEIPT_TTL_S })),
+  );
+  return `${payload}.${receiptSig(payload)}`;
+}
+
+function readReceipt(token: unknown, now = Date.now()): Receipt | null {
+  if (typeof token !== "string" || token.length > 1200) return null;
+  const [payload, sig] = token.split(".");
+  if (!payload || !sig) return null;
+  const want = Buffer.from(receiptSig(payload));
+  const got = Buffer.from(sig);
+  if (want.length !== got.length || !timingSafeEqual(want, got)) return null;
+  try {
+    const r = JSON.parse(Buffer.from(payload, "base64url").toString()) as Receipt;
+    return typeof r.e === "number" && r.e * 1000 >= now ? r : null;
+  } catch {
+    return null;
+  }
+}
+
+/** The member pays an app on the pay page; returns where to send them back with the receipt. */
+export async function payApp(
+  admin: Admin,
+  userId: string,
+  req: { app: string; amount: number; item: string; challenge: string },
+): Promise<{ ok: true; url: string; balance: number } | { ok: false; reason: string }> {
+  const app = (await listApps(admin))[req.app];
+  const back = app ? returnUrlOf(req.app, app) : null;
+  if (!app || !back) return { ok: false, reason: "unknown_app" };
+  const order = `pay:${req.challenge}`;
+  const spent = await cashSpend(
+    admin,
+    { ...app, id: req.app },
+    { user: userId, amount: req.amount, order_id: order },
+  );
+  if (!spent.ok) return spent;
+  const receipt = signReceipt({
+    a: req.app,
+    o: order,
+    u: req.amount,
+    i: req.item,
+    c: req.challenge,
+  });
+  return { ok: true, url: `${back}#og-cash=${receipt}`, balance: spent.balance };
+}
+
+/** The app's server claims a receipt once, proving it holds the device secret. */
+export async function claimReceipt(
+  admin: Admin,
+  app: AppEntry & { id: string },
+  input: { receipt?: unknown; secret?: unknown },
+) {
+  const r = readReceipt(input.receipt);
+  if (!r || r.a !== app.id || !isChallenge(r.c))
+    return { ok: false as const, reason: "bad_receipt" };
+  const secret = typeof input.secret === "string" ? input.secret : "";
+  if (b64url(createHash("sha256").update(secret).digest()) !== r.c)
+    return { ok: false as const, reason: "bad_receipt" };
+  // Paid and not refunded?
+  const reference = refOf(app.id, r.o);
+  const { data: rows } = await admin
+    .from("coin_transactions")
+    .select("type")
+    .in("reference", [reference, `ogcash-refund:${reference}`]);
+  const types = ((rows as { type: string }[] | null) ?? []).map((x) => x.type);
+  if (!types.includes("generation") || types.includes("refund"))
+    return { ok: false as const, reason: "not_paid" };
+  // Once only: the marker row's key is unique.
+  const { error } = await admin.from("site_content").insert({
+    key: `cash.claimed.${app.id}.${sha(r.o).slice(0, 32)}`,
+    value: JSON.stringify({ at: new Date().toISOString(), item: r.i, amount: r.u }),
+    updated_at: new Date().toISOString(),
+  });
+  if (error) return { ok: false as const, reason: "already_claimed" };
+  return { ok: true as const, item: r.i, amount: r.u, order_id: r.o };
+}

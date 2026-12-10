@@ -44,7 +44,7 @@ export function WelcomeSeoFallback() {
         <section className="mt-8">
           <h2 className="text-xl font-bold">Choose your mode</h2>
           <h3 className="mt-3 font-semibold">Battle Zone</h3>
-          <p className="text-muted-foreground">Cuss OG B0T. Bank coins for every hit.</p>
+          <p className="text-muted-foreground">Cuss OG B0T. Bank O.G CA$H for every hit.</p>
           <h3 className="mt-3 font-semibold">Make a Track</h3>
           <p className="text-muted-foreground">Your idea. Real vocals. Cover art. Done.</p>
           <h3 className="mt-3 font-semibold">Sports Guide</h3>
@@ -69,7 +69,7 @@ export function WelcomeSeoFallback() {
           </p>
           <h3 className="mt-3 font-semibold">Earn OG Rewards</h3>
           <p className="text-muted-foreground">
-            Collect OG Coins, claim daily rewards and earn lifetime referral commissions.
+            Collect O.G CA$H, claim daily rewards and earn lifetime referral commissions.
           </p>
         </section>
 

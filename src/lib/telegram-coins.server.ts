@@ -1,4 +1,4 @@
-// Buying OG coins straight from Telegram: OG B0T lists the coin packs (with
+// Buying O.G CA$H straight from Telegram: OG B0T lists the coin packs (with
 // the Boss's price/coin overrides), a tap makes a Stripe Checkout page for
 // that member, and the Stripe webhook credits the coins exactly as it does for
 // the website (creditCoinsForSession, same metadata), then OG B0T confirms the
@@ -33,7 +33,7 @@ export const packPrice = (pack: CoinPack) =>
 /** One button per pack: "🪙 100 coins · £9.99". */
 export function coinPackButtons(packs: CoinPack[]) {
   return packs.map((p) => [
-    { text: `🪙 ${p.coins} coins · ${packPrice(p)}`, callback_data: `buy:${p.bundleId}` },
+    { text: `🪙 ${p.coins} O.G CA$H · ${packPrice(p)}`, callback_data: `buy:${p.bundleId}` },
   ]);
 }
 
@@ -96,7 +96,7 @@ export async function createTelegramCoinCheckout(
       cancel_url: back,
       customer,
       payment_intent_data: {
-        description: `${pack.label} · ${pack.coins} OG Coins`,
+        description: `${pack.label} · ${pack.coins} O.G CA$H`,
         metadata: { ...meta, app: "og_bot" },
       },
       metadata: {
@@ -110,7 +110,7 @@ export async function createTelegramCoinCheckout(
     if (!session.url) return { error: "Stripe didn't give a payment page. Try again." };
     return { url: session.url, pack };
   } catch (error) {
-    console.error("[telegram] coin checkout failed", error);
+    console.error("[telegram] O.G CA$H checkout failed", error);
     return { error: "Couldn't open the payment page. Try again in a minute." };
   }
 }
@@ -131,7 +131,7 @@ export async function confirmTelegramCoins(
   const { telegramApi } = await import("@/lib/telegram-api.server");
   await telegramApi("sendMessage", {
     chat_id: prof.telegram_chat_id,
-    text: `✅ <b>Paid up, legend.</b> ${coins} OG coins just landed.\n💰 Balance: <b>${balance}</b> OG coins`,
+    text: `✅ <b>Paid up, legend.</b> ${coins} O.G CA$H just landed.\n💰 Balance: <b>${balance}</b> O.G CA$H`,
     parse_mode: "HTML",
   });
 }

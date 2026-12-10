@@ -149,14 +149,14 @@ function SportsGuidePage() {
               <li>🔔 Telegram kick-off reminders from OG B0T</li>
             </ul>
             <div className="flex items-center justify-between rounded-xl border border-border bg-background/60 px-4 py-3 text-sm">
-              <span className="text-muted-foreground">Your balance: {balance} coins</span>
+              <span className="text-muted-foreground">Your balance: {balance} O.G CA$H</span>
               <span className="font-mono text-lg font-black text-coin">
-                {price != null ? `${price} OG Coins` : "—"}
+                {price != null ? `${price} O.G CA$H` : "—"}
               </span>
             </div>
             {short ? (
               <Button asChild className="w-full bg-gradient-brand font-bold uppercase">
-                <Link to="/buy-coins">Top up coins to unlock</Link>
+                <Link to="/buy-coins">Top up O.G CA$H to unlock</Link>
               </Button>
             ) : (
               <Button

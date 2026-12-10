@@ -64,7 +64,7 @@ export const createCoinCheckoutSession = createServerFn({ method: "POST" })
   .validator((data: { priceId: string; returnUrl: string; environment: StripeEnv }) => {
     if (!/^[a-zA-Z0-9_-]+$/.test(data.priceId)) throw new Error("Invalid priceId");
     const pack = findCoinPackByPriceId(data.priceId);
-    if (!pack) throw new Error("Unknown coin pack");
+    if (!pack) throw new Error("Unknown O.G CA$H pack");
     if (data.environment !== "sandbox" && data.environment !== "live") {
       throw new Error("Invalid environment");
     }
@@ -118,7 +118,7 @@ export const createCoinCheckoutSession = createServerFn({ method: "POST" })
         typeof stripePrice.product === "string" ? stripePrice.product : stripePrice.product.id;
       const product = await stripe.products.retrieve(productId);
       const productDescription =
-        pack.label !== basePack.label ? `${pack.label} · ${pack.coins} OG Coins` : product.name;
+        pack.label !== basePack.label ? `${pack.label} · ${pack.coins} O.G CA$H` : product.name;
 
       // When the admin has changed the price, we cannot reuse the catalog
       // price id (its unit_amount is fixed). Build a one-off price_data
@@ -282,7 +282,7 @@ export const createCustomCoinCheckoutSession = createServerFn({ method: "POST" }
 
       const customerId = await resolveOrCreateCustomer(stripe, { email, userId });
 
-      const description = `${coins} OG Coins (Custom)`;
+      const description = `${coins} O.G CA$H (Custom)`;
       // The Boss goes through the real checkout at £0 (stripe.server.ts bossFreeCheckout).
       const bossFree = await bossFreeCheckout(stripe, userId);
       const session = await stripe.checkout.sessions.create({
@@ -296,7 +296,7 @@ export const createCustomCoinCheckoutSession = createServerFn({ method: "POST" }
               currency: "gbp",
               product_data: {
                 name: `${CUSTOM_COIN_UNIT.coins}-coin top-up`,
-                description: `Each unit = ${CUSTOM_COIN_UNIT.coins} OG Coins`,
+                description: `Each unit = ${CUSTOM_COIN_UNIT.coins} O.G CA$H`,
               },
               unit_amount: CUSTOM_COIN_UNIT.priceCents,
             },
@@ -412,7 +412,7 @@ export const reconcileCoinSession = createServerFn({ method: "POST" })
       const metaCoins = meta.coins ? Number(meta.coins) : 0;
       const pack = bundleId ? findCoinPackByBundleId(bundleId) : null;
       const coins = Number.isFinite(metaCoins) && metaCoins > 0 ? metaCoins : (pack?.coins ?? 0);
-      if (!coins || coins <= 0) return { error: "Could not determine coin amount" };
+      if (!coins || coins <= 0) return { error: "Could not determine O.G CA$H amount" };
 
       const reference = `stripe:${data.environment}:${session.id}`;
       const { data: result, error: creditErr } = await (supabaseAdmin as any).rpc(
@@ -886,7 +886,7 @@ export const refundCoinPurchase = createServerFn({ method: "POST" })
       const claw = (clawback ?? {}) as { clawed_back?: boolean; reason?: string; balance?: number };
       if (claw.reason === "coins_spent") {
         return {
-          error: "Coins from this purchase have already been used, so it can't be refunded.",
+          error: "O.G CA$H from this purchase have already been used, so it can't be refunded.",
         };
       }
       // "already_applied" means the coins were already taken back (e.g. an

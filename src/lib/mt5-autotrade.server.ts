@@ -81,6 +81,8 @@ export type Mt5Trade = {
   opened_at: string | null;
   closed_at: string | null;
   created_at: string;
+  /** A flood or HFT order (copy bot only, never a signal). */
+  flood?: boolean | null;
 };
 
 /* ── MetaApi ──────────────────────────────────────────────────────────── */
@@ -1002,6 +1004,8 @@ export async function placeAutoTrade(admin: Admin, plan: SignalPlan): Promise<st
         })),
         spread,
         risk.effectiveStopDistance(stopDistance, spread, plan.market),
+        // A range grid order (flood-rules.ts rangeGrid): its layers sit a tenth of the range apart.
+        (plan.feeds as { gridGap?: number } | undefined)?.gridGap ?? undefined,
       );
       if (why) return `skipped: ${why}`;
     }
@@ -1033,6 +1037,31 @@ export async function placeAutoTrade(admin: Admin, plan: SignalPlan): Promise<st
     // waiting at the broker: up to 2 per pair, no total cap (strongest first; the Boss, 2026-12-02).
     const { FLOOD_MAX_OPEN } = await import("./copy-feed");
     const flood = await floodOn(admin);
+    // Flood quality on every trade while HFT is on (the Boss, 2026-12-09): every order on the account counts as
+    // flood then, from every strategy, so gold's London-hours rule, the spread cap and the losing-session switch
+    // apply here, not only to flood fill (flood-rules.ts). The signals themselves still post as before.
+    if (flood) {
+      const fq = await import("./flood-rules");
+      if (!fq.floodHoursOk(plan.market)) return "skipped: gold trades London hours only (07:00–16:00 UTC)";
+      const { cached } = await import("./server-cache");
+      const spreadsNow = await cached("flood-gate-spreads", 30_000, () => currentSpreads(admin)).catch(
+        () => ({}) as Record<string, number>,
+      );
+      if (!fq.floodSpreadOk(plan.market, spreadsNow[plan.market])) return "skipped: the spread is wide right now";
+      const rows = await cached("flood-record", 5 * 60_000, async () => {
+        const { data } = await admin
+          .from(MT5_TABLE)
+          .select("market, opened_at, profit")
+          .eq("flood", true)
+          .eq("status", "closed")
+          .gte("closed_at", new Date(Date.now() - fq.FLOOD_REC_DAYS * 86_400_000).toISOString())
+          .limit(2000);
+        return (data ?? []) as import("./flood-rules").FloodResult[];
+      }).catch(() => [] as import("./flood-rules").FloodResult[]);
+      const { sessionOf } = await import("./market-record");
+      if (fq.floodSessionOff(rows, plan.market, sessionOf))
+        return "skipped: this market keeps losing in this session (switches back on when it improves)";
+    }
     const waitingOrder = plan.entryType !== "market";
     let replaceOrder: { id: string; ticket: string | null } | null = null;
     if (waitingOrder) {
@@ -1128,7 +1157,37 @@ export async function placeAutoTrade(admin: Admin, plan: SignalPlan): Promise<st
         volume = Math.min(volume, learn.learnedLotCap(lo, hi, share));
       }
     }
-    const eff = risk.effectiveStopDistance(stopDistance, spread, plan.market);
+    // A flood trade on a ranging chart (the Boss, 2026-12-07): take profit $2 per 0.01 lot after the spread and
+    // a stop about as far (flood-rules.ts rangeFloodStop), not the chart's wide stop.
+    const feedsF = plan.feeds as { flood?: boolean; range?: boolean } | undefined;
+    const fr = await import("./flood-rules");
+    let rangeTp: number | null = null;
+    let rangeStop: number | null = null;
+    const gridOrder = !!(plan.feeds as { grid?: boolean } | undefined)?.grid;
+    if (gridOrder) {
+      // A range grid order keeps the range's own stop and take profit (sized from the range's height).
+      rangeTp = plan.targets[0];
+      rangeStop = stopDistance;
+    } else if (feedsF?.flood && feedsF.range) {
+      const at = risk.priceForUsdProfit({
+        entry: plan.entry,
+        direction: plan.direction,
+        usd: fr.rangeFloodUsd(0.01),
+        lot: 0.01,
+        market: plan.market,
+        spread,
+        quoteUsd,
+      });
+      // The range's size when known (the Boss, 2026-12-07: "the range changes"): the take profit goes GRID_TP of
+      // the range's height when that's further than the $2-per-0.01-lot move.
+      const h = Number((plan.feeds as { rangeHeight?: number } | undefined)?.rangeHeight);
+      const move = Math.max(Math.abs(at - plan.entry), h > 0 ? fr.GRID_TP * h : 0);
+      const sideT = plan.direction === "BUY" ? 1 : -1;
+      rangeStop = fr.rangeFloodStop(move, spread);
+      if (rangeStop != null) rangeTp = plan.entry + sideT * move;
+      if (rangeStop == null) return "skipped: the spread is too big for a ranging flood's $2 target";
+    }
+    const eff = risk.effectiveStopDistance(rangeStop ?? stopDistance, spread, plan.market);
     // Gold's wider minimum stop (5 spreads, was 4) keeps the same dollars at risk: a lot from the band,
     // picked for the 4-spread stop, is cut to match (the risk-sized lot is already sized on the wider stop).
     if (banded)
@@ -1174,10 +1233,19 @@ export async function placeAutoTrade(admin: Admin, plan: SignalPlan): Promise<st
     });
     // Never aim for less than the trade risks (the Boss, 2026-12-03: "lost a lot on these bad trades"; gold
     // buys took $12 wins against $20-50 stops once the lot range made lots 5x bigger).
+    // Bitcoin flood aims for its own first target when that's closer than the dollar aim (the Boss, 2026-12-07:
+    // "tighter trade entries and TP"; flood-rules.ts BTC_FLOOD), still never closer than the stop.
+    const t1 = plan.targets[0];
+    const { closerTp } = fr;
     const tpPrice = risk.tpAtLeastStop({
       entry: plan.entry,
       direction: plan.direction,
-      tp: tp1,
+      tp:
+        rangeTp != null
+          ? rangeTp
+          : (plan.feeds as { flood?: boolean } | undefined)?.flood && plan.market.startsWith("BTC")
+          ? closerTp(plan.entry, plan.direction, tp1, t1)
+          : tp1,
       stopDistance: eff,
     });
     const request = {
@@ -1549,7 +1617,7 @@ export async function guardHiddenStops(admin: Admin, now = Date.now()): Promise<
 
 /* ── Following trades ─────────────────────────────────────────────────── */
 
-type Position = { id: string; profit?: number; swap?: number };
+type Position = { id: string; profit?: number; swap?: number; currentPrice?: number };
 type Order = { id: string };
 type Deal = {
   positionId?: string;
@@ -1653,6 +1721,32 @@ export async function followAutoTrades(admin: Admin, now = Date.now()): Promise<
         gone.add(t.id);
       }
       if (gone.size) trades = trades.filter((t) => !gone.has(t.id));
+    }
+    // Flood break-even (the Boss, 2026-12-09, flood-rules.ts breakEvenStop): up by its stop distance, the stop
+    // goes to the entry plus the spread at Vantage, and the bot's own stop with it. Once per trade.
+    {
+      const { breakEvenStop } = await import("./flood-rules");
+      const price = new Map(positions.data.map((p) => [String(p.id), Number(p.currentPrice)]));
+      const floods = trades.filter((t) => t.flood && t.status === "open" && t.ticket && price.has(t.ticket));
+      const spreadsNow = floods.length ? await currentSpreads(admin).catch(() => ({}) as Record<string, number>) : {};
+      for (const t of floods.slice(0, 20)) {
+        const be = breakEvenStop(
+          { direction: t.direction, entry: Number(t.entry), stop: Number(t.stop_loss) },
+          price.get(t.ticket as string) as number,
+          Number(spreadsNow[t.market] ?? 0),
+        );
+        if (be == null) continue;
+        const dp = String(t.entry).split(".")[1]?.length ?? 2;
+        const sl = round(be, Math.max(dp, 2));
+        const res = await metaApi<TradeReply>("/trade", {
+          method: "POST",
+          body: { actionType: "POSITION_MODIFY", positionId: t.ticket, stopLoss: sl, takeProfit: Number(t.take_profit) },
+        });
+        if (res.ok && DONE.has(res.data?.stringCode ?? "")) {
+          t.stop_loss = sl;
+          await admin.from(MT5_TABLE).update({ stop_loss: sl, updated_at: new Date(now).toISOString() }).eq("id", t.id);
+        }
+      }
     }
     // Each open trade's value on its "I have placed…" message, every minute (the Boss, 2026-12-01).
     const value = new Map(

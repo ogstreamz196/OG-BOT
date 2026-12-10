@@ -96,7 +96,7 @@ export const setTelegramWebhook = createServerFn({ method: "POST" })
       // /vault and /me still work when typed; coins and PRO screens hold them.
       { command: "help", description: "Menu and help" },
       { command: "library", description: "Your tracks" },
-      { command: "buy", description: "Your coins and top up" },
+      { command: "buy", description: "Your O.G CA$H and top up" },
       { command: "pro", description: "Your PRO and Vault pass" },
       { command: "sports", description: "Sports Guide" },
       { command: "copy", description: "Copy OG B0T's trades on your MT5" },
@@ -107,8 +107,8 @@ export const setTelegramWebhook = createServerFn({ method: "POST" })
       { command: "user", description: "Inspect a user by email/uuid" },
       { command: "users", description: "Search profiles" },
       { command: "stats", description: "Platform snapshot" },
-      { command: "addcoins", description: "Add or take OG coins" },
-      { command: "setcoins", description: "Set an exact coin balance" },
+      { command: "addcoins", description: "Add or take O.G CA$H" },
+      { command: "setcoins", description: "Set an exact O.G CA$H balance" },
       { command: "broadcast", description: "DM every linked user" },
     ];
     const setCommands = async (scope: Record<string, unknown>, commands: unknown) => {

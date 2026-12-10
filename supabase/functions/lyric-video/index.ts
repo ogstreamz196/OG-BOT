@@ -124,7 +124,7 @@ Deno.serve(async (req) => {
                 .eq("reference", reference)
                 .eq("type", "lyric_video_unlock");
               const msg = dErr.message?.includes("insufficient_coins")
-                ? "Not enough coins"
+                ? "Not enough O.G CA$H"
                 : (dErr.message ?? "Charge failed");
               return jsonResponse({ error: msg, code: "charge_failed" }, 402);
             }

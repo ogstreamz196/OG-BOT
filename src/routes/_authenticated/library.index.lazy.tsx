@@ -520,7 +520,7 @@ function LibraryPage() {
         const msg = await readInvokeError(error, "Lyrics generation failed");
         toast.error(
           msg.toLowerCase().includes("insufficient")
-            ? `Not enough coins (need ${lyricsCost})`
+            ? `Not enough O.G CA$H (need ${lyricsCost})`
             : msg,
         );
         return;
@@ -548,12 +548,12 @@ function LibraryPage() {
       return;
     }
     if (balance < audioCost) {
-      toast.error(`Need ${audioCost} coins to generate a song`);
+      toast.error(`Need ${audioCost} O.G CA$H to generate a song`);
       return;
     }
     // Pay upfront: 5 coins (or the 99p pack) unlocks the full track + free Take 2.
     if (balance < 5) {
-      toast.error("Each track costs 5 OG Coins — grab the 5-coin pack for 99p", {
+      toast.error("Each track costs 5 O.G CA$H — grab 5 O.G CA$H for 99p", {
         action: { label: "Buy 99p", onClick: () => void navigate({ to: "/buy-coins" }) },
         duration: 10_000,
       });
@@ -562,7 +562,7 @@ function LibraryPage() {
     if (
       typeof window !== "undefined" &&
       !window.confirm(
-        `Cook this track for 5 OG Coins? You get the full track + a free Take 2.\nBalance after: ${balance - 5} coins.`,
+        `Cook this track for 5 O.G CA$H? You get the full track + a free Take 2.\nBalance after: ${balance - 5} coins.`,
       )
     )
       return;
@@ -801,7 +801,7 @@ function LibraryPage() {
     if (!user) return;
     if (override) {
       if (balance < totalCost) {
-        toast.error(`Need ${totalCost} coins to create a song`);
+        toast.error(`Need ${totalCost} O.G CA$H to create a song`);
         return;
       }
       setLastOverrides(override);
@@ -1346,7 +1346,7 @@ function LibraryPage() {
           ...p,
           stage: "error",
           error:
-            "The studio couldn't finish this track. Your coins for a failed render are refunded automatically.",
+            "The studio couldn't finish this track. Your O.G CA$H for a failed render are refunded automatically.",
         }));
         setTrackedSongId(null);
         library.refetch();
@@ -1641,7 +1641,7 @@ function LibraryPage() {
               <Coins className="h-4 w-4 text-primary" aria-hidden="true" />
               <span className="text-base font-black tabular-nums sm:text-lg">{balance}</span>
               <span className="hidden text-[0.7rem] font-bold uppercase tracking-[0.2em] text-muted-foreground sm:inline">
-                coins
+                O.G CA$H
               </span>
             </div>
           </div>
@@ -1697,7 +1697,7 @@ function LibraryPage() {
 
           {/* Track length now lives in step 1 of the wizard — keep this clean. */}
           <p className="text-center text-xs font-semibold text-muted-foreground">
-            {cardAvailable ? `${coinCost} coins or £0.99` : `${coinCost} coins`} · {targetMinutes}{" "}
+            {cardAvailable ? `${coinCost} O.G CA$H or £0.99` : `${coinCost} O.G CA$H`} · {targetMinutes}{" "}
             min
           </p>
 
@@ -2246,7 +2246,7 @@ function LibraryPage() {
               <span aria-hidden className="text-primary/60">
                 •
               </span>
-              <span className="text-primary">Download · 3 OG coins or 99p</span>
+              <span className="text-primary">Download · 3 O.G CA$H or 99p</span>
             </p>
 
             {community.isLoading ? (
