@@ -402,6 +402,13 @@ merged work, not open work.
 
 ## Log
 
+### 2026-12-10 · Boss's Claude · #586 Copier connects itself on sign-in, no code to type
+The Boss: "lets skip the stage when running batch ... change it so opens the website and links as soon as user signs
+in ... First show please wait while we connect." `og_copier.py` main drops `connect_with_code` (removed) and goes
+straight to `link_from_dashboard`, which opens the dashboard in the browser (QR/link only as a VPS fallback).
+`ConnectBotPanel` auto-connects the code the bot opened the page with: signed in, the member sees "Please wait while
+we connect…" then "Connected", no button. A hand-typed code still shows the warning and Connect button.
+
 ### 2026-12-10 · Boss's Claude · #584 Apify news catalyst: more signals, block the losers
 The Boss: "Can we use it to increase signal win rate and new signals" (chose "More signals + block losers"). Builds on
 #582. A catalyst is the economic-calendar surprise and the fresh headline cluster both agreeing (`catalystFrom`):
