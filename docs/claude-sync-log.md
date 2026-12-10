@@ -19,7 +19,7 @@ add to it before merging. See `CLAUDE.md` for the routine.
 
 ## To-do list (handover)
 
-- **Keep learning: results per strategy (the Boss, 2026-12-10).** The bench (#PRNUM) judges by market and session, because `mt5_trades` doesn't record which strategy placed a trade (signal, range, grid, stack, mirror, DCA). Next: a migration adding `mt5_trades.strategy text` (IF NOT EXISTS; Lovable must apply it), saved best-effort like `flood`, then bench each strategy per market the same way, and run the record count on the PC (database credits rule). Last 14 days of flood: BTC +55 (61% wins), gold −548 (40%), XAU/EUR +47; small FX pairs mostly losing.
+- **Keep learning: results per strategy (the Boss, 2026-12-10).** The bench (#570) judges by market and session, because `mt5_trades` doesn't record which strategy placed a trade (signal, range, grid, stack, mirror, DCA). Next: a migration adding `mt5_trades.strategy text` (IF NOT EXISTS; Lovable must apply it), saved best-effort like `flood`, then bench each strategy per market the same way, and run the record count on the PC (database credits rule). Last 14 days of flood: BTC +55 (61% wins), gold −548 (40%), XAU/EUR +47; small FX pairs mostly losing.
 
 - **The ultimate signal generator (the Boss, 2026-12-09: "Yes" to the plan, step 1 first).** Step 1 is done: the shadow trades live on the PC (#535). Step 2 done (#543, PC check-up #542): Vantage prices from the Boss's MT5 on the PC. Step 3 done (#544): every Vantage market practised nonstop on the PC. Steps 4 and 5 done (#545): records per market and session from the shadow trades, judged on the newest (unseen) trades too, hold losers back and let proven practice markets in. Step 6 was already there (choppy filter, news blackout). Step 8 done (#546): daily records report with allow/stop/undo. Step 7 closed (the Boss, 2026-12-09: "U dont need to make it sole local coz i need internet to trade anyway so continue to use any ai api currently linked to supabase secrets"): no local AI. The AI check stays the existing desk (deskConfirmer, the double-check switch) on the shared AI keys in the secret stores, with its daily budget and no OpenRouter for automatic runs. All steps of the plan are done.
 
@@ -380,7 +380,7 @@ merged work, not open work.
 
 ## Log
 
-### 2026-12-10 · Boss's Claude · #PRNUM Keep learning: the bench and probation
+### 2026-12-10 · Boss's Claude · #570 Keep learning: the bench and probation
 Losing markets (last 20 trades in the red, under 40% wins) and losing sessions go on the bench, with a test trade every
 4 hours so the newest results bring them back. Standing rule in CLAUDE.md. `marketBenched`/`probationDue` (+ tests).
 tsc/vitest/vite couldn't run here (no package installs); syntax checked and tests run with bun.
