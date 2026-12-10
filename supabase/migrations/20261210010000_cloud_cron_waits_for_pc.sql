@@ -24,9 +24,23 @@ BEGIN
       command := format(
         $f$DO $og_pc_gate$ BEGIN IF NOT EXISTS (SELECT 1 FROM public.site_content WHERE key = 'signals.engine' AND updated_at > now() - interval '150 seconds' AND coalesce((value::jsonb->>'paused')::boolean, false) = false) %s THEN %s END IF; END $og_pc_gate$;$f$,
         gate,
-        regexp_replace(regexp_replace(trim(j.command), '^SELECT', 'PERFORM'), ';\s*$', ';')
+        regexp_replace(regexp_replace(j.command, '^\s*SELECT', 'PERFORM'), ';\s*$', ';')
       )
     );
   END LOOP;
 END
 $mig$;
+-- The first version kept SELECT (the stored command starts with a new line, which trim() doesn't remove), so the
+-- route call failed with "query has no destination" whenever the gate opened (00:40 UTC, 2026-12-10). Fixed here
+-- and on the live database the same night.
+DO $fix$
+DECLARE j record;
+BEGIN
+  IF to_regclass('cron.job') IS NULL THEN RETURN; END IF;
+  FOR j IN SELECT jobid, command FROM cron.job
+    WHERE jobname IN ('signal-scan', 'trade-signal-watch') AND command LIKE '%og_pc_gate%' AND command ~ 'THEN\s+SELECT'
+  LOOP
+    PERFORM cron.alter_job(j.jobid, command := regexp_replace(j.command, 'THEN\s+SELECT', 'THEN PERFORM'));
+  END LOOP;
+END
+$fix$;
