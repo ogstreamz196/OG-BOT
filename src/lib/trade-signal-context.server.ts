@@ -27,6 +27,8 @@ import {
 } from "./trade-signal-extras";
 import {
   type Headline,
+  CATALYST_BONUS,
+  catalystFrom,
   freshShock,
   headlinePush,
   headlineVerdict,
@@ -1426,7 +1428,18 @@ export async function buildTradeSignal(userText: string): Promise<TradeSignalRes
     }
     const verdicts = Object.values(checks);
     if (verdicts.length) {
-      const pct = adjustConfidence(plan.confidencePct, verdicts);
+      const floor = (tuning ?? DEFAULT_TUNING).minConfidence;
+      // A catalyst is the calendar surprise AND the fresh headline cluster agreeing (headline-sentiment.ts). Aligned
+      // with a chart setup that's already at the floor, it earns a little extra reach so a near-ready setup can post
+      // (the Boss, 2026-12-10: "increase win rate and new signals"); opposed, it sits the trade out even above the
+      // floor, to block the losers. One source alone only nudges like any other check. Judged through the same
+      // per-score-band learning as every other confidence input.
+      const catalyst = catalystFrom(checks.news ?? null, checks.headlines ?? null);
+      let pct = adjustConfidence(plan.confidencePct, verdicts);
+      if (catalyst === "aligned" && plan.confidencePct >= floor) {
+        pct = Math.min(90, pct + CATALYST_BONUS);
+        checkNotes.push("Catalyst: fresh news and headlines both back it.");
+      }
       const against =
         checks.dollar === "against" ||
         checks.flow === "against" ||
@@ -1434,23 +1447,28 @@ export async function buildTradeSignal(userText: string): Promise<TradeSignalRes
         checks.news === "against" ||
         checks.headlines === "against";
       const why =
-        checks.news === "against"
-          ? `Fresh news is against it: ${surprise.notes[0]}.`
-          : checks.headlines === "against"
-            ? `Fresh headlines are against it: "${headlineLean.notes[0]}".`
-            : checks.dollar === "against"
-              ? `The US dollar's against it (${plan.direction === "BUY" ? "strengthening" : "weakening"}), and gold usually moves the other way.`
-              : checks.flow === "against"
-                ? "The order flow's against it: the other side is hitting the market harder."
-                : "The entry's jammed against the next round number, with little room before price tends to stall.";
+        catalyst === "opposed"
+          ? `Fresh news and headlines are both against it: ${surprise.notes[0] ?? headlineLean.notes[0]}.`
+          : checks.news === "against"
+            ? `Fresh news is against it: ${surprise.notes[0]}.`
+            : checks.headlines === "against"
+              ? `Fresh headlines are against it: "${headlineLean.notes[0]}".`
+              : checks.dollar === "against"
+                ? `The US dollar's against it (${plan.direction === "BUY" ? "strengthening" : "weakening"}), and gold usually moves the other way.`
+                : checks.flow === "against"
+                  ? "The order flow's against it: the other side is hitting the market harder."
+                  : "The entry's jammed against the next round number, with little room before price tends to stall.";
       plan = {
         ...plan,
         confidencePct: pct,
         confidence: pct >= 75 ? "High" : pct >= 62 ? "Medium" : "Low",
         ...(against ? { cautions: [why, ...plan.cautions] } : {}),
       };
-      const floor = (tuning ?? DEFAULT_TUNING).minConfidence;
-      if (against && pct < floor) {
+      // Opposed catalyst blocks even above the floor; otherwise the usual against-under-floor wait.
+      if (catalyst === "opposed") {
+        if (relaxed.has("trial_check")) relaxedBy ??= "trial_check";
+        else plan = { ...plan, verdict: "wait", waitReason: `Catalyst against: ${why}` };
+      } else if (against && pct < floor) {
         if (relaxed.has("trial_check")) relaxedBy ??= "trial_check";
         else plan = { ...plan, verdict: "wait", waitReason: `Trial check: ${why}` };
       }
