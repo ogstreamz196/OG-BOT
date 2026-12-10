@@ -414,7 +414,8 @@ def under_floor():
     global _floor_said
     info = mt5.account_info()
     bal = float(info.balance) if info else None
-    under = bal is not None and bal < BALANCE_FLOOR
+    # 0 is MT5 not ready yet, not an empty account (a false alarm on 2026-12-10).
+    under = bal is not None and 0 < bal < BALANCE_FLOOR
     if under and not _floor_said:
         print(f"Balance {bal:.2f} {getattr(info, 'currency', '')} is under {BALANCE_FLOOR:.0f}: no new trades until it's back.")
     if not under and _floor_said and bal is not None:

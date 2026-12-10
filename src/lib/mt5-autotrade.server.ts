@@ -169,18 +169,27 @@ export async function realAccountLine(admin: Admin): Promise<string | null> {
 export const BALANCE_FLOOR = 20;
 const FLOOR_ALERT_KEY = "mt5.floor.alerted";
 export const belowFloor = (balance: number | null | undefined) =>
-  typeof balance === "number" && Number.isFinite(balance) && balance < BALANCE_FLOOR;
+  typeof balance === "number" && Number.isFinite(balance) && balance > 0 && balance < BALANCE_FLOOR;
+/** At most one floor message this often, whichever way it goes (no more ping-pong). */
+const FLOOR_ALERT_GAP_MS = 30 * 60_000;
 
 /** Tells the Boss once when the account drops under the floor, and once when it's back above. Never throws. */
 async function floorAlert(admin: Admin, balance: number): Promise<void> {
   try {
     const under = belowFloor(balance);
-    const was = (await setting(admin, FLOOR_ALERT_KEY)) === "under";
+    const { data: prev } = await admin
+      .from("site_content")
+      .select("value, updated_at")
+      .eq("key", FLOOR_ALERT_KEY)
+      .maybeSingle();
+    const was = (prev as { value?: string } | null)?.value === "under";
     if (under === was) return;
     const at = new Date().toISOString();
     await admin
       .from("site_content")
       .upsert({ key: FLOOR_ALERT_KEY, value: under ? "under" : "ok", updated_at: at }, { onConflict: "key" });
+    const lastAt = Date.parse(String((prev as { updated_at?: string } | null)?.updated_at ?? ""));
+    if (Number.isFinite(lastAt) && Date.now() - lastAt < FLOOR_ALERT_GAP_MS) return;
     const { data: roles } = await admin.from("user_roles").select("user_id").in("role", ["boss", "admin"]);
     const ids = [...new Set(((roles ?? []) as { user_id: string }[]).map((r) => r.user_id))];
     if (!ids.length) return;
@@ -264,7 +273,9 @@ export async function realBalance(admin: Admin): Promise<number | null> {
     if (!metaApiConfigured()) return null;
     const r = await metaApi<AccountInfo>("/account-information", { timeoutMs: 8_000 });
     const b = r.ok ? r.data?.balance : undefined;
-    return typeof b === "number" && Number.isFinite(b) ? b : null;
+    // 0 means MetaApi had no answer from the broker yet, not an empty account: it read 0.00 while the account
+    // held 151.17 and set off the balance floor's alarms (the Boss, 2026-12-10: "Not true. False alarms").
+    return typeof b === "number" && Number.isFinite(b) && b > 0 ? b : null;
   } catch {
     return null;
   }
@@ -1738,9 +1749,12 @@ export async function followAutoTrades(admin: Admin, now = Date.now()): Promise<
           })),
       );
       // Under the balance floor every waiting order goes, not just the extra ones (the Boss, 2026-12-10).
+      // Only a fresh balance (the last 15 minutes) counts: an old or zero reading isn't the account now.
       const lastBal = await (async () => {
         try {
-          return Number((JSON.parse((await setting(admin, LAST_BALANCE_KEY)) ?? "null") as { balance?: number } | null)?.balance);
+          const v = JSON.parse((await setting(admin, LAST_BALANCE_KEY)) ?? "null") as { balance?: number; at?: string } | null;
+          const fresh = Date.now() - Date.parse(String(v?.at ?? "")) < 15 * 60_000;
+          return fresh ? Number(v?.balance) : NaN;
         } catch {
           return NaN;
         }
