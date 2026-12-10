@@ -182,6 +182,9 @@ export function trailsThis(confidencePct: number, direction: "BUY" | "SELL", hig
 export const TP_TRAIL = { ARM: 0.5, GAP: 0.2, SPREADS: 2, CAP: 3 } as const;
 
 /** The trailing stop and far cap once a trade is about to hit its take profit, or null. Pure. */
+/** The trailing stop must lock at least this many spreads beyond the entry before it starts. */
+export const TRAIL_PROFIT_SPREADS = 1.2;
+
 export function tpTrailArm(o: {
   direction: "BUY" | "SELL";
   entry: number;
@@ -203,6 +206,11 @@ export function tpTrailArm(o: {
   // gain so far (entry → best) and then follows the best price up, locking
   // that share of the growing gain, never back.
   const stop = gainLockStop(o.direction, o.entry, o.best);
+  // In profit first (the Boss, 2026-12-10: "Make sure its in profit first. Dont want it to hit trail sl on
+  // loss. Normal sl is fine to keep until trail starts"): the trailing stop only starts once it locks more than
+  // the spread (a buy closes on the bid, a sell on the ask), with TRAIL_PROFIT_SPREADS of room. Until then the
+  // normal stop stays.
+  if ((stop - o.entry) * side < TRAIL_PROFIT_SPREADS * Math.max(0, o.spread)) return null;
   return { stop, gap, gainKeep: GAIN_LOCK.keep, cap: o.entry + side * d * TP_TRAIL.CAP };
 }
 
