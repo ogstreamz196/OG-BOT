@@ -35,7 +35,7 @@ import { toast } from "sonner";
 import { ogBotLogo } from "@/assets/ogbot-logo";
 import { modeArt } from "@/assets/mode-art";
 import { FamilyAppCards } from "@/components/home/FamilyAppCards";
-import masterLogo from "@/assets/og-bot-master-logo.webp";
+import masterLogo from "@/assets/og-bot-master-logo-900.webp";
 import { ModeCard } from "@/components/welcome/ModeCard";
 import { OgPowers } from "@/components/welcome/OgPowers";
 import { SHARE_IMAGE } from "@/lib/seo";
