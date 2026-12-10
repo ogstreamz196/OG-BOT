@@ -24,6 +24,13 @@ import {
   volumeNote,
   volumeRatio,
 } from "./trade-signal-extras";
+import {
+  type Headline,
+  freshShock,
+  headlinePush,
+  headlineVerdict,
+  parseHubHeadlines,
+} from "./headline-sentiment";
 import { calibrationLine } from "./trade-signal-backtest";
 import type { DeskDecision } from "./signal-desk.server";
 import { CARD_LOT, lotMoney } from "./trade-bias";
@@ -565,7 +572,8 @@ export async function economicCalendar(): Promise<CalendarEvent[]> {
     const now = Date.now();
     const stale = !hub?.week_at || now - hub.week_at > 12 * 3600_000;
     if (stale) askHubRefresh("week");
-    else if (awaitingActual(value, now) && (!hub.today_at || now - hub.today_at > 3 * 60_000)) askHubRefresh("today");
+    else if (awaitingActual(value, now) && (!hub.today_at || now - hub.today_at > 3 * 60_000))
+      askHubRefresh("today");
     if (value.length && !stale) {
       calendarCache = { exp: now + 60_000, value };
       return value;
@@ -590,11 +598,52 @@ function askHubRefresh(scope: "today" | "week") {
   if ((refreshAsked[scope] ?? 0) > Date.now() - 60_000) return;
   refreshAsked = { ...refreshAsked, [scope]: Date.now() };
   void import("./ai-keys.server")
-    .then(({ hubFunctionJson }) => hubFunctionJson("ogbot-news", { action: "refresh", scope }, 120_000))
+    .then(({ hubFunctionJson }) =>
+      hubFunctionJson("ogbot-news", { action: "refresh", scope }, 120_000),
+    )
     .then(() => {
       calendarCache = null;
     })
     .catch(() => null);
+}
+
+let headlinesCache: { exp: number; value: Headline[] } | null = null;
+let headlinesAsked = 0;
+
+/**
+ * Market headlines from the hub (ogbot-news ?feed=headlines, filled by a Google News Apify actor). These catch the
+ * unscheduled moves the calendar can't: a breaking shock to sit out, a fresh cluster to lean a check on
+ * (headline-sentiment.ts). Cached two minutes. No timers: when the hub's headlines are stale (over 20 minutes), this
+ * asks the hub for a refresh (it rate-limits and caps the Apify cost itself). Empty on any failure, so the signals are
+ * unchanged when there's no token, the credit is paused, or the actor returned nothing.
+ */
+export async function marketHeadlines(): Promise<Headline[]> {
+  if (headlinesCache && headlinesCache.exp > Date.now()) return headlinesCache.value;
+  try {
+    const base = (process.env.OG_HUB_URL || "").replace(/\/+$/, "");
+    const url = (base ? `${base}/functions/v1/ogbot-news` : HUB_NEWS) + "?feed=headlines";
+    const hub = (await getJson(url)) as { news_at?: number | null };
+    const value = parseHubHeadlines(hub);
+    const now = Date.now();
+    if (!hub?.news_at || now - hub.news_at > 20 * 60_000) {
+      if (headlinesAsked < now - 60_000) {
+        headlinesAsked = now;
+        void import("./ai-keys.server")
+          .then(({ hubFunctionJson }) =>
+            hubFunctionJson("ogbot-news", { action: "refresh", scope: "news" }, 120_000),
+          )
+          .then(() => {
+            headlinesCache = null;
+          })
+          .catch(() => null);
+      }
+    }
+    headlinesCache = { exp: now + 2 * 60_000, value };
+    return value;
+  } catch {
+    headlinesCache = { exp: Date.now() + 2 * 60_000, value: [] };
+    return [];
+  }
 }
 
 const flowCache = new Map<string, { exp: number; value: CryptoFlow | null }>();
@@ -952,29 +1001,42 @@ export async function buildTradeSignal(userText: string): Promise<TradeSignalRes
   const tracker = import("./trade-signal-tracker.server");
   // Gold reads the US dollar and yields alongside its own chart (pair-checks.ts).
   const dollarJob = inst.code === "XAUUSD" ? soft(dollarCandles(), null) : Promise.resolve(null);
-  const [daily, hourly, fifteen, quick, news, feedPrice, calendar, flow, record, spot, saved] =
-    await Promise.all([
-      candles(inst, "1d"),
-      candles(inst, "1h"),
-      style === "scalp"
-        ? candles(inst, "15m")
-        : Promise.resolve({ data: [] as Candle[], source: "" }),
-      // The 1- or 5-minute entry candles for a fast scalp.
-      fast ? candles(inst, fast) : Promise.resolve({ data: [] as Candle[], source: "" }),
-      marketNews(inst),
-      livePrice(inst),
-      soft(economicCalendar(), [] as CalendarEvent[]),
-      soft(cryptoFlow(inst), null),
-      soft(
-        tracker.then((m) => m.trackRecord(inst.code, entryLabel)),
-        null,
-      ),
-      soft(spotPrice(inst), NaN),
-      soft(
-        tracker.then((m) => m.savedBacktest(inst.code, entryLabel)),
-        null,
-      ),
-    ]);
+  const [
+    daily,
+    hourly,
+    fifteen,
+    quick,
+    news,
+    feedPrice,
+    calendar,
+    flow,
+    record,
+    spot,
+    saved,
+    headlines,
+  ] = await Promise.all([
+    candles(inst, "1d"),
+    candles(inst, "1h"),
+    style === "scalp"
+      ? candles(inst, "15m")
+      : Promise.resolve({ data: [] as Candle[], source: "" }),
+    // The 1- or 5-minute entry candles for a fast scalp.
+    fast ? candles(inst, fast) : Promise.resolve({ data: [] as Candle[], source: "" }),
+    marketNews(inst),
+    livePrice(inst),
+    soft(economicCalendar(), [] as CalendarEvent[]),
+    soft(cryptoFlow(inst), null),
+    soft(
+      tracker.then((m) => m.trackRecord(inst.code, entryLabel)),
+      null,
+    ),
+    soft(spotPrice(inst), NaN),
+    soft(
+      tracker.then((m) => m.savedBacktest(inst.code, entryLabel)),
+      null,
+    ),
+    soft(marketHeadlines(), [] as Headline[]),
+  ]);
 
   // Proxy charts (gold token, silver futures) are moved onto the spot price
   // brokers quote, so every level matches what members see.
@@ -1099,9 +1161,15 @@ export async function buildTradeSignal(userText: string): Promise<TradeSignalRes
   const blackedOut = fast
     ? blackout(Date.now(), { gold: inst.code === "XAUUSD", news: calendar })
     : null;
+  // A breaking shock right now (war, a surprise cut, an exchange hack) whips every timeframe, not just scalps, so it
+  // sits any entry out (headline-sentiment.ts). Empty when there are no headlines, so nothing changes without them.
+  const shockNote = freshShock(headlines, inst, Date.now());
   // Vantage's spread blown out (over twice its usual for this hour): no new scalps.
   const spreadNote = fast ? await spreadBlownOut(inst.code) : null;
-  const sitOut = (blackedOut && !relaxed.has("blackout") ? blackedOut : null) ?? spreadNote;
+  const sitOut =
+    (blackedOut && !relaxed.has("blackout") ? blackedOut : null) ??
+    (shockNote && !relaxed.has("blackout") ? shockNote : null) ??
+    spreadNote;
   if (blackedOut && !sitOut && plan.verdict === "trade") relaxedBy ??= "blackout";
   if (sitOut && plan.verdict === "trade") plan = { ...plan, verdict: "wait", waitReason: sitOut };
   // No engine setup right now (and the market's open): on the 5-minute chart,
@@ -1292,8 +1360,15 @@ export async function buildTradeSignal(userText: string): Promise<TradeSignalRes
   // dollar and yields; bitcoin against who's hitting the market (taker flow).
   // Each check that agrees adds a little confidence, one against takes more
   // off, and a setup pushed under the floor waits. Kept with the trade.
-  const checks: { dollar?: CheckVerdict; flow?: CheckVerdict; round?: CheckVerdict; news?: CheckVerdict } = {};
+  const checks: {
+    dollar?: CheckVerdict;
+    flow?: CheckVerdict;
+    round?: CheckVerdict;
+    news?: CheckVerdict;
+    headlines?: CheckVerdict;
+  } = {};
   const checkNotes: string[] = [];
+  const headlineLean = headlinePush(headlines, inst, Date.now());
   // Fresh releases: the actual against the forecast (hub calendar). A big beat or miss in the last hour pushes this
   // market one way; a trade going the other way gets the "against" treatment like the other checks.
   const surprise = newsSurprise(calendar, inst, Date.now());
@@ -1302,6 +1377,12 @@ export async function buildTradeSignal(userText: string): Promise<TradeSignalRes
     if (nv) {
       checks.news = nv;
       checkNotes.push(`News check: ${surprise.notes[0]}.`);
+    }
+    // Fresh headlines (Apify Google News): a clear cluster leaning the trade's way adds a little, against takes more off.
+    const hv = headlineVerdict(plan.direction, headlineLean.push);
+    if (hv) {
+      checks.headlines = hv;
+      checkNotes.push(`Headline check: "${headlineLean.notes[0]}".`);
     }
     const dollarData = await dollarJob;
     const dollar = dollarData ? dollarRead(dollarData.eurusd, dollarData.yields) : null;
@@ -1330,15 +1411,18 @@ export async function buildTradeSignal(userText: string): Promise<TradeSignalRes
         checks.dollar === "against" ||
         checks.flow === "against" ||
         checks.round === "against" ||
-        checks.news === "against";
+        checks.news === "against" ||
+        checks.headlines === "against";
       const why =
         checks.news === "against"
           ? `Fresh news is against it: ${surprise.notes[0]}.`
-          : checks.dollar === "against"
-          ? `The US dollar's against it (${plan.direction === "BUY" ? "strengthening" : "weakening"}), and gold usually moves the other way.`
-          : checks.flow === "against"
-            ? "The order flow's against it: the other side is hitting the market harder."
-            : "The entry's jammed against the next round number, with little room before price tends to stall.";
+          : checks.headlines === "against"
+            ? `Fresh headlines are against it: "${headlineLean.notes[0]}".`
+            : checks.dollar === "against"
+              ? `The US dollar's against it (${plan.direction === "BUY" ? "strengthening" : "weakening"}), and gold usually moves the other way.`
+              : checks.flow === "against"
+                ? "The order flow's against it: the other side is hitting the market harder."
+                : "The entry's jammed against the next round number, with little room before price tends to stall.";
       plan = {
         ...plan,
         confidencePct: pct,
