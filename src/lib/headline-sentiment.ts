@@ -147,6 +147,23 @@ export function freshShock(headlines: Headline[], inst: Instrument, now: number)
     : null;
 }
 
+/**
+ * A catalyst is both news sources agreeing: the economic calendar's released surprise (newsVerdict) AND the fresh
+ * headline cluster (headlineVerdict). Two independent reads pointing the same way is a real fundamental push, so a
+ * clean chart setup going with it is allowed a little more reach (more signals), and one going against it is sat out
+ * even when the chart still looks fine (block the losers). One source alone only nudges confidence like any other
+ * check; it never blocks or creates a signal on its own. Pure.
+ */
+export const CATALYST_BONUS = 3;
+export function catalystFrom(
+  news: "with" | "against" | "flat" | null | undefined,
+  headline: "with" | "against" | "flat" | null | undefined,
+): "aligned" | "opposed" | null {
+  if (news === "with" && headline === "with") return "aligned";
+  if (news === "against" && headline === "against") return "opposed";
+  return null;
+}
+
 /** The hub's headlines (ogbot-news GET ?feed=headlines) as Headline[]. Empty when it isn't the expected shape. Pure. */
 export function parseHubHeadlines(json: unknown): Headline[] {
   const rows = (json as { headlines?: unknown } | null)?.headlines;
