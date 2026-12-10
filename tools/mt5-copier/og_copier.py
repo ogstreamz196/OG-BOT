@@ -597,47 +597,6 @@ def save_link(token):
     os.replace(tmp, LINK_FILE)
 
 
-def connect_with_code():
-    """Ask for the copy bot code shown on the OG Signals app and connect with it (the Boss, 2026-12-06).
-    Returns True once connected. Returns False to fall back to the older connect-from-the-dashboard flow
-    (no console to type in, or the member pressed Enter without a code)."""
-    try:
-        if not (sys.stdin and sys.stdin.isatty()):
-            return False
-    except Exception:
-        return False
-    print("", flush=True)
-    print("  ==============================================", flush=True)
-    print("    CONNECT YOUR OG SIGNAL BOT", flush=True)
-    print("    Open the OG Signals app (signals.ogbot.co.uk), sign in, and", flush=True)
-    print("    find your copy bot code at the top, in the Store card or the menu.", flush=True)
-    print("    Press Enter on its own to connect from the website instead.", flush=True)
-    print("  ==============================================", flush=True)
-    for _ in range(5):
-        try:
-            typed = input("  Copy bot code: ").strip()
-        except (EOFError, KeyboardInterrupt):
-            return False
-        if not typed:
-            return False
-        try:
-            r = requests.post(
-                CONNECT_URL,
-                json={"code": typed, "stick": STICK, "host": platform.node()[:60], "account": mt5_account()},
-                timeout=20,
-            )
-            got = r.json()
-        except (requests.RequestException, ValueError):
-            print("  Can't reach OG B0T right now. Try again in a moment.", flush=True)
-            continue
-        if got.get("ok") and len(str(got.get("token", ""))) >= 24:
-            save_link(got["token"])
-            log("Connected to your OG Signals account. Starting to copy.")
-            return True
-        print(f"  {got.get('message') or 'That code did not work. Try again.'}", flush=True)
-    return False
-
-
 def link_from_dashboard():
     """Show a code, open the member's OG Signals dashboard and wait until they
     press Connect there; then keep the access in link.json and carry on."""
@@ -667,21 +626,27 @@ def link_from_dashboard():
             continue
         code, secret, url = start["code"], start["secret"], start["url"]
         wait = max(2, int(start.get("pollSeconds") or 3))
+        opened = False
+        try:
+            opened = bool(webbrowser.open(url))
+        except Exception:
+            opened = False
         print("", flush=True)
         print("  ==============================================", flush=True)
-        print("    CONNECT THIS BOT TO YOUR OG SIGNALS ACCOUNT", flush=True)
-        print("    Scan this with your phone, sign in and press Connect:", flush=True)
+        print("    CONNECTING YOUR OG SIGNAL BOT", flush=True)
+        if opened:
+            print("    Your dashboard is opening. Sign in and it connects by", flush=True)
+            print("    itself, then shows 'Connected'. Nothing to type here.", flush=True)
+        else:
+            print("    Open your dashboard, sign in and it connects by itself:", flush=True)
+        print("", flush=True)
+        print(f"    On this PC:  {url}", flush=True)
+        print("    On your phone, scan this (sign in and it connects):", flush=True)
         print("", flush=True)
         show_qr(url)
-        print("", flush=True)
-        print(f"    Or open on this PC:  {url}", flush=True)
-        print(f"    Code:  {code}", flush=True)
         print("  ==============================================", flush=True)
+        print("    Waiting for you to sign in...", flush=True)
         print("", flush=True)
-        try:
-            webbrowser.open(url)
-        except Exception:
-            pass
         while True:
             time.sleep(wait)
             try:
@@ -1735,8 +1700,10 @@ def main():
     prepare_mt5()
     connect()
     if len(TOKEN) < 24:
-        if not connect_with_code():
-            link_from_dashboard()
+        # No code to type any more (the Boss, 2026-12-10): open the dashboard straight away and let it
+        # connect by itself as soon as the member signs in. The QR and code are shown only as a fallback
+        # for a VPS with no browser.
+        link_from_dashboard()
     state = load_state()
     size = "the bot's lot for each signal" if LOT_SETTING == "bot" else f"{LOT} lots"
     log(f"Copying {', '.join(MARKETS)} at {size}, every {POLL_SECONDS}s. Ctrl+C to stop.")
