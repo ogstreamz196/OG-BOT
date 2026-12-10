@@ -370,7 +370,7 @@ merged work, not open work.
 
 ## Log
 
-### 2026-12-10: Trailing stop starts only once it locks a profit after the spread (#PRNUM)
+### 2026-12-10: Trailing stop starts only once it locks a profit after the spread (#559)
 The Boss: the trail must be in profit first; the normal stop stays until then. tpTrailArm now returns null until 50% of the gain is more than 1.2 spreads; tp1-trail test updated (a 5 spread on a 9 gain no longer arms). Checked with bun; full checks couldn't run here.
 
 ### 2026-12-09: Flood quality applies to every trade on the account while HFT is on (#558)
