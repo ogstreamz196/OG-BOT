@@ -1793,15 +1793,16 @@ export async function followAutoTrades(admin: Admin, now = Date.now()): Promise<
       }
       if (gone.size) trades = trades.filter((t) => !gone.has(t.id));
     }
-    // Flood break-even (the Boss, 2026-12-09, flood-rules.ts breakEvenStop): up by its stop distance, the stop
-    // goes to the entry plus the spread at Vantage, and the bot's own stop with it. Once per trade.
+    // Flood trail (the Boss, 2026-12-10: "trail sl from when order gets clear of spread", flood-rules.ts
+    // floodTrailStop; replaces the 2026-12-09 break-even): clear of the spread, the stop locks half the gain at
+    // Vantage and follows it forward, so it can only stop out in profit.
     {
-      const { breakEvenStop } = await import("./flood-rules");
+      const { floodTrailStop } = await import("./flood-rules");
       const price = new Map(positions.data.map((p) => [String(p.id), Number(p.currentPrice)]));
       const floods = trades.filter((t) => t.flood && t.status === "open" && t.ticket && price.has(t.ticket));
       const spreadsNow = floods.length ? await currentSpreads(admin).catch(() => ({}) as Record<string, number>) : {};
       for (const t of floods.slice(0, 20)) {
-        const be = breakEvenStop(
+        const be = floodTrailStop(
           { direction: t.direction, entry: Number(t.entry), stop: Number(t.stop_loss) },
           price.get(t.ticket as string) as number,
           Number(spreadsNow[t.market] ?? 0),

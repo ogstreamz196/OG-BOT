@@ -378,6 +378,9 @@ merged work, not open work.
 
 ## Log
 
+### 2026-12-10: Flood trail starts as soon as a trade is clear of the spread (#PRNUM)
+The Boss chose this over a tighter take profit. AGENTS.md "Flood trail from clear of the spread". DCA ("up to 3 adds, same lot") is waiting on the Boss's OK of the worst case before it's built.
+
 ### 2026-12-10: Balance floor false alarms fixed (#567)
 #566 believed a 0.00 balance from MetaApi (saved 09:22) while the account held 151.17: followAutoTrades read the stale 0 ("under"), placeAutoTrade read the live 151.17 ("back on"), and OG B0T sent the Boss the two messages over and over. Now 0 counts as unknown everywhere, only a balance from the last 15 minutes can clear the waiting orders, and floor messages are at most one per 30 minutes. My mistake: I took the 0 at face value instead of treating it as a missing answer.
 
