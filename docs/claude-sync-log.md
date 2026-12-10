@@ -403,6 +403,9 @@ returned nothing), so the live signals are unchanged without headlines. The acto
 (`OGBOT_NEWS_ACTOR`) in case the Boss's Apify account uses a different Google News scraper. Hub SQL + edge function
 applied by this Claude; the site goes live on the Boss's Publish → Update.
 
+### 2026-12-10 · Boss's Claude · #581 Guest redirect before the stylesheets
+The redirect from #580 sat after the 364 KB stylesheet, so it waited for it (~9 s for a new visitor). It's now first in <head>.
+
 ### 2026-12-10 · Boss's Claude · #580 Faster first load, and the news feed survives Apify running out
 The Boss: "make ogbot appear faster" and "add fail safe so hide anything that depends on apify". New visitors at `/` go
 straight to the server-rendered /welcome (inline head script, `fast-start.ts`) instead of waiting for the whole app;
