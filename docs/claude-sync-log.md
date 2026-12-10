@@ -378,6 +378,10 @@ merged work, not open work.
 
 ## Log
 
+### 2026-12-10 · Boss's Claude · #573 Win rate: stacking cap and learned minimum stops
+At most 2 same-direction entries per market per 10 minutes while HFT is on (grid exempt), and each market learns its own
+minimum stop in spreads from its results (lot cut to keep the same risk). `stop-learning.ts` (+ tests). Checks: bun only.
+
 ### 2026-12-10 · Boss's Claude · #572 Strategy column live
 Migration 20261210140000 (mt5_trades.strategy and its index) applied on the live database with the Boss's OK and
 checked. It's IF NOT EXISTS, so Lovable's own run of it later does nothing.
