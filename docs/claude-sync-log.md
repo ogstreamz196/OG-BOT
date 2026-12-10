@@ -378,7 +378,7 @@ merged work, not open work.
 
 ## Log
 
-### 2026-12-10 · Boss's Claude · #PRNUM Strategy column live
+### 2026-12-10 · Boss's Claude · #572 Strategy column live
 Migration 20261210140000 (mt5_trades.strategy and its index) applied on the live database with the Boss's OK and
 checked. It's IF NOT EXISTS, so Lovable's own run of it later does nothing.
 
