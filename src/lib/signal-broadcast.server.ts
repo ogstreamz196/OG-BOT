@@ -288,13 +288,18 @@ export async function scanAndBroadcast(
     const bar = deps.alertBar
       ? await deps.alertBar(plan.market).catch(() => BROADCAST_MIN_CONFIDENCE)
       : BROADCAST_MIN_CONFIDENCE;
-    if (plan.confidencePct < bar) {
+    // The score learns from the shadow trades' results per score band (signal-score.ts, the Boss, 2026-12-10).
+    // The plan keeps its raw score, so what's stored never feeds the learning back on itself.
+    const { learnedScore } = await import("./signal-score");
+    const { scoreBands } = await import("./signal-score.server");
+    const score = learnedScore(plan.confidencePct, await scoreBands(admin).catch(() => ({})));
+    if (score < bar) {
       if (deps.shadow) await deps.shadow(signal, "below_alert");
       deps.note?.({
         market: plan.market,
         frame,
         outcome: "below_bar",
-        confidence: plan.confidencePct,
+        confidence: score,
         detail: `needs ${bar}%`,
       });
       continue;
