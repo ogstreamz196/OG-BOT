@@ -382,6 +382,10 @@ merged work, not open work.
 
 ## Log
 
+### 2026-12-10 · Boss's Claude · #PRNUM HFT/flood sit out big news
+The day's record showed all of gold flood's losses came after the Fed and US CPI. HFT/flood now open nothing from 15 min
+before to 60 (90 for Fed/CPI/jobs) after high-impact news for the market, and their waiting orders are cancelled.
+
 ### 2026-12-10 · Boss's Claude · #577 Economic calendar with actual vs forecast (Apify)
 The hub's `ogbot-news` (Investing.com via Apify) gives the calendar the released numbers; the bot reads it first (Forex
 Factory as fallback) and asks for a refresh only when a release is due its number. New news check (beat/miss in the last
