@@ -380,7 +380,7 @@ merged work, not open work.
 
 ## Log
 
-### 2026-12-10 · Boss's Claude · #PRNUM Confidence from results
+### 2026-12-10 · Boss's Claude · #574 Confidence from results
 Each score band is judged on its real win rate (`confidence-calibration.ts`, + tests); used for ranking waiting orders and
 the aim-low lot. Checks: bun only.
 
