@@ -151,6 +151,9 @@ sync. Follow this every time.
   database where it can), with the cloud only as the fallback when the PC is quiet. Before adding anything that runs
   on a timer or on every request in the cloud, say why it can't run on the PC. Members' apps and bots still talk to
   the website, never to the Boss's home PC.
+- **Balance floor (the Boss, 2026-12-10): no bot opens a trade while the account is under 20 in its own currency** (USD,
+  GBP...). Waiting orders are cancelled; open trades keep their stop and take profit. Every new way of opening trades
+  must check `belowFloor` (mt5-autotrade.server.ts) or, in the Windows copier, `under_floor()`.
 - **Never stop trading at the weekend (the Boss, 2026-12-05).** Forex is shut, so trade what's open
   (crypto) and add pairs Vantage offers when they're the best setups.
 - **Balance first, and every trade carries its stop loss and take profit at the broker (the Boss, 2026-11-30: "change rule").** Protect

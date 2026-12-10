@@ -403,7 +403,29 @@ def band_lot(sig):
     return base * mult
 
 
+# Under this balance, in the account's own currency (USD, GBP...), the bot opens nothing new (the Boss, 2026-12-10:
+# "Stop trading all bots when account balance hits under 20usd or gbp depending on native currency"). Open trades
+# keep their stop loss and take profit.
+BALANCE_FLOOR = 20.0
+_floor_said = False
+
+
+def under_floor():
+    global _floor_said
+    info = mt5.account_info()
+    bal = float(info.balance) if info else None
+    under = bal is not None and bal < BALANCE_FLOOR
+    if under and not _floor_said:
+        print(f"Balance {bal:.2f} {getattr(info, 'currency', '')} is under {BALANCE_FLOOR:.0f}: no new trades until it's back.")
+    if not under and _floor_said and bal is not None:
+        print(f"Balance {bal:.2f} is {BALANCE_FLOOR:.0f} or more again: copying trades.")
+    _floor_said = under
+    return under
+
+
 def open_trade(sig, sym):
+    if under_floor():
+        return None
     buy = sig["direction"] == "BUY"
     # A counter-trend hedge keeps its own ticket (the account is in hedging mode,
     # so a BUY and a SELL on one symbol sit side by side); the H mark makes it
