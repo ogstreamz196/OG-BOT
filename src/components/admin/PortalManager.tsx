@@ -292,7 +292,7 @@ function EditPortalSheet({
       if (slugTaken) throw new Error("Slug already taken");
       const cost = Number(coinCost);
       if (!Number.isInteger(cost) || cost < 0 || cost > 100)
-        throw new Error("Coin cost must be 0–100");
+        throw new Error("O.G CA$H cost must be 0–100");
       if (!/^#[0-9a-fA-F]{6}$/.test(color))
         throw new Error("Color must be a hex code like #3B82F6");
       if (tags.length < 1) throw new Error("Add at least one style tag");
@@ -331,7 +331,7 @@ function EditPortalSheet({
           <TabsList className="grid w-full grid-cols-4">
             <TabsTrigger value="identity">Identity</TabsTrigger>
             <TabsTrigger value="ai">AI Core</TabsTrigger>
-            <TabsTrigger value="money">Coins</TabsTrigger>
+            <TabsTrigger value="money">O.G CA$H</TabsTrigger>
             <TabsTrigger value="brand">Brand</TabsTrigger>
           </TabsList>
 
@@ -442,7 +442,7 @@ function EditPortalSheet({
 
           <TabsContent value="money" className="mt-4 space-y-4">
             <div>
-              <Label htmlFor="p-cost">Coins per generation (this portal)</Label>
+              <Label htmlFor="p-cost">O.G CA$H per generation (this portal)</Label>
               <Input
                 id="p-cost"
                 type="number"

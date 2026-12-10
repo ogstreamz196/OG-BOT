@@ -31,7 +31,9 @@ export type ShadowReason =
   | "blackout"
   | "trial_check"
   | "spread"
-  | "losing_record";
+  | "losing_record"
+  /** A market the main scan doesn't post on yet, read on the PC for its record (signal plan step 3). */
+  | "practice";
 
 /** What the report calls each reason. */
 export const SHADOW_REASONS: Record<ShadowReason, string> = {
@@ -47,6 +49,7 @@ export const SHADOW_REASONS: Record<ShadowReason, string> = {
   trial_check: "Pair check said no (dollar or order flow)",
   spread: "Vantage's spread blown out",
   losing_record: "Its record has been losing (confidence, strategy or chart)",
+  practice: "Practice market (read on the PC, not posted)",
 };
 
 /** Why the engine waited, as a shadow reason; null for waits worth nothing (closed, no spot price). */
@@ -240,6 +243,11 @@ export async function followShadows(admin: Admin, now = Date.now()): Promise<str
       if (!inst) continue;
       const { data: raw } = await candles(inst, "1m").catch(() => ({ data: [] }));
       const done = raw.filter((c) => c.t + MINUTE <= now);
+      // A market with no measured spread yet (a practice market on the PC): Vantage's spread right now.
+      const liveSpread =
+        bq.typicalSpread(spreads, market, now) == null && (await import("./local-mt5")).localMt5()
+          ? ((await bq.brokerQuote(market).catch(() => null))?.spread ?? 0)
+          : 0;
       for (const row of group) {
         const bars = shiftCandles(done, Number(row.offset) || 0);
         const from = Math.floor(Date.parse(row.created_at) / MINUTE) * MINUTE + MINUTE;
@@ -247,7 +255,7 @@ export async function followShadows(admin: Admin, now = Date.now()): Promise<str
         const fresh = bars.filter((c) => c.t >= from && c.t > seen);
         const tp = Number(row.tp);
         // Judged on Vantage's bid and ask, like live trades.
-        const half = (bq.typicalSpread(spreads, market, now) ?? 0) / 2;
+        const half = (bq.typicalSpread(spreads, market, now) ?? liveSpread) / 2;
         const res = advanceSignal(
           brokerLevels(
             {

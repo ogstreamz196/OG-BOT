@@ -47,7 +47,7 @@ export function slowModeSeconds(messagesLastMinute: number): number {
 
 const GROUP_BATTLE_NOTE =
   "\n\nTELEGRAM GROUP: this is a real group chat. Lines come in as 'Name: message'. " +
-  "Cuss whoever's talking by name. Never mention anyone's coins, account, purchases or private details.";
+  "Cuss whoever's talking by name. Never mention anyone's O.G CA$H, account, purchases or private details.";
 
 async function recentLines(admin: Admin, chatId: number, limit = 40): Promise<Line[]> {
   const read = (cols: string) =>

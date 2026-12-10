@@ -70,6 +70,9 @@ sync. Follow this every time.
   both PRO and the OG Vault pass get the **REAL OG** badge. Code names stay
   as they are (`vip` role, `og_vip_*` Stripe lookup keys, `og_vip_id`,
   `isVip`), and the OG VAULT app's own "VIP" tier is separate.
+- **The currency is O.G CA$H, exactly that spelling (the Boss, 2026-12-07).** Never "OG Coins" or "coins"
+  in anything users see. It's the main currency for every OGSTREAMZ app, beside card payments, worth
+  5 O.G CA$H = £0.99, with no cash-out. Code names stay (`coins`, `coin_transactions`, `coin_balance`).
 - **Never use the word "roast" (the Boss's rule, 2026-11-03).** Say **cuss
   battle** (to cuss = to diss someone for fun) in anything you write: app
   copy, bot replies, cards, docs and messages to the Boss. Old "roast" text
@@ -115,6 +118,9 @@ sync. Follow this every time.
   its own trades. So accuracy work goes on the signals bot: what it posts,
   how it reads the chart, and its estimate of when the next signal is
   likely. Change the copy bot only for how it copies (lots, tally, display).
+- **The signals group gets a card for every strategy except HFT and flood (the Boss, 2026-12-07: "Only
+  post signals from all other strats other than HFT and flood").** The copier's HFT and 1-minute flood orders
+  (`mt5_trades.flood`) are announced by the copy bot only, never posted as signals, even when they fill.
 - **Phone apps stay store-safe (the Boss's rule, 2026-11-03, for every app).**
   The Android/iOS apps load the live website, so anything that makes Google
   Play or App Store approval hard hides itself in the app at runtime
@@ -135,6 +141,16 @@ sync. Follow this every time.
 - **Pending limit orders may be cleared at any time without asking (the Boss, 2026-12-05: "u have
   permission to clear pending limit orders at anytime. Even if its open. Dont ask me").** Cancel or
   hand back to the bot any waiting order, and fix the book, as soon as it's wrong; markets move first.
+- **The signals run on the Boss's PC (OG SIGNAL ENGINE, the Boss, 2026-12-09), installed once, forever.** The PC runs the
+  signal scan and watch code built from each deploy (`tools/signal-engine`) and updates itself within 5 minutes, its
+  starter too, rolling back a version that crashes on start. Keep it building (`src/lib/signal-engine.test.ts` fails
+  otherwise) and never require a reinstall: change `RUN.bat` or the installer only if there is no other way.
+- **Database and cloud credits go to the PC (the Boss, 2026-12-10: "Create workers on local pc from now if anything uses
+  database query credits" and "Same for cloud credits").** From now on, any repeating job, heavy read or polling loop is
+  built as a worker in the OG SIGNAL ENGINE on the Boss's PC (`tools/signal-engine`, reading and writing the PC's own
+  database where it can), with the cloud only as the fallback when the PC is quiet. Before adding anything that runs
+  on a timer or on every request in the cloud, say why it can't run on the PC. Members' apps and bots still talk to
+  the website, never to the Boss's home PC.
 - **Never stop trading at the weekend (the Boss, 2026-12-05).** Forex is shut, so trade what's open
   (crypto) and add pairs Vantage offers when they're the best setups.
 - **Balance first, and every trade carries its stop loss and take profit at the broker (the Boss, 2026-11-30: "change rule").** Protect

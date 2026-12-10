@@ -133,7 +133,7 @@ export const purchaseSportsGuideAccess = createServerFn({ method: "POST" })
     const { data, error } = await supabaseAdmin.rpc("purchase_sports_guide_access_for_user", {
       p_user: context.userId,
     });
-    if (error) throw new Error(error.message);
+    if (error) throw new Error(error.message.replace(/OG Coins?/g, "O.G CA$H"));
     return data as { ok: boolean; already_owned: boolean; status: string; coin_balance?: number };
   });
 
@@ -285,7 +285,7 @@ export const upsertStoreItem = createServerFn({ method: "POST" })
     if (!Number.isInteger(data.price_cents) || data.price_cents < 0)
       throw new Error("Invalid price");
     if (data.coin_price != null && (!Number.isInteger(data.coin_price) || data.coin_price < 1))
-      throw new Error("OG Coin price must be a positive whole number");
+      throw new Error("O.G CA$H price must be a positive whole number");
     if (!CURRENCY_RE.test(data.currency)) throw new Error("Invalid currency");
     if (
       data.recurring_interval &&
@@ -326,7 +326,7 @@ export const upsertStoreItem = createServerFn({ method: "POST" })
 
     if (data.id) {
       const { error } = await supabase.from("store_items").update(row).eq("id", data.id);
-      if (error) throw new Error(error.message);
+      if (error) throw new Error(error.message.replace(/OG Coins?/g, "O.G CA$H"));
       return { id: data.id };
     }
     const { data: inserted, error } = await supabase
@@ -334,7 +334,7 @@ export const upsertStoreItem = createServerFn({ method: "POST" })
       .insert(row)
       .select("id")
       .single();
-    if (error) throw new Error(error.message);
+    if (error) throw new Error(error.message.replace(/OG Coins?/g, "O.G CA$H"));
     return { id: inserted!.id as string };
   });
 
@@ -353,7 +353,7 @@ export const deleteStoreItem = createServerFn({ method: "POST" })
       .from("store_items")
       .update({ active: false })
       .eq("id", data.id);
-    if (error) throw new Error(error.message);
+    if (error) throw new Error(error.message.replace(/OG Coins?/g, "O.G CA$H"));
     return { ok: true };
   });
 
@@ -390,7 +390,7 @@ export const upsertStoreCategory = createServerFn({ method: "POST" })
     };
     if (data.id) {
       const { error } = await supabase.from("store_categories").update(row).eq("id", data.id);
-      if (error) throw new Error(error.message);
+      if (error) throw new Error(error.message.replace(/OG Coins?/g, "O.G CA$H"));
       return { id: data.id };
     }
     const { data: ins, error } = await supabase
@@ -398,7 +398,7 @@ export const upsertStoreCategory = createServerFn({ method: "POST" })
       .insert(row)
       .select("id")
       .single();
-    if (error) throw new Error(error.message);
+    if (error) throw new Error(error.message.replace(/OG Coins?/g, "O.G CA$H"));
     return { id: ins!.id as string };
   });
 
@@ -426,7 +426,7 @@ export const reorderStoreItems = createServerFn({ method: "POST" })
         .from("store_items")
         .update({ sort_order: i })
         .eq("id", data.ids[i]);
-      if (error) throw new Error(error.message);
+      if (error) throw new Error(error.message.replace(/OG Coins?/g, "O.G CA$H"));
     }
     return { ok: true };
   });
@@ -453,7 +453,7 @@ export const reorderStoreCategories = createServerFn({ method: "POST" })
         .from("store_categories")
         .update({ sort_order: i })
         .eq("id", data.ids[i]);
-      if (error) throw new Error(error.message);
+      if (error) throw new Error(error.message.replace(/OG Coins?/g, "O.G CA$H"));
     }
     return { ok: true };
   });

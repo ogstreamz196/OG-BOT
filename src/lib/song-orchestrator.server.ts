@@ -102,7 +102,7 @@ export async function orchestrateSong(
         .from("songs")
         .update({ orchestration: null, orchestration_due_at: null })
         .eq("id", songId);
-      return { ok: false, error: gb.error || "Not enough coins" };
+      return { ok: false, error: gb.error || "Not enough O.G CA$H" };
     }
     if (!g.ok && g.status !== 409) throw new Error(`music ${g.status}`);
     if (gb.accepted === false) throw new Error(gb.error || "music busy");

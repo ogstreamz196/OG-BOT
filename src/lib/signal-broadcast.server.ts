@@ -19,7 +19,7 @@
  * new signal goes the other way. Needs the SIGNALS_BOT_TOKEN and
  * SIGNALS_CHANNEL_ID secrets; without them the scan does nothing.
  */
-import { priorityRotating } from "./signal-markets";
+import { priorityRotating, type SignalMarket } from "./signal-markets";
 import { signalRequest, type SignalPair, type SignalTimeframe } from "@/lib/telegram-signals";
 import type { CalendarEvent } from "./trade-signal-extras";
 import { DEFAULT_ENGINE_CONFIG, type ConcurrencyConfig } from "./engine-config";
@@ -177,6 +177,40 @@ export function channelCard(reply: string, _confidencePct = TOP_CONFIDENCE): str
   return compactCard(reply);
 }
 
+/**
+ * Practice (signal plan step 3, on the PC only): reads markets the main scan doesn't post on and records what
+ * it would have done as shadow trades ("practice", or the wait's own reason). It has no way to post or trade:
+ * it is given only the reader and the shadow recorder. Never throws.
+ */
+export async function practiceScan(deps: {
+  build: (ask: string) => Promise<Built>;
+  shadow: (signal: Built, reason: import("./signal-shadows.server").ShadowReason) => Promise<void>;
+  markets: readonly string[];
+  frames: readonly string[];
+}): Promise<{ read: number; setups: number; failed: number }> {
+  const { waitReasonKind } = await import("./signal-shadows.server");
+  let read = 0;
+  let setups = 0;
+  let failed = 0;
+  for (const market of deps.markets)
+    for (const frame of deps.frames) {
+      try {
+        const signal = await deps.build(`${market} signal ${frame}`);
+        read++;
+        if (signal.plan) {
+          setups++;
+          await deps.shadow(signal, "practice");
+        } else {
+          const why = waitReasonKind(signal.summary?.waitReason);
+          if (why) await deps.shadow(signal, why);
+        }
+      } catch {
+        failed++;
+      }
+    }
+  return { read, setups, failed };
+}
+
 export async function scanAndBroadcast(
   admin: Admin,
   deps: ScanDeps,
@@ -194,7 +228,18 @@ export async function scanAndBroadcast(
       pairsOn = false;
     }
   }
-  const { SIGNAL_MARKETS } = await import("./signal-markets");
+  const { SIGNAL_MARKETS, RETIRED_MARKETS } = await import("./signal-markets");
+  // Signal plan step 5: practice markets proven in this session (their record on the PC, on unseen trades
+  // too) join the pairs' scan while the "pairs" switch is on.
+  let proven: string[] = [];
+  if (pairsOn) {
+    const { provenNow } = await import("./market-record");
+    const { loadRecords } = await import("./market-record.server");
+    proven = provenNow(
+      await loadRecords().catch(() => null),
+      new Set<string>([...SIGNAL_MARKETS, ...RETIRED_MARKETS]),
+    );
+  }
   const scans = (deps.frames ?? ["5m"])
     .flatMap((frame) => [
       ...scanMarkets.map((pair) => ({
@@ -202,6 +247,8 @@ export async function scanAndBroadcast(
         frame,
         ask: signalRequest(pair, frame),
       })),
+      ...proven.map((m) => ({ pair: m, frame, ask: `${m} signal ${frame}` })),
+      // A few pairs a pass, in turn, so the pass stays inside its time; practice (the PC) reads the rest.
       ...extraScanAsks(SIGNAL_MARKETS, frame, pairsOn, Math.floor(Date.now() / 60_000)).map(
         (ask) => ({
           pair: ask.split(" ")[0],
@@ -771,34 +818,126 @@ export async function maybeFloodFill(admin: Admin, deps: ScanDeps): Promise<stri
     const { groupAllows } = await import("./engine-config");
     const { SIGNAL_MARKETS } = await import("./signal-markets");
     const markets = SIGNAL_MARKETS.filter((m) => groupAllows(cfg.group, m));
+    // More chances (the Boss, 2026-12-09: "dont reduce the frequency, scan all pairs so theres more chance of
+    // active trades"): every signal market plus the Vantage markets the PC has proven in this session.
+    const proven = await (async () => {
+      const { provenNow } = await import("./market-record");
+      const { loadRecords } = await import("./market-record.server");
+      return provenNow(await loadRecords(), new Set<string>(markets), Date.now(), 8);
+    })().catch(() => [] as string[]);
+    const scanList = [...markets, ...(proven as SignalMarket[])];
     const built = await Promise.all(
       // Bitcoin from the 5-minute chart, never the 1-minute (the Boss, 2026-12-02).
-      markets.map((m) =>
+      scanList.map((m) =>
         deps
-          .build(`${m} signal ${m.startsWith("BTC") ? "5m" : rules.FLOOD_FRAME}`)
+          // "flood": room to the next level is measured against flood's smaller stop (the Boss, 2026-12-07).
+          .build(`${m} signal ${m.startsWith("BTC") ? "5m" : rules.FLOOD_FRAME} flood`)
           .catch(() => null),
       ),
     );
-    type FloodPlan = NonNullable<Built["plan"]> & {
+    type FloodPlan = Omit<NonNullable<Built["plan"]>, "market"> & {
+      market: SignalMarket;
       stop: number;
       targets: number[];
       decimals?: number;
+      quality?: string;
     };
+    // The range on each core market's 1-minute chart (the Boss, 2026-12-07): sizes the ranging flood trades'
+    // take profit and stop, and lays flood's grid of limits at the range's top and bottom (rangeGrid).
+    const { brokerCandles } = await import("./broker-candles.server");
+    const spreads = await mt5.currentSpreads(admin).catch(() => ({}) as Record<string, number>);
+    const boxes = new Map<SignalMarket, import("./flood-rules").RangeBox & { last: number }>();
+    for (const m of markets.filter((x) => rules.GRID_MARKETS.includes(x))) {
+      const cs = (await brokerCandles(mt5.brokerSymbol(m), "1m", rules.RANGE_CANDLES + 2)).filter(
+        (c) => c.t + 60_000 <= Date.now(),
+      );
+      const box = rules.rangeBox(cs);
+      if (box) boxes.set(m, { ...box, last: cs[cs.length - 1].c });
+    }
+    // Flood quality (the Boss, 2026-12-09, flood-rules.ts): gold in London hours only, no wide spreads, the
+    // 15-minute trend's way when it's clean, and no market-session that keeps losing for flood.
+    const { cached } = await import("./server-cache");
+    const { sessionOf } = await import("./market-record");
+    const floodRows = await cached("flood-record", 5 * 60_000, async () => {
+      const { data } = await admin
+        .from("mt5_trades")
+        .select("market, opened_at, profit")
+        .eq("flood", true)
+        .eq("status", "closed")
+        .gte("closed_at", new Date(Date.now() - rules.FLOOD_REC_DAYS * 86_400_000).toISOString())
+        .limit(2000);
+      return (data ?? []) as import("./flood-rules").FloodResult[];
+    }).catch(() => [] as import("./flood-rules").FloodResult[]);
+    const htf = (m: string) =>
+      cached(`flood-htf:${m}`, 5 * 60_000, async () => {
+        const r = await deps.build(`${m} signal 15m`).catch(() => null);
+        const sm = r?.summary;
+        return sm ? { direction: sm.direction, quality: sm.quality as string } : null;
+      }).catch(() => null);
+    const marketOk = (m: string) =>
+      rules.floodHoursOk(m) &&
+      rules.floodSpreadOk(m, spreads[m]) &&
+      !rules.floodSessionOff(floodRows, m, sessionOf);
     let placed = 0;
     for (const s of rules.floodPicks(built as (Built & { plan?: FloodPlan })[])) {
       if (placed >= slots) break;
       const p = s.plan as FloodPlan;
+      if (!marketOk(p.market) || !rules.trendAllows(p.direction, await htf(p.market))) continue;
       const dp = p.decimals ?? s.summary?.decimals ?? 2;
-      const tight = rules.floodLevels(p, dp);
+      // Bitcoin: tighter entry and take profit (the Boss, 2026-12-07), from the price the signal was built at.
+      const tight = rules.floodLevels(p, dp, s.summary?.price);
       const flood: Built = {
         ...s,
         reply: rules.floodCard(s.reply, tight, dp),
-        plan: { ...tight, feeds: { ...p.feeds, flood: true } },
+        // range: the chart isn't a clean trend, so the trade uses the tight $2-per-0.01-lot levels (mt5-autotrade).
+        plan: {
+          ...tight,
+          feeds: {
+            ...p.feeds,
+            flood: true,
+            ...(p.quality && p.quality !== "Clean" ? { range: true } : {}),
+            ...(boxes.get(p.market) ? { rangeHeight: boxes.get(p.market)!.height } : {}),
+          },
+        },
       };
       // Flood fill is HFT's own: silent in the group while HFT is on.
       if (await postOnce(admin, deps, flood, (x) => channelCard(x.reply), false, true)) placed++;
     }
-    return placed ? `filled ${placed}` : "nothing ready";
+    // The grid: limits at the top (sells) and bottom (buys) of each ranging market, straight to the account.
+    let grid = 0;
+    for (const [m, box] of boxes) {
+      if (!marketOk(m)) continue;
+      const trend = await htf(m);
+      const spread = Number(spreads[m]);
+      const s = built[markets.indexOf(m)];
+      const dp = s?.summary?.decimals ?? 2;
+      const price = Number(s?.summary?.price ?? box.last);
+      if (!(spread > 0) || !Number.isFinite(price)) continue;
+      for (const o of rules.rangeGrid(box, price, spread, dp).filter((g) => rules.trendAllows(g.direction, trend))) {
+        const r = await mt5
+          .placeAutoTrade(admin, {
+            market: m,
+            label: s?.summary?.label ?? m,
+            feeds: { flood: true, grid: true, gridGap: 0.08 * box.height } as never,
+            style: "scalp",
+            timeframe: "1m",
+            direction: o.direction,
+            entry: o.entry,
+            entryType: "limit",
+            stop: o.stop,
+            targets: [o.tp, o.tp, o.tp],
+            confidencePct: rules.GRID_CONFIDENCE,
+            quality: "Choppy",
+            decimals: dp,
+            pip: null,
+            expiresAt: new Date(Date.now() + 30 * 60_000).toISOString(),
+          })
+          .catch(() => "failed");
+        if (r === "pending order placed" || r === "opened") grid++;
+      }
+    }
+    if (grid) placed += grid;
+    return placed ? `filled ${placed}${grid ? ` (grid ${grid})` : ""}` : "nothing ready";
   } catch (e) {
     console.warn("[signals] flood fill failed", e instanceof Error ? e.message : "error");
     return "failed";

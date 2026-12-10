@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { floodCard, floodLevels, floodPicks, floodSlots } from "./flood-rules";
+import { BTC_FLOOD, closerTp, floodCard, floodLevels, floodPicks, floodSlots, breakEvenStop, floodHoursOk, floodSessionOff, floodSpreadOk, rangeBox, rangeFloodStop, rangeFloodUsd, rangeGrid, trendAllows } from "./flood-rules";
 
 const plan = {
   direction: "BUY" as const,
@@ -75,7 +75,7 @@ describe("the limit order book (2 per pair, no total cap, strongest first)", () 
 });
 
 describe("trimPendingBook (the Boss's 2026-12-05 screenshot: ~70 BTC sell limits)", () => {
-  it("keeps the strongest two per market and side, then the oldest", async () => {
+  it("keeps the strongest three per market and side, then the oldest (3 since 2026-12-07)", async () => {
     const { trimPendingBook } = await import("./flood-rules");
     const o = (id: string, market: string, direction: string, confidence: number, min: number) => ({
       id,
@@ -96,7 +96,7 @@ describe("trimPendingBook (the Boss's 2026-12-05 screenshot: ~70 BTC sell limits
       trimPendingBook(book)
         .map((x) => x.id)
         .sort(),
-    ).toEqual(["c", "d"]);
+    ).toEqual(["d"]);
   });
 });
 
@@ -135,5 +135,117 @@ describe("both sides of a market (the Boss, 2026-12-05)", () => {
     const open = [{ market: "EURAUD", direction: "BUY" as const }];
     expect(doublesUp({ market: "EURAUD", direction: "SELL" }, open, true)).toBeNull();
     expect(doublesUp({ market: "EURAUD", direction: "BUY" }, open, true)).not.toBeNull();
+  });
+});
+
+describe("bitcoin flood, tighter (the Boss, 2026-12-07)", () => {
+  const btc = { direction: "BUY" as const, entry: 45500, stop: 43500, targets: [47500, 49500, 51500], confidencePct: 82, market: "BTCUSD", entryType: "limit" };
+  it("waits half as far from the price and takes profit at 0.3 of the stop", () => {
+    // price 46000, limit 500 below → 250 below; stop distance 2000 × 0.3 = 600.
+    expect(floodLevels(btc, 2, 46000)).toMatchObject({ entry: 45750, stop: 45150, targets: [46350, 46950, 47550] });
+    const sell = { ...btc, direction: "SELL" as const, entry: 46500, stop: 48500 };
+    expect(floodLevels(sell, 2, 46000)).toMatchObject({ entry: 46250, stop: 46850, targets: [45650, 45050, 44450] });
+  });
+  it("never goes under the minimum distance", () => {
+    expect(floodLevels({ ...btc, stop: 45300 }, 2, 46000)).toMatchObject({ entry: 45750, stop: 45750 - BTC_FLOOD.minDist, targets: [45750 + BTC_FLOOD.minDist, 45750 + 2 * BTC_FLOOD.minDist, 45750 + 3 * BTC_FLOOD.minDist] });
+  });
+  it("leaves market orders, wrong-side limits and a missing price where they are", () => {
+    expect(floodLevels({ ...btc, entryType: "market" }, 2, 46000).entry).toBe(45500);
+    expect(floodLevels(btc, 2, 45000).entry).toBe(45500);
+    expect(floodLevels(btc, 2).entry).toBe(45500);
+  });
+  it("gold and forex keep their levels", () => {
+    expect(floodLevels({ ...plan, market: "XAUUSD", entryType: "limit" }, 2, 4010)).toMatchObject({ entry: 4000, stop: 3998, targets: [4002, 4004, 4006] });
+  });
+});
+
+describe("closerTp (bitcoin flood's take profit at the broker)", () => {
+  it("picks the take profit nearer the entry, on either side", () => {
+    expect(closerTp(45000, "BUY", 45217, 45113)).toBe(45113);
+    expect(closerTp(45000, "BUY", 45050, 45113)).toBe(45050);
+    expect(closerTp(45000, "SELL", 44783, 44887)).toBe(44887);
+  });
+  it("ignores a target on the wrong side or missing", () => {
+    expect(closerTp(45000, "BUY", 45217, 44900)).toBe(45217);
+    expect(closerTp(45000, "BUY", 45217, Number.NaN)).toBe(45217);
+    expect(closerTp(45000, "BUY", Number.NaN, 45113)).toBe(45113);
+  });
+});
+
+describe("ranging flood levels (the Boss, 2026-12-07)", () => {
+  it("aims for $2 per 0.01 lot", () => {
+    expect(rangeFloodUsd(0.01)).toBe(2);
+    expect(rangeFloodUsd(0.03)).toBe(6);
+  });
+  it("puts the stop about as far as the take profit", () => {
+    // Bitcoin 0.01 lot: $2 is a $200 move, plus a $17 spread.
+    expect(rangeFloodStop(217, 17)).toBeCloseTo(184.45, 2);
+  });
+  it("skips when the spread eats too much of the move", () => {
+    expect(rangeFloodStop(2.5, 1)).toBeNull();
+    expect(rangeFloodStop(0, 0.5)).toBeNull();
+  });
+});
+
+describe("range box and grid (the Boss, 2026-12-07)", () => {
+  // 60 one-minute candles bouncing between 100 and 110 (12 up, 12 down).
+  const cs = Array.from({ length: 60 }, (_, i) => {
+    const up = Math.floor(i / 12) % 2 === 0;
+    const c = up ? 109 : 101;
+    return { h: up ? 110 : 102, l: up ? 108 : 100, c };
+  });
+  it("finds the range", () => {
+    expect(rangeBox(cs)).toEqual({ top: 110, bottom: 100, height: 10 });
+  });
+  it("isn't a range when price trends through", () => {
+    const trend = Array.from({ length: 60 }, (_, i) => ({ h: 100 + i + 1, l: 100 + i, c: 100 + i + 0.5 }));
+    expect(rangeBox(trend)).toBeNull();
+  });
+  it("lays sells under the top and buys over the bottom, sized from the range", () => {
+    const g = rangeGrid({ top: 110, bottom: 100, height: 10 }, 105, 0.2, 2);
+    expect(g.filter((o) => o.direction === "SELL").map((o) => o.entry)).toEqual([109.5, 108.5, 107.5]);
+    expect(g.filter((o) => o.direction === "BUY").map((o) => o.entry)).toEqual([100.5, 101.5, 102.5]);
+    const top = g.find((o) => o.direction === "SELL")!;
+    expect(top.stop).toBe(112);
+    expect(top.tp).toBe(105.5);
+  });
+  it("lays nothing when the spread eats the move", () => {
+    expect(rangeGrid({ top: 110, bottom: 100, height: 10 }, 105, 2, 2)).toEqual([]);
+  });
+});
+
+describe("flood quality (the Boss, 2026-12-09)", () => {
+  const at = (h: number) => Date.UTC(2026, 11, 9, h, 30);
+  it("trades gold flood only in London hours", () => {
+    expect(floodHoursOk("XAUUSD", at(9))).toBe(true);
+    expect(floodHoursOk("XAUUSD", at(3))).toBe(false);
+    expect(floodHoursOk("XAUUSD", at(18))).toBe(false);
+    expect(floodHoursOk("BTCUSD", at(3))).toBe(true);
+  });
+  it("skips wide spreads", () => {
+    expect(floodSpreadOk("XAUUSD", 0.5)).toBe(true);
+    expect(floodSpreadOk("XAUUSD", 0.9)).toBe(false);
+  });
+  it("only trades with a clean 15-minute trend", () => {
+    expect(trendAllows("BUY", { direction: "SELL", quality: "Clean" })).toBe(false);
+    expect(trendAllows("BUY", { direction: "SELL", quality: "Choppy" })).toBe(true);
+    expect(trendAllows("SELL", null)).toBe(true);
+  });
+  it("switches off a market-session that keeps losing", () => {
+    const sess = (ms: number) => (new Date(ms).getUTCHours() < 7 ? "asia" : "day");
+    const rows = Array.from({ length: 30 }, (_, i) => ({
+      market: "XAUUSD",
+      opened_at: new Date(Date.UTC(2026, 11, 1 + (i % 7), 3)).toISOString(),
+      profit: i % 3 === 0 ? 5 : -4,
+    }));
+    expect(floodSessionOff(rows, "XAUUSD", sess, at(3))).toBe(true);
+    expect(floodSessionOff(rows, "XAUUSD", sess, at(10))).toBe(false);
+    expect(floodSessionOff(rows.slice(0, 10), "XAUUSD", sess, at(3))).toBe(false);
+  });
+  it("moves the stop to break-even plus the spread once up by the stop distance", () => {
+    expect(breakEvenStop({ direction: "BUY", entry: 100, stop: 98 }, 101, 0.5)).toBeNull();
+    expect(breakEvenStop({ direction: "BUY", entry: 100, stop: 98 }, 102, 0.5)).toBe(100.5);
+    expect(breakEvenStop({ direction: "SELL", entry: 100, stop: 102 }, 98, 0.5)).toBe(99.5);
+    expect(breakEvenStop({ direction: "BUY", entry: 100, stop: 100.5 }, 105, 0.5)).toBeNull();
   });
 });

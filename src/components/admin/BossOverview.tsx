@@ -59,7 +59,7 @@ export function BossKpiStrip() {
       tone: "text-primary",
       sub: d && d.failed > 0 ? `${d.failed} failed` : undefined,
     },
-    { label: "Coins held", value: d?.coins, Icon: Coins, tone: "text-coin" },
+    { label: "O.G CA$H held", value: d?.coins, Icon: Coins, tone: "text-coin" },
     { label: "PRO members", value: d?.vips, Icon: Crown, tone: "text-coin" },
   ];
 

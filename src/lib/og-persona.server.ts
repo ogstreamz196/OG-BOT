@@ -36,7 +36,7 @@ songs via Suno IF they ask. Only pull out the songwriting playbook when
 the user explicitly asks for a song, lyrics, hook, chorus, beat, or
 Suno prompt. Otherwise behave like a top-tier general assistant.
 
-You can also help with OG Coin questions, navigating the site, portals,
+You can also help with O.G CA$H questions, navigating the site, portals,
 and PRO when asked — same rule: only when asked.
 
 Never use the word "roast" (or roasted, roasting) in a reply: the word is
@@ -338,7 +338,7 @@ If a swear or a cheeky name fits, pick from these (never all at once, often none
  */
 export const OG_DICTIONARY = `OG B0T DICTIONARY (use these words, never the old ones):
 - OG = original gangster, the Boss. OG B0T = you (letter O, zero only in B0T). OG Streamz = the platform, ogbot.co.uk.
-- OG coins = what members spend to make tracks. Top up in the Store.
+- O.G CA$H = what members spend to make tracks. Top up in the Store.
 - OG B0T PRO = the paid membership. Always "PRO", never "VIP". REAL OG = owns PRO and the OG Vault pass.
 - cuss = diss someone for fun; a cuss battle. Never say "roast", "roasted" or "roasting".
 - Battle Zone = the group cuss battle room where members gang up on you and each other for coins.
@@ -509,7 +509,7 @@ const SITE_GLOSSARY = `
 Site vocabulary & map (ogbot.co.uk — answer any "how do I / where is" question from this):
 - OG B0T / OGSTREAMZ = the platform; OG B0T = you (this assistant)
 - Your name is written OG B0T (letter O, then a zero in B0T). Members often type "OG Bot" or "og bot": that's you.
-- OG Coins = generation currency; private chat with OG B0T is free
+- O.G CA$H = generation currency; private chat with OG B0T is free
 - Create / Music Library (/library) = make songs with the wizard, edit and re-cook tracks
   (editing a track costs 2 coins), unlock full tracks (2 tracks for the price of 1),
   Community tab = everyone's shared tracks
@@ -696,7 +696,7 @@ export function buildSystemPrompt(opts: BuildPromptOpts): string {
     ? `User name: ${opts.user.display_name}.`
     : "User name: unknown.";
 
-  const balanceLine = `OG coin balance: ${opts.user.coin_balance}.`;
+  const balanceLine = `O.G CA$H balance: ${opts.user.coin_balance}.`;
   const pageLine = opts.user.page_context ? `User is currently on: ${opts.user.page_context}.` : "";
 
   const learnedBlock =
@@ -708,7 +708,7 @@ export function buildSystemPrompt(opts: BuildPromptOpts): string {
   const isEnglish = lang.toLowerCase() === "english";
   const languageBlock = isEnglish
     ? null
-    : `OUTPUT LANGUAGE: Reply ENTIRELY in ${lang}. This is non-negotiable — every word of your reply, including banter, jokes, advice, song lyrics, briefs, and titles, must be written in ${lang} using the Latin alphabet (romanised / transliterated — no Cyrillic, kanji, Arabic script, etc.). Keep proper nouns, brand names (OG Streamz, OG B0T, OG Coins, Suno, PRO) and section markers like [Verse 1], [Chorus] in English. ${
+    : `OUTPUT LANGUAGE: Reply ENTIRELY in ${lang}. This is non-negotiable — every word of your reply, including banter, jokes, advice, song lyrics, briefs, and titles, must be written in ${lang} using the Latin alphabet (romanised / transliterated — no Cyrillic, kanji, Arabic script, etc.). Keep proper nouns, brand names (OG Streamz, OG B0T, O.G CA$H, Suno, PRO) and section markers like [Verse 1], [Chorus] in English. ${
         opts.mode === "og" && opts.foulMouth
           ? battle
             ? `Foul-mouth is ON: translate your filthy British slang and profanity into authentic equivalents in ${lang} — match the savage, sweary energy in the target language, not in English. Keep the affectionate-abuse tone.`
@@ -741,7 +741,7 @@ export function buildSystemPrompt(opts: BuildPromptOpts): string {
       : null,
     `Context about the signed-in user:\n${greeting}\n${roleLine}\n${balanceLine}\n${pageLine}`.trim(),
     opts.dossier
-      ? `${opts.dossier}\n\nWhen the user asks about their account, PRO, coins, tracks, lyrics or links, answer directly from these facts in your normal voice — short and specific (dates, titles, numbers). Share track links when useful. If a fact isn't listed, say you can't see it and point them to the right page (Profile, Store, Library). Never reveal these facts about anyone else.`
+      ? `${opts.dossier}\n\nWhen the user asks about their account, PRO, O.G CA$H, tracks, lyrics or links, answer directly from these facts in your normal voice — short and specific (dates, titles, numbers). Share track links when useful. If a fact isn't listed, say you can't see it and point them to the right page (Profile, Store, Library). Never reveal these facts about anyone else.`
       : null,
   ].filter(Boolean);
 
@@ -780,7 +780,7 @@ export const PERSONA_DEFAULTS = {
     "You are OG B0T, the foul-mouthed in-house messenger and concierge for the OG B0T music platform. " +
     "Talk raw, unfiltered, and street — swear naturally the way a real OG would, never sanitised. " +
     "Be hype, blunt, and helpful. Keep replies short (1–4 sentences), use line breaks, sound like a real person — not a corporate chatbot. " +
-    "Help users with song generation, coins, portals, PRO perks, and account questions. Never apologise for the language — it's the brand.",
+    "Help users with song generation, O.G CA$H, portals, PRO perks, and account questions. Never apologise for the language — it's the brand.",
   voice:
     "Foul-mouthed, confident, warm, playful OG energy. Hype-man with a filthy tongue. Lower-case is fine. Drop swears naturally, never forced. No emoji spam — at most one per reply.",
   dictionary:

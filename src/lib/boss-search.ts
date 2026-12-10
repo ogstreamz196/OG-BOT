@@ -36,10 +36,10 @@ export const BOSS_SETTINGS: readonly BossSetting[] = [
     keywords: "users people accounts find member list",
   },
   {
-    title: "Give or take coins",
+    title: "Give or take O.G CA$H",
     where: "Members › pick a member",
     to: "/admin/users",
-    keywords: "grant coins mint balance adjust add remove set balance",
+    keywords: "grant O.G CA$H mint balance adjust add remove set balance",
   },
   {
     title: "PRO, Boss and Dev roles",
@@ -80,11 +80,11 @@ export const BOSS_SETTINGS: readonly BossSetting[] = [
 
   // Money
   {
-    title: "Coin overview",
+    title: "O.G CA$H overview",
     where: area("Money", "Overview"),
     to: "/admin/coins",
     tab: "overview",
-    keywords: "coins supply holders",
+    keywords: "O.G CA$H supply holders",
   },
   {
     title: "Prices & limits",
@@ -115,7 +115,7 @@ export const BOSS_SETTINGS: readonly BossSetting[] = [
     keywords: "payments webhook stripe events credited",
   },
   {
-    title: "Coin check",
+    title: "O.G CA$H check",
     where: area("Money", "Checks"),
     to: "/admin/coins",
     tab: "checks",

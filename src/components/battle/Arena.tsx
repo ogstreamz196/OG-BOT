@@ -118,7 +118,7 @@ export function ArenaHeader({
           <button
             type="button"
             className="ar-icon-btn ar-icon-btn--bank gap-1"
-            aria-label="Bank coins"
+            aria-label="Bank O.G CA$H"
             disabled={bankPending}
             onClick={onBank}
           >
@@ -290,7 +290,7 @@ export function ArenaMessage({
         </p>
         <div className="ar-text">{content}</div>
         {isBot && scoreTenths && scoreTenths > 0 ? (
-          <span className="ar-score" title="Coins that cuss earned">
+          <span className="ar-score" title="O.G CA$H that cuss earned">
             🔥 Cuss scored · +{(scoreTenths / 10).toFixed(2)} OG
           </span>
         ) : null}
@@ -311,7 +311,7 @@ export function ArenaEmpty({ loading }: { loading?: boolean }) {
       ) : (
         <>
           <h3>😈 Think you can handle OG B0T?</h3>
-          <p>Drop your first cuss. Let's see if you can take the heat or bank some OG Coins.</p>
+          <p>Drop your first cuss. Let's see if you can take the heat or bank some O.G CA$H.</p>
         </>
       )}
     </div>
@@ -407,7 +407,7 @@ export function ArenaVipPromo({ open, onClose }: { open: boolean; onClose: () =>
         <p className="ar-silver mt-1 text-sm">The gold crown is for OG B0T PRO members.</p>
         <ul className="ar-white mt-3 space-y-1.5 text-left text-sm">
           <li>👑 Your own gold OG PRO ID in the Battle Zone</li>
-          <li>💸 13% lifetime cashback when your referrals spend coins</li>
+          <li>💸 13% lifetime cashback when your referrals spend O.G CA$H</li>
           <li>🤬 Foul-mouth OG B0T, unfiltered</li>
         </ul>
         <div className="mt-4 grid gap-2">

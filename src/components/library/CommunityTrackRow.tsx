@@ -106,7 +106,7 @@ function CommunityTrackRowImpl({
     try {
       const data = await buyOwnerTrack({ data: { songId: song.id } });
       if (!data?.already) {
-        toast.success(`Full track unlocked + Take 2 free · -${data?.cost ?? fullUnlockCost} coins`);
+        toast.success(`Full track unlocked + Take 2 free · -${data?.cost ?? fullUnlockCost} O.G CA$H`);
       }
       setOwnerUnlockOpen(false);
       await Promise.all([
@@ -143,7 +143,7 @@ function CommunityTrackRowImpl({
       }
       if (!unlockData?.already) {
         toast.success(
-          `Charged ${unlockData?.cost ?? COMMUNITY_DOWNLOAD_COST} OG coins — ${
+          `Charged ${unlockData?.cost ?? COMMUNITY_DOWNLOAD_COST} O.G CA$H — ${
             unlockData?.royalty ?? COMMUNITY_DOWNLOAD_ROYALTY
           } sent to the creator as a royalty.`,
         );
@@ -218,7 +218,7 @@ function CommunityTrackRowImpl({
             <LockKeyhole className="h-3.5 w-3.5" />
           )}
           <span>{fullUnlockCost}</span>
-          <span className="sr-only">OG coins to unlock</span>
+          <span className="sr-only">O.G CA$H to unlock</span>
         </button>
       )}
       {owned ? (
@@ -267,7 +267,7 @@ function CommunityTrackRowImpl({
           type="button"
           onClick={() => setUnlockOpen(true)}
           disabled={!isReady || busy}
-          aria-label={`Download ${title} for ${COMMUNITY_DOWNLOAD_COST} OG coins or 99p`}
+          aria-label={`Download ${title} for ${COMMUNITY_DOWNLOAD_COST} O.G CA$H or 99p`}
           className={cn(
             "inline-flex h-8 shrink-0 items-center gap-0.5 whitespace-nowrap rounded-full border border-primary/40 bg-primary/15 px-2 text-xs font-black tabular-nums leading-none text-primary transition-colors",
             isReady && !busy ? "hover:bg-primary/25" : "opacity-40",
@@ -279,7 +279,7 @@ function CommunityTrackRowImpl({
             <Download className="h-3.5 w-3.5" />
           )}
           <span>{COMMUNITY_DOWNLOAD_COST}</span>
-          <span className="sr-only">OG coins or 99p</span>
+          <span className="sr-only">O.G CA$H or 99p</span>
         </button>
       )}
       {(canShare || (owned && driveLink) || onDelete || onRemix) && (

@@ -9,6 +9,167 @@ export const FLOOD_FRAME = "1m" as const;
 export const FLOOD_STOP_SHARE = 0.5;
 /** A flood trade takes profit at this many dollars after the spread (the quick scalp). */
 export const FLOOD_TP_USD = 2;
+/**
+ * A ranging chart's flood trade (the Boss, 2026-12-07, with a BTC 1-minute screenshot: stop $1.76, take profit
+ * $2.15 on 0.01 lot): take profit at FLOOD_RANGE_USD_PER_001 dollars after the spread for every 0.01 lot, and a
+ * stop about as far (FLOOD_RANGE_STOP_SHARE of that move), so the two sit close together like in the picture.
+ */
+export const FLOOD_RANGE_USD_PER_001 = 2;
+export const FLOOD_RANGE_STOP_SHARE = 0.85;
+/** The take profit's move must be at least this many spreads, or the trade isn't worth the spread. */
+export const FLOOD_RANGE_MIN_SPREADS = 3;
+
+/** The dollars a ranging flood trade aims for on this lot: $2 per 0.01 lot. Pure. */
+export function rangeFloodUsd(lot: number): number {
+  return Number(((FLOOD_RANGE_USD_PER_001 * lot) / 0.01).toFixed(2));
+}
+
+/**
+ * A ranging flood trade's stop distance from the take profit's move (entry to take profit, spread included),
+ * or null when the spread eats too much of it. Pure.
+ */
+export function rangeFloodStop(tpMove: number, spread: number): number | null {
+  if (!(tpMove > 0)) return null;
+  if (spread > 0 && tpMove < FLOOD_RANGE_MIN_SPREADS * spread) return null;
+  return tpMove * FLOOD_RANGE_STOP_SHARE;
+}
+
+/**
+ * The range on a 1-minute chart (the Boss, 2026-12-07: "Sometimes the range changes so make the tp and sl
+ * appropriate"): the highest high and lowest low of the last RANGE_CANDLES closed candles, when price has
+ * touched both edges at least twice and hasn't trended through the box. Null when it isn't ranging. Pure.
+ */
+export const RANGE_CANDLES = 60;
+export type RangeBox = { top: number; bottom: number; height: number };
+export function rangeBox(cs: { h: number; l: number; c: number }[], n = RANGE_CANDLES): RangeBox | null {
+  const box = cs.slice(-n);
+  if (box.length < n) return null;
+  const top = Math.max(...box.map((c) => c.h));
+  const bottom = Math.min(...box.map((c) => c.l));
+  const height = top - bottom;
+  if (!(height > 0)) return null;
+  // Touches: separate visits to the top and bottom fifth of the box.
+  const visits = (near: (c: { h: number; l: number }) => boolean) => {
+    let n = 0;
+    let inside = false;
+    for (const c of box) {
+      const at = near(c);
+      if (at && !inside) n++;
+      inside = at;
+    }
+    return n;
+  };
+  const tops = visits((c) => c.h >= top - 0.2 * height);
+  const bottoms = visits((c) => c.l <= bottom + 0.2 * height);
+  const drift = Math.abs(box[box.length - 1].c - box[0].c);
+  if (tops < 2 || bottoms < 2 || drift > 0.6 * height) return null;
+  return { top, bottom, height };
+}
+
+/**
+ * Flood's grid on a range (the Boss, 2026-12-07: "when in flood mode just add loads in both direction at tops
+ * and bottoms of range"): GRID_LAYERS sell limits just under the top and buy limits just over the bottom, each
+ * with a stop GRID_STOP_OUT of the height outside the range and a take profit GRID_TP of the height back
+ * towards the middle, so the levels grow and shrink with the range. Only limits on the right side of the price
+ * (sells above, buys below) and only when the take profit's move is at least FLOOD_RANGE_MIN_SPREADS spreads. Pure.
+ */
+export const GRID_LAYERS = 3;
+/** The markets flood lays a grid on (the uncapped ones, one candle read each a minute). */
+export const GRID_MARKETS = ["BTCUSD", "XAUUSD"];
+/** A grid order's confidence: at the account's floor (a rule, not a chart read). */
+export const GRID_CONFIDENCE = 70;
+export const GRID_DEPTHS = [0.05, 0.15, 0.25] as const;
+export const GRID_STOP_OUT = 0.2;
+export const GRID_TP = 0.4;
+export type GridOrder = { direction: "BUY" | "SELL"; entry: number; stop: number; tp: number };
+export function rangeGrid(box: RangeBox, price: number, spread: number, dp: number): GridOrder[] {
+  const r = (x: number) => Number(x.toFixed(dp));
+  const h = box.height;
+  if (!(GRID_TP * h >= FLOOD_RANGE_MIN_SPREADS * Math.max(spread, 0))) return [];
+  const out: GridOrder[] = [];
+  for (const d of GRID_DEPTHS.slice(0, GRID_LAYERS)) {
+    const sell = box.top - d * h;
+    if (sell > price + spread)
+      out.push({ direction: "SELL", entry: r(sell), stop: r(box.top + GRID_STOP_OUT * h), tp: r(sell - GRID_TP * h) });
+    const buy = box.bottom + d * h;
+    if (buy < price - spread)
+      out.push({ direction: "BUY", entry: r(buy), stop: r(box.bottom - GRID_STOP_OUT * h), tp: r(buy + GRID_TP * h) });
+  }
+  return out;
+}
+
+/* ── Flood quality (the Boss, 2026-12-09: "How would you increase the frequency of winning trades… do all") ──
+ * Seven days of flood results: gold won 30% at night and 27% in New York (−$424 of −$525), and in London both
+ * markets won over half their trades but lost money because the average loss was bigger than the average win. */
+
+/** Gold flood only in London and the London–New York overlap (07:00–16:00 UTC). Other markets any time. Pure. */
+export const FLOOD_GOLD_UTC = { from: 7, to: 16 } as const;
+export function floodHoursOk(market: string, now = Date.now()): boolean {
+  if (!market.startsWith("XAU")) return true;
+  const h = new Date(now).getUTCHours();
+  return h >= FLOOD_GOLD_UTC.from && h < FLOOD_GOLD_UTC.to;
+}
+
+/** A spread wider than this means a flood trade starts too far behind (gold's is usually about 0.47–0.52). */
+export const FLOOD_MAX_SPREAD: Record<string, number> = { XAUUSD: 0.6, BTCUSD: 25 };
+export function floodSpreadOk(market: string, spread: number | null | undefined): boolean {
+  const max = FLOOD_MAX_SPREAD[market];
+  return !max || !(Number(spread) > max);
+}
+
+/**
+ * The bigger picture agrees (LuxAlgo-style confluence): when the 15-minute chart is a clean trend, flood only
+ * trades its way. Mixed or choppy 15 minutes: both ways (a range). Unknown: allowed. Pure.
+ */
+export function trendAllows(
+  direction: "BUY" | "SELL",
+  htf: { direction: "BUY" | "SELL"; quality: string } | null | undefined,
+): boolean {
+  return !htf || htf.quality !== "Clean" || htf.direction === direction;
+}
+
+/**
+ * Flood's own record per market and session (real results after the spread, from mt5_trades): a market-session
+ * that lost money on both its older 70% and its newest 30% of at least FLOOD_REC_MIN trades in FLOOD_REC_DAYS is
+ * switched off for flood, the same "holds on unseen data" rule as the signal plan's market records. Pure.
+ */
+export const FLOOD_REC_DAYS = 14;
+export const FLOOD_REC_MIN = 25;
+export type FloodResult = { market: string; opened_at: string | null; profit: number | null };
+export function floodSessionOff(
+  rows: FloodResult[],
+  market: string,
+  session: (ms: number) => string,
+  now = Date.now(),
+): boolean {
+  const here = session(now);
+  const mine = rows
+    .filter((r) => r.market === market && r.opened_at && Number.isFinite(Number(r.profit)))
+    .filter((r) => session(Date.parse(r.opened_at as string)) === here)
+    .sort((a, b) => Date.parse(a.opened_at as string) - Date.parse(b.opened_at as string));
+  if (mine.length < FLOOD_REC_MIN) return false;
+  const cut = Math.floor(mine.length * 0.7);
+  const avg = (xs: FloodResult[]) => xs.reduce((a, r) => a + Number(r.profit), 0) / xs.length;
+  return avg(mine.slice(0, cut)) < 0 && avg(mine.slice(cut)) < 0;
+}
+
+/**
+ * Break-even (so losers become small or free): once a flood trade is up by its stop distance, its stop moves to
+ * the entry plus the spread (a buy closes on the bid, a sell on the ask). Null when it isn't time, or the stop is
+ * already at or past the entry. Pure.
+ */
+export function breakEvenStop(
+  t: { direction: "BUY" | "SELL"; entry: number; stop: number },
+  price: number,
+  spread: number,
+): number | null {
+  const side = t.direction === "BUY" ? 1 : -1;
+  const risk = (t.entry - t.stop) * side;
+  if (!(risk > 0) || !Number.isFinite(price)) return null;
+  if ((price - t.entry) * side < risk) return null;
+  return t.entry + side * Math.max(0, spread || 0);
+}
+
 /** The confidence a flood signal needs (the same floor as every trade on the account). */
 export const FLOOD_MIN_CONFIDENCE = 70;
 
@@ -18,7 +179,29 @@ type Plan = {
   stop: number;
   targets: number[];
   confidencePct: number;
+  market?: string;
+  entryType?: string;
 };
+
+/**
+ * Bitcoin flood trades, tighter (the Boss, 2026-12-07: "increase frequency of trades while on HFT and flood.
+ * Tighter trade entries and TP"; he chose bitcoin only). From the 7 days before: bitcoin flood made +$58 over 217
+ * trades with its take profit ~58 spreads away, while 450 of its limit orders were cancelled unfilled. So a bitcoin
+ * limit waits half as far from the price (more fill), and its stop and take profit are 0.3 of the engine's stop
+ * (~35 spreads instead of ~58), never under BTC_FLOOD.minDist dollars (about 6 spreads of ~$17). At the broker the
+ * take profit is the closer of the Aim low dollar target and the first target (closerTp), never closer than the stop. Gold and forex
+ * keep their levels: gold's take profit is already ~11 spreads and lost $500 that week.
+ */
+export const BTC_FLOOD = { entryShare: 0.5, stopShare: 0.3, minDist: 100 } as const;
+
+/** The take profit nearer the entry (on the profit side); a missing one falls back to the other. Pure. */
+export function closerTp(entry: number, direction: "BUY" | "SELL", a: number, b: number): number {
+  const side = direction === "BUY" ? 1 : -1;
+  const ok = (t: number) => Number.isFinite(t) && side * (t - entry) > 0;
+  if (!ok(b)) return a;
+  if (!ok(a)) return b;
+  return side * (a - b) <= 0 ? a : b;
+}
 
 /** How many flood slots are free: the room left under the cap after the trades already open or waiting. */
 export function floodSlots(open: number, max: number): number {
@@ -26,11 +209,18 @@ export function floodSlots(open: number, max: number): number {
 }
 
 /** The plan with flood's tighter levels: half the stop, targets at 1R, 2R and 3R of that stop. */
-export function floodLevels<T extends Plan>(plan: T, dp: number): T {
-  const r = Math.abs(plan.entry - plan.stop) * FLOOD_STOP_SHARE;
+export function floodLevels<T extends Plan>(plan: T, dp: number, price?: number): T {
   const sign = plan.direction === "BUY" ? 1 : -1;
-  const at = (k: number) => Number((plan.entry + sign * k * r).toFixed(dp));
-  return { ...plan, stop: at(-1), targets: [at(1), at(2), at(3)] };
+  const btc = plan.market?.startsWith("BTC") ?? false;
+  let entry = plan.entry;
+  // Bitcoin's limit waits closer to the price: only a limit on the right side (a buy below, a sell above) moves.
+  if (btc && plan.entryType === "limit" && price !== undefined && Number.isFinite(price) && sign * (price - entry) > 0) {
+    entry = Number((price + (entry - price) * BTC_FLOOD.entryShare).toFixed(dp));
+  }
+  const dist = Math.abs(plan.entry - plan.stop);
+  const r = btc ? Math.max(dist * BTC_FLOOD.stopShare, BTC_FLOOD.minDist) : dist * FLOOD_STOP_SHARE;
+  const at = (k: number) => Number((entry + sign * k * r).toFixed(dp));
+  return { ...plan, entry, stop: at(-1), targets: [at(1), at(2), at(3)] };
 }
 
 /** The card with flood's levels: the stop and take profit lines replaced, the timeframe line marked 🌊. */
@@ -124,7 +314,7 @@ export const STACK_GAP_OF_STOP = 1;
  * At most this many limit orders wait on one market and side (the Boss's 2026-12-03 screenshots: about ten
  * gold buy limits a few points apart filled together and all stopped out, twice in an hour).
  */
-export const PENDING_PER_SIDE = 2;
+export const PENDING_PER_SIDE = 3;
 
 /**
  * Only add to a market when what's already there is winning (the Boss, 2026-12-02: "tweak according to u",
@@ -138,6 +328,8 @@ export function stackBlock(
   same: { status: string; entry: number }[],
   spread: number,
   stopDistance: number,
+  /** A grid order's own spacing (rangeGrid layers sit closer than a whole stop); default a whole stop. */
+  gap = STACK_GAP_OF_STOP * stopDistance,
 ): string | null {
   const side = next.direction === "BUY" ? 1 : -1;
   const label = `${next.market} ${next.direction === "BUY" ? "buys" : "sells"}`;
@@ -147,7 +339,7 @@ export function stackBlock(
     if (!(t.entry > 0)) continue;
     if (t.status === "open" && side * (next.entry - t.entry) < spread)
       return `the open ${label} aren't in profit at this price (no adding to a losing trade)`;
-    if (t.status === "pending" && Math.abs(next.entry - t.entry) < STACK_GAP_OF_STOP * stopDistance)
+    if (t.status === "pending" && Math.abs(next.entry - t.entry) < gap)
       return `a ${label.slice(0, -1)} order already waits near this price`;
   }
   return null;

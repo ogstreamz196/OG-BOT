@@ -53,7 +53,7 @@ export const MICRO_LABEL: Record<MicroStrategy, string> = {
   fade_5s: "Fade the 5-second burst (the opposite)",
   ema_cross: "Fast average cross",
   volume_burst: "Volume burst (buyers vs sellers)",
-  random: "Coin flip (the yardstick)",
+  random: "O.G CA$H flip (the yardstick)",
 };
 
 /**

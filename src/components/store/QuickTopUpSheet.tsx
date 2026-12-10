@@ -78,7 +78,7 @@ export function QuickTopUpSheet({
     }
     const ok = await rc.purchasePackage(pkg);
     if (ok) {
-      toast.success("Coins added — carry on where you left off.");
+      toast.success("O.G CA$H added — carry on where you left off.");
       onOpenChange(false);
     }
   }
@@ -119,11 +119,11 @@ export function QuickTopUpSheet({
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 font-display text-xl font-black">
               <Coins className="h-5 w-5 text-coin" />
-              {short > 0 ? `${short} more coin${short === 1 ? "" : "s"} needed` : "Top up"}
+              {short > 0 ? `${short} more O.G CA$H needed` : "Top up"}
             </DialogTitle>
             <DialogDescription>
-              {reason ? `You need ${needed} coins to ${reason}. ` : ""}
-              You have {balance}. Grab coins here and pick up right where you left off — nothing you
+              {reason ? `You need ${needed} O.G CA$H to ${reason}. ` : ""}
+              You have {balance}. Grab O.G CA$H here and pick up right where you left off — nothing you
               typed is lost.
             </DialogDescription>
           </DialogHeader>
@@ -141,7 +141,7 @@ export function QuickTopUpSheet({
               <span>
                 <span className="flex items-center gap-1.5 text-sm font-black">
                   <Sparkles className="h-3.5 w-3.5 text-primary" />
-                  {CUSTOM_COIN_UNIT.coins} OG Coins
+                  {CUSTOM_COIN_UNIT.coins} O.G CA$H
                 </span>
                 <span className="text-xs text-muted-foreground">Quickest top-up</span>
               </span>
@@ -164,7 +164,7 @@ export function QuickTopUpSheet({
                 )}
               >
                 <span>
-                  <span className="text-sm font-black">{p.coins} OG Coins</span>
+                  <span className="text-sm font-black">{p.coins} O.G CA$H</span>
                   <span className="block text-xs text-muted-foreground">{p.label} pack</span>
                 </span>
                 <span className="flex items-center gap-2 text-sm font-black tabular-nums">

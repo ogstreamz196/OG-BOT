@@ -344,7 +344,7 @@ Deno.serve(async (req) => {
           return json(
             {
               error: insufficient
-                ? `Editing a track costs ${EDIT_COST} coins — top up to continue`
+                ? `Editing a track costs ${EDIT_COST} O.G CA$H — top up to continue`
                 : "Could not charge for this edit",
               code: insufficient ? "insufficient_coins" : "charge_failed",
             },
@@ -450,7 +450,7 @@ Deno.serve(async (req) => {
         // started again once the member has coins.
         const minBalance = t.reason === "min_balance";
         const message = minBalance
-          ? "You need at least 5 OG coins in your balance to create a song. Making it is free — earn coins by inviting friends, or top up."
+          ? "You need at least 5 O.G CA$H in your balance to create a song. Making it is free — earn O.G CA$H by inviting friends, or top up."
           : "Couldn't start your song. Please try again.";
         await admin
           .from("songs")
@@ -627,7 +627,7 @@ Deno.serve(async (req) => {
       await refund(admin, user.id, songId, "Suno did not return a task ID", coinCost);
       return json({
         accepted: false,
-        error: "The music engine didn't accept the job. Your coins were refunded.",
+        error: "The music engine didn't accept the job. Your O.G CA$H were refunded.",
       });
     }
 

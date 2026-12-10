@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils";
  *   generation jobs settle.
  * - Mobile: shows just the icon + number with a "+" affordance, links
  *   straight to /buy-coins (44px tap target).
- * - sm+: shows the "OG coins" label too.
+ * - sm+: shows the "O.G CA$H" label too.
  */
 export function CoinBalance({ className }: { className?: string }) {
   const { data, isLoading } = useProfile();
@@ -20,7 +20,7 @@ export function CoinBalance({ className }: { className?: string }) {
     return (
       <div
         role="status"
-        aria-label="Loading coin balance"
+        aria-label="Loading O.G CA$H balance"
         aria-busy="true"
         data-coin-balance-pill
         tabIndex={-1}
@@ -33,7 +33,7 @@ export function CoinBalance({ className }: { className?: string }) {
         <span className="h-3.5 w-10 animate-pulse rounded bg-coin/25 sm:h-4 sm:w-14" />
         <span className="hidden h-3 w-14 animate-pulse rounded bg-coin/20 sm:inline-block" />
         <span className="ml-0.5 h-5 w-5 shrink-0 animate-pulse rounded-full bg-coin/25 sm:h-[1.25rem] sm:w-[1.25rem]" />
-        <span className="sr-only">Loading coin balance…</span>
+        <span className="sr-only">Loading O.G CA$H balance…</span>
       </div>
     );
   }
@@ -50,8 +50,8 @@ export function CoinBalance({ className }: { className?: string }) {
       to="/buy-coins"
       preload="intent"
       data-coin-balance-pill
-      aria-label={`OG coin balance: ${balance}. Tap to buy more.`}
-      title={`OG coin balance: ${full} — tap to buy more`}
+      aria-label={`O.G CA$H balance: ${balance}. Tap to buy more.`}
+      title={`O.G CA$H balance: ${full} — tap to buy more`}
       className={cn(
         "group inline-flex min-h-[36px] max-w-full shrink-0 items-center gap-1.5 rounded-full border-2 border-coin/40 bg-gradient-to-r from-coin/15 via-amber-500/10 to-coin/15 px-2 py-1 shadow-[0_0_18px_-4px_rgba(245,158,11,0.45)] backdrop-blur-md transition-all hover:-translate-y-0.5 hover:border-coin/70 hover:shadow-[0_0_24px_-2px_rgba(245,158,11,0.6)] focus:outline-none focus-visible:ring-2 focus-visible:ring-coin/60 sm:gap-2 sm:px-3.5 sm:py-1.5",
         className,
@@ -72,7 +72,7 @@ export function CoinBalance({ className }: { className?: string }) {
         <span className="hidden sm:inline">{full}</span>
       </span>
       <span className="hidden text-[0.7rem] font-bold uppercase tracking-[0.14em] text-coin/80 sm:inline">
-        OG&nbsp;coins
+        O.G&nbsp;CA$H
       </span>
       <span
         aria-hidden

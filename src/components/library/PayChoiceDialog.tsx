@@ -3,7 +3,7 @@ import { Coins, CreditCard, Loader2 } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 
 /**
- * Last step before a track cooks: pay with OG coins or £0.99 by card. Either
+ * Last step before a track cooks: pay with O.G CA$H or £0.99 by card. Either
  * way the track comes out fully unlocked (download, share, edit).
  */
 export function PayChoiceDialog({
@@ -66,7 +66,7 @@ export function PayChoiceDialog({
             )}
             <span className="min-w-0 flex-1">
               <span className="block font-black uppercase tracking-wide">
-                Pay {coinCost} OG coins
+                Pay {coinCost} O.G CA$H
               </span>
               <span className="block text-xs text-muted-foreground">
                 {enough
@@ -80,7 +80,7 @@ export function PayChoiceDialog({
               to="/store"
               className="-mt-1 text-center text-xs font-bold text-amber-300 underline underline-offset-4"
             >
-              Top up coins in the OG Store
+              Top up O.G CA$H in the OG Store
             </Link>
           ) : null}
 
@@ -101,7 +101,7 @@ export function PayChoiceDialog({
                   Pay {cardPriceLabel} by card
                 </span>
                 <span className="block text-xs text-muted-foreground">
-                  Card, Apple Pay or Google Pay. Coins stay untouched.
+                  Card, Apple Pay or Google Pay. O.G CA$H stay untouched.
                 </span>
               </span>
             </button>

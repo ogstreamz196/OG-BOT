@@ -132,8 +132,8 @@ export function nonMemberLockReply(
   const who = name ? esc(name) : "mate";
   return (
     pick(NON_MEMBER_LOCK, rand).replace("{name}", who) +
-    "\n\n🏆 Unlock the <b>OG Sports Guide</b> in the Store for just <b>10 OG Coins</b> — or go <b>PRO</b> and it's included free.\n" +
-    "💸 Skint? Earn coins by inviting your mates with your OG code, or 5 coins is only 99p.\n" +
+    "\n\n🏆 Unlock the <b>OG Sports Guide</b> in the Store for just <b>10 O.G CA$H</b> — or go <b>PRO</b> and it's included free.\n" +
+    "💸 Skint? Earn O.G CA$H by inviting your mates with your OG code, or 5 O.G CA$H is only 99p.\n" +
     "👉 Sign up, then the whole card's yours."
   );
 }
@@ -184,7 +184,7 @@ const BANTER_FINISHED = [
   "That {event} result had a few of you very quiet, didn't it 💀",
 ];
 const BANTER_GENERAL = [
-  "😴 Quiet in here. Members get the full fixture list on tap — the rest of you get me being bored.",
+  "Members get the full fixture list on tap. The rest of you get the highlights 👀",
   "Reminder: the people getting every game and kickoff time are the ones who signed up. Just saying 👑",
   "Freeloaders lurking, members eating. Same as every day in here 😏",
 ];

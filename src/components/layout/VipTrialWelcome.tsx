@@ -13,7 +13,7 @@ const PERKS = [
   ["🤬", "Foul Mouth OG B0T", "Unfiltered cussing & UK slang — amp it up to Demon level"],
   ["🌍", "Any language", "Chat in 29 languages (free for everyone, forever)"],
   ["⚡", "Priority AI", "Fast-lane replies and song writing"],
-  ["🪙", "Daily safety net", "10 free coins a day if you run low"],
+  ["🪙", "Daily safety net", "10 free O.G CA$H a day if you run low"],
   ["🖼️", "Free image edits", "1 free private-chat edit every 4 hours"],
   ["👑", "Gold PRO badge", "Stand out in Battle Zone and releases"],
 ] as const;

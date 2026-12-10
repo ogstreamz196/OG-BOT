@@ -36,6 +36,28 @@ function subAppPackages() {
   };
 }
 
+// OG SIGNAL ENGINE (tools/signal-engine): the signals scanner the Boss's PC runs, built from this same code on
+// every build so the PC always gets what's deployed (served by /api/public/signal-engine). Never fails the build:
+// on any error the engine module is empty and the PC keeps running its current version.
+let engineCode: Promise<string> | null = null;
+function signalEngine() {
+  const id = "\0virtual:signal-engine";
+  return {
+    name: "signal-engine",
+    resolveId: (s: string) => (s === "virtual:signal-engine" ? id : null),
+    async load(s: string) {
+      if (s !== id) return null;
+      engineCode ??= import("./tools/signal-engine/build.mjs")
+        .then((m) => m.buildEngine())
+        .catch((e: Error) => {
+          console.warn(`[signal-engine] not built: ${e.message}`);
+          return "";
+        });
+      return `export default ${JSON.stringify(await engineCode)};`;
+    },
+  };
+}
+
 export default defineConfig({
   tanstackStart: {
     // Redirect TanStack Start's bundled server entry to src/server.ts (our SSR error wrapper).
@@ -63,6 +85,7 @@ export default defineConfig({
       // SUB APPS (SUB-APPS/<id>): the ready-to-build Android and iOS zips, made fresh on every build so OG VAULT's
       // download links (/sub-apps/<id>/repos/) always match the code. Never fails the site build.
       subAppPackages(),
+      signalEngine(),
       mcpPlugin(),
       legacyCssPlugin(),
       VitePWA({

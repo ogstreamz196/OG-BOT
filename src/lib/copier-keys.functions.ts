@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { isBossUser } from "./boss-role";
 
 // A signed-in member's own copier (the /copier page): what the Boss gave
 // them, whether it's running, and their own pause. Only ever their own key
@@ -10,7 +11,7 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 async function isBoss(userId: string): Promise<boolean> {
   try {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data } = await supabaseAdmin.rpc("has_role", { _user_id: userId, _role: "boss" });
+    const data = await isBossUser(supabaseAdmin, userId);
     return data === true;
   } catch {
     return false;

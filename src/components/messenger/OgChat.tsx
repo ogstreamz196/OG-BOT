@@ -688,7 +688,7 @@ export function OgChat({
             <span className="hidden items-center gap-1.5 text-muted-foreground sm:mr-auto sm:inline-flex">
               <OgAvatar size={18} />
               <span className="font-semibold">
-                {balance} coin{balance === 1 ? "" : "s"}
+                {balance} O.G CA$H
               </span>
             </span>
             {/* OG/Safe mode toggle removed — Foul Mouth is the single tone control. */}
@@ -769,7 +769,7 @@ export function OgChat({
                     Ask anything. Private chat is free.
                   </p>
                   <p className="text-xs font-semibold uppercase tracking-[0.2em] text-primary/80">
-                    {balance} coins left
+                    {balance} O.G CA$H left
                   </p>
                 </div>
                 {showQuickStarts && (
@@ -975,7 +975,7 @@ export function OgChat({
       {isOut && user && (
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive sm:px-4">
           <span className="min-w-0 break-words font-semibold">
-            You're out of OG coins. Don't sweat — your balance resets to 5 tomorrow.
+            You're out of O.G CA$H. Don't sweat — your balance resets to 5 tomorrow.
           </span>
           <Link
             to="/buy-coins"
@@ -1101,7 +1101,7 @@ export function OgChat({
                 : recording
                   ? "Listening… tap mic to stop"
                   : isOut
-                    ? "Out of coins — top up to chat"
+                    ? "Out of O.G CA$H — top up to chat"
                     : attachment
                       ? "Ask about this image…"
                       : "Message OG B0T…"
@@ -1145,7 +1145,7 @@ export function OgChat({
             ·
           </span>
           <span>
-            <span className="font-bold text-foreground/90">{balance}</span> coin
+            <span className="font-bold text-foreground/90">{balance}</span> O.G CA$H
             {balance === 1 ? "" : "s"} left
           </span>
         </p>
@@ -1184,7 +1184,7 @@ function VipFoulPromo({
         <ul className="mt-3 space-y-1 text-left text-xs text-foreground/90">
           <li>🔥 Unfiltered OG B0T persona</li>
           <li>👑 Your own OG PRO ID and gold badge</li>
-          <li>⚡ Priority replies + daily 10-coin safety net</li>
+          <li>⚡ Priority replies + daily 10 O.G CA$H safety net</li>
         </ul>
         <div className="mt-4 grid gap-2">
           <a

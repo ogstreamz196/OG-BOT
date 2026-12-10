@@ -80,7 +80,7 @@ export function CoinAuditPage() {
   const isUuid = /^[0-9a-f-]{36}$/i.test(userId.trim());
 
   return (
-    <DashboardShell title="Coin Balance Audit">
+    <DashboardShell title="O.G CA$H Balance Audit">
       <div className="w-full min-w-0 space-y-6">
         <div className="og-panel rounded-2xl border border-border bg-card p-6 shadow-card">
           <div className="mb-4 flex items-center gap-2">
@@ -88,7 +88,7 @@ export function CoinAuditPage() {
             <h2 className="text-lg font-bold">Balances against the ledger</h2>
           </div>
           <p className="mb-4 text-sm text-muted-foreground">
-            Every coin move is written to the ledger, so each member's balance should equal the sum
+            Every O.G CA$H move is written to the ledger, so each member's balance should equal the sum
             of their ledger. This checks every member and lists anyone out of step.
           </p>
 
@@ -139,8 +139,8 @@ export function CoinAuditPage() {
               <>
                 <p className="px-6 pt-4 text-xs text-muted-foreground">
                   <b>Use ledger</b> sets the balance to what the history adds up to (use this if you
-                  suspect someone gained coins they shouldn't have). <b>Keep balance</b> leaves
-                  their coins alone and adds a labelled correction to the history. Both are logged.
+                  suspect someone gained O.G CA$H they shouldn't have). <b>Keep balance</b> leaves
+                  their O.G CA$H alone and adds a labelled correction to the history. Both are logged.
                 </p>
                 <div className="overflow-x-auto">
                   <Table>
@@ -200,7 +200,7 @@ export function CoinAuditPage() {
                                 description={
                                   <p>
                                     {r.display_name ?? r.email ?? "This member"} keeps {r.balance}{" "}
-                                    coins and a correction of {r.delta > 0 ? "+" : ""}
+                                    O.G CA$H and a correction of {r.delta > 0 ? "+" : ""}
                                     {r.delta} is added to their ledger.
                                   </p>
                                 }
@@ -287,7 +287,7 @@ function BalanceResetPanel() {
     <div className="space-y-3 rounded-2xl border border-destructive/50 bg-card p-6 shadow-card">
       <div className="flex items-center gap-2">
         <RotateCcw className="h-5 w-5 text-destructive" />
-        <h2 className="text-lg font-bold">Reset every member to {RESET_TARGET} coins</h2>
+        <h2 className="text-lg font-bold">Reset every member to {RESET_TARGET} O.G CA$H</h2>
       </div>
       <p className="text-sm text-muted-foreground">
         Sets every member's balance to {RESET_TARGET}. Boss accounts are left alone. Any old gap

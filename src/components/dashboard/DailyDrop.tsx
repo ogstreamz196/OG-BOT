@@ -59,7 +59,7 @@ export function DailyDrop({ className }: { className?: string }) {
       const res = await claim();
       if (res.claimed) {
         setWon(res.coins);
-        toast.success(`Daily drop: +${res.coins} OG coin${res.coins === 1 ? "" : "s"}!`);
+        toast.success(`Daily drop: +${res.coins} O.G CA$H!`);
       } else {
         toast.info("You've already grabbed today's drop — come back tomorrow.");
       }
@@ -98,9 +98,9 @@ export function DailyDrop({ className }: { className?: string }) {
             {isLoading
               ? "Checking your drop…"
               : available
-                ? "1–3 free OG coins, once a day. Tap to open."
+                ? "1–3 free O.G CA$H, once a day. Tap to open."
                 : won !== null
-                  ? `You bagged ${won} coin${won === 1 ? "" : "s"}. Next drop in ${countdown}.`
+                  ? `You bagged ${won} O.G CA$H. Next drop in ${countdown}.`
                   : `Already claimed. Next drop in ${countdown}.`}
           </p>
         </div>

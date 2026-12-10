@@ -160,7 +160,7 @@ function RefundButton({ row }: { row: PurchaseRow }) {
                 </dd>
               </div>
               <div className="flex items-center justify-between">
-                <dt className="text-muted-foreground">Coins removed from balance</dt>
+                <dt className="text-muted-foreground">O.G CA$H removed from balance</dt>
                 <dd className="flex items-center gap-1 font-bold tabular-nums text-destructive">
                   −{coinAmount}
                   <Coins className="h-3.5 w-3.5 text-coin" />
@@ -684,7 +684,7 @@ export function PurchaseHistory({ collapsible = false }: { collapsible?: boolean
             if (rows.length === 0) {
               return (
                 <p className="mt-6 text-sm text-muted-foreground">
-                  No coin purchases in this range. Try a wider window.
+                  No O.G CA$H purchases in this range. Try a wider window.
                 </p>
               );
             }
@@ -699,7 +699,7 @@ export function PurchaseHistory({ collapsible = false }: { collapsible?: boolean
                     >
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-2">
-                          <p className="font-medium">Coin purchase</p>
+                          <p className="font-medium">O.G CA$H purchase</p>
                           {refundStatus && (
                             <span
                               className={`rounded-full border px-2 py-0.5 text-[0.7rem] font-bold uppercase tracking-wide ${refundStatus.tone}`}
@@ -718,7 +718,7 @@ export function PurchaseHistory({ collapsible = false }: { collapsible?: boolean
                         <div className="flex items-center gap-1.5 font-bold tabular-nums text-emerald-500">
                           +{row.amount}
                           <Coins className="h-4 w-4 text-coin" />
-                          <span className="text-xs font-medium text-muted-foreground">coins</span>
+                          <span className="text-xs font-medium text-muted-foreground">O.G CA$H</span>
                         </div>
                         {row.stripe ? (
                           <div className="text-xs tabular-nums text-muted-foreground">
@@ -733,7 +733,7 @@ export function PurchaseHistory({ collapsible = false }: { collapsible?: boolean
                                   row.stripe.amountPaid / row.amount,
                                   row.stripe.currency,
                                 )}
-                                /coin)
+                                /O.G CA$H)
                               </span>
                             )}
                           </div>
