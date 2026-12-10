@@ -19,6 +19,8 @@ add to it before merging. See `CLAUDE.md` for the routine.
 
 ## To-do list (handover)
 
+- **Gold's wins are smaller than its losses (2026-12-10).** Today's gold: 50% won, average win $2.50 vs loss $4.47. The flood trail (#568) changed on 2026-12-10, so judge it on a few days of trades before tuning FLOOD_TRAIL_START/KEEP; losers still take the full stop. The signal score itself (what the signals bot posts) could also learn from `calibratedConfidence`.
+
 - **The ultimate signal generator (the Boss, 2026-12-09: "Yes" to the plan, step 1 first).** Step 1 is done: the shadow trades live on the PC (#535). Step 2 done (#543, PC check-up #542): Vantage prices from the Boss's MT5 on the PC. Step 3 done (#544): every Vantage market practised nonstop on the PC. Steps 4 and 5 done (#545): records per market and session from the shadow trades, judged on the newest (unseen) trades too, hold losers back and let proven practice markets in. Step 6 was already there (choppy filter, news blackout). Step 8 done (#546): daily records report with allow/stop/undo. Step 7 closed (the Boss, 2026-12-09: "U dont need to make it sole local coz i need internet to trade anyway so continue to use any ai api currently linked to supabase secrets"): no local AI. The AI check stays the existing desk (deskConfirmer, the double-check switch) on the shared AI keys in the secret stores, with its daily budget and no OpenRouter for automatic runs. All steps of the plan are done.
 
 - **OG Signals app (signals.ogbot.co.uk) improvements (the Boss, 2026-12-05: "add all to my to do list").** Done in #479: 2 (guided start) and the simple control room. Remaining, in this order:
@@ -377,6 +379,10 @@ merged work, not open work.
   progress).
 
 ## Log
+
+### 2026-12-10 · Boss's Claude · #574 Confidence from results
+Each score band is judged on its real win rate (`confidence-calibration.ts`, + tests); used for ranking waiting orders and
+the aim-low lot. Checks: bun only.
 
 ### 2026-12-10 · Boss's Claude · #573 Win rate: stacking cap and learned minimum stops
 At most 2 same-direction entries per market per 10 minutes while HFT is on (grid exempt), and each market learns its own
