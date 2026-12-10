@@ -382,7 +382,7 @@ merged work, not open work.
 
 ## Log
 
-### 2026-12-10 · Boss's Claude · #PRNUM The bench by hour
+### 2026-12-10 · Boss's Claude · #576 The bench by hour
 A market's losing UTC hour is benched on its own (`hourBenched`, + test), test trade every 4 hours. Stop-out skip and a
 closer TP1 checked against the data and not built (see AGENTS.md); limit confirmation put on the handover.
 
