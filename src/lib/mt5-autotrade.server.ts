@@ -1102,18 +1102,31 @@ export async function placeAutoTrade(admin: Admin, plan: SignalPlan): Promise<st
       );
       if (!fq.floodSpreadOk(plan.market, spreadsNow[plan.market])) return "skipped: the spread is wide right now";
       const rows = await cached("flood-record", 5 * 60_000, async () => {
-        const { data } = await admin
-          .from(MT5_TABLE)
-          .select("market, opened_at, profit")
-          .eq("flood", true)
-          .eq("status", "closed")
-          .gte("closed_at", new Date(Date.now() - fq.FLOOD_REC_DAYS * 86_400_000).toISOString())
-          .limit(2000);
+        // Without the strategy column yet (migration 20261210140000), read without it: the market and session
+        // benches still work.
+        const read = (cols: string) =>
+          admin
+            .from(MT5_TABLE)
+            .select(cols)
+            .eq("flood", true)
+            .eq("status", "closed")
+            .gte("closed_at", new Date(Date.now() - fq.FLOOD_REC_DAYS * 86_400_000).toISOString())
+            .limit(2000);
+        let { data, error } = await read("market, opened_at, profit, strategy");
+        if (error) ({ data } = await read("market, opened_at, profit"));
         return (data ?? []) as import("./flood-rules").FloodResult[];
       }).catch(() => [] as import("./flood-rules").FloodResult[]);
       const { sessionOf } = await import("./market-record");
       // Losing markets and sessions go on the bench with a test trade every few hours (keep learning, 2026-12-10).
-      const benched = fq.floodSessionOff(rows, plan.market, sessionOf) || fq.marketBenched(rows, plan.market);
+      const sr = await import("./strategy-records");
+      const benched =
+        fq.floodSessionOff(rows, plan.market, sessionOf) ||
+        fq.marketBenched(rows, plan.market) ||
+        sr.strategyBenched(
+          rows as import("./strategy-records").StrategyResult[],
+          plan.market,
+          sr.strategyOf(plan.feeds as Record<string, unknown>),
+        );
       if (benched) {
         const { data: last } = await admin
           .from(MT5_TABLE)
@@ -1368,6 +1381,16 @@ export async function placeAutoTrade(admin: Admin, plan: SignalPlan): Promise<st
     } catch {
       // columns not there yet: the trade still goes ahead
     }
+    try {
+      // Which strategy placed it (strategy-records.ts), so each one is judged on its own trades.
+      const { strategyOf } = await import("./strategy-records");
+      await admin
+        .from(MT5_TABLE)
+        .update({ strategy: strategyOf(plan.feeds as Record<string, unknown>) })
+        .eq("id", row.id);
+    } catch {
+      // column not there yet: the trade still goes ahead
+    }
     const res = await metaApi<TradeReply>("/trade", { method: "POST", body: request });
     const code = res.data?.stringCode ?? "";
     const ticket = res.data?.positionId || res.data?.orderId || null;
@@ -1429,11 +1452,33 @@ async function runLadders(admin: Admin, trades: Mt5Trade[], positions: Position[
   const inLadder = new Set(Object.values(ladders).flatMap((l) => [l.root, ...l.adds.map((a) => a.ticket)]));
   const ladderMarkets = new Set(Object.values(ladders).map((l) => l.market));
 
+  // DCA judges itself too (keep learning, 2026-12-10): a market where its ladders keep losing gets no new ladder,
+  // except one test every few hours (probationDue).
+  const dcaRows = await cached("dca-record", 5 * 60_000, async () => {
+    const { data } = await admin
+      .from(MT5_TABLE)
+      .select("market, opened_at, profit, strategy")
+      .eq("strategy", "dca")
+      .eq("status", "closed")
+      .gte("closed_at", new Date(Date.now() - 14 * 86_400_000).toISOString())
+      .limit(1000);
+    return (data ?? []) as import("./strategy-records").StrategyResult[];
+  }).catch(() => [] as import("./strategy-records").StrategyResult[]);
+  const { strategyBenched } = await import("./strategy-records");
+  const { probationDue } = await import("./flood-rules");
+  const dcaBenched = (m: string) => {
+    if (!strategyBenched(dcaRows, m, "dca")) return false;
+    const last = Math.max(
+      0,
+      ...dcaRows.filter((r) => r.market === m && r.opened_at).map((r) => Date.parse(r.opened_at as string)),
+    );
+    return !probationDue(last || null);
+  };
   // Start: an open trade half its stop distance against.
   if (floorOk)
     for (const t of trades) {
       if (t.status !== "open" || !t.ticket || inLadder.has(t.ticket) || !price.has(t.ticket)) continue;
-      if (t.setup_key?.startsWith("dca:") || t.label === TEST_LABEL) continue;
+      if (t.setup_key?.startsWith("dca:") || t.label === TEST_LABEL || dcaBenched(t.market)) continue;
       const start = d.shouldStart({
         direction: t.direction,
         entry: Number(t.entry),
@@ -1521,6 +1566,8 @@ async function runLadders(admin: Admin, trades: Mt5Trade[], positions: Position[
       .from(MT5_TABLE)
       .update({ ticket, status: "open", opened_at: now, updated_at: now, flood: l.flood })
       .eq("id", (row as { id: string }).id);
+    // Best effort: the strategy column may not be there yet.
+    await admin.from(MT5_TABLE).update({ strategy: "dca" }).eq("id", (row as { id: string }).id);
     l.adds.push({ ticket: String(ticket), entry: p });
     // Every position of the ladder closes together at the new average's take profit.
     const tp = round(d.ladderTp(l), l.decimals);
