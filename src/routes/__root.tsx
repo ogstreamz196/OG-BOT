@@ -184,8 +184,6 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         },
       ],
       scripts: [
-        // Signed-out visitors at "/" go straight to the server-rendered /welcome (fast-start.ts).
-        { children: GUEST_REDIRECT },
         // Styles for older TVs, car screens and phones (no CSS layers).
         { children: LEGACY_CSS_LOADER },
         { children: FONTS_LOADER },
@@ -207,6 +205,9 @@ function RootShell({ children }: { children: ReactNode }) {
   return (
     <html lang="en-GB" className="dark">
       <head>
+        {/* First in the head, before any stylesheet (a script after a stylesheet waits for it to download):
+            signed-out visitors at "/" go straight to the server-rendered /welcome (fast-start.ts). */}
+        <script dangerouslySetInnerHTML={{ __html: GUEST_REDIRECT }} />
         <HeadContent />
         <script dangerouslySetInnerHTML={{ __html: HC_BOOT }} />
       </head>
