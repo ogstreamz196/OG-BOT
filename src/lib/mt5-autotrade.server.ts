@@ -1117,6 +1117,18 @@ export async function placeAutoTrade(admin: Admin, plan: SignalPlan): Promise<st
         return (data ?? []) as import("./flood-rules").FloodResult[];
       }).catch(() => [] as import("./flood-rules").FloodResult[]);
       const { sessionOf } = await import("./market-record");
+      // At most 2 entries the same way per market in 10 minutes (stop-learning.ts stackFull, 2026-12-10).
+      const sl = await import("./stop-learning");
+      const { count: sameWay } = await admin
+        .from(MT5_TABLE)
+        .select("id", { count: "exact", head: true })
+        .eq("market", plan.market)
+        .eq("direction", plan.direction)
+        .in("status", ["open", "closed", "pending"])
+        .gte("created_at", new Date(Date.now() - sl.STACK_MINUTES * 60_000).toISOString());
+      // Range grid layers are exempt: the Boss asked for loads at the range's top and bottom (2026-12-07).
+      if (!(plan.feeds as { grid?: boolean } | undefined)?.grid && sl.stackFull(sameWay ?? 0))
+        return "skipped: already 2 trades this way on this market in the last 10 minutes";
       // Losing markets and sessions go on the bench with a test trade every few hours (keep learning, 2026-12-10).
       const sr = await import("./strategy-records");
       const benched =
@@ -1265,7 +1277,30 @@ export async function placeAutoTrade(admin: Admin, plan: SignalPlan): Promise<st
       if (rangeStop != null) rangeTp = plan.entry + sideT * move;
       if (rangeStop == null) return "skipped: the spread is too big for a ranging flood's $2 target";
     }
-    const eff = risk.effectiveStopDistance(rangeStop ?? stopDistance, spread, plan.market);
+    const eff0 = risk.effectiveStopDistance(rangeStop ?? stopDistance, spread, plan.market);
+    // Each market's learned minimum stop (stop-learning.ts, the Boss, 2026-12-10: "improve the win rate"): stops
+    // too close to the spread kept getting knocked out, so a market widens its own minimum from its results, and
+    // the lot is cut to keep the same dollars at risk.
+    const { cached: cachedS } = await import("./server-cache");
+    const stopRows = await cachedS("stop-learn", 30 * 60_000, async () => {
+      const { data } = await admin
+        .from(MT5_TABLE)
+        .select("market, profit, entry, stop_loss, spread_at_entry")
+        .eq("status", "closed")
+        .gt("spread_at_entry", 0)
+        .gte("closed_at", new Date(Date.now() - 14 * 86_400_000).toISOString())
+        .limit(3000);
+      return ((data ?? []) as { market: string; profit: number | null; entry: number; stop_loss: number; spread_at_entry: number }[])
+        .map((r) => ({
+          market: r.market,
+          profit: r.profit,
+          stopSpreads: Math.abs(Number(r.entry) - Number(r.stop_loss)) / Number(r.spread_at_entry),
+        }));
+    }).catch(() => [] as import("./stop-learning").StopResult[]);
+    const { learnedMinStopSpreads } = await import("./stop-learning");
+    const learnedMin = learnedMinStopSpreads(stopRows, plan.market);
+    const eff = learnedMin != null && spread > 0 ? Math.max(eff0, learnedMin * spread) : eff0;
+    if (!banded && eff > eff0) volume = risk.lotForWiderStop(volume, eff0, eff);
     // Gold's wider minimum stop (5 spreads, was 4) keeps the same dollars at risk: a lot from the band,
     // picked for the 4-spread stop, is cut to match (the risk-sized lot is already sized on the wider stop).
     if (banded)
