@@ -175,6 +175,19 @@ export function marketBenched(rows: FloodResult[], market: string): boolean {
   const wins = mine.filter((r) => Number(r.profit) > 0).length / mine.length;
   return pnl < 0 && wins < BENCH_WIN;
 }
+/**
+ * The bench by hour (the Boss, 2026-12-10: "All", for "bench by hour, not just by session"). The account's 14 days
+ * showed hours inside one session far apart: gold won 19-25% at 19-20 UTC and 36-40% at 11 and 14, but 53-71% at
+ * 12, 13 and 15. So a market's trades opened in this UTC hour are judged on their own, by marketBenched's rule, and
+ * probation lets a test trade through. Pure.
+ */
+export function hourBenched(rows: FloodResult[], market: string, now = Date.now()): boolean {
+  const h = new Date(now).getUTCHours();
+  return marketBenched(
+    rows.filter((r) => r.opened_at && new Date(r.opened_at).getUTCHours() === h),
+    market,
+  );
+}
 /** Whether a benched market or session may take its test trade now (none of its trades in the last few hours). */
 export function probationDue(lastOpenedMs: number | null, now = Date.now()): boolean {
   return lastOpenedMs == null || now - lastOpenedMs >= PROBATION_HOURS * 3_600_000;

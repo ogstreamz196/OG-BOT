@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BTC_FLOOD, closerTp, floodCard, floodLevels, floodPicks, floodSlots, breakEvenStop, floodTrailStop, floodHoursOk, floodSessionOff, floodSpreadOk, rangeBox, rangeFloodStop, rangeFloodUsd, rangeGrid, trendAllows, marketBenched, probationDue } from "./flood-rules";
+import { BTC_FLOOD, closerTp, floodCard, floodLevels, floodPicks, floodSlots, breakEvenStop, floodTrailStop, floodHoursOk, floodSessionOff, floodSpreadOk, rangeBox, rangeFloodStop, rangeFloodUsd, rangeGrid, trendAllows, marketBenched, probationDue, hourBenched } from "./flood-rules";
 
 const plan = {
   direction: "BUY" as const,
@@ -281,5 +281,17 @@ describe("keep learning: the bench and probation (the Boss, 2026-12-10)", () => 
     expect(probationDue(null, now)).toBe(true);
     expect(probationDue(now - 3 * 3_600_000, now)).toBe(false);
     expect(probationDue(now - 4 * 3_600_000, now)).toBe(true);
+  });
+});
+
+describe("the bench by hour (the Boss, 2026-12-10)", () => {
+  it("benches a market's losing hour and leaves its other hours trading", () => {
+    const at = (day: number, h: number) => new Date(Date.UTC(2026, 11, day, h, 5)).toISOString();
+    const rows = [
+      ...Array.from({ length: 10 }, (_, i) => ({ market: "XAUUSD", opened_at: at(i + 1, 19), profit: i % 5 === 0 ? 4 : -5 })),
+      ...Array.from({ length: 10 }, (_, i) => ({ market: "XAUUSD", opened_at: at(i + 1, 13), profit: i % 3 === 0 ? -5 : 4 })),
+    ];
+    expect(hourBenched(rows, "XAUUSD", Date.UTC(2026, 11, 12, 19, 30))).toBe(true);
+    expect(hourBenched(rows, "XAUUSD", Date.UTC(2026, 11, 12, 13, 30))).toBe(false);
   });
 });
