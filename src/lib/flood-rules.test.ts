@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BTC_FLOOD, closerTp, floodCard, floodLevels, floodPicks, floodSlots, breakEvenStop, floodTrailStop, floodHoursOk, floodSessionOff, floodSpreadOk, rangeBox, rangeFloodStop, rangeFloodUsd, rangeGrid, trendAllows } from "./flood-rules";
+import { BTC_FLOOD, closerTp, floodCard, floodLevels, floodPicks, floodSlots, breakEvenStop, floodTrailStop, floodHoursOk, floodSessionOff, floodSpreadOk, rangeBox, rangeFloodStop, rangeFloodUsd, rangeGrid, trendAllows, marketBenched, probationDue } from "./flood-rules";
 
 const plan = {
   direction: "BUY" as const,
@@ -260,5 +260,26 @@ describe("flood trail from clear of the spread (the Boss, 2026-12-10)", () => {
     expect(floodTrailStop({ ...b, stop: 3801 }, 3802, 0.5)).toBeNull();
     expect(floodTrailStop({ ...b, stop: 3801 }, 3803, 0.5)).toBe(3801.5);
     expect(floodTrailStop({ direction: "SELL", entry: 50000, stop: 50200 }, 49950, 17)).toBe(49975);
+  });
+});
+
+describe("keep learning: the bench and probation (the Boss, 2026-12-10)", () => {
+  const row = (i: number, profit: number) => ({
+    market: "XAUJPY",
+    opened_at: new Date(Date.UTC(2026, 11, 1, i)).toISOString(),
+    profit,
+  });
+  it("benches a market losing money and winning under 40% of its last trades", () => {
+    const losing = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((i) => row(i, i % 4 === 0 ? 3 : -5));
+    expect(marketBenched(losing, "XAUJPY")).toBe(true);
+    expect(marketBenched(losing.slice(0, 5), "XAUJPY")).toBe(false); // too few to judge
+    const winning = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((i) => row(i, i % 2 ? 4 : -3));
+    expect(marketBenched(winning, "XAUJPY")).toBe(false);
+  });
+  it("lets one test trade through every 4 hours", () => {
+    const now = Date.UTC(2026, 11, 10, 12);
+    expect(probationDue(null, now)).toBe(true);
+    expect(probationDue(now - 3 * 3_600_000, now)).toBe(false);
+    expect(probationDue(now - 4 * 3_600_000, now)).toBe(true);
   });
 });

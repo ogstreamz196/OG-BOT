@@ -1112,8 +1112,20 @@ export async function placeAutoTrade(admin: Admin, plan: SignalPlan): Promise<st
         return (data ?? []) as import("./flood-rules").FloodResult[];
       }).catch(() => [] as import("./flood-rules").FloodResult[]);
       const { sessionOf } = await import("./market-record");
-      if (fq.floodSessionOff(rows, plan.market, sessionOf))
-        return "skipped: this market keeps losing in this session (switches back on when it improves)";
+      // Losing markets and sessions go on the bench with a test trade every few hours (keep learning, 2026-12-10).
+      const benched = fq.floodSessionOff(rows, plan.market, sessionOf) || fq.marketBenched(rows, plan.market);
+      if (benched) {
+        const { data: last } = await admin
+          .from(MT5_TABLE)
+          .select("opened_at, created_at")
+          .eq("market", plan.market)
+          .order("created_at", { ascending: false })
+          .limit(1)
+          .maybeSingle();
+        const at = Date.parse((last?.opened_at ?? last?.created_at ?? "") as string);
+        if (!fq.probationDue(Number.isFinite(at) ? at : null))
+          return "skipped: this market is losing lately (on the bench, a test trade every few hours)";
+      }
     }
     const waitingOrder = plan.entryType !== "market";
     let replaceOrder: { id: string; ticket: string | null } | null = null;

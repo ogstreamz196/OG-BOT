@@ -154,6 +154,33 @@ export function floodSessionOff(
 }
 
 /**
+ * Keep learning, keep changing (the Boss, 2026-12-10: "Always change up strat to avoid loosing, constantly learn and
+ * keep self improving"). A market that loses on its own record (at least BENCH_MIN of its last trades in
+ * FLOOD_REC_DAYS, losing money AND winning under BENCH_WIN of them) goes on the bench: its trades stop and the
+ * other markets carry on, so frequency moves to what's working. A benched market is never shut for good: one trade
+ * is let through every PROBATION_HOURS as a test, and the newest results decide, so it comes back as soon as it
+ * wins again. The same probation lets a losing session (floodSessionOff) test itself. Pure.
+ */
+export const BENCH_MIN = 8;
+export const BENCH_LAST = 20;
+export const BENCH_WIN = 0.4;
+export const PROBATION_HOURS = 4;
+export function marketBenched(rows: FloodResult[], market: string): boolean {
+  const mine = rows
+    .filter((r) => r.market === market && r.opened_at && Number.isFinite(Number(r.profit)))
+    .sort((a, b) => Date.parse(b.opened_at as string) - Date.parse(a.opened_at as string))
+    .slice(0, BENCH_LAST);
+  if (mine.length < BENCH_MIN) return false;
+  const pnl = mine.reduce((a, r) => a + Number(r.profit), 0);
+  const wins = mine.filter((r) => Number(r.profit) > 0).length / mine.length;
+  return pnl < 0 && wins < BENCH_WIN;
+}
+/** Whether a benched market or session may take its test trade now (none of its trades in the last few hours). */
+export function probationDue(lastOpenedMs: number | null, now = Date.now()): boolean {
+  return lastOpenedMs == null || now - lastOpenedMs >= PROBATION_HOURS * 3_600_000;
+}
+
+/**
  * The flood trail (the Boss, 2026-12-10: "we can use trail sl from when order gets clear of spread"): once a trade
  * is clear of the spread (up FLOOD_TRAIL_START spreads), its stop locks FLOOD_TRAIL_KEEP of the gain and follows
  * it, only ever forward. The first lock is TRAIL_PROFIT_SPREADS-like: 1.2 spreads, so a stop-out is a profit after
