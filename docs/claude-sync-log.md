@@ -378,7 +378,7 @@ merged work, not open work.
 
 ## Log
 
-### 2026-12-10: Cron gate fix (#PRNUM)
+### 2026-12-10: Cron gate fix (#562)
 My #561 gate kept `SELECT` inside the PL/pgSQL block (the stored command starts with a new line; trim() kept it), so at 00:40 UTC the watch job failed with "query has no destination" when the gate opened. The dry run hadn't caught it because the gate was closed then. Fixed live (THEN PERFORM) and tested with the gate forced open in a rolled-back block; the migration file now does the same.
 
 ### 2026-12-10: Copier feed shares its reads; cloud timers sleep while the PC runs (#561)
