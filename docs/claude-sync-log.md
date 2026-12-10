@@ -378,7 +378,7 @@ merged work, not open work.
 
 ## Log
 
-### 2026-12-10: Copy Trader B0T stops sending the daily market records card (#PRNUM)
+### 2026-12-10: Copy Trader B0T stops sending the daily market records card (#565)
 The Boss called it random market info he doesn't care about. It was signal plan step 8's 08:00 records card (sent 08:11 today). Switched off with `DAILY_RECORDS_CARD_OFF`; the records themselves keep working.
 
 ### 2026-12-10: Engine's busy state held on the PC (#563)
