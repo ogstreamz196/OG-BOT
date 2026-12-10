@@ -378,6 +378,9 @@ merged work, not open work.
 
 ## Log
 
+### 2026-12-10: Balance floor: no trading under 20 (#PRNUM)
+The Boss: stop all bots under 20 USD/GBP (the account's own currency). AGENTS.md "Balance floor"; house rule in CLAUDE.md. Server (placeAutoTrade, pending cancel, manual re-entries, Telegram once each way) and members' copier (`under_floor()`, ships with their self-update). Checked by syntax build and py_compile; full checks couldn't run here.
+
 ### 2026-12-10: Copy Trader B0T stops sending the daily market records card (#565)
 The Boss called it random market info he doesn't care about. It was signal plan step 8's 08:00 records card (sent 08:11 today). Switched off with `DAILY_RECORDS_CARD_OFF`; the records themselves keep working.
 
