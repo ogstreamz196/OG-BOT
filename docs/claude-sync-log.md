@@ -378,6 +378,9 @@ merged work, not open work.
 
 ## Log
 
+### 2026-12-10: Balance floor false alarms fixed (#PRNUM)
+#566 believed a 0.00 balance from MetaApi (saved 09:22) while the account held 151.17: followAutoTrades read the stale 0 ("under"), placeAutoTrade read the live 151.17 ("back on"), and OG B0T sent the Boss the two messages over and over. Now 0 counts as unknown everywhere, only a balance from the last 15 minutes can clear the waiting orders, and floor messages are at most one per 30 minutes. My mistake: I took the 0 at face value instead of treating it as a missing answer.
+
 ### 2026-12-10: Balance floor: no trading under 20 (#566)
 The Boss: stop all bots under 20 USD/GBP (the account's own currency). AGENTS.md "Balance floor"; house rule in CLAUDE.md. Server (placeAutoTrade, pending cancel, manual re-entries, Telegram once each way) and members' copier (`under_floor()`, ships with their self-update). Checked by syntax build and py_compile; full checks couldn't run here.
 
