@@ -19,7 +19,7 @@ add to it before merging. See `CLAUDE.md` for the routine.
 
 ## To-do list (handover)
 
-- **Keep learning: results per strategy (the Boss, 2026-12-10).** The bench (#570) judges by market and session, because `mt5_trades` doesn't record which strategy placed a trade (signal, range, grid, stack, mirror, DCA). Next: a migration adding `mt5_trades.strategy text` (IF NOT EXISTS; Lovable must apply it), saved best-effort like `flood`, then bench each strategy per market the same way, and run the record count on the PC (database credits rule). Last 14 days of flood: BTC +55 (61% wins), gold −548 (40%), XAU/EUR +47; small FX pairs mostly losing.
+- **Apply migration 20261210140000 (mt5_trades.strategy) on the live database.** The code (#PRNUM) is merged and works without it; until it's applied no trade is tagged, so strategies can't be benched on their own. Two idempotent lines (ALTER TABLE ... ADD COLUMN IF NOT EXISTS strategy text; CREATE INDEX IF NOT EXISTS ...). The Boss's Claude was blocked from running it 2026-12-10 and asked the Boss.
 
 - **The ultimate signal generator (the Boss, 2026-12-09: "Yes" to the plan, step 1 first).** Step 1 is done: the shadow trades live on the PC (#535). Step 2 done (#543, PC check-up #542): Vantage prices from the Boss's MT5 on the PC. Step 3 done (#544): every Vantage market practised nonstop on the PC. Steps 4 and 5 done (#545): records per market and session from the shadow trades, judged on the newest (unseen) trades too, hold losers back and let proven practice markets in. Step 6 was already there (choppy filter, news blackout). Step 8 done (#546): daily records report with allow/stop/undo. Step 7 closed (the Boss, 2026-12-09: "U dont need to make it sole local coz i need internet to trade anyway so continue to use any ai api currently linked to supabase secrets"): no local AI. The AI check stays the existing desk (deskConfirmer, the double-check switch) on the shared AI keys in the secret stores, with its daily budget and no OpenRouter for automatic runs. All steps of the plan are done.
 
@@ -379,6 +379,10 @@ merged work, not open work.
   progress).
 
 ## Log
+
+### 2026-12-10 · Boss's Claude · #PRNUM Results per strategy
+Each order saved with its strategy (`strategy-records.ts`, migration 20261210140000); a strategy losing on a market is
+benched there by itself, with the 4-hour test trade; DCA too. Safe without the column. Checks: bun syntax and tests only.
 
 ### 2026-12-10 · Boss's Claude · #570 Keep learning: the bench and probation
 Losing markets (last 20 trades in the red, under 40% wins) and losing sessions go on the bench, with a test trade every
