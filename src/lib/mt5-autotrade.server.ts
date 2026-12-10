@@ -1167,15 +1167,19 @@ export async function placeAutoTrade(admin: Admin, plan: SignalPlan): Promise<st
         direction: string | null;
       }[];
       const { limitBookChoice, limitOrdersMax } = await import("./flood-rules");
+      // Ranked by each score band's real win rate, not the score itself (confidence-calibration.ts).
+      const cal = await import("./confidence-calibration");
+      const cRows = await confRows(admin);
+      const real = (c: number | null | undefined) => Number(cal.calibratedConfidence(cRows, c) ?? 0);
       const choice = limitBookChoice(
         book.map((o) => ({
           id: o.id,
           market: o.market,
-          confidence: Number(o.confidence_pct ?? 0),
+          confidence: real(o.confidence_pct),
           direction: o.direction ?? undefined,
         })),
         plan.market,
-        plan.confidencePct,
+        real(plan.confidencePct),
         limitOrdersMax(balance),
         plan.direction,
       );
@@ -1218,7 +1222,13 @@ export async function placeAutoTrade(admin: Admin, plan: SignalPlan): Promise<st
     if (aim.on && cs.lotBand) {
       // Capped at 0.05 lot unless the large band is picked (the Boss, 2026-12-02: 0.1-lot losses on crosses).
       const { aimBandLot } = await import("./pair-guards");
-      volume = aimBandLot(cf.lotForBand(cs.lotBand, plan.confidencePct), cs.lotBand);
+      // The lot follows the score band's real win rate, not the score itself (confidence-calibration.ts).
+      const cc = await import("./confidence-calibration");
+      const cRows = await confRows(admin);
+      volume = aimBandLot(
+        cf.lotForBand(cs.lotBand, cc.calibratedConfidence(cRows, plan.confidencePct)),
+        cs.lotBand,
+      );
       banded = true;
     } else if (cs.lotBand) {
       // Every trade stays inside the lot range picked on the card (the Boss, 2026-12-03: "let HFT respect
@@ -1460,6 +1470,21 @@ export async function placeAutoTrade(admin: Admin, plan: SignalPlan): Promise<st
     console.warn("[mt5] auto-trade failed", e instanceof Error ? e.message : "error");
     return "failed: error";
   }
+}
+
+async function confRows(admin: Admin) {
+  const cc = await import("./confidence-calibration");
+  const { cached } = await import("./server-cache");
+  return cached("conf-cal", 30 * 60_000, async () => {
+    const { data } = await admin
+      .from(MT5_TABLE)
+      .select("confidence_pct, profit")
+      .eq("status", "closed")
+      .not("profit", "is", null)
+      .gte("closed_at", new Date(Date.now() - cc.CAL_DAYS * 86_400_000).toISOString())
+      .limit(3000);
+    return (data ?? []) as import("./confidence-calibration").ConfResult[];
+  }).catch(() => [] as import("./confidence-calibration").ConfResult[]);
 }
 
 /* ── DCA ladders (dca-rules.ts) ────────────────────────────────────────── */
