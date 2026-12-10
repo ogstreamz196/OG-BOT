@@ -79,6 +79,8 @@ export async function setOverride(
 
 const PREV_KEY = "signals.records.prev";
 const SENT_KEY = "signals.records.sent";
+/** The Boss switched the 08:00 records card off (2026-12-10). */
+export const DAILY_RECORDS_CARD_OFF = true;
 
 /** The records card for Telegram (text + buttons). */
 export async function recordsPanel(admin: Admin) {
@@ -99,6 +101,9 @@ export async function recordsPanel(admin: Admin) {
  * Run by the PC engine after each refresh. Never throws.
  */
 export async function maybeSendDailyRecords(admin: Admin, now = Date.now()): Promise<string> {
+  // Off (the Boss, 2026-12-10: "Why is my copy Trade bot sending me random market info? I dont care about it so
+  // dont send it"). The records still run and still switch markets on and off; only the 08:00 card is gone.
+  if (DAILY_RECORDS_CARD_OFF) return "off: the Boss doesn't want the daily card";
   try {
     const uk = new Date(now).toLocaleString("en-GB", { timeZone: "Europe/London", hour12: false });
     const [date, time] = uk.split(", ");

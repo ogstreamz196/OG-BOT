@@ -378,6 +378,9 @@ merged work, not open work.
 
 ## Log
 
+### 2026-12-10: Copy Trader B0T stops sending the daily market records card (#565)
+The Boss called it random market info he doesn't care about. It was signal plan step 8's 08:00 records card (sent 08:11 today). Switched off with `DAILY_RECORDS_CARD_OFF`; the records themselves keep working.
+
 ### 2026-12-10: Engine's busy state held on the PC (#563)
 Handover items 3–5 (AGENTS.md "Engine state held on the PC"). ~70 KB/min of site_content rewrites from the engine now go to the cloud every 5 minutes. Realtime was already one shared channel per key; its WAL decoding scales with writes, so this cuts it too. trade_signals reads stay in the cloud (fresh shared state). Tested the store with a fake cloud in bun; full checks couldn't run here. **Partner's Claude:** this patches `SupabaseClient.prototype.from` again after local-db.ts's patch (site_content only).
 
