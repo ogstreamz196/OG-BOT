@@ -475,3 +475,40 @@ export function mirrorLimit<
     feeds: { ...(plan.feeds ?? {}), mirror: true },
   };
 }
+
+/**
+ * News pause (2026-12-10, from the record: in the 24 hours to 10 Dec gold flood made +$48 outside news and lost $54
+ * in the hour after the Fed and $55 in the two hours after US CPI). From FLOOD_NEWS_BEFORE minutes before a
+ * high-impact release for the market's currencies until FLOOD_NEWS_AFTER minutes after (FLOOD_NEWS_AFTER_BIG for rate
+ * decisions, the Fed, CPI and jobs reports), HFT and flood open nothing and their waiting orders are cancelled. Gold,
+ * silver and crypto count US news. Pure; the reason in plain words, or null.
+ */
+export const FLOOD_NEWS_BEFORE = 15;
+export const FLOOD_NEWS_AFTER = 60;
+export const FLOOD_NEWS_AFTER_BIG = 90;
+const BIG_NEWS = /rate decision|interest rate|fomc|fed chair|cpi|non-?farm|payroll|employment change|monetary policy/i;
+export type NewsEvent = { title: string; currency: string; at: number; impact: string };
+export function floodNewsCurrencies(market: string): string[] {
+  const m = market.toUpperCase();
+  const out = new Set<string>();
+  if (/^[A-Z]{6}$/.test(m)) {
+    out.add(m.slice(0, 3));
+    out.add(m.slice(3, 6));
+  }
+  if (/^(XAU|XAG|BTC|ETH|SOL|XRP|BNB|ADA|DOT|LTC|TRX|DOGE)/.test(m) || /^(US30|NAS100|US500|SPX|USTEC)/.test(m)) out.add("USD");
+  if (/^(GER40|DE40)/.test(m)) out.add("EUR");
+  if (/^UK100/.test(m)) out.add("GBP");
+  return [...out];
+}
+export function floodNewsPause(market: string, news: NewsEvent[], now = Date.now()): string | null {
+  const ccys = new Set(floodNewsCurrencies(market));
+  const hit = news
+    .filter((e) => e.impact === "High" && ccys.has(e.currency))
+    .find((e) => {
+      const after = BIG_NEWS.test(e.title) ? FLOOD_NEWS_AFTER_BIG : FLOOD_NEWS_AFTER;
+      return now >= e.at - FLOOD_NEWS_BEFORE * 60_000 && now < e.at + after * 60_000;
+    });
+  if (!hit) return null;
+  const mins = Math.round((hit.at - now) / 60_000);
+  return `${hit.currency} ${hit.title} ${mins > 0 ? `in ${mins} min` : mins === 0 ? "now" : `${-mins} min ago`}`;
+}

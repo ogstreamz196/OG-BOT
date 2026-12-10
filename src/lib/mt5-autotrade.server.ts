@@ -1096,6 +1096,12 @@ export async function placeAutoTrade(admin: Admin, plan: SignalPlan): Promise<st
     if (flood) {
       const fq = await import("./flood-rules");
       if (!fq.floodHoursOk(plan.market)) return "skipped: gold trades London hours only (07:00–16:00 UTC)";
+      // Big news for this market: HFT and flood sit it out (flood-rules.ts floodNewsPause).
+      const newsNow = await import("./trade-signal-context.server")
+        .then((m) => m.economicCalendar())
+        .catch(() => []);
+      const paused = fq.floodNewsPause(plan.market, newsNow);
+      if (paused) return `skipped: big news (${paused})`;
       const { cached } = await import("./server-cache");
       const spreadsNow = await cached("flood-gate-spreads", 30_000, () => currentSpreads(admin)).catch(
         () => ({}) as Record<string, number>,
@@ -2018,6 +2024,21 @@ export async function followAutoTrades(admin: Admin, now = Date.now()): Promise<
           return NaN;
         }
       })();
+      const newsCut = new Set<string>();
+      // Big news coming or just out (flood-rules.ts floodNewsPause): HFT and flood orders still waiting on that
+      // market are cancelled, so none fills in the spike (clearing pending orders is always allowed, the Boss, 2026-12-05).
+      {
+        const { floodNewsPause } = await import("./flood-rules");
+        const newsNow = await import("./trade-signal-context.server")
+          .then((m) => m.economicCalendar())
+          .catch(() => []);
+        const keep = new Set(extra.map((t) => t.id));
+        for (const t of trades)
+          if (t.flood && t.status === "pending" && t.ticket && !open.has(t.ticket) && !keep.has(t.id) && floodNewsPause(t.market, newsNow)) {
+            extra.push({ ...t, confidence: Number(t.confidence_pct ?? 0), createdAt: t.created_at });
+            newsCut.add(t.id);
+          }
+      }
       if (belowFloor(lastBal)) {
         await floorAlert(admin, lastBal);
         const keep = new Set(extra.map((t) => t.id));
@@ -2045,7 +2066,7 @@ export async function followAutoTrades(admin: Admin, now = Date.now()): Promise<
             status: "cancelled",
             closed_at: iso,
             updated_at: iso,
-            error: "trimmed: too many waiting on one side",
+            error: newsCut.has(t.id) ? "cancelled: big news due" : "trimmed: too many waiting on one side",
           })
           .eq("id", t.id);
         gone.add(t.id);
