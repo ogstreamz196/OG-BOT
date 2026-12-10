@@ -382,7 +382,7 @@ merged work, not open work.
 
 ## Log
 
-### 2026-12-10 · Boss's Claude · #PRNUM Economic calendar with actual vs forecast (Apify)
+### 2026-12-10 · Boss's Claude · #577 Economic calendar with actual vs forecast (Apify)
 The hub's `ogbot-news` (Investing.com via Apify) gives the calendar the released numbers; the bot reads it first (Forex
 Factory as fallback) and asks for a refresh only when a release is due its number. New news check (beat/miss in the last
 hour, with/against like the dollar check), shown in the report's by-check rows. Tests: `news-surprise.test.ts`.
