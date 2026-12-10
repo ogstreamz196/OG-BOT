@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BTC_FLOOD, closerTp, floodCard, floodLevels, floodPicks, floodSlots, breakEvenStop, floodHoursOk, floodSessionOff, floodSpreadOk, rangeBox, rangeFloodStop, rangeFloodUsd, rangeGrid, trendAllows } from "./flood-rules";
+import { BTC_FLOOD, closerTp, floodCard, floodLevels, floodPicks, floodSlots, breakEvenStop, floodTrailStop, floodHoursOk, floodSessionOff, floodSpreadOk, rangeBox, rangeFloodStop, rangeFloodUsd, rangeGrid, trendAllows } from "./flood-rules";
 
 const plan = {
   direction: "BUY" as const,
@@ -247,5 +247,18 @@ describe("flood quality (the Boss, 2026-12-09)", () => {
     expect(breakEvenStop({ direction: "BUY", entry: 100, stop: 98 }, 102, 0.5)).toBe(100.5);
     expect(breakEvenStop({ direction: "SELL", entry: 100, stop: 102 }, 98, 0.5)).toBe(99.5);
     expect(breakEvenStop({ direction: "BUY", entry: 100, stop: 100.5 }, 105, 0.5)).toBeNull();
+  });
+});
+
+describe("flood trail from clear of the spread (the Boss, 2026-12-10)", () => {
+  const b = { direction: "BUY" as const, entry: 3800, stop: 3795 };
+  it("waits until the trade is clear of the spread", () => {
+    expect(floodTrailStop(b, 3801, 0.5)).toBeNull();
+  });
+  it("then locks half the gain and only moves forward", () => {
+    expect(floodTrailStop(b, 3802, 0.5)).toBe(3801);
+    expect(floodTrailStop({ ...b, stop: 3801 }, 3802, 0.5)).toBeNull();
+    expect(floodTrailStop({ ...b, stop: 3801 }, 3803, 0.5)).toBe(3801.5);
+    expect(floodTrailStop({ direction: "SELL", entry: 50000, stop: 50200 }, 49950, 17)).toBe(49975);
   });
 });
