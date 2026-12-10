@@ -19,6 +19,12 @@ add to it before merging. See `CLAUDE.md` for the routine.
 
 ## To-do list (handover)
 
+- **Gemini exchange as a second crypto price check (the Boss, 2026-12-10).** The Boss's Gemini connector is read-only market data (ticker, candles, order book, recent trades; no trading). Idea: before a crypto signal posts (BTC, ETH, SOL, XRP, LTC…), compare Vantage's price with Gemini's public ticker and order book. Skip or warn when they disagree by more than the spread, and use Gemini's order-book depth as a liquidity hint for the weekend crypto trades. Gemini's public API needs no key, so it can run on the PC engine (`tools/signal-engine`) as a worker, with the cloud only as a fallback. Not started.
+
+- **Confirm before a limit fills (the Boss, 2026-12-10: "All"; too big for one go).** Gold buy limits won 32% and lost $288 in 7 days; losers die in 3-8 minutes (filled while price falls through the level). Plan: the Boss's own limit orders (and flood fill's) become watched levels instead of broker orders: the PC watch (every 20 s) waits for price to touch the level, then for a 1-minute candle to close back the trade's way off it, then sends a market order with the stop and take profit (all `placeAutoTrade` gates, `belowFloor`, the stacking cap). Expiry as the fill window; the live page and announcements show "waiting for confirmation". Results check and bench like every strategy (strategy `confirm`). Members' copier unchanged until it's proven.
+
+- **Gold's wins are smaller than its losses (2026-12-10).** Today's gold: 50% won, average win $2.50 vs loss $4.47. The flood trail (#568) changed on 2026-12-10, so judge it on a few days of trades before tuning FLOOD_TRAIL_START/KEEP; losers still take the full stop.
+
 - **The ultimate signal generator (the Boss, 2026-12-09: "Yes" to the plan, step 1 first).** Step 1 is done: the shadow trades live on the PC (#535). Step 2 done (#543, PC check-up #542): Vantage prices from the Boss's MT5 on the PC. Step 3 done (#544): every Vantage market practised nonstop on the PC. Steps 4 and 5 done (#545): records per market and session from the shadow trades, judged on the newest (unseen) trades too, hold losers back and let proven practice markets in. Step 6 was already there (choppy filter, news blackout). Step 8 done (#546): daily records report with allow/stop/undo. Step 7 closed (the Boss, 2026-12-09: "U dont need to make it sole local coz i need internet to trade anyway so continue to use any ai api currently linked to supabase secrets"): no local AI. The AI check stays the existing desk (deskConfirmer, the double-check switch) on the shared AI keys in the secret stores, with its daily budget and no OpenRouter for automatic runs. All steps of the plan are done.
 
 - **OG Signals app (signals.ogbot.co.uk) improvements (the Boss, 2026-12-05: "add all to my to do list").** Done in #479: 2 (guided start) and the simple control room. Remaining, in this order:
@@ -154,6 +160,14 @@ not built yet; the newest hand-over goes first. Formerly "Planned". -->
 ## Where things stand (handover)
 
 <!-- Whoever finishes a session updates this so the other Claude can pick up. -->
+
+- **Boss's Claude (2026-12-10, Apify headlines):** #582 widens Apify use beyond the economic calendar to market
+  headlines (Google News via `ogbot-news ?feed=headlines`), scored cautiously into `checks.headlines` plus a
+  breaking-shock sit-out (`headline-sentiment.ts`). Additive and empty-on-failure, so live signals are unchanged
+  without headlines. Open point only the Boss can confirm: the default Google News actor slug (`OGBOT_NEWS_ACTOR`) —
+  if headlines never show up in `ogbot_feed.headlines`, the slug needs correcting to one his Apify account runs (one
+  env var, no redeploy). This session has a Supabase connector (hub SQL + function deployed by this Claude) but the
+  site publish is the Boss's Publish → Update.
 
 - **Boss's Claude (2026-12-05):** picked up the handover. OG Signals list: items 1, 6 and 6a were already done by #481/#482 (ticked); item 2, live bot health, done in #483; item 4, the Results page (/results), done in #484. Item 5, the small touches, done in #485. Item 3, app notifications, done in #486. The Boss's asks of 2026-12-06 (unlink Telegram, Copy Trader bot options, control-room look) done in #487; members' bots copying every account trade, their pinned bot status and own settings done in #488 (ogbot004 must re-download the bot to get every market and the health report). The signals app as a simple bot remote done in #489. Next: 6b (Boss decisions) and 7 (check live), and a live test of app notifications. This session has no Lovable connector, so publish and live checks are the Boss's Publish → Update.
 
@@ -387,6 +401,82 @@ merged work, not open work.
   progress).
 
 ## Log
+
+### 2026-12-10 · Boss's Claude · #582 Market headlines from Apify, scored cautiously into the signals
+The Boss: "Utilise my APIFY_API_TOKEN from supabase as much as u can to give the best signals. Signals doing well so
+far." Beyond the economic calendar, `ogbot-news` now also scrapes Google News through the same Apify key (GET
+`?feed=headlines`, POST `scope:"news"`, stored in `ogbot_feed.headlines`, `supabase/hub/09_news_headlines.sql`),
+sharing the calendar's daily cap, cost cap and 6-hour credit pause. A pure, tested scorer (`headline-sentiment.ts`)
+only leans when a clear, fresh cluster agrees: it adds or trims confidence like the other pair checks
+(`checks.headlines`), and a breaking shock sits any entry out. Empty on any failure (no token, credit paused, actor
+returned nothing), so the live signals are unchanged without headlines. The actor slug is an env var
+(`OGBOT_NEWS_ACTOR`) in case the Boss's Apify account uses a different Google News scraper. Hub SQL + edge function
+applied by this Claude; the site goes live on the Boss's Publish → Update.
+
+### 2026-12-10 · Boss's Claude · #581 Guest redirect before the stylesheets
+The redirect from #580 sat after the 364 KB stylesheet, so it waited for it (~9 s for a new visitor). It's now first in <head>.
+
+### 2026-12-10 · Boss's Claude · #580 Faster first load, and the news feed survives Apify running out
+The Boss: "make ogbot appear faster" and "add fail safe so hide anything that depends on apify". New visitors at `/` go
+straight to the server-rendered /welcome (inline head script, `fast-start.ts`) instead of waiting for the whole app;
+fonts no longer block the first paint; the 5 MB background track only downloads when played; the welcome logo is 80 KB.
+`ogbot-news` pauses for 6 hours when Apify's credit is used up (the bot already falls back to the free calendar).
+
+### 2026-12-10 · Boss's Claude · #578 HFT/flood sit out big news
+The day's record showed all of gold flood's losses came after the Fed and US CPI. HFT/flood now open nothing from 15 min
+before to 60 (90 for Fed/CPI/jobs) after high-impact news for the market, and their waiting orders are cancelled.
+
+### 2026-12-10 · Boss's Claude · #577 Economic calendar with actual vs forecast (Apify)
+The hub's `ogbot-news` (Investing.com via Apify) gives the calendar the released numbers; the bot reads it first (Forex
+Factory as fallback) and asks for a refresh only when a release is due its number. New news check (beat/miss in the last
+hour, with/against like the dollar check), shown in the report's by-check rows. Tests: `news-surprise.test.ts`.
+
+### 2026-12-10 · Boss's Claude · #576 The bench by hour
+A market's losing UTC hour is benched on its own (`hourBenched`, + test), test trade every 4 hours. Stop-out skip and a
+closer TP1 checked against the data and not built (see AGENTS.md); limit confirmation put on the handover.
+
+### 2026-12-10 · Boss's Claude · #575 The signal score learns
+The posting bar compares a learned score (each score band's shadow win rate against the average, `signal-score.ts`, +
+tests); stored scores stay raw. Checks: bun only.
+
+### 2026-12-10 · Boss's Claude · #574 Confidence from results
+Each score band is judged on its real win rate (`confidence-calibration.ts`, + tests); used for ranking waiting orders and
+the aim-low lot. Checks: bun only.
+
+### 2026-12-10 · Boss's Claude · #573 Win rate: stacking cap and learned minimum stops
+At most 2 same-direction entries per market per 10 minutes while HFT is on (grid exempt), and each market learns its own
+minimum stop in spreads from its results (lot cut to keep the same risk). `stop-learning.ts` (+ tests). Checks: bun only.
+
+### 2026-12-10 · Boss's Claude · #572 Strategy column live
+Migration 20261210140000 (mt5_trades.strategy and its index) applied on the live database with the Boss's OK and
+checked. It's IF NOT EXISTS, so Lovable's own run of it later does nothing.
+
+### 2026-12-10 · Boss's Claude · #571 Results per strategy
+Each order saved with its strategy (`strategy-records.ts`, migration 20261210140000); a strategy losing on a market is
+benched there by itself, with the 4-hour test trade; DCA too. Safe without the column. Checks: bun syntax and tests only.
+
+### 2026-12-10 · Boss's Claude · #570 Keep learning: the bench and probation
+Losing markets (last 20 trades in the red, under 40% wins) and losing sessions go on the bench, with a test trade every
+4 hours so the newest results bring them back. Standing rule in CLAUDE.md. `marketBenched`/`probationDue` (+ tests).
+tsc/vitest/vite couldn't run here (no package installs); syntax checked and tests run with bun.
+
+### 2026-12-10 · Boss's Claude · #569 DCA ladders
+Up to 3 adds at the same lot (1R, 2R, 3R against), a shared 4R stop and a take profit off the average entry, one
+ladder per market, never over 10% of the balance at worst, never under the balance floor. `dca-rules.ts` (+ tests),
+`runLadders` in `mt5-autotrade.server.ts`, AGENTS.md. Only tsc/vitest/vite could not run here (no package installs):
+syntax checked with bun, the rules tested with bun.
+
+### 2026-12-10: Flood trail starts as soon as a trade is clear of the spread (#568)
+The Boss chose this over a tighter take profit. AGENTS.md "Flood trail from clear of the spread". DCA ("up to 3 adds, same lot") is waiting on the Boss's OK of the worst case before it's built.
+
+### 2026-12-10: Balance floor false alarms fixed (#567)
+#566 believed a 0.00 balance from MetaApi (saved 09:22) while the account held 151.17: followAutoTrades read the stale 0 ("under"), placeAutoTrade read the live 151.17 ("back on"), and OG B0T sent the Boss the two messages over and over. Now 0 counts as unknown everywhere, only a balance from the last 15 minutes can clear the waiting orders, and floor messages are at most one per 30 minutes. My mistake: I took the 0 at face value instead of treating it as a missing answer.
+
+### 2026-12-10: Balance floor: no trading under 20 (#566)
+The Boss: stop all bots under 20 USD/GBP (the account's own currency). AGENTS.md "Balance floor"; house rule in CLAUDE.md. Server (placeAutoTrade, pending cancel, manual re-entries, Telegram once each way) and members' copier (`under_floor()`, ships with their self-update). Checked by syntax build and py_compile; full checks couldn't run here.
+
+### 2026-12-10: Copy Trader B0T stops sending the daily market records card (#565)
+The Boss called it random market info he doesn't care about. It was signal plan step 8's 08:00 records card (sent 08:11 today). Switched off with `DAILY_RECORDS_CARD_OFF`; the records themselves keep working.
 
 ### 2026-12-10: Engine's busy state held on the PC (#563)
 Handover items 3–5 (AGENTS.md "Engine state held on the PC"). ~70 KB/min of site_content rewrites from the engine now go to the cloud every 5 minutes. Realtime was already one shared channel per key; its WAL decoding scales with writes, so this cuts it too. trade_signals reads stay in the cloud (fresh shared state). Tested the store with a fake cloud in bun; full checks couldn't run here. **Partner's Claude:** this patches `SupabaseClient.prototype.from` again after local-db.ts's patch (site_content only).

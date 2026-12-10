@@ -154,6 +154,70 @@ export function floodSessionOff(
 }
 
 /**
+ * Keep learning, keep changing (the Boss, 2026-12-10: "Always change up strat to avoid loosing, constantly learn and
+ * keep self improving"). A market that loses on its own record (at least BENCH_MIN of its last trades in
+ * FLOOD_REC_DAYS, losing money AND winning under BENCH_WIN of them) goes on the bench: its trades stop and the
+ * other markets carry on, so frequency moves to what's working. A benched market is never shut for good: one trade
+ * is let through every PROBATION_HOURS as a test, and the newest results decide, so it comes back as soon as it
+ * wins again. The same probation lets a losing session (floodSessionOff) test itself. Pure.
+ */
+export const BENCH_MIN = 8;
+export const BENCH_LAST = 20;
+export const BENCH_WIN = 0.4;
+export const PROBATION_HOURS = 4;
+export function marketBenched(rows: FloodResult[], market: string): boolean {
+  const mine = rows
+    .filter((r) => r.market === market && r.opened_at && Number.isFinite(Number(r.profit)))
+    .sort((a, b) => Date.parse(b.opened_at as string) - Date.parse(a.opened_at as string))
+    .slice(0, BENCH_LAST);
+  if (mine.length < BENCH_MIN) return false;
+  const pnl = mine.reduce((a, r) => a + Number(r.profit), 0);
+  const wins = mine.filter((r) => Number(r.profit) > 0).length / mine.length;
+  return pnl < 0 && wins < BENCH_WIN;
+}
+/**
+ * The bench by hour (the Boss, 2026-12-10: "All", for "bench by hour, not just by session"). The account's 14 days
+ * showed hours inside one session far apart: gold won 19-25% at 19-20 UTC and 36-40% at 11 and 14, but 53-71% at
+ * 12, 13 and 15. So a market's trades opened in this UTC hour are judged on their own, by marketBenched's rule, and
+ * probation lets a test trade through. Pure.
+ */
+export function hourBenched(rows: FloodResult[], market: string, now = Date.now()): boolean {
+  const h = new Date(now).getUTCHours();
+  return marketBenched(
+    rows.filter((r) => r.opened_at && new Date(r.opened_at).getUTCHours() === h),
+    market,
+  );
+}
+/** Whether a benched market or session may take its test trade now (none of its trades in the last few hours). */
+export function probationDue(lastOpenedMs: number | null, now = Date.now()): boolean {
+  return lastOpenedMs == null || now - lastOpenedMs >= PROBATION_HOURS * 3_600_000;
+}
+
+/**
+ * The flood trail (the Boss, 2026-12-10: "we can use trail sl from when order gets clear of spread"): once a trade
+ * is clear of the spread (up FLOOD_TRAIL_START spreads), its stop locks FLOOD_TRAIL_KEEP of the gain and follows
+ * it, only ever forward. The first lock is TRAIL_PROFIT_SPREADS-like: 1.2 spreads, so a stop-out is a profit after
+ * the spread. Returns the new stop, or null when it isn't time or wouldn't move the stop forward. Pure.
+ */
+export const FLOOD_TRAIL_START = 2.4;
+export const FLOOD_TRAIL_KEEP = 0.5;
+export function floodTrailStop(
+  t: { direction: "BUY" | "SELL"; entry: number; stop: number },
+  price: number,
+  spread: number,
+): number | null {
+  const side = t.direction === "BUY" ? 1 : -1;
+  const sp = Math.max(0, spread || 0);
+  if (!Number.isFinite(price) || !(sp > 0)) return null;
+  const gain = (price - t.entry) * side;
+  if (gain < FLOOD_TRAIL_START * sp) return null;
+  const next = t.entry + side * FLOOD_TRAIL_KEEP * gain;
+  // Only forward, and by more than a hair (no broker call for every tick).
+  if ((next - t.stop) * side <= sp * 0.1) return null;
+  return next;
+}
+
+/**
  * Break-even (so losers become small or free): once a flood trade is up by its stop distance, its stop moves to
  * the entry plus the spread (a buy closes on the bid, a sell on the ask). Null when it isn't time, or the stop is
  * already at or past the entry. Pure.
@@ -410,4 +474,41 @@ export function mirrorLimit<
     targets,
     feeds: { ...(plan.feeds ?? {}), mirror: true },
   };
+}
+
+/**
+ * News pause (2026-12-10, from the record: in the 24 hours to 10 Dec gold flood made +$48 outside news and lost $54
+ * in the hour after the Fed and $55 in the two hours after US CPI). From FLOOD_NEWS_BEFORE minutes before a
+ * high-impact release for the market's currencies until FLOOD_NEWS_AFTER minutes after (FLOOD_NEWS_AFTER_BIG for rate
+ * decisions, the Fed, CPI and jobs reports), HFT and flood open nothing and their waiting orders are cancelled. Gold,
+ * silver and crypto count US news. Pure; the reason in plain words, or null.
+ */
+export const FLOOD_NEWS_BEFORE = 15;
+export const FLOOD_NEWS_AFTER = 60;
+export const FLOOD_NEWS_AFTER_BIG = 90;
+const BIG_NEWS = /rate decision|interest rate|fomc|fed chair|cpi|non-?farm|payroll|employment change|monetary policy/i;
+export type NewsEvent = { title: string; currency: string; at: number; impact: string };
+export function floodNewsCurrencies(market: string): string[] {
+  const m = market.toUpperCase();
+  const out = new Set<string>();
+  if (/^[A-Z]{6}$/.test(m)) {
+    out.add(m.slice(0, 3));
+    out.add(m.slice(3, 6));
+  }
+  if (/^(XAU|XAG|BTC|ETH|SOL|XRP|BNB|ADA|DOT|LTC|TRX|DOGE)/.test(m) || /^(US30|NAS100|US500|SPX|USTEC)/.test(m)) out.add("USD");
+  if (/^(GER40|DE40)/.test(m)) out.add("EUR");
+  if (/^UK100/.test(m)) out.add("GBP");
+  return [...out];
+}
+export function floodNewsPause(market: string, news: NewsEvent[], now = Date.now()): string | null {
+  const ccys = new Set(floodNewsCurrencies(market));
+  const hit = news
+    .filter((e) => e.impact === "High" && ccys.has(e.currency))
+    .find((e) => {
+      const after = BIG_NEWS.test(e.title) ? FLOOD_NEWS_AFTER_BIG : FLOOD_NEWS_AFTER;
+      return now >= e.at - FLOOD_NEWS_BEFORE * 60_000 && now < e.at + after * 60_000;
+    });
+  if (!hit) return null;
+  const mins = Math.round((hit.at - now) / 60_000);
+  return `${hit.currency} ${hit.title} ${mins > 0 ? `in ${mins} min` : mins === 0 ? "now" : `${-mins} min ago`}`;
 }

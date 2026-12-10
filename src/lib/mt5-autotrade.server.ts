@@ -161,6 +161,55 @@ export async function realAccountLine(admin: Admin): Promise<string | null> {
   return b == null ? null : realBalanceLine(b);
 }
 
+/**
+ * The balance floor (the Boss, 2026-12-10: "Stop trading all bots when account balance hits under 20usd or gbp
+ * depending on native currency"): under BALANCE_FLOOR in the account's own currency no bot opens a trade, waiting
+ * limits are cancelled, and OG B0T tells the Boss once. Open trades keep their stop and take profit.
+ */
+export const BALANCE_FLOOR = 20;
+const FLOOR_ALERT_KEY = "mt5.floor.alerted";
+export const belowFloor = (balance: number | null | undefined) =>
+  typeof balance === "number" && Number.isFinite(balance) && balance > 0 && balance < BALANCE_FLOOR;
+/** At most one floor message this often, whichever way it goes (no more ping-pong). */
+const FLOOR_ALERT_GAP_MS = 30 * 60_000;
+
+/** Tells the Boss once when the account drops under the floor, and once when it's back above. Never throws. */
+async function floorAlert(admin: Admin, balance: number): Promise<void> {
+  try {
+    const under = belowFloor(balance);
+    const { data: prev } = await admin
+      .from("site_content")
+      .select("value, updated_at")
+      .eq("key", FLOOR_ALERT_KEY)
+      .maybeSingle();
+    const was = (prev as { value?: string } | null)?.value === "under";
+    if (under === was) return;
+    const at = new Date().toISOString();
+    await admin
+      .from("site_content")
+      .upsert({ key: FLOOR_ALERT_KEY, value: under ? "under" : "ok", updated_at: at }, { onConflict: "key" });
+    const lastAt = Date.parse(String((prev as { updated_at?: string } | null)?.updated_at ?? ""));
+    if (Number.isFinite(lastAt) && Date.now() - lastAt < FLOOR_ALERT_GAP_MS) return;
+    const { data: roles } = await admin.from("user_roles").select("user_id").in("role", ["boss", "admin"]);
+    const ids = [...new Set(((roles ?? []) as { user_id: string }[]).map((r) => r.user_id))];
+    if (!ids.length) return;
+    const { data: profiles } = await admin.from("profiles").select("telegram_chat_id").in("id", ids);
+    const chats = [
+      ...new Set(
+        ((profiles ?? []) as { telegram_chat_id: number | null }[]).map((p) => p.telegram_chat_id).filter(Boolean),
+      ),
+    ];
+    const { telegramApi } = await import("./telegram-api.server");
+    const text = under
+      ? `<b>🛑 Trading stopped: balance ${balance.toFixed(2)}</b>\nYour account is under ${BALANCE_FLOOR}, so no bot opens new trades and waiting orders are cancelled. Open trades keep their stop loss and take profit.\nIt starts again by itself once the balance is ${BALANCE_FLOOR} or more.`
+      : `<b>🟢 Trading back on: balance ${balance.toFixed(2)}</b>\nYour account is ${BALANCE_FLOOR} or more again, so the bots can open trades.`;
+    for (const chat_id of chats)
+      await telegramApi("sendMessage", { chat_id, text, parse_mode: "HTML" }).catch(() => null);
+  } catch {
+    /* never block trading on the message */
+  }
+}
+
 /** The last balance MetaApi gave, so a slow answer never shows the practice balance instead. */
 const LAST_BALANCE_KEY = "mt5.balance.last";
 const LAST_BALANCE_MAX_MS = 24 * 3600_000;
@@ -224,7 +273,9 @@ export async function realBalance(admin: Admin): Promise<number | null> {
     if (!metaApiConfigured()) return null;
     const r = await metaApi<AccountInfo>("/account-information", { timeoutMs: 8_000 });
     const b = r.ok ? r.data?.balance : undefined;
-    return typeof b === "number" && Number.isFinite(b) ? b : null;
+    // 0 means MetaApi had no answer from the broker yet, not an empty account: it read 0.00 while the account
+    // held 151.17 and set off the balance floor's alarms (the Boss, 2026-12-10: "Not true. False alarms").
+    return typeof b === "number" && Number.isFinite(b) && b > 0 ? b : null;
   } catch {
     return null;
   }
@@ -959,6 +1010,8 @@ export async function placeAutoTrade(admin: Admin, plan: SignalPlan): Promise<st
     // Live: the balance is read from the broker at the moment of the order (the Boss, 2026-11-30).
     const balance = await realBalance(admin);
     if (balance == null) return "skipped: balance unknown (MetaApi didn't answer)";
+    await floorAlert(admin, balance);
+    if (belowFloor(balance)) return `skipped: the balance is under ${BALANCE_FLOOR}, all trading is stopped`;
     // Account risk (docs/RISK-SIZING-SPEC.md): the Boss's risk setting of the whole balance, shared by
     // every open trade, at the broker's live spread for this market.
     const spreads = await currentSpreads(admin);
@@ -1043,24 +1096,68 @@ export async function placeAutoTrade(admin: Admin, plan: SignalPlan): Promise<st
     if (flood) {
       const fq = await import("./flood-rules");
       if (!fq.floodHoursOk(plan.market)) return "skipped: gold trades London hours only (07:00–16:00 UTC)";
+      // Big news for this market: HFT and flood sit it out (flood-rules.ts floodNewsPause).
+      const newsNow = await import("./trade-signal-context.server")
+        .then((m) => m.economicCalendar())
+        .catch(() => []);
+      const paused = fq.floodNewsPause(plan.market, newsNow);
+      if (paused) return `skipped: big news (${paused})`;
       const { cached } = await import("./server-cache");
       const spreadsNow = await cached("flood-gate-spreads", 30_000, () => currentSpreads(admin)).catch(
         () => ({}) as Record<string, number>,
       );
       if (!fq.floodSpreadOk(plan.market, spreadsNow[plan.market])) return "skipped: the spread is wide right now";
       const rows = await cached("flood-record", 5 * 60_000, async () => {
-        const { data } = await admin
-          .from(MT5_TABLE)
-          .select("market, opened_at, profit")
-          .eq("flood", true)
-          .eq("status", "closed")
-          .gte("closed_at", new Date(Date.now() - fq.FLOOD_REC_DAYS * 86_400_000).toISOString())
-          .limit(2000);
+        // Without the strategy column yet (migration 20261210140000), read without it: the market and session
+        // benches still work.
+        const read = (cols: string) =>
+          admin
+            .from(MT5_TABLE)
+            .select(cols)
+            .eq("flood", true)
+            .eq("status", "closed")
+            .gte("closed_at", new Date(Date.now() - fq.FLOOD_REC_DAYS * 86_400_000).toISOString())
+            .limit(2000);
+        let { data, error } = await read("market, opened_at, profit, strategy");
+        if (error) ({ data } = await read("market, opened_at, profit"));
         return (data ?? []) as import("./flood-rules").FloodResult[];
       }).catch(() => [] as import("./flood-rules").FloodResult[]);
       const { sessionOf } = await import("./market-record");
-      if (fq.floodSessionOff(rows, plan.market, sessionOf))
-        return "skipped: this market keeps losing in this session (switches back on when it improves)";
+      // At most 2 entries the same way per market in 10 minutes (stop-learning.ts stackFull, 2026-12-10).
+      const sl = await import("./stop-learning");
+      const { count: sameWay } = await admin
+        .from(MT5_TABLE)
+        .select("id", { count: "exact", head: true })
+        .eq("market", plan.market)
+        .eq("direction", plan.direction)
+        .in("status", ["open", "closed", "pending"])
+        .gte("created_at", new Date(Date.now() - sl.STACK_MINUTES * 60_000).toISOString());
+      // Range grid layers are exempt: the Boss asked for loads at the range's top and bottom (2026-12-07).
+      if (!(plan.feeds as { grid?: boolean } | undefined)?.grid && sl.stackFull(sameWay ?? 0))
+        return "skipped: already 2 trades this way on this market in the last 10 minutes";
+      // Losing markets and sessions go on the bench with a test trade every few hours (keep learning, 2026-12-10).
+      const sr = await import("./strategy-records");
+      const benched =
+        fq.floodSessionOff(rows, plan.market, sessionOf) ||
+        fq.marketBenched(rows, plan.market) ||
+        fq.hourBenched(rows, plan.market) ||
+        sr.strategyBenched(
+          rows as import("./strategy-records").StrategyResult[],
+          plan.market,
+          sr.strategyOf(plan.feeds as Record<string, unknown>),
+        );
+      if (benched) {
+        const { data: last } = await admin
+          .from(MT5_TABLE)
+          .select("opened_at, created_at")
+          .eq("market", plan.market)
+          .order("created_at", { ascending: false })
+          .limit(1)
+          .maybeSingle();
+        const at = Date.parse((last?.opened_at ?? last?.created_at ?? "") as string);
+        if (!fq.probationDue(Number.isFinite(at) ? at : null))
+          return "skipped: this market is losing lately (on the bench, a test trade every few hours)";
+      }
     }
     const waitingOrder = plan.entryType !== "market";
     let replaceOrder: { id: string; ticket: string | null } | null = null;
@@ -1077,15 +1174,19 @@ export async function placeAutoTrade(admin: Admin, plan: SignalPlan): Promise<st
         direction: string | null;
       }[];
       const { limitBookChoice, limitOrdersMax } = await import("./flood-rules");
+      // Ranked by each score band's real win rate, not the score itself (confidence-calibration.ts).
+      const cal = await import("./confidence-calibration");
+      const cRows = await confRows(admin);
+      const real = (c: number | null | undefined) => Number(cal.calibratedConfidence(cRows, c) ?? 0);
       const choice = limitBookChoice(
         book.map((o) => ({
           id: o.id,
           market: o.market,
-          confidence: Number(o.confidence_pct ?? 0),
+          confidence: real(o.confidence_pct),
           direction: o.direction ?? undefined,
         })),
         plan.market,
-        plan.confidencePct,
+        real(plan.confidencePct),
         limitOrdersMax(balance),
         plan.direction,
       );
@@ -1128,7 +1229,13 @@ export async function placeAutoTrade(admin: Admin, plan: SignalPlan): Promise<st
     if (aim.on && cs.lotBand) {
       // Capped at 0.05 lot unless the large band is picked (the Boss, 2026-12-02: 0.1-lot losses on crosses).
       const { aimBandLot } = await import("./pair-guards");
-      volume = aimBandLot(cf.lotForBand(cs.lotBand, plan.confidencePct), cs.lotBand);
+      // The lot follows the score band's real win rate, not the score itself (confidence-calibration.ts).
+      const cc = await import("./confidence-calibration");
+      const cRows = await confRows(admin);
+      volume = aimBandLot(
+        cf.lotForBand(cs.lotBand, cc.calibratedConfidence(cRows, plan.confidencePct)),
+        cs.lotBand,
+      );
       banded = true;
     } else if (cs.lotBand) {
       // Every trade stays inside the lot range picked on the card (the Boss, 2026-12-03: "let HFT respect
@@ -1187,7 +1294,30 @@ export async function placeAutoTrade(admin: Admin, plan: SignalPlan): Promise<st
       if (rangeStop != null) rangeTp = plan.entry + sideT * move;
       if (rangeStop == null) return "skipped: the spread is too big for a ranging flood's $2 target";
     }
-    const eff = risk.effectiveStopDistance(rangeStop ?? stopDistance, spread, plan.market);
+    const eff0 = risk.effectiveStopDistance(rangeStop ?? stopDistance, spread, plan.market);
+    // Each market's learned minimum stop (stop-learning.ts, the Boss, 2026-12-10: "improve the win rate"): stops
+    // too close to the spread kept getting knocked out, so a market widens its own minimum from its results, and
+    // the lot is cut to keep the same dollars at risk.
+    const { cached: cachedS } = await import("./server-cache");
+    const stopRows = await cachedS("stop-learn", 30 * 60_000, async () => {
+      const { data } = await admin
+        .from(MT5_TABLE)
+        .select("market, profit, entry, stop_loss, spread_at_entry")
+        .eq("status", "closed")
+        .gt("spread_at_entry", 0)
+        .gte("closed_at", new Date(Date.now() - 14 * 86_400_000).toISOString())
+        .limit(3000);
+      return ((data ?? []) as { market: string; profit: number | null; entry: number; stop_loss: number; spread_at_entry: number }[])
+        .map((r) => ({
+          market: r.market,
+          profit: r.profit,
+          stopSpreads: Math.abs(Number(r.entry) - Number(r.stop_loss)) / Number(r.spread_at_entry),
+        }));
+    }).catch(() => [] as import("./stop-learning").StopResult[]);
+    const { learnedMinStopSpreads } = await import("./stop-learning");
+    const learnedMin = learnedMinStopSpreads(stopRows, plan.market);
+    const eff = learnedMin != null && spread > 0 ? Math.max(eff0, learnedMin * spread) : eff0;
+    if (!banded && eff > eff0) volume = risk.lotForWiderStop(volume, eff0, eff);
     // Gold's wider minimum stop (5 spreads, was 4) keeps the same dollars at risk: a lot from the band,
     // picked for the 4-spread stop, is cut to match (the risk-sized lot is already sized on the wider stop).
     if (banded)
@@ -1303,6 +1433,16 @@ export async function placeAutoTrade(admin: Admin, plan: SignalPlan): Promise<st
     } catch {
       // columns not there yet: the trade still goes ahead
     }
+    try {
+      // Which strategy placed it (strategy-records.ts), so each one is judged on its own trades.
+      const { strategyOf } = await import("./strategy-records");
+      await admin
+        .from(MT5_TABLE)
+        .update({ strategy: strategyOf(plan.feeds as Record<string, unknown>) })
+        .eq("id", row.id);
+    } catch {
+      // column not there yet: the trade still goes ahead
+    }
     const res = await metaApi<TradeReply>("/trade", { method: "POST", body: request });
     const code = res.data?.stringCode ?? "";
     const ticket = res.data?.positionId || res.data?.orderId || null;
@@ -1337,6 +1477,184 @@ export async function placeAutoTrade(admin: Admin, plan: SignalPlan): Promise<st
     console.warn("[mt5] auto-trade failed", e instanceof Error ? e.message : "error");
     return "failed: error";
   }
+}
+
+async function confRows(admin: Admin) {
+  const cc = await import("./confidence-calibration");
+  const { cached } = await import("./server-cache");
+  return cached("conf-cal", 30 * 60_000, async () => {
+    const { data } = await admin
+      .from(MT5_TABLE)
+      .select("confidence_pct, profit")
+      .eq("status", "closed")
+      .not("profit", "is", null)
+      .gte("closed_at", new Date(Date.now() - cc.CAL_DAYS * 86_400_000).toISOString())
+      .limit(3000);
+    return (data ?? []) as import("./confidence-calibration").ConfResult[];
+  }).catch(() => [] as import("./confidence-calibration").ConfResult[]);
+}
+
+/* ── DCA ladders (dca-rules.ts) ────────────────────────────────────────── */
+
+const DCA_KEY = "mt5.dca";
+
+async function runLadders(admin: Admin, trades: Mt5Trade[], positions: Position[]): Promise<void> {
+  const d = await import("./dca-rules");
+  const { cached } = await import("./server-cache");
+  let ladders: Record<string, import("./dca-rules").Ladder> = {};
+  try {
+    ladders = JSON.parse((await setting(admin, DCA_KEY)) ?? "{}");
+  } catch {
+    ladders = {};
+  }
+  const before = JSON.stringify(ladders);
+  const price = new Map(positions.map((p) => [String(p.id), Number(p.currentPrice)]));
+  const live = new Set(positions.map((p) => String(p.id)));
+  // Finished ladders (nothing of theirs still open) are forgotten.
+  for (const [root, l] of Object.entries(ladders))
+    if (![root, ...l.adds.map((a) => a.ticket)].some((t) => live.has(t))) delete ladders[root];
+  const balance = await cached("dca-balance", 60_000, () => realBalance(admin)).catch(() => null);
+  const floorOk = balance != null && !belowFloor(balance);
+  const spreads = await currentSpreads(admin).catch(() => ({}) as Record<string, number>);
+  const inLadder = new Set(Object.values(ladders).flatMap((l) => [l.root, ...l.adds.map((a) => a.ticket)]));
+  const ladderMarkets = new Set(Object.values(ladders).map((l) => l.market));
+
+  // DCA judges itself too (keep learning, 2026-12-10): a market where its ladders keep losing gets no new ladder,
+  // except one test every few hours (probationDue).
+  const dcaRows = await cached("dca-record", 5 * 60_000, async () => {
+    const { data } = await admin
+      .from(MT5_TABLE)
+      .select("market, opened_at, profit, strategy")
+      .eq("strategy", "dca")
+      .eq("status", "closed")
+      .gte("closed_at", new Date(Date.now() - 14 * 86_400_000).toISOString())
+      .limit(1000);
+    return (data ?? []) as import("./strategy-records").StrategyResult[];
+  }).catch(() => [] as import("./strategy-records").StrategyResult[]);
+  const { strategyBenched } = await import("./strategy-records");
+  const { probationDue } = await import("./flood-rules");
+  const dcaBenched = (m: string) => {
+    if (!strategyBenched(dcaRows, m, "dca")) return false;
+    const last = Math.max(
+      0,
+      ...dcaRows.filter((r) => r.market === m && r.opened_at).map((r) => Date.parse(r.opened_at as string)),
+    );
+    return !probationDue(last || null);
+  };
+  // Start: an open trade half its stop distance against.
+  if (floorOk)
+    for (const t of trades) {
+      if (t.status !== "open" || !t.ticket || inLadder.has(t.ticket) || !price.has(t.ticket)) continue;
+      if (t.setup_key?.startsWith("dca:") || t.label === TEST_LABEL || dcaBenched(t.market)) continue;
+      const start = d.shouldStart({
+        direction: t.direction,
+        entry: Number(t.entry),
+        stop: Number(t.stop_loss),
+        price: price.get(t.ticket) as number,
+        market: t.market,
+        lot: Number(t.volume),
+        spread: Number(spreads[t.market] ?? 0),
+        balance,
+        ladderInMarket: ladderMarkets.has(t.market),
+      });
+      if (!start.ok) continue;
+      const dp = Math.max(2, String(t.entry).split(".")[1]?.length ?? 2);
+      const l: import("./dca-rules").Ladder = {
+        root: t.ticket,
+        market: t.market,
+        symbol: t.symbol,
+        direction: t.direction,
+        entry: Number(t.entry),
+        r: start.r,
+        lot: Number(t.volume),
+        tpMove: Math.abs(Number(t.take_profit) - Number(t.entry)) || start.r,
+        decimals: dp,
+        flood: !!t.flood,
+        adds: [],
+        startedAt: new Date().toISOString(),
+      };
+      const sl = round(d.ladderStop(l), dp);
+      const m = await metaApi<TradeReply>("/trade", {
+        method: "POST",
+        body: { actionType: "POSITION_MODIFY", positionId: t.ticket, stopLoss: sl, takeProfit: Number(t.take_profit) },
+      });
+      if (!m.ok || !DONE.has(m.data?.stringCode ?? "")) continue;
+      await admin.from(MT5_TABLE).update({ stop_loss: sl, updated_at: new Date().toISOString() }).eq("id", t.id);
+      ladders[t.ticket] = l;
+      ladderMarkets.add(t.market);
+    }
+
+  // Adds: the same lot at 1R, 2R and 3R against, then every position's take profit to the new average.
+  for (const l of Object.values(ladders)) {
+    const p = price.get(l.root) ?? [...l.adds].reverse().map((a) => price.get(a.ticket)).find((x) => x != null);
+    if (p == null || !floorOk || !d.addDue(l, p)) continue;
+    const n = l.adds.length + 1;
+    const sl = round(d.ladderStop(l), l.decimals);
+    const body = {
+      actionType: l.direction === "BUY" ? "ORDER_TYPE_BUY" : "ORDER_TYPE_SELL",
+      symbol: l.symbol,
+      volume: l.lot,
+      stopLoss: sl,
+      takeProfit: round(d.ladderTp({ ...l, adds: [...l.adds, { ticket: "", entry: p }] }), l.decimals),
+      comment: `OG B0T DCA ${n}`,
+      clientId: clientIdFor(`dca:${l.root}:${n}`),
+    };
+    const { data: row, error } = await admin
+      .from(MT5_TABLE)
+      .insert({
+        setup_key: `dca:${l.root}:${n}`,
+        market: l.market,
+        label: `DCA ${n}`,
+        symbol: l.symbol,
+        direction: l.direction,
+        order_type: body.actionType,
+        volume: l.lot,
+        entry: round(p, l.decimals),
+        stop_loss: sl,
+        take_profit: body.takeProfit,
+        confidence_pct: 0,
+        status: "pending",
+        expires_at: new Date(Date.now() + 3_600_000).toISOString(),
+      })
+      .select("id")
+      .maybeSingle();
+    if (error || !row) continue; // already added (the claim stops a second add)
+    const res = await metaApi<TradeReply>("/trade", { method: "POST", body });
+    const ticket = res.data?.positionId || res.data?.orderId || null;
+    const now = new Date().toISOString();
+    if (!res.ok || !DONE.has(res.data?.stringCode ?? "") || !ticket) {
+      await admin
+        .from(MT5_TABLE)
+        .update({ status: "failed", error: (res.data?.message ?? "DCA add failed").slice(0, 300), updated_at: now })
+        .eq("id", (row as { id: string }).id);
+      continue;
+    }
+    await admin
+      .from(MT5_TABLE)
+      .update({ ticket, status: "open", opened_at: now, updated_at: now, flood: l.flood })
+      .eq("id", (row as { id: string }).id);
+    // Best effort: the strategy column may not be there yet.
+    await admin.from(MT5_TABLE).update({ strategy: "dca" }).eq("id", (row as { id: string }).id);
+    l.adds.push({ ticket: String(ticket), entry: p });
+    // Every position of the ladder closes together at the new average's take profit.
+    const tp = round(d.ladderTp(l), l.decimals);
+    for (const tk of [l.root, ...l.adds.map((a) => a.ticket)]) {
+      if (!live.has(tk) && tk !== String(ticket)) continue;
+      await metaApi<TradeReply>("/trade", {
+        method: "POST",
+        body: { actionType: "POSITION_MODIFY", positionId: tk, stopLoss: sl, takeProfit: tp },
+      });
+      await admin.from(MT5_TABLE).update({ take_profit: tp, stop_loss: sl, updated_at: now }).eq("ticket", tk);
+    }
+  }
+
+  if (JSON.stringify(ladders) !== before)
+    await admin
+      .from("site_content")
+      .upsert(
+        { key: DCA_KEY, value: JSON.stringify(ladders), updated_at: new Date().toISOString() },
+        { onConflict: "key" },
+      );
 }
 
 /* ── A one-off test trade ─────────────────────────────────────────────── */
@@ -1695,6 +2013,39 @@ export async function followAutoTrades(admin: Admin, now = Date.now()): Promise<
             createdAt: t.created_at,
           })),
       );
+      // Under the balance floor every waiting order goes, not just the extra ones (the Boss, 2026-12-10).
+      // Only a fresh balance (the last 15 minutes) counts: an old or zero reading isn't the account now.
+      const lastBal = await (async () => {
+        try {
+          const v = JSON.parse((await setting(admin, LAST_BALANCE_KEY)) ?? "null") as { balance?: number; at?: string } | null;
+          const fresh = Date.now() - Date.parse(String(v?.at ?? "")) < 15 * 60_000;
+          return fresh ? Number(v?.balance) : NaN;
+        } catch {
+          return NaN;
+        }
+      })();
+      const newsCut = new Set<string>();
+      // Big news coming or just out (flood-rules.ts floodNewsPause): HFT and flood orders still waiting on that
+      // market are cancelled, so none fills in the spike (clearing pending orders is always allowed, the Boss, 2026-12-05).
+      {
+        const { floodNewsPause } = await import("./flood-rules");
+        const newsNow = await import("./trade-signal-context.server")
+          .then((m) => m.economicCalendar())
+          .catch(() => []);
+        const keep = new Set(extra.map((t) => t.id));
+        for (const t of trades)
+          if (t.flood && t.status === "pending" && t.ticket && !open.has(t.ticket) && !keep.has(t.id) && floodNewsPause(t.market, newsNow)) {
+            extra.push({ ...t, confidence: Number(t.confidence_pct ?? 0), createdAt: t.created_at });
+            newsCut.add(t.id);
+          }
+      }
+      if (belowFloor(lastBal)) {
+        await floorAlert(admin, lastBal);
+        const keep = new Set(extra.map((t) => t.id));
+        for (const t of trades)
+          if (t.status === "pending" && t.ticket && !open.has(t.ticket) && !keep.has(t.id))
+            extra.push({ ...t, confidence: Number(t.confidence_pct ?? 0), createdAt: t.created_at });
+      }
       const gone = new Set<string>();
       for (const t of extra.slice(0, 40)) {
         const c = await metaApi<TradeReply>("/trade", {
@@ -1715,22 +2066,23 @@ export async function followAutoTrades(admin: Admin, now = Date.now()): Promise<
             status: "cancelled",
             closed_at: iso,
             updated_at: iso,
-            error: "trimmed: too many waiting on one side",
+            error: newsCut.has(t.id) ? "cancelled: big news due" : "trimmed: too many waiting on one side",
           })
           .eq("id", t.id);
         gone.add(t.id);
       }
       if (gone.size) trades = trades.filter((t) => !gone.has(t.id));
     }
-    // Flood break-even (the Boss, 2026-12-09, flood-rules.ts breakEvenStop): up by its stop distance, the stop
-    // goes to the entry plus the spread at Vantage, and the bot's own stop with it. Once per trade.
+    // Flood trail (the Boss, 2026-12-10: "trail sl from when order gets clear of spread", flood-rules.ts
+    // floodTrailStop; replaces the 2026-12-09 break-even): clear of the spread, the stop locks half the gain at
+    // Vantage and follows it forward, so it can only stop out in profit.
     {
-      const { breakEvenStop } = await import("./flood-rules");
+      const { floodTrailStop } = await import("./flood-rules");
       const price = new Map(positions.data.map((p) => [String(p.id), Number(p.currentPrice)]));
       const floods = trades.filter((t) => t.flood && t.status === "open" && t.ticket && price.has(t.ticket));
       const spreadsNow = floods.length ? await currentSpreads(admin).catch(() => ({}) as Record<string, number>) : {};
       for (const t of floods.slice(0, 20)) {
-        const be = breakEvenStop(
+        const be = floodTrailStop(
           { direction: t.direction, entry: Number(t.entry), stop: Number(t.stop_loss) },
           price.get(t.ticket as string) as number,
           Number(spreadsNow[t.market] ?? 0),
@@ -1748,6 +2100,11 @@ export async function followAutoTrades(admin: Admin, now = Date.now()): Promise<
         }
       }
     }
+    // DCA ladders (the Boss, 2026-12-10, dca-rules.ts): up to 3 adds at the same lot, one shared stop at 4R, one
+    // ladder per market, never one whose worst case is over 10% of the balance, never under the balance floor.
+    await runLadders(admin, trades, positions.data).catch((e) =>
+      console.warn("[mt5] dca", e instanceof Error ? e.message : "error"),
+    );
     // Each open trade's value on its "I have placed…" message, every minute (the Boss, 2026-12-01).
     const value = new Map(
       positions.data.map((p) => [String(p.id), Number(p.profit ?? 0) + Number(p.swap ?? 0)]),
