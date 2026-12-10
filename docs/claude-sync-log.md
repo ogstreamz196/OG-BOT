@@ -382,7 +382,7 @@ merged work, not open work.
 
 ## Log
 
-### 2026-12-10 · Boss's Claude · #PRNUM HFT/flood sit out big news
+### 2026-12-10 · Boss's Claude · #578 HFT/flood sit out big news
 The day's record showed all of gold flood's losses came after the Fed and US CPI. HFT/flood now open nothing from 15 min
 before to 60 (90 for Fed/CPI/jobs) after high-impact news for the market, and their waiting orders are cancelled.
 
