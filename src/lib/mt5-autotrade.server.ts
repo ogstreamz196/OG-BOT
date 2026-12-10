@@ -1392,6 +1392,145 @@ export async function placeAutoTrade(admin: Admin, plan: SignalPlan): Promise<st
   }
 }
 
+/* ── DCA ladders (dca-rules.ts) ────────────────────────────────────────── */
+
+const DCA_KEY = "mt5.dca";
+
+async function runLadders(admin: Admin, trades: Mt5Trade[], positions: Position[]): Promise<void> {
+  const d = await import("./dca-rules");
+  const { cached } = await import("./server-cache");
+  let ladders: Record<string, import("./dca-rules").Ladder> = {};
+  try {
+    ladders = JSON.parse((await setting(admin, DCA_KEY)) ?? "{}");
+  } catch {
+    ladders = {};
+  }
+  const before = JSON.stringify(ladders);
+  const price = new Map(positions.map((p) => [String(p.id), Number(p.currentPrice)]));
+  const live = new Set(positions.map((p) => String(p.id)));
+  // Finished ladders (nothing of theirs still open) are forgotten.
+  for (const [root, l] of Object.entries(ladders))
+    if (![root, ...l.adds.map((a) => a.ticket)].some((t) => live.has(t))) delete ladders[root];
+  const balance = await cached("dca-balance", 60_000, () => realBalance(admin)).catch(() => null);
+  const floorOk = balance != null && !belowFloor(balance);
+  const spreads = await currentSpreads(admin).catch(() => ({}) as Record<string, number>);
+  const inLadder = new Set(Object.values(ladders).flatMap((l) => [l.root, ...l.adds.map((a) => a.ticket)]));
+  const ladderMarkets = new Set(Object.values(ladders).map((l) => l.market));
+
+  // Start: an open trade half its stop distance against.
+  if (floorOk)
+    for (const t of trades) {
+      if (t.status !== "open" || !t.ticket || inLadder.has(t.ticket) || !price.has(t.ticket)) continue;
+      if (t.setup_key?.startsWith("dca:") || t.label === TEST_LABEL) continue;
+      const start = d.shouldStart({
+        direction: t.direction,
+        entry: Number(t.entry),
+        stop: Number(t.stop_loss),
+        price: price.get(t.ticket) as number,
+        market: t.market,
+        lot: Number(t.volume),
+        spread: Number(spreads[t.market] ?? 0),
+        balance,
+        ladderInMarket: ladderMarkets.has(t.market),
+      });
+      if (!start.ok) continue;
+      const dp = Math.max(2, String(t.entry).split(".")[1]?.length ?? 2);
+      const l: import("./dca-rules").Ladder = {
+        root: t.ticket,
+        market: t.market,
+        symbol: t.symbol,
+        direction: t.direction,
+        entry: Number(t.entry),
+        r: start.r,
+        lot: Number(t.volume),
+        tpMove: Math.abs(Number(t.take_profit) - Number(t.entry)) || start.r,
+        decimals: dp,
+        flood: !!t.flood,
+        adds: [],
+        startedAt: new Date().toISOString(),
+      };
+      const sl = round(d.ladderStop(l), dp);
+      const m = await metaApi<TradeReply>("/trade", {
+        method: "POST",
+        body: { actionType: "POSITION_MODIFY", positionId: t.ticket, stopLoss: sl, takeProfit: Number(t.take_profit) },
+      });
+      if (!m.ok || !DONE.has(m.data?.stringCode ?? "")) continue;
+      await admin.from(MT5_TABLE).update({ stop_loss: sl, updated_at: new Date().toISOString() }).eq("id", t.id);
+      ladders[t.ticket] = l;
+      ladderMarkets.add(t.market);
+    }
+
+  // Adds: the same lot at 1R, 2R and 3R against, then every position's take profit to the new average.
+  for (const l of Object.values(ladders)) {
+    const p = price.get(l.root) ?? [...l.adds].reverse().map((a) => price.get(a.ticket)).find((x) => x != null);
+    if (p == null || !floorOk || !d.addDue(l, p)) continue;
+    const n = l.adds.length + 1;
+    const sl = round(d.ladderStop(l), l.decimals);
+    const body = {
+      actionType: l.direction === "BUY" ? "ORDER_TYPE_BUY" : "ORDER_TYPE_SELL",
+      symbol: l.symbol,
+      volume: l.lot,
+      stopLoss: sl,
+      takeProfit: round(d.ladderTp({ ...l, adds: [...l.adds, { ticket: "", entry: p }] }), l.decimals),
+      comment: `OG B0T DCA ${n}`,
+      clientId: clientIdFor(`dca:${l.root}:${n}`),
+    };
+    const { data: row, error } = await admin
+      .from(MT5_TABLE)
+      .insert({
+        setup_key: `dca:${l.root}:${n}`,
+        market: l.market,
+        label: `DCA ${n}`,
+        symbol: l.symbol,
+        direction: l.direction,
+        order_type: body.actionType,
+        volume: l.lot,
+        entry: round(p, l.decimals),
+        stop_loss: sl,
+        take_profit: body.takeProfit,
+        confidence_pct: 0,
+        status: "pending",
+        expires_at: new Date(Date.now() + 3_600_000).toISOString(),
+      })
+      .select("id")
+      .maybeSingle();
+    if (error || !row) continue; // already added (the claim stops a second add)
+    const res = await metaApi<TradeReply>("/trade", { method: "POST", body });
+    const ticket = res.data?.positionId || res.data?.orderId || null;
+    const now = new Date().toISOString();
+    if (!res.ok || !DONE.has(res.data?.stringCode ?? "") || !ticket) {
+      await admin
+        .from(MT5_TABLE)
+        .update({ status: "failed", error: (res.data?.message ?? "DCA add failed").slice(0, 300), updated_at: now })
+        .eq("id", (row as { id: string }).id);
+      continue;
+    }
+    await admin
+      .from(MT5_TABLE)
+      .update({ ticket, status: "open", opened_at: now, updated_at: now, flood: l.flood })
+      .eq("id", (row as { id: string }).id);
+    l.adds.push({ ticket: String(ticket), entry: p });
+    // Every position of the ladder closes together at the new average's take profit.
+    const tp = round(d.ladderTp(l), l.decimals);
+    for (const tk of [l.root, ...l.adds.map((a) => a.ticket)]) {
+      if (!live.has(tk) && tk !== String(ticket)) continue;
+      await metaApi<TradeReply>("/trade", {
+        method: "POST",
+        body: { actionType: "POSITION_MODIFY", positionId: tk, stopLoss: sl, takeProfit: tp },
+      });
+      await admin.from(MT5_TABLE).update({ take_profit: tp, stop_loss: sl, updated_at: now }).eq("ticket", tk);
+    }
+  }
+
+  if (JSON.stringify(ladders) !== before)
+    await admin
+      .from("site_content")
+      .upsert(
+        { key: DCA_KEY, value: JSON.stringify(ladders), updated_at: new Date().toISOString() },
+        { onConflict: "key" },
+      );
+}
+
 /* ── A one-off test trade ─────────────────────────────────────────────── */
 
 export const TEST_TRADE_KEY = "mt5.testTrade";
@@ -1820,6 +1959,11 @@ export async function followAutoTrades(admin: Admin, now = Date.now()): Promise<
         }
       }
     }
+    // DCA ladders (the Boss, 2026-12-10, dca-rules.ts): up to 3 adds at the same lot, one shared stop at 4R, one
+    // ladder per market, never one whose worst case is over 10% of the balance, never under the balance floor.
+    await runLadders(admin, trades, positions.data).catch((e) =>
+      console.warn("[mt5] dca", e instanceof Error ? e.message : "error"),
+    );
     // Each open trade's value on its "I have placed…" message, every minute (the Boss, 2026-12-01).
     const value = new Map(
       positions.data.map((p) => [String(p.id), Number(p.profit ?? 0) + Number(p.swap ?? 0)]),

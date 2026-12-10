@@ -378,6 +378,12 @@ merged work, not open work.
 
 ## Log
 
+### 2026-12-10 · Boss's Claude · #569 DCA ladders
+Up to 3 adds at the same lot (1R, 2R, 3R against), a shared 4R stop and a take profit off the average entry, one
+ladder per market, never over 10% of the balance at worst, never under the balance floor. `dca-rules.ts` (+ tests),
+`runLadders` in `mt5-autotrade.server.ts`, AGENTS.md. Only tsc/vitest/vite could not run here (no package installs):
+syntax checked with bun, the rules tested with bun.
+
 ### 2026-12-10: Flood trail starts as soon as a trade is clear of the spread (#568)
 The Boss chose this over a tighter take profit. AGENTS.md "Flood trail from clear of the spread". DCA ("up to 3 adds, same lot") is waiting on the Boss's OK of the worst case before it's built.
 
