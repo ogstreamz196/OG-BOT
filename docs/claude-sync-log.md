@@ -378,7 +378,7 @@ merged work, not open work.
 
 ## Log
 
-### 2026-12-10 · Boss's Claude · #PRNUM Win rate: stacking cap and learned minimum stops
+### 2026-12-10 · Boss's Claude · #573 Win rate: stacking cap and learned minimum stops
 At most 2 same-direction entries per market per 10 minutes while HFT is on (grid exempt), and each market learns its own
 minimum stop in spreads from its results (lot cut to keep the same risk). `stop-learning.ts` (+ tests). Checks: bun only.
 
