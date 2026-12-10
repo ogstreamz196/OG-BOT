@@ -392,6 +392,14 @@ merged work, not open work.
 
 ## Log
 
+### 2026-12-10 · Boss's Claude · #584 Apify news catalyst: more signals, block the losers
+The Boss: "Can we use it to increase signal win rate and new signals" (chose "More signals + block losers"). Builds on
+#582. A catalyst is the economic-calendar surprise and the fresh headline cluster both agreeing (`catalystFrom`):
+aligned with a chart setup already at the floor, a small `CATALYST_BONUS` (3) lets a near-ready setup cross the bar and
+post (more signals, chart must still agree); opposed, the trade waits even above the floor (block the losers). One
+source alone still only nudges like any other check. It acts only through confidence and the wait, so the existing
+per-score-band learning judges it. Empty without headlines, so live signals are unchanged.
+
 ### 2026-12-10 · Boss's Claude · #582 Market headlines from Apify, scored cautiously into the signals
 The Boss: "Utilise my APIFY_API_TOKEN from supabase as much as u can to give the best signals. Signals doing well so
 far." Beyond the economic calendar, `ogbot-news` now also scrapes Google News through the same Apify key (GET
