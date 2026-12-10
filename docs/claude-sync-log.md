@@ -380,7 +380,7 @@ merged work, not open work.
 
 ## Log
 
-### 2026-12-10 · Boss's Claude · #PRNUM The signal score learns
+### 2026-12-10 · Boss's Claude · #575 The signal score learns
 The posting bar compares a learned score (each score band's shadow win rate against the average, `signal-score.ts`, +
 tests); stored scores stay raw. Checks: bun only.
 
