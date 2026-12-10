@@ -384,6 +384,12 @@ merged work, not open work.
 
 ## Log
 
+### 2026-12-10 · Boss's Claude · #580 Faster first load, and the news feed survives Apify running out
+The Boss: "make ogbot appear faster" and "add fail safe so hide anything that depends on apify". New visitors at `/` go
+straight to the server-rendered /welcome (inline head script, `fast-start.ts`) instead of waiting for the whole app;
+fonts no longer block the first paint; the 5 MB background track only downloads when played; the welcome logo is 80 KB.
+`ogbot-news` pauses for 6 hours when Apify's credit is used up (the bot already falls back to the free calendar).
+
 ### 2026-12-10 · Boss's Claude · #578 HFT/flood sit out big news
 The day's record showed all of gold flood's losses came after the Fed and US CPI. HFT/flood now open nothing from 15 min
 before to 60 (90 for Fed/CPI/jobs) after high-impact news for the market, and their waiting orders are cancelled.

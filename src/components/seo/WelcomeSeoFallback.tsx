@@ -1,4 +1,4 @@
-import masterLogo from "@/assets/og-bot-master-logo.webp";
+import masterLogo from "@/assets/og-bot-master-logo-900.webp";
 
 /**
  * Server-rendered stand-in for /welcome while the real page loads.
@@ -19,8 +19,8 @@ export function WelcomeSeoFallback() {
         <img
           src={masterLogo}
           alt="OG B0T"
-          width={1607}
-          height={1275}
+          width={900}
+          height={714}
           fetchPriority="high"
           className="h-auto w-[min(15rem,62vw)] drop-shadow-[0_0_28px_var(--color-primary)] [mask-image:radial-gradient(ellipse_at_center,black_45%,transparent_74%)] motion-safe:animate-pulse motion-safe:[animation-duration:2.6s]"
         />

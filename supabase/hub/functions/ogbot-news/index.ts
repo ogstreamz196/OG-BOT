@@ -12,6 +12,8 @@
 // No timers anywhere: the bot asks for a refresh when the week is stale (12 hours) or when a release it cares about has
 // just passed with no actual yet (economicCalendar in trade-signal-context.server.ts). Refreshes are rate-limited here
 // (today: every 3 minutes, week: every 6 hours, at most 80 a day) and every run has a cost cap, so it can't overspend.
+// Fail-safe (the Boss, 2026-12-10): when Apify's credit is used up, refreshes stop for 6 hours at a time (note 'paused')
+// and the bot carries on with the free Forex Factory calendar (economicCalendar falls back once the week is stale).
 // Deployed with JWT checks off: the hub's new secret keys aren't JWTs; this checks the caller itself.
 import postgres from "npm:postgres@3.4.5";
 
@@ -31,6 +33,9 @@ const COUNTRIES = [
 const TODAY_EVERY_MS = 3 * 60_000;
 const WEEK_EVERY_MS = 6 * 3600_000;
 const DAILY_CAP = 80;
+const PAUSE_MS = 6 * 3600_000;
+const creditGone = (status: number, msg: string) =>
+  status === 402 || (!/concurren/i.test(msg) && /usage|credit|payment|insufficient|limit exceeded/i.test(msg));
 
 const trusted = new Map<string, number>();
 const sha = async (s: string) =>
@@ -76,6 +81,8 @@ async function refresh(scope: "today" | "week") {
   if (last && Date.now() - new Date(last.at).getTime() < every) return { skipped: "too soon" };
   const [{ n }] = await sql`select count(*)::int as n from ogbot_feed.refreshes where at > now() - interval '1 day'`;
   if (n >= DAILY_CAP) return { skipped: "daily cap" };
+  const [paused] = await sql`select at from ogbot_feed.refreshes where note like 'paused%' and at > ${new Date(Date.now() - PAUSE_MS)} limit 1`;
+  if (paused) return { skipped: "Apify credit used up; trying again later" };
   const [row] = await sql`insert into ogbot_feed.refreshes (scope) values (${scope}) returning id`;
   const key = env("APIFY_API_TOKEN");
   if (!key) {
@@ -97,9 +104,15 @@ async function refresh(scope: "today" | "week") {
       body: JSON.stringify(input),
       signal: AbortSignal.timeout(115_000),
     });
-    const run = (await r.json().catch(() => ({})))?.data;
+    const body = (await r.json().catch(() => ({}))) as any;
+    const run = body?.data;
     if (!r.ok || run?.status !== "SUCCEEDED") {
-      await sql`update ogbot_feed.refreshes set note = ${String(run?.statusMessage ?? r.status).slice(0, 200)} where id = ${row.id}`;
+      const why = String(run?.statusMessage ?? `${body?.error?.type ?? ""} ${body?.error?.message ?? r.status}`).trim();
+      if (!r.ok && creditGone(r.status, why)) {
+        await sql`update ogbot_feed.refreshes set note = ${`paused: ${why}`.slice(0, 200)} where id = ${row.id}`;
+        return { skipped: "Apify credit used up; paused for 6 hours" };
+      }
+      await sql`update ogbot_feed.refreshes set note = ${why.slice(0, 200)} where id = ${row.id}`;
       return { error: `Apify run ${run?.status ?? r.status}` };
     }
     const items = await fetch(`https://api.apify.com/v2/datasets/${run.defaultDatasetId}/items?clean=true&limit=1000`, {
