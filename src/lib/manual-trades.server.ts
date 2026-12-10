@@ -272,6 +272,8 @@ export async function reviewManualOnSignal(
     if (!MANUAL_REVIEW_ON) return "off";
     const ctx = await context(admin);
     if (!ctx) return "off";
+    // No re-entry orders under the balance floor (the Boss, 2026-12-10).
+    if (ctx.mt5.belowFloor(await ctx.mt5.realBalance(admin))) return "balance under the floor: no new orders";
     const inProfit = ctx.manual.filter((p) => Number(p.profit) >= MANUAL_REVIEW_MIN_USD);
     if (!inProfit.length) return "nothing in profit";
     const risk = await import("./risk-sizing");

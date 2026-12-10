@@ -161,6 +161,46 @@ export async function realAccountLine(admin: Admin): Promise<string | null> {
   return b == null ? null : realBalanceLine(b);
 }
 
+/**
+ * The balance floor (the Boss, 2026-12-10: "Stop trading all bots when account balance hits under 20usd or gbp
+ * depending on native currency"): under BALANCE_FLOOR in the account's own currency no bot opens a trade, waiting
+ * limits are cancelled, and OG B0T tells the Boss once. Open trades keep their stop and take profit.
+ */
+export const BALANCE_FLOOR = 20;
+const FLOOR_ALERT_KEY = "mt5.floor.alerted";
+export const belowFloor = (balance: number | null | undefined) =>
+  typeof balance === "number" && Number.isFinite(balance) && balance < BALANCE_FLOOR;
+
+/** Tells the Boss once when the account drops under the floor, and once when it's back above. Never throws. */
+async function floorAlert(admin: Admin, balance: number): Promise<void> {
+  try {
+    const under = belowFloor(balance);
+    const was = (await setting(admin, FLOOR_ALERT_KEY)) === "under";
+    if (under === was) return;
+    const at = new Date().toISOString();
+    await admin
+      .from("site_content")
+      .upsert({ key: FLOOR_ALERT_KEY, value: under ? "under" : "ok", updated_at: at }, { onConflict: "key" });
+    const { data: roles } = await admin.from("user_roles").select("user_id").in("role", ["boss", "admin"]);
+    const ids = [...new Set(((roles ?? []) as { user_id: string }[]).map((r) => r.user_id))];
+    if (!ids.length) return;
+    const { data: profiles } = await admin.from("profiles").select("telegram_chat_id").in("id", ids);
+    const chats = [
+      ...new Set(
+        ((profiles ?? []) as { telegram_chat_id: number | null }[]).map((p) => p.telegram_chat_id).filter(Boolean),
+      ),
+    ];
+    const { telegramApi } = await import("./telegram-api.server");
+    const text = under
+      ? `<b>🛑 Trading stopped: balance ${balance.toFixed(2)}</b>\nYour account is under ${BALANCE_FLOOR}, so no bot opens new trades and waiting orders are cancelled. Open trades keep their stop loss and take profit.\nIt starts again by itself once the balance is ${BALANCE_FLOOR} or more.`
+      : `<b>🟢 Trading back on: balance ${balance.toFixed(2)}</b>\nYour account is ${BALANCE_FLOOR} or more again, so the bots can open trades.`;
+    for (const chat_id of chats)
+      await telegramApi("sendMessage", { chat_id, text, parse_mode: "HTML" }).catch(() => null);
+  } catch {
+    /* never block trading on the message */
+  }
+}
+
 /** The last balance MetaApi gave, so a slow answer never shows the practice balance instead. */
 const LAST_BALANCE_KEY = "mt5.balance.last";
 const LAST_BALANCE_MAX_MS = 24 * 3600_000;
@@ -959,6 +999,8 @@ export async function placeAutoTrade(admin: Admin, plan: SignalPlan): Promise<st
     // Live: the balance is read from the broker at the moment of the order (the Boss, 2026-11-30).
     const balance = await realBalance(admin);
     if (balance == null) return "skipped: balance unknown (MetaApi didn't answer)";
+    await floorAlert(admin, balance);
+    if (belowFloor(balance)) return `skipped: the balance is under ${BALANCE_FLOOR}, all trading is stopped`;
     // Account risk (docs/RISK-SIZING-SPEC.md): the Boss's risk setting of the whole balance, shared by
     // every open trade, at the broker's live spread for this market.
     const spreads = await currentSpreads(admin);
@@ -1695,6 +1737,21 @@ export async function followAutoTrades(admin: Admin, now = Date.now()): Promise<
             createdAt: t.created_at,
           })),
       );
+      // Under the balance floor every waiting order goes, not just the extra ones (the Boss, 2026-12-10).
+      const lastBal = await (async () => {
+        try {
+          return Number((JSON.parse((await setting(admin, LAST_BALANCE_KEY)) ?? "null") as { balance?: number } | null)?.balance);
+        } catch {
+          return NaN;
+        }
+      })();
+      if (belowFloor(lastBal)) {
+        await floorAlert(admin, lastBal);
+        const keep = new Set(extra.map((t) => t.id));
+        for (const t of trades)
+          if (t.status === "pending" && t.ticket && !open.has(t.ticket) && !keep.has(t.id))
+            extra.push({ ...t, confidence: Number(t.confidence_pct ?? 0), createdAt: t.created_at });
+      }
       const gone = new Set<string>();
       for (const t of extra.slice(0, 40)) {
         const c = await metaApi<TradeReply>("/trade", {
