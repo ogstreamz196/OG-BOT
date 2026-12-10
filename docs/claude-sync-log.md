@@ -151,6 +151,14 @@ not built yet; the newest hand-over goes first. Formerly "Planned". -->
 
 <!-- Whoever finishes a session updates this so the other Claude can pick up. -->
 
+- **Boss's Claude (2026-12-10, Apify headlines):** #582 widens Apify use beyond the economic calendar to market
+  headlines (Google News via `ogbot-news ?feed=headlines`), scored cautiously into `checks.headlines` plus a
+  breaking-shock sit-out (`headline-sentiment.ts`). Additive and empty-on-failure, so live signals are unchanged
+  without headlines. Open point only the Boss can confirm: the default Google News actor slug (`OGBOT_NEWS_ACTOR`) —
+  if headlines never show up in `ogbot_feed.headlines`, the slug needs correcting to one his Apify account runs (one
+  env var, no redeploy). This session has a Supabase connector (hub SQL + function deployed by this Claude) but the
+  site publish is the Boss's Publish → Update.
+
 - **Boss's Claude (2026-12-05):** picked up the handover. OG Signals list: items 1, 6 and 6a were already done by #481/#482 (ticked); item 2, live bot health, done in #483; item 4, the Results page (/results), done in #484. Item 5, the small touches, done in #485. Item 3, app notifications, done in #486. The Boss's asks of 2026-12-06 (unlink Telegram, Copy Trader bot options, control-room look) done in #487; members' bots copying every account trade, their pinned bot status and own settings done in #488 (ogbot004 must re-download the bot to get every market and the health report). The signals app as a simple bot remote done in #489. Next: 6b (Boss decisions) and 7 (check live), and a live test of app notifications. This session has no Lovable connector, so publish and live checks are the Boss's Publish → Update.
 
 - **Boss's Claude (2026-12-01, MT5 and signals, handing over to the partner's Claude):** the MetaApi account trades again (#396: the spread scanner was setting off MetaApi's rate limit). The ⚡ button scouts every market (#397); the copy bot chat is tidy with its new keyboard, entries go in at market when price is close, and the trade message shows its live value (#398); HFT carries the flood rules with up to 5 limit orders (#399). Waiting on the Boss's publish and switches. Next steps are the first item under **To-do list (handover)**.
@@ -383,6 +391,17 @@ merged work, not open work.
   progress).
 
 ## Log
+
+### 2026-12-10 · Boss's Claude · #582 Market headlines from Apify, scored cautiously into the signals
+The Boss: "Utilise my APIFY_API_TOKEN from supabase as much as u can to give the best signals. Signals doing well so
+far." Beyond the economic calendar, `ogbot-news` now also scrapes Google News through the same Apify key (GET
+`?feed=headlines`, POST `scope:"news"`, stored in `ogbot_feed.headlines`, `supabase/hub/09_news_headlines.sql`),
+sharing the calendar's daily cap, cost cap and 6-hour credit pause. A pure, tested scorer (`headline-sentiment.ts`)
+only leans when a clear, fresh cluster agrees: it adds or trims confidence like the other pair checks
+(`checks.headlines`), and a breaking shock sits any entry out. Empty on any failure (no token, credit paused, actor
+returned nothing), so the live signals are unchanged without headlines. The actor slug is an env var
+(`OGBOT_NEWS_ACTOR`) in case the Boss's Apify account uses a different Google News scraper. Hub SQL + edge function
+applied by this Claude; the site goes live on the Boss's Publish → Update.
 
 ### 2026-12-10 · Boss's Claude · #580 Faster first load, and the news feed survives Apify running out
 The Boss: "make ogbot appear faster" and "add fail safe so hide anything that depends on apify". New visitors at `/` go
