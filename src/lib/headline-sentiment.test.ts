@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import type { Instrument } from "./trade-signal";
 import {
+  CATALYST_BONUS,
   HEADLINE_WINDOW_MIN,
+  catalystFrom,
   classifyHeadline,
   freshShock,
   headlinePush,
@@ -114,6 +116,24 @@ describe("freshShock", () => {
   it("ignores an old shock or one on another topic", () => {
     expect(freshShock([h("Missile strike reported", "gold", 120)], gold, now)).toBeNull();
     expect(freshShock([h("Crypto exchange hacked", "crypto", 2)], gold, now)).toBeNull();
+  });
+});
+
+describe("catalystFrom", () => {
+  it("is aligned only when both sources agree with the trade", () => {
+    expect(catalystFrom("with", "with")).toBe("aligned");
+  });
+  it("is opposed only when both sources are against", () => {
+    expect(catalystFrom("against", "against")).toBe("opposed");
+  });
+  it("is null when the sources disagree or one is missing", () => {
+    expect(catalystFrom("with", "against")).toBeNull();
+    expect(catalystFrom("with", null)).toBeNull();
+    expect(catalystFrom(null, "against")).toBeNull();
+    expect(catalystFrom(null, null)).toBeNull();
+  });
+  it("keeps the bonus small", () => {
+    expect(CATALYST_BONUS).toBeLessThanOrEqual(5);
   });
 });
 
