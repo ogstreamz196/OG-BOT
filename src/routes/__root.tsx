@@ -12,6 +12,7 @@ import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { LEGACY_CSS_LOADER } from "@/lib/legacy-css-loader";
+import { FONTS_CSS, FONTS_LOADER, GUEST_REDIRECT } from "@/lib/fast-start";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { AuthProvider } from "@/hooks/use-auth";
 import { supabase } from "@/integrations/supabase/client";
@@ -168,15 +169,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         { rel: "dns-prefetch", href: "https://khjoyiqxupykicqnvhlc.supabase.co" },
         // High-priority preload of the Google Fonts CSS so @font-face entries
         // are discovered before any text paints (cuts FOUT/FOIT noticeably).
-        {
-          rel: "preload",
-          as: "style",
-          href: "https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&family=Archivo+Black&family=Barlow:wght@400;500;600;700&family=Bebas+Neue&family=Hind:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Bitcount+Grid+Double:wght@400;700;900&family=Bowlby+One&family=Bungee&family=Lilita+One&family=Luckiest+Guy&family=Inter:wght@400..800&display=swap",
-        },
-        {
-          rel: "stylesheet",
-          href: "https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&family=Archivo+Black&family=Barlow:wght@400;500;600;700&family=Bebas+Neue&family=Hind:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Bitcount+Grid+Double:wght@400;700;900&family=Bowlby+One&family=Bungee&family=Lilita+One&family=Luckiest+Guy&family=Inter:wght@400..800&display=swap",
-        },
+        // Fetched early but applied by FONTS_LOADER (scripts below), so it never holds up the first paint.
+        { rel: "preload", as: "style", href: FONTS_CSS },
 
         // Preload the most critical glyph subsets (Latin woff2) so the display
         // and body faces are ready on first paint. crossOrigin is required for
@@ -190,8 +184,11 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         },
       ],
       scripts: [
+        // Signed-out visitors at "/" go straight to the server-rendered /welcome (fast-start.ts).
+        { children: GUEST_REDIRECT },
         // Styles for older TVs, car screens and phones (no CSS layers).
         { children: LEGACY_CSS_LOADER },
+        { children: FONTS_LOADER },
         ...siteJsonLd(
           "Type an idea and OG B0T cooks a full song with real vocals, cover art and foul-mouth diss tracks if you want them. Battle the bot, earn O.G CA$H, PRO on us.",
         ).map((data) => ({ type: "application/ld+json", children: JSON.stringify(data) })),
