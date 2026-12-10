@@ -305,7 +305,8 @@ export function PersistentBackgroundMusic() {
       <audio
         ref={audioRef}
         src={PLAYLIST[trackIndex]}
-        preload="auto"
+        // The track (about 5 MB) downloads only when it's played, so it doesn't slow every page's first load.
+        preload="none"
         className="hidden"
         data-background-music
       />
