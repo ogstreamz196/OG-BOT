@@ -209,6 +209,8 @@ const CHECK_NAMES: Record<string, string> = {
   "flow:against": "Order flow against it",
   "round:flat": "Clear of the round level",
   "round:against": "Jammed against the round level",
+  "news:with": "Fresh news with it",
+  "news:against": "Fresh news against it",
 };
 
 const DESK: Record<string, string> = {
