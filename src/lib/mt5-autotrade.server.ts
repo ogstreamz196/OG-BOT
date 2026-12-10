@@ -1134,6 +1134,7 @@ export async function placeAutoTrade(admin: Admin, plan: SignalPlan): Promise<st
       const benched =
         fq.floodSessionOff(rows, plan.market, sessionOf) ||
         fq.marketBenched(rows, plan.market) ||
+        fq.hourBenched(rows, plan.market) ||
         sr.strategyBenched(
           rows as import("./strategy-records").StrategyResult[],
           plan.market,

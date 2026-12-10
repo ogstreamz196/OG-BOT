@@ -19,6 +19,8 @@ add to it before merging. See `CLAUDE.md` for the routine.
 
 ## To-do list (handover)
 
+- **Confirm before a limit fills (the Boss, 2026-12-10: "All"; too big for one go).** Gold buy limits won 32% and lost $288 in 7 days; losers die in 3-8 minutes (filled while price falls through the level). Plan: the Boss's own limit orders (and flood fill's) become watched levels instead of broker orders: the PC watch (every 20 s) waits for price to touch the level, then for a 1-minute candle to close back the trade's way off it, then sends a market order with the stop and take profit (all `placeAutoTrade` gates, `belowFloor`, the stacking cap). Expiry as the fill window; the live page and announcements show "waiting for confirmation". Results check and bench like every strategy (strategy `confirm`). Members' copier unchanged until it's proven.
+
 - **Gold's wins are smaller than its losses (2026-12-10).** Today's gold: 50% won, average win $2.50 vs loss $4.47. The flood trail (#568) changed on 2026-12-10, so judge it on a few days of trades before tuning FLOOD_TRAIL_START/KEEP; losers still take the full stop.
 
 - **The ultimate signal generator (the Boss, 2026-12-09: "Yes" to the plan, step 1 first).** Step 1 is done: the shadow trades live on the PC (#535). Step 2 done (#543, PC check-up #542): Vantage prices from the Boss's MT5 on the PC. Step 3 done (#544): every Vantage market practised nonstop on the PC. Steps 4 and 5 done (#545): records per market and session from the shadow trades, judged on the newest (unseen) trades too, hold losers back and let proven practice markets in. Step 6 was already there (choppy filter, news blackout). Step 8 done (#546): daily records report with allow/stop/undo. Step 7 closed (the Boss, 2026-12-09: "U dont need to make it sole local coz i need internet to trade anyway so continue to use any ai api currently linked to supabase secrets"): no local AI. The AI check stays the existing desk (deskConfirmer, the double-check switch) on the shared AI keys in the secret stores, with its daily budget and no OpenRouter for automatic runs. All steps of the plan are done.
@@ -379,6 +381,10 @@ merged work, not open work.
   progress).
 
 ## Log
+
+### 2026-12-10 · Boss's Claude · #576 The bench by hour
+A market's losing UTC hour is benched on its own (`hourBenched`, + test), test trade every 4 hours. Stop-out skip and a
+closer TP1 checked against the data and not built (see AGENTS.md); limit confirmation put on the handover.
 
 ### 2026-12-10 · Boss's Claude · #575 The signal score learns
 The posting bar compares a learned score (each score band's shadow win rate against the average, `signal-score.ts`, +
