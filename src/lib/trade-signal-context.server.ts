@@ -7,9 +7,13 @@ import {
   type CalendarEvent,
   type CryptoFlow,
   cryptoFlowRead,
+  awaitingActual,
   newsRisk,
+  newsSurprise,
+  newsVerdict,
   parseBinanceTicker,
   parseCalendar,
+  parseHubCalendar,
   parseFunding,
   parseKrakenTicker,
   parseOpenInterestChange,
@@ -540,10 +544,35 @@ async function dollarCandles(): Promise<{ eurusd: Candle[]; yields: Candle[] } |
 }
 
 let calendarCache: { exp: number; value: CalendarEvent[] } | null = null;
+let refreshAsked: Record<string, number> = {};
+const HUB_NEWS = "https://zqwngcndkxgxuwqyxihi.supabase.co/functions/v1/ogbot-news";
 
-/** This week's economic calendar (free Forex Factory feed), cached for an hour. */
+/**
+ * The economic calendar. First the hub's (ogbot-news: high-impact events WITH the released actual vs forecast, read from
+ * Investing.com through Apify), cached for a minute so a fresh number reaches the signals fast; the free Forex Factory
+ * feed (times only, cached an hour) when the hub has nothing. No timers: when the hub's week is stale, or a release the
+ * bot cares about passed without its number, this asks the hub to refresh (it rate-limits and caps the cost itself).
+ */
 export async function economicCalendar(): Promise<CalendarEvent[]> {
   if (calendarCache && calendarCache.exp > Date.now()) return calendarCache.value;
+  try {
+    const base = (process.env.OG_HUB_URL || "").replace(/\/+$/, "");
+    const hub = (await getJson(base ? `${base}/functions/v1/ogbot-news` : HUB_NEWS)) as {
+      week_at?: number | null;
+      today_at?: number | null;
+    };
+    const value = parseHubCalendar(hub);
+    const now = Date.now();
+    const stale = !hub?.week_at || now - hub.week_at > 12 * 3600_000;
+    if (stale) askHubRefresh("week");
+    else if (awaitingActual(value, now) && (!hub.today_at || now - hub.today_at > 3 * 60_000)) askHubRefresh("today");
+    if (value.length && !stale) {
+      calendarCache = { exp: now + 60_000, value };
+      return value;
+    }
+  } catch {
+    // the free feed below
+  }
   try {
     const value = parseCalendar(
       await getJson("https://nfs.faireconomy.media/ff_calendar_thisweek.json"),
@@ -554,6 +583,18 @@ export async function economicCalendar(): Promise<CalendarEvent[]> {
     calendarCache = { exp: Date.now() + 10 * 60_000, value: [] };
     return [];
   }
+}
+
+/** Asks the hub to refresh its calendar, at most once a minute per scope from here. Never waits, never throws. */
+function askHubRefresh(scope: "today" | "week") {
+  if ((refreshAsked[scope] ?? 0) > Date.now() - 60_000) return;
+  refreshAsked = { ...refreshAsked, [scope]: Date.now() };
+  void import("./ai-keys.server")
+    .then(({ hubFunctionJson }) => hubFunctionJson("ogbot-news", { action: "refresh", scope }, 120_000))
+    .then(() => {
+      calendarCache = null;
+    })
+    .catch(() => null);
 }
 
 const flowCache = new Map<string, { exp: number; value: CryptoFlow | null }>();
@@ -641,7 +682,11 @@ export type SignalFeeds = {
   /** The learned-off filter that let this signal through (signal-filter-learning.server.ts). */
   relaxed?: string;
   /** What the live-trial pair checks said (pair-checks.ts): gold's dollar, bitcoin's flow. */
-  checks?: { dollar?: "with" | "against" | "flat"; flow?: "with" | "against" | "flat" };
+  checks?: {
+    dollar?: "with" | "against" | "flat";
+    flow?: "with" | "against" | "flat";
+    news?: "with" | "against" | "flat";
+  };
   /** Minutes a filled trade gets before it's closed on time (learned; absent = the whole validity). */
   holdFor?: number;
   /** Minutes a pending entry waits to fill (learned; absent = the whole validity). */
@@ -1247,9 +1292,17 @@ export async function buildTradeSignal(userText: string): Promise<TradeSignalRes
   // dollar and yields; bitcoin against who's hitting the market (taker flow).
   // Each check that agrees adds a little confidence, one against takes more
   // off, and a setup pushed under the floor waits. Kept with the trade.
-  const checks: { dollar?: CheckVerdict; flow?: CheckVerdict; round?: CheckVerdict } = {};
+  const checks: { dollar?: CheckVerdict; flow?: CheckVerdict; round?: CheckVerdict; news?: CheckVerdict } = {};
   const checkNotes: string[] = [];
+  // Fresh releases: the actual against the forecast (hub calendar). A big beat or miss in the last hour pushes this
+  // market one way; a trade going the other way gets the "against" treatment like the other checks.
+  const surprise = newsSurprise(calendar, inst, Date.now());
   if (plan.verdict === "trade" && !plan.manual) {
+    const nv = newsVerdict(plan.direction, surprise.push);
+    if (nv) {
+      checks.news = nv;
+      checkNotes.push(`News check: ${surprise.notes[0]}.`);
+    }
     const dollarData = await dollarJob;
     const dollar = dollarData ? dollarRead(dollarData.eurusd, dollarData.yields) : null;
     if (dollar) {
@@ -1274,9 +1327,14 @@ export async function buildTradeSignal(userText: string): Promise<TradeSignalRes
     if (verdicts.length) {
       const pct = adjustConfidence(plan.confidencePct, verdicts);
       const against =
-        checks.dollar === "against" || checks.flow === "against" || checks.round === "against";
+        checks.dollar === "against" ||
+        checks.flow === "against" ||
+        checks.round === "against" ||
+        checks.news === "against";
       const why =
-        checks.dollar === "against"
+        checks.news === "against"
+          ? `Fresh news is against it: ${surprise.notes[0]}.`
+          : checks.dollar === "against"
           ? `The US dollar's against it (${plan.direction === "BUY" ? "strengthening" : "weakening"}), and gold usually moves the other way.`
           : checks.flow === "against"
             ? "The order flow's against it: the other side is hitting the market harder."
@@ -1385,6 +1443,8 @@ export async function buildTradeSignal(userText: string): Promise<TradeSignalRes
   if (checkNotes.length) lines.push("", "PAIR CHECKS (live trial):", ...checkNotes);
   if (newsLines.length)
     lines.push("", "HIGH-IMPACT NEWS DURING THIS SIGNAL (economic calendar):", ...newsLines);
+  if (surprise.notes.length)
+    lines.push("", "JUST RELEASED (actual vs forecast, last 3 hours):", ...surprise.notes);
   if (record) lines.push("", `TRACK RECORD: ${record}`);
   if (tested) lines.push(`BACKTEST: ${tested}`);
   if (news)
