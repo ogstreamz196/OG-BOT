@@ -154,6 +154,30 @@ export function floodSessionOff(
 }
 
 /**
+ * The flood trail (the Boss, 2026-12-10: "we can use trail sl from when order gets clear of spread"): once a trade
+ * is clear of the spread (up FLOOD_TRAIL_START spreads), its stop locks FLOOD_TRAIL_KEEP of the gain and follows
+ * it, only ever forward. The first lock is TRAIL_PROFIT_SPREADS-like: 1.2 spreads, so a stop-out is a profit after
+ * the spread. Returns the new stop, or null when it isn't time or wouldn't move the stop forward. Pure.
+ */
+export const FLOOD_TRAIL_START = 2.4;
+export const FLOOD_TRAIL_KEEP = 0.5;
+export function floodTrailStop(
+  t: { direction: "BUY" | "SELL"; entry: number; stop: number },
+  price: number,
+  spread: number,
+): number | null {
+  const side = t.direction === "BUY" ? 1 : -1;
+  const sp = Math.max(0, spread || 0);
+  if (!Number.isFinite(price) || !(sp > 0)) return null;
+  const gain = (price - t.entry) * side;
+  if (gain < FLOOD_TRAIL_START * sp) return null;
+  const next = t.entry + side * FLOOD_TRAIL_KEEP * gain;
+  // Only forward, and by more than a hair (no broker call for every tick).
+  if ((next - t.stop) * side <= sp * 0.1) return null;
+  return next;
+}
+
+/**
  * Break-even (so losers become small or free): once a flood trade is up by its stop distance, its stop moves to
  * the entry plus the spread (a buy closes on the bid, a sell on the ask). Null when it isn't time, or the stop is
  * already at or past the entry. Pure.
