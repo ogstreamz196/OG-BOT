@@ -126,6 +126,15 @@ let localAiRunner: ReturnType<typeof import("./local-ai").startLocalAi> | null =
 /** Practice (signal plan step 3): every other Vantage market, read nonstop for its record, never posted. */
 /** Step 5: how many market-sessions are proven / held back (market-record.ts), refreshed every 15 minutes. */
 let records: { good: number; bad: number; learning: number; at: string } | undefined;
+/** The busy state kept on this PC (held-state.ts) and how to write it to the cloud. */
+const held = await import("../../src/lib/held-state");
+const heldStore = held.newHeldStore();
+let heldCloud: (() => unknown) | null = null;
+async function flushHeldNow() {
+  if (!heldCloud) return;
+  const n = await held.flushHeld(heldStore, heldCloud as () => never).catch(() => 0);
+  if (n) log(`held state: ${n} keys written to the cloud`);
+}
 /** The last fix this PC made by itself (self-fix.ts), sent in the heartbeat. */
 let lastFix: { at: string; issue: string; action: string; ok: boolean; note?: string } | undefined;
 let practice: { markets: number; round: number; read: number; setups: number; at?: string } = {
@@ -184,6 +193,7 @@ async function checkUpdate() {
       : "";
     if (j?.version && VERSION !== "dev" && j.version !== VERSION && j.version !== bad) {
       log(`new version ${j.version} (running ${VERSION}): restarting to update`);
+      await flushHeldNow();
       process.exit(75);
     }
   } catch {
@@ -225,7 +235,7 @@ async function runOrder(cmd: string): Promise<string> {
     return lastScan.ok ? "scan done" : "scan failed";
   }
   if (cmd === "update") {
-    setTimeout(() => process.exit(75), 1_500);
+    void flushHeldNow().finally(() => setTimeout(() => process.exit(75), 1_500));
     return "updating: back in a few seconds";
   }
   if (cmd === "shutdown" || cmd === "restart") {
@@ -343,6 +353,22 @@ store = await startLocalStore({
   log(`local database failed: ${(e as Error).message}`);
   return null;
 });
+// The engine's busy state stays on this PC (the Boss, 2026-12-10, held-state.ts): lab stats, the scan log,
+// spreads and the strategies' lastTry times are kept here and written to the cloud every 5 minutes, not
+// every minute. The heartbeat, settings and everything the website reads still go straight to the cloud.
+try {
+  const proto = SupabaseClient.prototype as unknown as { from: (rel: string) => unknown };
+  const before = proto.from;
+  proto.from = function (this: unknown, rel: string) {
+    if (rel !== "site_content") return before.call(this, rel);
+    return held.heldTable(heldStore, () => before.call(this, rel));
+  };
+  heldCloud = () => before.call(supabaseAdmin, "site_content");
+  setInterval(() => void flushHeldNow(), held.FLUSH_MS).unref();
+  log("held state: busy engine state kept on this PC, written to the cloud every 5 minutes");
+} catch (e) {
+  log(`held state: ${(e as Error).message}`);
+}
 // The PC's copy of the cloud: live signal tables for the desktop app, and every table each night.
 const { startCloudCopy } = await import("./cloud-copy");
 const { isSecretKey } = await import("./explorer");
@@ -432,7 +458,7 @@ async function selfFix() {
   } else if (action === "restart-engine") {
     lastRestartAt = Date.now();
     await beat(); // tell the cloud first, so the Boss hears why
-    setTimeout(() => process.exit(75), 1_500);
+    void flushHeldNow().finally(() => setTimeout(() => process.exit(75), 1_500));
   }
 }
 setInterval(() => void selfFix().catch((e) => log(`self-fix: ${(e as Error).message}`)), 60_000).unref();

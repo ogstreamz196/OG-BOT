@@ -40,9 +40,9 @@ add to it before merging. See `CLAUDE.md` for the routine.
 - **Move database and cloud credit use onto the PC (the Boss, 2026-12-10, house rule in CLAUDE.md).** Found in pg_stat_statements (since 18 Nov) and the code, biggest first:
   1. ✅ #561 (shared reads + 1 s HFT poll). **Members' Windows copiers poll `/api/public/copy-feed` every 0.5 s in HFT mode** (`og_copier.py` main loop; 3 s otherwise): ~170,000 requests a day per running member, each a server run plus database reads. Fix: a long-poll or ETag/304 on copy-feed (answers only when something changed), poll 2–3 s, and the feed served from a cache the PC engine refreshes, so a request rarely touches the database. Copier change ships in its self-update.
   2. ✅ #561 (SQL gate applied live, migration recorded). **The cloud's cron still fires `trade-signal-watch` every minute and `signal-scan` every 2 minutes while the PC holds** (pg_net ~68k calls; each wakes a server run just to answer "engine_on_pc", plus the watchdog's reads). Fix: one pure-SQL cron that reads `signals.engine` and only calls the routes when the heartbeat is stale. Needs a migration Lovable applies (one short prompt); keep the watchdog's Telegram alert in that stale branch.
-  3. **Realtime (WAL polling is the top query: 713k calls)**: 11 browser subscriptions (shared-realtime.ts, use-presence, app-settings-realtime, chat). Fix: one shared channel, drop subscriptions on pages that don't need live data, and stop presence when the tab is hidden.
-  4. **`site_content` reads (3.5M) and upserts (530k)**: settings and state read per run. Fix: the PC engine keeps them in memory/its own DB and writes to the cloud only when a value changes.
-  5. **`trade_signals` reads (98k+235k)**: the watcher's reads move to the PC's database copy (cloud-copy.ts already keeps the live signal tables), writing back only changes.
+  3. ✅ #PRNUM (realtime already shares one channel per key; its WAL cost comes from write volume, cut by item 4). **Realtime (WAL polling is the top query: 713k calls)**: 11 browser subscriptions (shared-realtime.ts, use-presence, app-settings-realtime, chat). Fix: one shared channel, drop subscriptions on pages that don't need live data, and stop presence when the tab is hidden.
+  4. ✅ #PRNUM (held-state.ts). **`site_content` reads (3.5M) and upserts (530k)**: settings and state read per run. Fix: the PC engine keeps them in memory/its own DB and writes to the cloud only when a value changes.
+  5. ⛔ Not done on purpose: live shared trade state must stay fresh in the cloud (a PC copy could double-send to members). **`trade_signals` reads (98k+235k)**: the watcher's reads move to the PC's database copy (cloud-copy.ts already keeps the live signal tables), writing back only changes.
   Do one item per PR and check the effect with a pg_stat_statements snapshot before and after (calls per hour).
 
 <!-- The Boss's shared to-do list, also called "the handover" (the Boss, 2026-12-01: "I'll call it todo
@@ -377,6 +377,9 @@ merged work, not open work.
   progress).
 
 ## Log
+
+### 2026-12-10: Engine's busy state held on the PC (#PRNUM)
+Handover items 3–5 (AGENTS.md "Engine state held on the PC"). ~70 KB/min of site_content rewrites from the engine now go to the cloud every 5 minutes. Realtime was already one shared channel per key; its WAL decoding scales with writes, so this cuts it too. trade_signals reads stay in the cloud (fresh shared state). Tested the store with a fake cloud in bun; full checks couldn't run here. **Partner's Claude:** this patches `SupabaseClient.prototype.from` again after local-db.ts's patch (site_content only).
 
 ### 2026-12-10: Cron gate fix (#562)
 My #561 gate kept `SELECT` inside the PL/pgSQL block (the stored command starts with a new line; trim() kept it), so at 00:40 UTC the watch job failed with "query has no destination" when the gate opened. The dry run hadn't caught it because the gate was closed then. Fixed live (THEN PERFORM) and tested with the gate forced open in a rolled-back block; the migration file now does the same.
