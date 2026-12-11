@@ -392,6 +392,12 @@ merged work, not open work.
 
 ## Log
 
+### 2026-12-11 · Boss's Claude · #590 Tidy the OG SIGNAL BOT page
+The Boss: "Simplify dashboard to show all controls nice and neatly for all users" (the OG SIGNAL BOT page, /copier).
+The controls (status + copy on/off + settings in BotRemote, Telegram, notifications, renew) now sit together at the
+top; the long "Set it up" guide folds into a collapsible section that's closed once the bot is running, and the
+stray "copy in the cloud" link moved inside it. Layout only, no logic change.
+
 ### 2026-12-11 · Boss's Claude · #589 $30 cap: close at market instead
 The Boss: "Dont worry about cancelling or not using those orders, just close manually if it hits the cap". #588's lot
 cut, skips, cancels, DCA check and manual re-entry cut are taken out; any open trade down $30 (profit + swap) is closed at
