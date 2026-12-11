@@ -1031,6 +1031,8 @@ export async function placeAutoTrade(admin: Admin, plan: SignalPlan): Promise<st
     // 🤖 EA MODE (ea-mode.ts): while it's on only its own trades go on the account, and its trades only while it's on.
     // It runs on its own switch, not the Copy switch (members' copying stays on the Boss's Copy switch).
     const isEa = !!(plan.feeds as { ea?: boolean } | undefined)?.ea;
+    // No brakes on EA trades but the balance floor (the Boss, 2026-12-11: "only brake applies when balance goes low"):
+    // they skip the stacking rule and HFT's flood gates below.
     {
       const { eaAllows } = await import("./ea-mode");
       const why = eaAllows(
@@ -1101,7 +1103,7 @@ export async function placeAutoTrade(admin: Admin, plan: SignalPlan): Promise<st
         // A range grid order (flood-rules.ts rangeGrid): its layers sit a tenth of the range apart.
         (plan.feeds as { gridGap?: number } | undefined)?.gridGap ?? undefined,
       );
-      if (why) return `skipped: ${why}`;
+      if (why && !isEa) return `skipped: ${why}`;
     }
     // A waiting order priced far from Vantage's own price never fills: it sits as a stray order instead
     // of trading (the Boss's 2026-12-01 screenshot: a gold buy limit hundreds of dollars under the market).
@@ -1134,7 +1136,7 @@ export async function placeAutoTrade(admin: Admin, plan: SignalPlan): Promise<st
     // Flood quality on every trade while HFT is on (the Boss, 2026-12-09): every order on the account counts as
     // flood then, from every strategy, so gold's London-hours rule, the spread cap and the losing-session switch
     // apply here, not only to flood fill (flood-rules.ts). The signals themselves still post as before.
-    if (flood) {
+    if (flood && !isEa) {
       const fq = await import("./flood-rules");
       if (!fq.floodHoursOk(plan.market))
         return "skipped: gold trades London hours only (07:00–16:00 UTC)";
@@ -1592,8 +1594,6 @@ async function enforceMaxLoss(
 const DCA_KEY = "mt5.dca";
 
 async function runLadders(admin: Admin, trades: Mt5Trade[], positions: Position[]): Promise<void> {
-  // EA MODE runs alone (the Boss, 2026-12-11): no DCA adds while it's on.
-  if (await eaModeOn(admin)) return;
   const d = await import("./dca-rules");
   const { cached } = await import("./server-cache");
   let ladders: Record<string, import("./dca-rules").Ladder> = {};

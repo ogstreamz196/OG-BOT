@@ -151,6 +151,10 @@ not built yet; the newest hand-over goes first. Formerly "Planned". -->
 
 <!-- Whoever finishes a session updates this so the other Claude can pick up. -->
 
+- **Boss's Claude (2026-12-11, EA MODE v2):** #604. EA MODE runs beside every strategy with only the balance floor
+  as a brake; the copy card shows a per-strategy +/− counter and re-draws itself each minute. EA still lost in the
+  replay after the spread, so judge it on its live line on the card (`mt5_trades` strategy = 'ea').
+
 - **Boss's Claude (2026-12-10, Apify headlines):** #582 widens Apify use beyond the economic calendar to market
   headlines (Google News via `ogbot-news ?feed=headlines`), scored cautiously into `checks.headlines` plus a
   breaking-shock sit-out (`headline-sentiment.ts`). Additive and empty-on-failure, so live signals are unchanged
@@ -391,6 +395,9 @@ merged work, not open work.
   progress).
 
 ## Log
+
+### 2026-12-11: EA MODE without brakes, per-strategy counter and a live card (#604)
+The Boss: "Remove the brakes, only brake applies when balance goes low. Lets allow turning it on same time as other strategies. Show a live counter of profit or loss per trade taken from each strategy. Keep it updated". EA MODE lost its limits and bench (`eaGate` gone) and no longer turns anything off or pauses the Boss's copier (`eaPrev` gone); EA trades skip the stacking cap and HFT's flood gates, and only the balance floor stops them. The card now shows every strategy's + or − dollars (closed since the tally's start plus open live profit) between the month-after-costs line and the open trades, and `copy-card-live.server.ts` re-draws the newest card about once a minute from the watch route (24 hours after the Boss last opened or tapped it).
 
 ### 2026-12-11: 🤖 EA MODE on the Copy Trader B0T card (#603)
 The Boss: "add it as a toggle on my copy telegram bot. Lets call it EA MODE. When this toggle is on, all others turn off and also apply 30usd cap rule". The MQL5 EA's rules (`tools/mt5-ea/OG_BTC_Scalper.mq5`, written the same day) run as a strategy on the Boss's account: `src/lib/ea-mode.ts` (pure, tested) and `ea-mode.server.ts` (`runEaMode` on every watch pass, `manageEaTrades` in `followAutoTrades`). On: HFT, flood, Aim low, Bank $1+, Meta trade SL and Hold go off (restored when it goes off), only EA trades reach the account (`placeAutoTrade` gate), DCA adds stop, the Boss's own Windows copier is paused. Members' copying and signal posting are unchanged. The $30 cap applies as before. The Boss was told the replay loses after the spread (about -0.17R a trade); the strategy bench stops it when it loses live. Watch its first days: `mt5_trades` where strategy = 'ea'.

@@ -3,7 +3,8 @@
 A stand-alone MetaTrader 5 expert advisor for BTCUSD on M1/M5. The Boss asked for it on 2026-12-11, "if it
 improves my trading bot". The .mq5 file itself is stand-alone (magic 196197; the copier uses 196196). Its rules also run inside OG B0T as
 **EA MODE**, a switch on the Copy Trader B0T card (`src/lib/ea-mode.ts`, see AGENTS.md), which trades the Boss's account
-through the normal order path with one position per signal (take profit 1.5R).
+through the normal order path with one position per signal (take profit 1.5R), beside every other strategy, with
+no limits of its own: only the balance floor stops it and the $30 cap closes any trade.
 
 Rules: it trades only in the 15-minute trend's direction, with two setups (a squeeze breakout and a pullback to
 the EMA). Before entering it checks the spread is not spiking, that the ATR is at least 5 spreads and that the first

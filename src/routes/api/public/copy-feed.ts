@@ -94,10 +94,7 @@ export const Route = createFileRoute("/api/public/copy-feed")({
         const { memberSettings } = await import("@/lib/copier-keys");
         const own = who.kind === "user" && who.access.status !== "refused" ? who.access.key : null;
         const mine = memberSettings(shared, own);
-        // 🤖 EA MODE (the Boss, 2026-12-11): the Boss's own copier takes no signals while it's on (only the EA trades
-        // his account). Members' copiers carry on under his Copy switch.
-        const settings =
-          limited || (who.kind === "master" && shared.eaMode) ? { ...mine, paused: true } : mine;
+        const settings = limited ? { ...mine, paused: true } : mine;
         const access =
           who.kind === "user" && who.access.status !== "refused"
             ? {
