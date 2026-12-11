@@ -1,11 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
+  backtestMarket,
   calibrationLine,
   fetchBinanceHistory,
   historyNeeded,
   parseSavedBacktest,
   runBacktest,
   summarise,
+  toSavedBacktest,
   tradeR,
   type SavedBacktest,
 } from "./trade-signal-backtest";
@@ -137,5 +139,65 @@ describe("history download", () => {
     expect(start).toBe(end - 30 * 24 * HOUR);
     expect(need.fifteen).toBe(start - 500 * 15 * 60_000);
     expect(need.minute).toBeUndefined();
+  });
+});
+
+describe("saved backtest for live cards", () => {
+  const summary = {
+    signals: 100,
+    taken: 40,
+    filled: 30,
+    tp1: 12,
+    stopped: 8,
+    avgR: 0.25,
+    bands: { High: { n: 20, tp1: 9 }, Medium: { n: 8, tp1: 2 }, Low: { n: 2, tp1: 1 } },
+  };
+
+  it("packs a summary into the shape the website reads", () => {
+    const saved = toSavedBacktest(summary, "BTCUSD", "1H", 45, T0);
+    expect(saved).toMatchObject({ v: 1, market: "BTCUSD", frame: "1H", days: 45, to: T0 });
+    // Round-trips through the reader and feeds the confidence line.
+    const back = parseSavedBacktest(JSON.stringify(saved));
+    expect(back?.bands.High.tp1).toBe(9);
+    expect(calibrationLine(saved, "High")).toContain("TP1 45%");
+  });
+
+  it("fetches history, replays the engine and returns a record", async () => {
+    const step: Record<string, number> = {
+      "1d": 24 * HOUR,
+      "1h": HOUR,
+      "15m": 15 * 60_000,
+      "5m": 5 * 60_000,
+      "1m": 60_000,
+    };
+    const fake = (async (url: string) => {
+      const p = new URL(url).searchParams;
+      const ms = step[p.get("interval")!];
+      const start = Number(p.get("startTime"));
+      const end = Number(p.get("endTime"));
+      const rows: unknown[][] = [];
+      for (let t = start; t <= end && rows.length < 1000; t += ms) {
+        const i = Math.round((t - T0) / ms);
+        const mid = 1000 + i * 0.2 + Math.sin(i / 5) * 12 + Math.sin(i / 37) * 30;
+        rows.push([t, `${mid}`, `${mid + 3}`, `${mid - 3}`, `${mid + Math.cos(i / 5)}`, "100"]);
+      }
+      return new Response(JSON.stringify(rows));
+    }) as unknown as typeof fetch;
+    const saved = await backtestMarket({
+      market: "BTCUSD",
+      binance: "BTCUSDT",
+      frame: "1H",
+      days: 30,
+      to: T0 + 2000 * HOUR,
+      fetcher: fake,
+    });
+    expect(saved).not.toBeNull();
+    expect(saved!.market).toBe("BTCUSD");
+    expect(saved!.frame).toBe("1H");
+    expect(saved!.filled).toBeGreaterThan(0);
+  });
+
+  it("returns null when the market has no Binance symbol", async () => {
+    expect(await backtestMarket({ market: "X", frame: "1H", days: 10 })).toBeNull();
   });
 });
