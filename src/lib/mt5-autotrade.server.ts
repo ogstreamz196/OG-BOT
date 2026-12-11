@@ -1327,6 +1327,16 @@ export async function placeAutoTrade(admin: Admin, plan: SignalPlan): Promise<st
         eff,
       );
     volume = risk.cappedLot(plan.market, volume);
+    // No trade loses more than $30 at its stop (the Boss, 2026-12-11, risk-sizing.ts MAX_TRADE_LOSS_USD): the lot is
+    // cut to fit, and a trade that loses more even at the smallest lot is skipped.
+    {
+      const perLot = risk.riskPerLotUsd(plan.market, eff, spread, quoteUsd);
+      if (!Number.isFinite(perLot)) return "skipped: the loss at the stop can't be worked out for this pair";
+      const fit = risk.lotForMaxLoss(volume, perLot);
+      if (fit == null)
+        return `skipped: even the smallest lot would lose over $${risk.MAX_TRADE_LOSS_USD} at the stop`;
+      volume = fit;
+    }
     const stopLevel = plan.direction === "BUY" ? plan.entry - eff : plan.entry + eff;
     const { setupKey } = await import("./signal-results.server");
     const key = setupKey({
@@ -1494,6 +1504,63 @@ async function confRows(admin: Admin) {
   }).catch(() => [] as import("./confidence-calibration").ConfResult[]);
 }
 
+/* ── The $30 cap on orders already at Vantage ───────────────────────────── */
+
+async function enforceMaxLoss(admin: Admin, trades: Mt5Trade[], positions: Position[]): Promise<void> {
+  const live = trades.filter((t) => t.ticket && (t.status === "pending" || t.status === "open") && t.label !== TEST_LABEL);
+  if (!live.length) return;
+  const spreads = await currentSpreads(admin).catch(() => ({}) as Record<string, number>);
+  const rates = await usdRateMids([...new Set(live.map((t) => t.market))]).catch(() => ({}));
+  const price = new Map(positions.map((p) => [String(p.id), Number(p.currentPrice)]));
+  const now = new Date().toISOString();
+  for (const t of live) {
+    const entry = Number(t.entry);
+    const stop = Number(t.stop_loss);
+    const vol = Number(t.volume);
+    const spread = Number(spreads[t.market] ?? 0);
+    const q = risk.quoteToUsd(t.market, entry, rates as Record<string, number>);
+    const contract = risk.CONTRACT_SIZE[t.market];
+    if (!(q > 0) || !contract || !(vol > 0) || !(stop > 0)) continue;
+    const loss = risk.riskPerLotUsd(t.market, Math.abs(entry - stop), spread, q) * vol;
+    if (!(loss > risk.MAX_TRADE_LOSS_USD)) continue;
+    if (t.status === "pending") {
+      const c = await metaApi<TradeReply>("/trade", {
+        method: "POST",
+        body: { actionType: "ORDER_CANCEL", orderId: t.ticket },
+      });
+      if (c.ok && DONE.has(c.data?.stringCode ?? ""))
+        await admin
+          .from(MT5_TABLE)
+          .update({ status: "cancelled", closed_at: now, updated_at: now, error: `would lose over $${risk.MAX_TRADE_LOSS_USD} at its stop` })
+          .eq("id", t.id);
+      continue;
+    }
+    const capStop = risk.stopForMaxLoss(
+      { direction: t.direction, entry, volume: vol },
+      contract * q,
+      spread,
+    );
+    const p = price.get(String(t.ticket));
+    const past =
+      capStop == null || (p != null && (t.direction === "BUY" ? p <= capStop : p >= capStop));
+    if (past) {
+      await metaApi<TradeReply>("/trade", {
+        method: "POST",
+        body: { actionType: "POSITION_CLOSE_ID", positionId: t.ticket },
+      });
+      continue; // the follow loop books the result from the deals
+    }
+    const dp = Math.max(2, String(t.entry).split(".")[1]?.length ?? 2);
+    const sl = round(capStop as number, dp);
+    const m = await metaApi<TradeReply>("/trade", {
+      method: "POST",
+      body: { actionType: "POSITION_MODIFY", positionId: t.ticket, stopLoss: sl, takeProfit: Number(t.take_profit) },
+    });
+    if (m.ok && DONE.has(m.data?.stringCode ?? ""))
+      await admin.from(MT5_TABLE).update({ stop_loss: sl, updated_at: now }).eq("id", t.id);
+  }
+}
+
 /* ── DCA ladders (dca-rules.ts) ────────────────────────────────────────── */
 
 const DCA_KEY = "mt5.dca";
@@ -1558,6 +1625,11 @@ async function runLadders(admin: Admin, trades: Mt5Trade[], positions: Position[
         ladderInMarket: ladderMarkets.has(t.market),
       });
       if (!start.ok) continue;
+      // The root at the shared 4R stop may lose $30 at most, like any trade (2026-12-11); adds sit closer.
+      {
+        const perLot = risk.riskPerLotUsd(t.market, d.DCA_STOP_R * start.r, Number(spreads[t.market] ?? 0));
+        if (!(perLot * Number(t.volume) <= risk.MAX_TRADE_LOSS_USD)) continue;
+      }
       const dp = Math.max(2, String(t.entry).split(".")[1]?.length ?? 2);
       const l: import("./dca-rules").Ladder = {
         root: t.ticket,
@@ -2100,6 +2172,11 @@ export async function followAutoTrades(admin: Admin, now = Date.now()): Promise<
         }
       }
     }
+    // The $30 cap on what's already at Vantage (the Boss, 2026-12-11): waiting orders that would lose more are
+    // cancelled; an open trade's stop is pulled in to the $30 line, or it's closed if price is already past it.
+    await enforceMaxLoss(admin, trades, positions.data).catch((e) =>
+      console.warn("[mt5] max loss", e instanceof Error ? e.message : "error"),
+    );
     // DCA ladders (the Boss, 2026-12-10, dca-rules.ts): up to 3 adds at the same lot, one shared stop at 4R, one
     // ladder per market, never one whose worst case is over 10% of the balance, never under the balance floor.
     await runLadders(admin, trades, positions.data).catch((e) =>
