@@ -392,6 +392,11 @@ merged work, not open work.
 
 ## Log
 
+### 2026-12-11 · Boss's Claude · #588 $30 cap on any trade
+Silver lost $141.25 at a 0.05 lot from the medium band (5,000 oz a lot). New rule in CLAUDE.md: lots cut so no stop loses
+over $30, trades that can't fit skipped, orders already at Vantage held to it, DCA, manual re-entries and the Windows
+copier too. Checks: bun syntax/tests, py_compile.
+
 ### 2026-12-10 · Boss's Claude · #586 Copier connects itself on sign-in, no code to type
 The Boss: "lets skip the stage when running batch ... change it so opens the website and links as soon as user signs
 in ... First show please wait while we connect." `og_copier.py` main drops `connect_with_code` (removed) and goes
