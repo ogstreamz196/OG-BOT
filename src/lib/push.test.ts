@@ -91,18 +91,32 @@ describe("app notifications", () => {
   });
 });
 
-import { memberOptionReply, COPY_ONLY_KEYBOARD } from "./copier-keys";
+import {
+  memberOptionReply,
+  isControlButton,
+  COPY_ONLY_KEYBOARD,
+  START_BUTTON,
+  STOP_BUTTON,
+  LOT_BUTTON,
+} from "./copier-keys";
 
 describe("Copy Trader B0T options", () => {
-  it("offers the website version, results, app alerts and unlink", () => {
+  it("offers the controls, website version, results, app alerts and unlink", () => {
     const texts = COPY_ONLY_KEYBOARD.keyboard.flat().map((b) => b.text);
     expect(texts).toEqual([
       "📈 Copy trading",
+      START_BUTTON,
+      STOP_BUTTON,
+      LOT_BUTTON,
       "🌐 Site version",
       "📊 Results",
       "🔔 App alerts",
       "🔓 Unlink Telegram",
     ]);
+    // The control buttons are recognised; other text isn't.
+    expect(isControlButton(START_BUTTON)).toBe(true);
+    expect(isControlButton(LOT_BUTTON)).toBe(true);
+    expect(isControlButton("🌐 Site version")).toBe(false);
     expect(memberOptionReply("🌐 Site version")?.reply_markup.inline_keyboard[0][0].url).toBe(
       "https://signals.ogbot.co.uk/signals",
     );
