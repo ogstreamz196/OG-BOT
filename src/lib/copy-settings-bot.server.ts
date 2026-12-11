@@ -8,6 +8,7 @@
 // (copySettings in copy-feed.ts); each change is audit-logged. Typed commands
 // (/lot 0.1, /maxopen 6 …) still work for values the buttons don't offer.
 import { aimTargetOf, ladderLevels, stepAimTarget, targetForBandChange } from "./dollar-ladder";
+import { eaSwitch } from "./ea-mode";
 import {
   copySettings,
   MULTIPLIERS,
@@ -220,7 +221,9 @@ export function panelText(
             : "⛔️ SIGNALS: OFF · nothing posted",
           s.paused
             ? "⬜️ COPY: OFF · the group shows the demo account"
-            : "✅ COPY: ON · your account trades every signal",
+            : s.eaMode
+              ? "✅ COPY: ON · members copy the signals; your account trades EA MODE only"
+              : "✅ COPY: ON · your account trades every signal",
           `📈 Posting: 🥇 Gold ${board.group.gold ? "✅" : "⬜"} · ₿ BTC ${board.group.bitcoin ? "✅" : "⬜"} · 🌐 Other pairs ${board.group.pairs ? "✅" : "⬜"}`,
           `🧠 ${GROUP_LABEL.deskCheck}: ${board.group.deskCheck ? "ON" : "OFF"}`,
           ...board.status.slice(0, 2).map((l) => `• ${l}`),
@@ -237,6 +240,9 @@ export function panelText(
     `⏱ Late: joins a trade up to ${lateOf(s)} min after it opens`,
     s.holdMin ? `⏳ Hold: closes winners after ${s.holdMin} min (losers run on)` : "⏳ Hold: off",
     `📊 Charts: up to ${board?.frameMax && board.frameMax < 60 ? `${board.frameMax}m` : "1h"}`,
+    s.eaMode
+      ? "🤖 EA MODE: ON · only the ₿ BTC rapid-fire scalper trades your account; every other strategy is off · $30 loss cap"
+      : "🤖 EA MODE: OFF",
     s.hft
       ? "⚡ HFT (with rebate mode): ON · 10 trades open, limit orders up to 2 per pair"
       : "⚡ HFT (with rebate mode): OFF",
@@ -300,6 +306,13 @@ export function panelKeyboard(
         { text: `📊 Up to ${frameName(board?.frameMax ?? 60)}`, callback_data: "cs:noop" },
         { text: "➕", callback_data: "ef:1" },
       ],
+      // 🤖 EA MODE (the Boss, 2026-12-11): the bitcoin scalper alone; on turns every other strategy off.
+      [
+        {
+          text: s.eaMode ? "🤖 EA MODE ✅" : "🤖 EA MODE ⬜",
+          callback_data: s.eaMode ? "cs:ea:off" : "cs:ea:on",
+        },
+      ],
       // HFT (with rebate mode), flood rules built in (the Boss, 2026-12-01: no separate flood button).
       [
         {
@@ -360,9 +373,13 @@ export function applyPanelAction(
   data: string,
 ): { next: CopySettings | null; toast: string } {
   const [, kind, val] = data.split(":");
+  // Switching another strategy on while EA MODE is on ends EA MODE (it runs alone); the rest stay as they are now.
+  const othersOn =
+    current.eaMode && val === "on" && ["hft", "flood", "aimlow", "bank10", "metasl"].includes(kind);
+  const base: CopySettings = othersOn ? { ...current, eaMode: false, eaPrev: undefined } : current;
   const save = (patch: CopySettings, toast: string) => ({
-    next: copySettings(JSON.stringify({ ...current, ...patch })),
-    toast,
+    next: copySettings(JSON.stringify({ ...base, ...patch })),
+    toast: othersOn ? `${toast} · 🤖 EA MODE off` : toast,
   });
   switch (kind) {
     case "pause":
@@ -468,6 +485,22 @@ export function applyPanelAction(
         { flood: val === "on" },
         val === "on" ? "🌊 Flood mode: ON (up to 10 trades at once)" : "🌊 Flood mode: OFF",
       );
+    case "ea": {
+      if (val !== "on" && val !== "off") return { next: null, toast: "" };
+      const next = eaSwitch(current, val === "on");
+      if (next === current)
+        return {
+          next: null,
+          toast: val === "on" ? "🤖 EA MODE is already on" : "🤖 EA MODE is already off",
+        };
+      return {
+        next: copySettings(JSON.stringify(next)),
+        toast:
+          val === "on"
+            ? "🤖 EA MODE ON: only the BTC scalper trades your account. HFT, Aim low, Bank $1+, Meta trade SL and Hold are off"
+            : "🤖 EA MODE OFF: your other switches are back as they were",
+      };
+    }
     case "refresh":
       return { next: null, toast: "Up to date" };
     default:
