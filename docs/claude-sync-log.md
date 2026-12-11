@@ -392,7 +392,7 @@ merged work, not open work.
 
 ## Log
 
-### 2026-12-11 · Boss's Claude · #PR Copy bot controls on the Telegram main menu
+### 2026-12-11 · Boss's Claude · #597 Copy bot controls on the Telegram main menu
 The Boss wants the member controls visible on the Copy Trader B0T's main keyboard, not hidden behind a tap. Added a
 control row to both member keyboards (`MEMBER_KEYBOARD`, `COPY_ONLY_KEYBOARD`): ▶️ Start copy / ⏸ Stop copy / 📏 Lot
 size. `memberControlReply` (copier-keys.server.ts, dispatched in worker-bots/$id.ts beside `memberOptionReply`)
