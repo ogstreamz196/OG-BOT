@@ -135,19 +135,27 @@ export const Route = createFileRoute("/api/public/worker-bots/$id")({
             // "cs:"/"es:"/"eg:" the settings card (eg: the signals group switchboard).
             // "ck:me:" is a user's own copier card (anyone with access, not only the Boss).
             const res: typeof fallback = press.data.startsWith("mc:")
-              ? await (await import("@/lib/member-copy.server"))
+              ? await (
+                  await import("@/lib/member-copy.server")
+                )
                   .memberCopyTap(admin, press.from.id, press.data)
                   .catch(() => fallback)
               : press.data.startsWith("ck:me:")
-                ? await (await import("@/lib/copier-keys.server"))
+                ? await (
+                    await import("@/lib/copier-keys.server")
+                  )
                     .myCopierTap(admin, press.from.id, press.data)
                     .catch(() => fallback)
                 : press.data.startsWith("ck:")
-                  ? await (await import("@/lib/copier-keys.server"))
+                  ? await (
+                      await import("@/lib/copier-keys.server")
+                    )
                       .copierKeysTap(admin, press.from.id, press.data)
                       .catch(() => fallback)
                   : press.data.startsWith("ct:")
-                    ? await (await import("@/lib/close-trades.server"))
+                    ? await (
+                        await import("@/lib/close-trades.server")
+                      )
                         .closeTradesTap(admin, press.from.id, press.data)
                         .catch(() => fallback)
                     : press.data.startsWith("mt:")
@@ -169,7 +177,9 @@ export const Route = createFileRoute("/api/public/worker-bots/$id")({
                             },
                           })
                           .catch(() => fallback)
-                      : await (await import("@/lib/copy-settings-bot.server"))
+                      : await (
+                          await import("@/lib/copy-settings-bot.server")
+                        )
                           .copySettingsTap(admin, press.from.id, press.data)
                           .catch(() => fallback);
             await f.fleetApi(
@@ -525,6 +535,18 @@ export const Route = createFileRoute("/api/public/worker-bots/$id")({
                 key,
               );
               return Response.json({ ok: true, option: true });
+            }
+            // The member control buttons straight off the keyboard (▶️ Start copy, ⏸ Stop copy, 📏 Lot size).
+            const { memberControlReply } = await import("@/lib/copier-keys.server");
+            const ctrl = await memberControlReply(admin, msg.chat.id, msg.text).catch(() => null);
+            if (ctrl) {
+              await f.fleetApi(
+                bot.id,
+                "sendMessage",
+                { chat_id: msg.chat.id, text: ctrl.text, reply_markup: ctrl.reply_markup },
+                key,
+              );
+              return Response.json({ ok: true, control: true });
             }
           }
           if (!boss.ok && !group) {
