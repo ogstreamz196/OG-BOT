@@ -1,9 +1,9 @@
-# OG_BTC_Scalper.mq5 (not in use)
+# OG_BTC_Scalper.mq5 (its rules run as EA MODE)
 
 A stand-alone MetaTrader 5 expert advisor for BTCUSD on M1/M5. The Boss asked for it on 2026-12-11, "if it
-improves my trading bot". It is not part of the OG B0T setup: the signals bot, the copier (magic 196196) and the
-PC engine don't use it. It has its own magic number (196197), and it limits how many positions all bots together
-hold on BTCUSD.
+improves my trading bot". The .mq5 file itself is stand-alone (magic 196197; the copier uses 196196). Its rules also run inside OG B0T as
+**EA MODE**, a switch on the Copy Trader B0T card (`src/lib/ea-mode.ts`, see AGENTS.md), which trades the Boss's account
+through the normal order path with one position per signal (take profit 1.5R).
 
 Rules: it trades only in the 15-minute trend's direction, with two setups (a squeeze breakout and a pullback to
 the EMA). Before entering it checks the spread is not spiking, that the ATR is at least 5 spreads and that the first

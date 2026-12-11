@@ -911,6 +911,24 @@ export async function bankProfitsSweep(admin: Admin, now = Date.now()): Promise<
   }
 }
 
+/** 🤖 EA MODE on the copy card (ea-mode.ts), read at most every 10 seconds. Never throws. */
+export async function eaModeOn(admin: Admin): Promise<boolean> {
+  try {
+    const { cached } = await import("./server-cache");
+    return await cached("ea-mode-on", 10_000, async () => {
+      const { data } = await admin
+        .from("site_content")
+        .select("value")
+        .eq("key", "copy.settings")
+        .maybeSingle();
+      const { copySettings } = await import("./copy-feed");
+      return copySettings((data as { value?: string } | null)?.value).eaMode === true;
+    });
+  } catch {
+    return false;
+  }
+}
+
 export async function floodOn(admin: Admin): Promise<boolean> {
   try {
     const { data } = await admin
@@ -1010,12 +1028,23 @@ export async function placeAutoTrade(admin: Admin, plan: SignalPlan): Promise<st
     if (!metaApiConfigured()) return "skipped: MetaApi not set up";
     if (plan.feeds?.bias) return "skipped: bias call";
     if (!MARKETS.includes(plan.market)) return "skipped: market";
+    // 🤖 EA MODE (ea-mode.ts): while it's on only its own trades go on the account, and its trades only while it's on.
+    // It runs on its own switch, not the Copy switch (members' copying stays on the Boss's Copy switch).
+    const isEa = !!(plan.feeds as { ea?: boolean } | undefined)?.ea;
+    {
+      const { eaAllows } = await import("./ea-mode");
+      const why = eaAllows(
+        await eaModeOn(admin),
+        plan.feeds as Record<string, unknown> | undefined,
+      );
+      if (why) return `skipped: ${why}`;
+    }
     // A hedge against an open trade trades at the hedge floor (the Boss, 2026-12-03: "if there is open trade
     // in any pair, look for hedge trades in opposite direction").
     const isHedge = !!(plan.feeds as { hedge?: boolean } | undefined)?.hedge;
     if (plan.confidencePct < (isHedge ? HEDGE_TRADE_MIN_CONFIDENCE : AUTOTRADE_MIN_CONFIDENCE))
       return `skipped: under ${isHedge ? HEDGE_TRADE_MIN_CONFIDENCE : AUTOTRADE_MIN_CONFIDENCE}%`;
-    if (!(await autotradeOn(admin))) return "skipped: switched off";
+    if (!isEa && !(await autotradeOn(admin))) return "skipped: switched off";
     // No daily brake and no day's loss limit (the Boss, 2026-12-02: "remove the brake completely, no limits").
     // No balance rule on gold (the Boss, 2026-11-30).
     // Live: the balance is read from the broker at the moment of the order (the Boss, 2026-11-30).
@@ -1348,7 +1377,9 @@ export async function placeAutoTrade(admin: Admin, plan: SignalPlan): Promise<st
     }).catch(() => [] as import("./stop-learning").StopResult[]);
     const { learnedMinStopSpreads } = await import("./stop-learning");
     const learnedMin = learnedMinStopSpreads(stopRows, plan.market);
-    const eff = learnedMin != null && spread > 0 ? Math.max(eff0, learnedMin * spread) : eff0;
+    // EA MODE keeps its own 1.2 ATR stop (its rules size the trade on it).
+    const eff =
+      !isEa && learnedMin != null && spread > 0 ? Math.max(eff0, learnedMin * spread) : eff0;
     if (!banded && eff > eff0) volume = risk.lotForWiderStop(volume, eff0, eff);
     // Gold's wider minimum stop (5 spreads, was 4) keeps the same dollars at risk: a lot from the band,
     // picked for the 4-spread stop, is cut to match (the risk-sized lot is already sized on the wider stop).
@@ -1402,8 +1433,9 @@ export async function placeAutoTrade(admin: Admin, plan: SignalPlan): Promise<st
     const tpPrice = risk.tpAtLeastStop({
       entry: plan.entry,
       direction: plan.direction,
-      tp:
-        rangeTp != null
+      tp: isEa
+        ? t1
+        : rangeTp != null
           ? rangeTp
           : (plan.feeds as { flood?: boolean } | undefined)?.flood && plan.market.startsWith("BTC")
             ? closerTp(plan.entry, plan.direction, tp1, t1)
@@ -1560,6 +1592,8 @@ async function enforceMaxLoss(
 const DCA_KEY = "mt5.dca";
 
 async function runLadders(admin: Admin, trades: Mt5Trade[], positions: Position[]): Promise<void> {
+  // EA MODE runs alone (the Boss, 2026-12-11): no DCA adds while it's on.
+  if (await eaModeOn(admin)) return;
   const d = await import("./dca-rules");
   const { cached } = await import("./server-cache");
   let ladders: Record<string, import("./dca-rules").Ladder> = {};
@@ -2225,6 +2259,10 @@ export async function followAutoTrades(admin: Admin, now = Date.now()): Promise<
         }
       }
     }
+    // 🤖 EA MODE's own exits on its open trades (ea-mode.server.ts): early cut, time stop, breakeven and the ATR trail.
+    await import("./ea-mode.server")
+      .then((m) => m.manageEaTrades(admin, trades, positions.data ?? [], now))
+      .catch((e) => console.warn("[mt5] ea manage", e instanceof Error ? e.message : "error"));
     // The $30 cap (the Boss, 2026-12-11: "just close manually if it hits the cap"): any open trade down $30 is
     // closed at market. Waiting orders and lots are left as they are.
     await enforceMaxLoss(admin, trades, positions.data).catch((e) =>
