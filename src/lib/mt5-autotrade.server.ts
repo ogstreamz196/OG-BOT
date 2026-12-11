@@ -20,7 +20,7 @@
 import type { SignalPlan } from "./trade-signal-context.server";
 import { SIGNAL_MARKETS } from "./signal-markets";
 import * as risk from "./risk-sizing";
-import { BROKER_SYMBOLS } from "./trade-signal";
+import { BROKER_SYMBOLS, confidenceLabel } from "./trade-signal";
 import { linkedAccountId, loadLinkedAccount } from "./mt5-link.server";
 import { hubFunction, hubMetaApiSet } from "./ai-keys.server";
 
@@ -1188,11 +1188,15 @@ export async function placeAutoTrade(admin: Admin, plan: SignalPlan): Promise<st
         direction: string | null;
       }[];
       const { limitBookChoice, limitOrdersMax } = await import("./flood-rules");
-      // Ranked by each score band's real win rate, not the score itself (confidence-calibration.ts).
+      // Ranked by each score band's real win rate, not the score itself (confidence-calibration.ts);
+      // the backtest band stands in when the account has too few live trades (the Boss, 2026-12-11).
       const cal = await import("./confidence-calibration");
       const cRows = await confRows(admin);
+      const btBands = await (await import("./trade-signal-tracker.server")).backtestBands();
+      const btFor = (c: number | null | undefined) =>
+        c != null && Number.isFinite(Number(c)) ? btBands[confidenceLabel(Number(c))] : null;
       const real = (c: number | null | undefined) =>
-        Number(cal.calibratedConfidence(cRows, c) ?? 0);
+        Number(cal.calibratedConfidence(cRows, c, btFor(c)) ?? 0);
       const choice = limitBookChoice(
         book.map((o) => ({
           id: o.id,
@@ -1244,11 +1248,16 @@ export async function placeAutoTrade(admin: Admin, plan: SignalPlan): Promise<st
     if (aim.on && cs.lotBand) {
       // Capped at 0.05 lot unless the large band is picked (the Boss, 2026-12-02: 0.1-lot losses on crosses).
       const { aimBandLot } = await import("./pair-guards");
-      // The lot follows the score band's real win rate, not the score itself (confidence-calibration.ts).
+      // The lot follows the score band's real win rate, not the score itself (confidence-calibration.ts),
+      // with the backtest band standing in when there are too few live trades (the Boss, 2026-12-11).
       const cc = await import("./confidence-calibration");
       const cRows = await confRows(admin);
+      const btBands = await (await import("./trade-signal-tracker.server")).backtestBands();
+      const btBand = Number.isFinite(plan.confidencePct)
+        ? btBands[confidenceLabel(plan.confidencePct)]
+        : null;
       volume = aimBandLot(
-        cf.lotForBand(cs.lotBand, cc.calibratedConfidence(cRows, plan.confidencePct)),
+        cf.lotForBand(cs.lotBand, cc.calibratedConfidence(cRows, plan.confidencePct, btBand)),
         cs.lotBand,
       );
       banded = true;

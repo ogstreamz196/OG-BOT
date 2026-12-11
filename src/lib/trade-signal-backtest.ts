@@ -369,6 +369,23 @@ export function calibrationLine(
   return `Backtest, ${saved.days} days: ${who} hit TP1 ${Math.round((hits / n) * 100)}% of the time (${n} trades)`;
 }
 
+/** Sum several saved backtests' confidence bands into one set of totals. Pure. */
+export function sumBands(saved: (SavedBacktest | null | undefined)[]): BacktestSummary["bands"] {
+  const out: BacktestSummary["bands"] = {
+    High: { n: 0, tp1: 0 },
+    Medium: { n: 0, tp1: 0 },
+    Low: { n: 0, tp1: 0 },
+  };
+  for (const s of saved) {
+    if (!s?.bands) continue;
+    for (const k of ["High", "Medium", "Low"] as const) {
+      out[k].n += s.bands[k]?.n ?? 0;
+      out[k].tp1 += s.bands[k]?.tp1 ?? 0;
+    }
+  }
+  return out;
+}
+
 /** Build the record a periodic backtest saves for a market and timeframe. Pure. */
 export function toSavedBacktest(
   summary: BacktestSummary,

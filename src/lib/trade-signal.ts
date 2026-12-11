@@ -982,6 +982,11 @@ export function sniperEntry(
   return null;
 }
 
+/** The confidence band a 51–90 score falls in. The one place these thresholds live. */
+export function confidenceLabel(pct: number): "Low" | "Medium" | "High" {
+  return pct >= 75 ? "High" : pct >= 62 ? "Medium" : "Low";
+}
+
 export function buildPlan(
   higher: FrameRead,
   middle: FrameRead,
@@ -1066,8 +1071,7 @@ export function buildPlan(
   pct += funding.delta;
   if (funding.reason) reasons.push(`Futures: ${funding.reason}`);
   const confidencePct = Math.round(Math.min(90, Math.max(51, pct)));
-  const confidence: TradePlan["confidence"] =
-    confidencePct >= 75 ? "High" : confidencePct >= 62 ? "Medium" : "Low";
+  const confidence: TradePlan["confidence"] = confidenceLabel(confidencePct);
   const quality: TradePlan["quality"] = choppy ? "Choppy" : aligned ? "Clean" : "Mixed";
   const qualityNote = choppy
     ? `No clean setup: trend strength is weak (ADX ${middle.adx.toFixed(0)} on ${middle.name}, ${entry.adx.toFixed(0)} on ${entry.name}), so price is mostly ranging. Best to wait; if you take it, go small.`
