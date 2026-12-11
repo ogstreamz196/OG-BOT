@@ -134,7 +134,7 @@ USE_BROKER_STOP = True
 LOCK_FROM_USD = 10.0
 LOCK_SHARE = 0.5
 # Hold time from the card (copy settings holdMin, 0 = off): a trade still open after this many minutes is closed at
-# market, the same as on the Boss's MT5 account (2026-12-06).
+# market, but only when it isn't losing (the Boss, 2026-12-11) — a trade in the red keeps running on its stop.
 HOLD_MIN = 0
 POLL_SECONDS = c.getfloat("poll_seconds", 3)
 MAX_LATE_MINUTES = c.getfloat("max_late_minutes", 10)
@@ -1101,10 +1101,17 @@ def step(state):
                 mine["closed"] = True
             continue
         # Trades opened before this version have no openedAt: they're left to the signal.
+        # Hold time only closes a trade that isn't losing (the Boss, 2026-12-11: the hold setting "doesn't
+        # close negative trades"). A trade in the red when the hold time is up keeps running on its stop and
+        # take profit, so it isn't timed out into a loss; it's still managed (trail, half close) below.
         if hold_expired(mine.get("openedAt"), time.time(), HOLD_MIN):
-            if close(ticket, sym, mine["volume"], f"hold time up ({HOLD_MIN} min)"):
-                mine["closed"] = True
-            continue
+            p = position(ticket) if ticket > 0 else None
+            net = (float(p.profit) + float(p.swap)) if p is not None else 0.0
+            if net >= 0:
+                if close(ticket, sym, mine["volume"], f"hold time up ({HOLD_MIN} min)"):
+                    mine["closed"] = True
+                continue
+            # Negative: leave it open and fall through to the stop management below.
         if sig["halfClosed"] and not mine["half"]:
             half = round_volume(sym, vol / 2)
             if half < vol and close(ticket, sym, half, "TP1: half closed"):
