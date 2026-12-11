@@ -392,6 +392,18 @@ merged work, not open work.
 
 ## Log
 
+### 2026-12-11 · Boss's Claude · #PR Copy bot: low-balance alerts + hold leaves losers
+Two things the Boss asked for. (1) **Low-balance notifications** for members: a new `balance` app-notification kind
+(push.ts: `balancePush`, with its own toggle in App alerts). On each copier check-in, `balanceAlert` (copier-keys.ts,
+pure) fires it once when the reported balance first drops under 25 (a little above the 20 floor, so there's warning
+before trading stops) and re-arms when it recovers, remembered in `CopierKey.balanceWarned`. The copier already sends
+its balance (`x-copy-balance`), so the pipeline is end to end. The other controls the Boss listed — start/stop copy,
+connection status, current balance, lot size — were already on the OG SIGNAL BOT page from #483/#486/#590. (2) **Hold
+time no longer closes a losing trade** (the Boss: "doesn't close negative trades"): both the Windows copier and the
+Boss's own account (followAutoTrades) now check the trade's live profit+swap when the hold time is up and only close
+it if it isn't in the red; a loser runs on its stop and take profit. Card wording updated to "closes winners … (losers
+run on)". Tests added for `balancePush`/`balanceAlert`; `holdExpired` unchanged.
+
 ### 2026-12-11 · Boss's Claude · #PR Full site audit
 The Boss: "Run a full site audit and fix any bugs and errors and faults u find." Ran the real gates on a fresh
 lovable-sync: `tsc --noEmit` clean (0 errors), `vitest run` 1585 passing (6 skipped), production build green, the
