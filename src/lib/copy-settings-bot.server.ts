@@ -235,7 +235,7 @@ export function panelText(
     `📈 Markets: ${markets.length ? markets.map((m) => MARKET_LABEL[m] ?? m).join(" and ") : "none"}`,
     `🔢 Max trades open at once: ${maxOpenOf(s)}`,
     `⏱ Late: joins a trade up to ${lateOf(s)} min after it opens`,
-    s.holdMin ? `⏳ Hold: closes after ${s.holdMin} min` : "⏳ Hold: off",
+    s.holdMin ? `⏳ Hold: closes winners after ${s.holdMin} min (losers run on)` : "⏳ Hold: off",
     `📊 Charts: up to ${board?.frameMax && board.frameMax < 60 ? `${board.frameMax}m` : "1h"}`,
     s.hft
       ? "⚡ HFT (with rebate mode): ON · 10 trades open, limit orders up to 2 per pair"
@@ -408,7 +408,7 @@ export function applyPanelAction(
       const next = Math.min(60, Math.max(0, Math.round((cur + Number(val)) / 5) * 5));
       return save(
         { holdMin: next },
-        next ? `⏳ Trades close after ${next} min` : "⏳ Hold time off (no limit)",
+        next ? `⏳ Winners close after ${next} min (losers run on)` : "⏳ Hold time off (no limit)",
       );
     }
     case "late": {
