@@ -36,29 +36,15 @@ export function cappedLot(market: string, lot: number): number {
 }
 export const SCALP_LOT = 0.02;
 /**
- * The most any one trade may lose at its stop, in dollars (the Boss, 2026-12-11: "Set new rule so max loss on any
- * trade is capped at 30usd", after a silver sell at the medium band's 0.05 lot lost $141.25: silver is 5,000 oz a
- * lot, so its 0.555 stop cost $139). The lot is cut to fit; a trade that loses more even at the smallest lot is
- * skipped. A gap past the stop can still cost a little more.
+ * The most any one trade may lose, in dollars (the Boss, 2026-12-11: "Set new rule so max loss on any trade is capped
+ * at 30usd", then "Dont worry about cancelling or not using those orders, just close manually if it hits the cap").
+ * Trades open as they always did; one whose open loss reaches this is closed at market (enforceMaxLoss). A fast move
+ * between checks can close it a little past $30.
  */
 export const MAX_TRADE_LOSS_USD = 30;
-/** The biggest lot (≤ lot) whose stop loses at most MAX_TRADE_LOSS_USD, or null when even MIN_LOT loses more. Pure. */
-export function lotForMaxLoss(lot: number, riskPerLot: number, maxUsd = MAX_TRADE_LOSS_USD): number | null {
-  if (!(riskPerLot > 0)) return null;
-  const fit = Math.floor((maxUsd / riskPerLot) / LOT_STEP + 1e-9) * LOT_STEP;
-  if (fit < MIN_LOT) return null;
-  return Math.min(lot, Math.round(fit * 100) / 100);
-}
-/** The stop that loses exactly maxUsd on this lot (spread included), or null if the spread alone is more. Pure. */
-export function stopForMaxLoss(
-  t: { direction: "BUY" | "SELL"; entry: number; volume: number },
-  perPriceUnitPerLot: number,
-  spread: number,
-  maxUsd = MAX_TRADE_LOSS_USD,
-): number | null {
-  const room = maxUsd / (perPriceUnitPerLot * t.volume) - Math.max(0, spread);
-  if (!(room > 0)) return null;
-  return t.direction === "BUY" ? t.entry - room : t.entry + room;
+/** Whether an open trade's loss (profit + swap, in the account's money) has reached the cap. Pure. */
+export function hitMaxLoss(pnl: number, maxUsd = MAX_TRADE_LOSS_USD): boolean {
+  return Number.isFinite(pnl) && pnl <= -maxUsd;
 }
 /**
  * A stop is never closer than this many spreads, so the spread alone can't stop a trade out. Four (was
