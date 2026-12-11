@@ -5,6 +5,8 @@
 // row simply means no access.
 import {
   ACCESS_MESSAGE,
+  BALANCE_FLOOR,
+  balanceAlert,
   checkAccess,
   daysWarning,
   extendKey,
@@ -228,6 +230,16 @@ export async function copyAccess(admin: Admin, request: Request): Promise<CopyAc
       access.key.daysWarned = warn.mark;
       access.save = true;
     }
+    // Low-balance notification (the Boss, 2026-12-11): once when the reported balance drops near the floor,
+    // reset when it recovers so a later drop warns again.
+    const bAlert = balanceAlert(access.key);
+    if (bAlert?.action === "warn") {
+      access.key.balanceWarned = "low";
+      access.save = true;
+    } else if (bAlert?.action === "clear") {
+      access.key.balanceWarned = undefined;
+      access.save = true;
+    }
     // The member's pinned status in the Copy Trader B0T: edited when what it says changes, and a
     // "connected" message the moment the bot comes online (the Boss, 2026-12-06).
     const cameOnline = !isRunning(key, now) && !!access.key.userId;
@@ -247,12 +259,14 @@ export async function copyAccess(admin: Admin, request: Request): Promise<CopyAc
       const fresh = (access.key.trades ?? []).filter((t) => !before.has(t.id)).slice(0, 3);
       // A first report brings a week of history: only closes from the last hour are news.
       const news = fresh.filter((t) => now - Date.parse(t.at) < 3600_000);
-      if (news.length || warn)
+      if (news.length || warn || bAlert?.action === "warn")
         void import("./push")
-          .then(async ({ closedPush, daysPush }) => {
+          .then(async ({ closedPush, daysPush, balancePush }) => {
             const { pushSend } = await import("./push.server");
             for (const t of news) await pushSend(closedPush(t), [userId]);
             if (warn) await pushSend(daysPush(warn.days, access.key.expiresAt), [userId]);
+            if (bAlert?.action === "warn")
+              await pushSend(balancePush(bAlert.balance, BALANCE_FLOOR), [userId]);
           })
           .catch(() => undefined);
     }

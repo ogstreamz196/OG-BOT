@@ -70,6 +70,11 @@ export type CopierKey = {
   trades?: CopiedTrade[];
   /** The days warning already pushed for this expiry ("<expiresAt>" at 3 days, "<expiresAt>:0" once run out). */
   daysWarned?: string;
+  /**
+   * "low" once the low-balance notification has been pushed for the current low spell; cleared when the
+   * balance recovers above the warn level, so a later drop notifies again (balanceWarning).
+   */
+  balanceWarned?: string;
 };
 
 /**
@@ -304,6 +309,9 @@ export function parseKey(value: string | null | undefined): CopierKey | null {
         : {}),
       ...(typeof t.daysWarned === "string" && t.daysWarned.length <= 40
         ? { daysWarned: t.daysWarned }
+        : {}),
+      ...(typeof t.balanceWarned === "string" && t.balanceWarned.length <= 10
+        ? { balanceWarned: t.balanceWarned }
         : {}),
       ...(Array.isArray(t.trades)
         ? {
@@ -722,6 +730,28 @@ export function daysWarning(k: CopierKey, now: number): { days: number; mark: st
   return k.daysWarned === mark ? null : { days, mark };
 }
 
+/** The balance under which no bot opens a trade — mirrors the server's BALANCE_FLOOR (mt5-autotrade.server.ts). */
+export const BALANCE_FLOOR = 20;
+/** Warn the member a little before the floor, so they can top up before trading stops. */
+export const BALANCE_WARN = 25;
+
+/**
+ * The low-balance notification to act on for a key, or null. "warn" once the reported balance first drops
+ * under BALANCE_WARN (once per low spell); "clear" once it has recovered to BALANCE_WARN or more, so a later
+ * drop warns again. A missing or non-positive balance never warns (the copier hasn't reported a real one).
+ * Pure.
+ */
+export function balanceAlert(
+  k: CopierKey,
+): { action: "warn"; balance: number } | { action: "clear" } | null {
+  if (k.revoked || !k.userId) return null;
+  const bal = k.balance;
+  if (bal == null || !Number.isFinite(bal) || bal <= 0) return null;
+  if (bal < BALANCE_WARN)
+    return k.balanceWarned === "low" ? null : { action: "warn", balance: bal };
+  return k.balanceWarned ? { action: "clear" } : null;
+}
+
 export function myCopier(k: CopierKey, now: number): MyCopier {
   return {
     name: k.name,
@@ -1020,9 +1050,7 @@ export function mySettingsPanel(k: CopierKey): KeysPanel {
 }
 
 export type MySetting =
-  | { lotSize: MemberBand | null }
-  | { pairs: MemberPairs }
-  | { maxOpen: MemberMaxOpen | null };
+  { lotSize: MemberBand | null } | { pairs: MemberPairs } | { maxOpen: MemberMaxOpen | null };
 
 export type MyTap = "pause" | "resume" | "refresh" | "settings" | MySetting;
 

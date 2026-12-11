@@ -2,7 +2,7 @@
 // wording of each notification. Pure, so it can be tested; sending is push.server.ts, the hub keeps the
 // devices and keys (Edge Function ogstreamz-push).
 
-export const PUSH_KINDS = ["signal", "tp", "stop", "closed", "days"] as const;
+export const PUSH_KINDS = ["signal", "tp", "stop", "closed", "days", "balance"] as const;
 export type PushKind = (typeof PUSH_KINDS)[number];
 
 export const PUSH_LABELS: Record<PushKind, { label: string; hint: string }> = {
@@ -11,10 +11,21 @@ export const PUSH_LABELS: Record<PushKind, { label: string; hint: string }> = {
   stop: { label: "Stop hit", hint: "A signal hit its stop loss" },
   closed: { label: "My trades", hint: "Your bot closed a trade, with the result" },
   days: { label: "Days running out", hint: "3 days or fewer of bot access left" },
+  balance: {
+    label: "Low balance",
+    hint: "Your account is getting low, so the bot may stop opening trades",
+  },
 };
 
 export type PushPrefs = Record<PushKind, boolean>;
-export const DEFAULT_PREFS: PushPrefs = { signal: true, tp: true, stop: true, closed: true, days: true };
+export const DEFAULT_PREFS: PushPrefs = {
+  signal: true,
+  tp: true,
+  stop: true,
+  closed: true,
+  days: true,
+  balance: true,
+};
 
 /** Stored switches with anything missing turned on. Pure. */
 export function prefsFrom(v: unknown): PushPrefs {
@@ -78,7 +89,12 @@ export function outcomePush(s: {
 }
 
 /** The member's bot closed a trade. Pure. */
-export function closedPush(t: { id: string; symbol: string; direction: "BUY" | "SELL"; net: number }): PushMessage {
+export function closedPush(t: {
+  id: string;
+  symbol: string;
+  direction: "BUY" | "SELL";
+  net: number;
+}): PushMessage {
   return {
     kind: "closed",
     title: `${t.net >= 0 ? "✅" : "🔻"} ${t.symbol} ${t.direction.toLowerCase()} closed ${money(t.net)}`,
@@ -88,11 +104,32 @@ export function closedPush(t: { id: string; symbol: string; direction: "BUY" | "
   };
 }
 
+/**
+ * The member's account balance is getting low. Pure. `floor` is the balance under which no bot opens a
+ * trade (the Boss's balance floor), so the wording tells them what happens if it keeps dropping.
+ */
+export function balancePush(balance: number, floor: number): PushMessage {
+  const under = balance < floor;
+  return {
+    kind: "balance",
+    title: under ? "⚠️ Trading paused: low balance" : "⚠️ Your balance is getting low",
+    body: under
+      ? `Your account is ${balance.toFixed(2)}, under ${floor}. The bot won't open new trades until it's back to ${floor} or more.`
+      : `Your account is ${balance.toFixed(2)}. The bot stops opening trades under ${floor}, so top up if you want it to keep going.`,
+    url: "/copier",
+    // One tag per low spell: it resets when the balance recovers, so a fresh drop notifies again.
+    tag: `balance-low`,
+  };
+}
+
 /** Bot access running out. Pure. */
 export function daysPush(days: number, expiresAt: string): PushMessage {
   return {
     kind: "days",
-    title: days <= 0 ? "⛔ Your bot access has run out" : `⏳ ${days} day${days === 1 ? "" : "s"} of bot access left`,
+    title:
+      days <= 0
+        ? "⛔ Your bot access has run out"
+        : `⏳ ${days} day${days === 1 ? "" : "s"} of bot access left`,
     body: "Renew on the Bot page so copying doesn't stop.",
     url: "/copier",
     tag: `days-${expiresAt}`,
