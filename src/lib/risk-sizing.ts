@@ -36,6 +36,17 @@ export function cappedLot(market: string, lot: number): number {
 }
 export const SCALP_LOT = 0.02;
 /**
+ * The most any one trade may lose, in dollars (the Boss, 2026-12-11: "Set new rule so max loss on any trade is capped
+ * at 30usd", then "Dont worry about cancelling or not using those orders, just close manually if it hits the cap").
+ * Trades open as they always did; one whose open loss reaches this is closed at market (enforceMaxLoss). A fast move
+ * between checks can close it a little past $30.
+ */
+export const MAX_TRADE_LOSS_USD = 30;
+/** Whether an open trade's loss (profit + swap, in the account's money) has reached the cap. Pure. */
+export function hitMaxLoss(pnl: number, maxUsd = MAX_TRADE_LOSS_USD): boolean {
+  return Number.isFinite(pnl) && pnl <= -maxUsd;
+}
+/**
  * A stop is never closer than this many spreads, so the spread alone can't stop a trade out. Four (was
  * two): a market order fills on the far side of the spread, and two spreads left too little room (the
  * Boss, 2026-12-01: "set the SL further away from entry because the spread is too close for market

@@ -1494,6 +1494,28 @@ async function confRows(admin: Admin) {
   }).catch(() => [] as import("./confidence-calibration").ConfResult[]);
 }
 
+/* ── The $30 cap on orders already at Vantage ───────────────────────────── */
+
+async function enforceMaxLoss(admin: Admin, trades: Mt5Trade[], positions: Position[]): Promise<void> {
+  // Every open position on the account counts, the bot's or not (any trade), on MetaApi's own figure in the
+  // account's money: profit plus swap.
+  for (const p of positions) {
+    const pnl = Number(p.profit ?? 0) + Number(p.swap ?? 0);
+    if (!risk.hitMaxLoss(pnl)) continue;
+    const res = await metaApi<TradeReply>("/trade", {
+      method: "POST",
+      body: { actionType: "POSITION_CLOSE_ID", positionId: String(p.id) },
+    });
+    const row = trades.find((t) => t.ticket === String(p.id));
+    if (res.ok && DONE.has(res.data?.stringCode ?? "") && row)
+      await admin
+        .from(MT5_TABLE)
+        .update({ error: `closed at the $${risk.MAX_TRADE_LOSS_USD} loss cap`, updated_at: new Date().toISOString() })
+        .eq("id", row.id);
+    // the follow loop books the result from the deals, as for any close
+  }
+}
+
 /* ── DCA ladders (dca-rules.ts) ────────────────────────────────────────── */
 
 const DCA_KEY = "mt5.dca";
@@ -2100,6 +2122,11 @@ export async function followAutoTrades(admin: Admin, now = Date.now()): Promise<
         }
       }
     }
+    // The $30 cap (the Boss, 2026-12-11: "just close manually if it hits the cap"): any open trade down $30 is
+    // closed at market. Waiting orders and lots are left as they are.
+    await enforceMaxLoss(admin, trades, positions.data).catch((e) =>
+      console.warn("[mt5] max loss", e instanceof Error ? e.message : "error"),
+    );
     // DCA ladders (the Boss, 2026-12-10, dca-rules.ts): up to 3 adds at the same lot, one shared stop at 4R, one
     // ladder per market, never one whose worst case is over 10% of the balance, never under the balance floor.
     await runLadders(admin, trades, positions.data).catch((e) =>

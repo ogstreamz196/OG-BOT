@@ -402,6 +402,22 @@ merged work, not open work.
 
 ## Log
 
+### 2026-12-11 · Boss's Claude · #590 Tidy the OG SIGNAL BOT page
+The Boss: "Simplify dashboard to show all controls nice and neatly for all users" (the OG SIGNAL BOT page, /copier).
+The controls (status + copy on/off + settings in BotRemote, Telegram, notifications, renew) now sit together at the
+top; the long "Set it up" guide folds into a collapsible section that's closed once the bot is running, and the
+stray "copy in the cloud" link moved inside it. Layout only, no logic change.
+
+### 2026-12-11 · Boss's Claude · #589 $30 cap: close at market instead
+The Boss: "Dont worry about cancelling or not using those orders, just close manually if it hits the cap". #588's lot
+cut, skips, cancels, DCA check and manual re-entry cut are taken out; any open trade down $30 (profit + swap) is closed at
+market, on the server and in the Windows copier. CLAUDE.md rule updated. Checks: bun syntax/tests, py_compile.
+
+### 2026-12-11 · Boss's Claude · #588 $30 cap on any trade
+Silver lost $141.25 at a 0.05 lot from the medium band (5,000 oz a lot). New rule in CLAUDE.md: lots cut so no stop loses
+over $30, trades that can't fit skipped, orders already at Vantage held to it, DCA, manual re-entries and the Windows
+copier too. Checks: bun syntax/tests, py_compile.
+
 ### 2026-12-10 · Boss's Claude · #586 Copier connects itself on sign-in, no code to type
 The Boss: "lets skip the stage when running batch ... change it so opens the website and links as soon as user signs
 in ... First show please wait while we connect." `og_copier.py` main drops `connect_with_code` (removed) and goes
