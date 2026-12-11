@@ -482,6 +482,43 @@ export async function myCopierReply(
 }
 
 /**
+ * A member control button straight off the keyboard (▶️ Start copy, ⏸ Stop copy, 📏 Lot size; the Boss,
+ * 2026-12-11): it does the thing and returns what to send back, or null when the text isn't one of them.
+ * Start/stop toggle the member's pause and quietly update their pinned status card; Lot size opens the lot
+ * chooser. The connection and balance stay on 📈 Copy trading's card.
+ */
+export async function memberControlReply(
+  admin: Admin,
+  chatId: number,
+  text: string,
+): Promise<KeysPanel | null> {
+  const { isControlButton, START_BUTTON, STOP_BUTTON, LOT_BUTTON } = await import("./copier-keys");
+  if (!isControlButton(text)) return null;
+  const t = text.trim();
+  const userId = await accountOfChat(admin, chatId).catch(() => null);
+  if (!userId) return { text: NOT_LINKED, reply_markup: { inline_keyboard: [] } };
+  const stored = await keyOfUser(admin, userId);
+  const now = Date.now();
+  if (!stored) return myPanel(null, now);
+  if (t === LOT_BUTTON) return mySettingsPanel(stored.key);
+  const pause = t === STOP_BUTTON;
+  const next = setPaused(stored.key, pause);
+  if (!(await saveKey(admin, stored.hash, next)))
+    return {
+      text: "⚠️ Couldn't save that. Try again in a minute.",
+      reply_markup: { inline_keyboard: [] },
+    };
+  // The pinned status card shows the change too (edited in place; the sweep would within a minute anyway).
+  void restateSoon(admin, stored.hash, next).catch(() => undefined);
+  return {
+    text: pause
+      ? "⏸ Copy is OFF now — nothing new opens. Your open trades keep their stop and take profit."
+      : "✅ Copy is ON now — every OG B0T trade is copied to your MT5.",
+    reply_markup: { inline_keyboard: [] },
+  };
+}
+
+/**
  * The status card for a member who runs the free PC bot and hasn't linked a cloud (MetaApi) account: what
  * 📈 Copy trading and anything else they type show them, so they always see whether their bot is connected.
  * Null for everyone else (they keep the copy card with both ways).
