@@ -151,7 +151,7 @@ not built yet; the newest hand-over goes first. Formerly "Planned". -->
 
 <!-- Whoever finishes a session updates this so the other Claude can pick up. -->
 
-- **Boss's Claude (2026-12-11, EA MODE v2):** #PRNUM. EA MODE runs beside every strategy with only the balance floor
+- **Boss's Claude (2026-12-11, EA MODE v2):** #604. EA MODE runs beside every strategy with only the balance floor
   as a brake; the copy card shows a per-strategy +/− counter and re-draws itself each minute. EA still lost in the
   replay after the spread, so judge it on its live line on the card (`mt5_trades` strategy = 'ea').
 
@@ -396,7 +396,7 @@ merged work, not open work.
 
 ## Log
 
-### 2026-12-11: EA MODE without brakes, per-strategy counter and a live card (#PRNUM)
+### 2026-12-11: EA MODE without brakes, per-strategy counter and a live card (#604)
 The Boss: "Remove the brakes, only brake applies when balance goes low. Lets allow turning it on same time as other strategies. Show a live counter of profit or loss per trade taken from each strategy. Keep it updated". EA MODE lost its limits and bench (`eaGate` gone) and no longer turns anything off or pauses the Boss's copier (`eaPrev` gone); EA trades skip the stacking cap and HFT's flood gates, and only the balance floor stops them. The card now shows every strategy's + or − dollars (closed since the tally's start plus open live profit) between the month-after-costs line and the open trades, and `copy-card-live.server.ts` re-draws the newest card about once a minute from the watch route (24 hours after the Boss last opened or tapped it).
 
 ### 2026-12-11: 🤖 EA MODE on the Copy Trader B0T card (#603)
