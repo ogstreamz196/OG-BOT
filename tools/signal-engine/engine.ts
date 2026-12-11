@@ -461,7 +461,10 @@ async function selfFix() {
     void flushHeldNow().finally(() => setTimeout(() => process.exit(75), 1_500));
   }
 }
-setInterval(() => void selfFix().catch((e) => log(`self-fix: ${(e as Error).message}`)), 60_000).unref();
+setInterval(
+  () => void selfFix().catch((e) => log(`self-fix: ${(e as Error).message}`)),
+  60_000,
+).unref();
 // Step 5: each market's record in each session, from this PC's shadow trades, every 15 minutes.
 async function refreshRecords() {
   const mr = await import("../../src/lib/market-record");
@@ -499,6 +502,46 @@ const recordsTick = () =>
   void refreshRecords().catch((e) => log(`records: ${(e as Error).message}`));
 setTimeout(recordsTick, 60_000).unref();
 setInterval(recordsTick, 15 * 60_000).unref();
+
+// Backtest calibration (the Boss, 2026-12-11, "Perform back test and improve self learning on pc"): the engine
+// replays itself over recent Binance history on this PC every 6 hours and saves how its signals actually did, so
+// every live signal card can show an honest "signals like this hit TP1 x%" line (trade-signal-backtest.ts,
+// calibrationLine) instead of nothing. A read-only learning job on the PC, not the cloud; it never changes which
+// trades are taken or their lots. Crypto only: always open, free public data (gold is retired).
+type BtFrame = import("../../src/lib/trade-signal-backtest").BacktestFrame;
+const BACKTEST_PLAN: { ticker: string; frames: BtFrame[] }[] = [
+  { ticker: "BTC", frames: ["1H", "15M"] },
+  { ticker: "ETH", frames: ["1H", "15M"] },
+  { ticker: "SOL", frames: ["1H", "15M"] },
+];
+async function backtestTick() {
+  const { parseInstrument } = await import("../../src/lib/trade-signal");
+  const { backtestMarket } = await import("../../src/lib/trade-signal-backtest");
+  const { saveBacktest } = await import("../../src/lib/trade-signal-tracker.server");
+  let done = 0;
+  for (const m of BACKTEST_PLAN) {
+    const inst = parseInstrument(m.ticker);
+    if (!inst?.code || !(inst.binance || inst.futures)) continue;
+    for (const frame of m.frames) {
+      const saved = await backtestMarket({
+        market: inst.code,
+        binance: inst.binance,
+        futures: inst.futures,
+        frame,
+        days: frame === "1H" ? 45 : 20,
+      }).catch(() => null);
+      if (saved) {
+        await saveBacktest(inst.code, frame, saved);
+        done++;
+      }
+    }
+  }
+  if (done) log(`backtest: refreshed ${done} market/timeframe results`);
+}
+const backtestTickSafe = () =>
+  void backtestTick().catch((e) => log(`backtest: ${(e as Error).message}`));
+setTimeout(backtestTickSafe, 3 * 60_000).unref();
+setInterval(backtestTickSafe, 6 * 60 * 60_000).unref();
 
 // Practice: nonstop, a few markets at a time, while this PC's MT5 is giving prices.
 void (async () => {

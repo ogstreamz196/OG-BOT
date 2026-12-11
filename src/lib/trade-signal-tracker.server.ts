@@ -31,7 +31,6 @@ import {
 } from "./trade-signal-outcome";
 import { cached } from "./server-cache";
 
-
 /** Setups whose take profit or stop was already pushed (the same setup goes to several chats). */
 const pushedOutcomes = new Map<string, number>();
 
@@ -171,6 +170,31 @@ export async function savedBacktest(
       .maybeSingle();
     return parseSavedBacktest((data as { value?: string } | null)?.value);
   }).catch(() => null);
+}
+
+/**
+ * Save a backtest result so live cards and the confidence line can read it.
+ * The PC signal engine produces these on a timer; the website only reads them.
+ * Never throws.
+ */
+export async function saveBacktest(
+  market: string,
+  frame: string,
+  saved: SavedBacktest,
+): Promise<void> {
+  try {
+    const admin = await db();
+    await admin.from("site_content").upsert(
+      {
+        key: backtestKey(market, frame),
+        value: JSON.stringify(saved),
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: "key" },
+    );
+  } catch {
+    /* a failed save just means the card shows no backtest line until next time */
+  }
 }
 
 /** How past signals on this market and timeframe did (30 days), or null. Cached 10 min. */
