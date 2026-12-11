@@ -6,6 +6,7 @@
 import { marketBenched, type FloodResult } from "./flood-rules";
 
 export type Strategy =
+  | "ea"
   | "dca"
   | "grid"
   | "range"
@@ -21,6 +22,8 @@ export type Strategy =
 /** The strategy a plan's feeds say placed it; the most specific flag wins. */
 export function strategyOf(feeds: Record<string, unknown> | null | undefined): Strategy {
   const f = feeds ?? {};
+  // 🤖 EA MODE (ea-mode.ts) first: its trades are judged on their own.
+  if (f.ea) return "ea";
   if (f.dca) return "dca";
   if (f.grid) return "grid";
   if (f.range || f.rangeHedge) return "range";
@@ -37,7 +40,11 @@ export function strategyOf(feeds: Record<string, unknown> | null | undefined): S
 export type StrategyResult = FloodResult & { strategy: string | null };
 
 /** Whether this strategy keeps losing on this market (its own trades only; untagged old trades don't count). */
-export function strategyBenched(rows: StrategyResult[], market: string, strategy: Strategy): boolean {
+export function strategyBenched(
+  rows: StrategyResult[],
+  market: string,
+  strategy: Strategy,
+): boolean {
   return marketBenched(
     rows.filter((r) => r.strategy === strategy),
     market,
@@ -45,7 +52,9 @@ export function strategyBenched(rows: StrategyResult[], market: string, strategy
 }
 
 /** The scoreboard: trades, wins and money per strategy, best first. */
-export function scoreboard(rows: StrategyResult[]): { strategy: string; trades: number; winPct: number; pnl: number }[] {
+export function scoreboard(
+  rows: StrategyResult[],
+): { strategy: string; trades: number; winPct: number; pnl: number }[] {
   const by = new Map<string, { trades: number; wins: number; pnl: number }>();
   for (const r of rows) {
     if (!r.strategy || !Number.isFinite(Number(r.profit))) continue;
@@ -56,6 +65,11 @@ export function scoreboard(rows: StrategyResult[]): { strategy: string; trades: 
     by.set(r.strategy, s);
   }
   return [...by.entries()]
-    .map(([strategy, s]) => ({ strategy, trades: s.trades, winPct: Math.round((100 * s.wins) / s.trades), pnl: Math.round(s.pnl * 100) / 100 }))
+    .map(([strategy, s]) => ({
+      strategy,
+      trades: s.trades,
+      winPct: Math.round((100 * s.wins) / s.trades),
+      pnl: Math.round(s.pnl * 100) / 100,
+    }))
     .sort((a, b) => b.pnl - a.pnl);
 }

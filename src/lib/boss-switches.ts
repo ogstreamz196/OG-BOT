@@ -10,7 +10,13 @@
  */
 
 export type SwitchArea =
-  "Everyone" | "Trading" | "Telegram" | "Members" | "Money" | "Services" | "You";
+  | "Everyone"
+  | "Trading"
+  | "Telegram"
+  | "Members"
+  | "Money"
+  | "Services"
+  | "You";
 
 export type BossSwitch = {
   name: string;
@@ -23,7 +29,12 @@ export type BossSwitch = {
   where: string;
   /** A Boss page (and tab) that has it. */
   to?:
-    "/admin" | "/admin/users" | "/admin/coins" | "/admin/signals" | "/admin/system" | "/settings";
+    | "/admin"
+    | "/admin/users"
+    | "/admin/coins"
+    | "/admin/signals"
+    | "/admin/system"
+    | "/settings";
   tab?: string;
   /** A Settings section (#id) when it lives on Settings. */
   hash?: string;
@@ -79,6 +90,14 @@ export const BOSS_SWITCHES: readonly BossSwitch[] = [
     where: "Copy Trader B0T card › Signals group, or Signals › Control room › Switchboard",
     to: "/admin/signals",
     tab: "controls",
+  },
+  {
+    name: "EA MODE",
+    on: "Only the bitcoin rapid-fire scalper trades your account (5-minute chart, with the 15-minute trend, stop and take profit at Vantage, breakeven, trail, early cut, time stop; up to 2 open, 60 a day, a pause after 5 losses in a row, stops for the day at a 3% loss). HFT, Aim low, Bank $1+, Meta trade SL, Hold and your own copier's signal trades are off. The $30 loss cap still closes any trade.",
+    off: "Your other switches come back as they were before EA MODE went on.",
+    area: "Trading",
+    where: "Copy Trader B0T card (🤖 EA MODE)",
+    telegramOnly: true,
   },
   {
     name: "High-frequency (HFT)",
