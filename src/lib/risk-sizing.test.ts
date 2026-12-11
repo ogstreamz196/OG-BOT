@@ -223,3 +223,14 @@ describe("profit in other currencies (the Boss, 2026-12-01: crosses auto-trade t
     expect(contractMatches("XAUEUR", 100)).toBe(true);
   });
 });
+
+describe("the $30 cap on any trade (the Boss, 2026-12-11)", () => {
+  it("closes a trade once it's down $30, not before", async () => {
+    const { hitMaxLoss } = await import("./risk-sizing");
+    expect(hitMaxLoss(-29.99)).toBe(false);
+    expect(hitMaxLoss(-30)).toBe(true);
+    expect(hitMaxLoss(-141.25)).toBe(true);
+    expect(hitMaxLoss(12)).toBe(false);
+    expect(hitMaxLoss(NaN)).toBe(false);
+  });
+});

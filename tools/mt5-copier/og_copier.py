@@ -317,6 +317,23 @@ def account_balance():
 RISK_PCT = 2.0
 RISK_PCT_HFT = 1.0
 UNITS_PER_LOT = {"XAUUSD": 100.0, "BTCUSD": 1.0}
+# The most any one trade may lose, in the account's money (the Boss, 2026-12-11: "max loss on any trade is capped at
+# 30usd", then "just close manually if it hits the cap"). Trades open as usual; one down this much is closed at market.
+# Same as the server's MAX_TRADE_LOSS_USD.
+MAX_TRADE_LOSS = 30.0
+
+
+def close_at_loss_cap():
+    """Close every open trade of this bot whose loss (profit + swap) has reached MAX_TRADE_LOSS."""
+    try:
+        for p in mt5.positions_get() or []:
+            if p.magic != MAGIC:
+                continue
+            if p.profit + p.swap <= -MAX_TRADE_LOSS:
+                log(f"{p.symbol}: down {-(p.profit + p.swap):.2f}, closing at the {MAX_TRADE_LOSS:.0f} loss cap")
+                close(p.ticket, p.symbol, p.volume, "loss cap")
+    except Exception as e:
+        log(f"Loss cap check failed: {e}")
 
 
 def risk_cap(sig):
@@ -1031,6 +1048,7 @@ def hit_stop(sig, sym):
 
 
 def step(state):
+    close_at_loss_cap()
     signals = fetch()
     if signals is None:  # waiting for access: nothing to do this pass
         return
