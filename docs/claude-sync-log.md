@@ -402,6 +402,17 @@ merged work, not open work.
 
 ## Log
 
+### 2026-12-11 · Boss's Claude · #597 Copy bot controls on the Telegram main menu
+The Boss wants the member controls visible on the Copy Trader B0T's main keyboard, not hidden behind a tap. Added a
+control row to both member keyboards (`MEMBER_KEYBOARD`, `COPY_ONLY_KEYBOARD`): ▶️ Start copy / ⏸ Stop copy / 📏 Lot
+size. `memberControlReply` (copier-keys.server.ts, dispatched in worker-bots/$id.ts beside `memberOptionReply`)
+toggles the member's pause for start/stop — editing the pinned status card in place and replying with a one-line
+confirmation — and opens the lot chooser for lot size. Connection status and balance stay on the 📈 Copy trading
+card (a reply-keyboard button can't show live values); low-balance alerts remain a push toggle on the website's App
+alerts. Also ran a live deep-scan of ogbot.co.uk's public pages (headless browser): every page 200, correct titles,
+no uncaught JS errors, no failed same-origin requests — the site is healthy (only sandbox-blocked third-party hosts
+failed, which real visitors reach fine).
+
 ### 2026-12-11 · Boss's Claude · #594 Copy bot: low-balance alerts + hold leaves losers
 Two things the Boss asked for. (1) **Low-balance notifications** for members: a new `balance` app-notification kind
 (push.ts: `balancePush`, with its own toggle in App alerts). On each copier check-in, `balanceAlert` (copier-keys.ts,

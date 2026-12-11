@@ -783,6 +783,16 @@ export const SITE_BUTTON = "🌐 Site version";
 export const RESULTS_BUTTON = "📊 Results";
 export const ALERTS_BUTTON = "🔔 App alerts";
 export const UNLINK_BUTTON = "🔓 Unlink Telegram";
+// The controls a member uses most, straight on the keyboard (the Boss, 2026-12-11: controls on the main
+// menu). Start/stop copy toggle their pause; Lot size opens the lot chooser; 📈 Copy trading still opens the
+// full card with connection and balance.
+export const START_BUTTON = "▶️ Start copy";
+export const STOP_BUTTON = "⏸ Stop copy";
+export const LOT_BUTTON = "📏 Lot size";
+/** Whether a typed line is one of the member control buttons. Pure. */
+export const isControlButton = (text: string) =>
+  [START_BUTTON, STOP_BUTTON, LOT_BUTTON].includes(text.trim());
+const CONTROL_ROW = [{ text: START_BUTTON }, { text: STOP_BUTTON }, { text: LOT_BUTTON }];
 const OPTION_ROWS = [
   [{ text: SITE_BUTTON }, { text: RESULTS_BUTTON }],
   [{ text: ALERTS_BUTTON }, { text: UNLINK_BUTTON }],
@@ -790,19 +800,20 @@ const OPTION_ROWS = [
 export const MEMBER_KEYBOARD = {
   keyboard: [
     [{ text: "📈 Copy trading" }],
+    CONTROL_ROW,
     [{ text: MY_BUTTON }, { text: "✋ Manual trade" }],
     ...OPTION_ROWS,
   ],
   is_persistent: true,
   resize_keyboard: true,
-  input_field_placeholder: "Tap 📈 Copy trading to start",
+  input_field_placeholder: "Start or stop copying, set your lot, or tap 📈 Copy trading",
 };
-/** Members without a PC copier token: copy trading and the options. */
+/** Members without a PC copier token: copy trading, the controls and the options. */
 export const COPY_ONLY_KEYBOARD = {
-  keyboard: [[{ text: "📈 Copy trading" }], ...OPTION_ROWS],
+  keyboard: [[{ text: "📈 Copy trading" }], CONTROL_ROW, ...OPTION_ROWS],
   is_persistent: true,
   resize_keyboard: true,
-  input_field_placeholder: "Tap 📈 Copy trading to start",
+  input_field_placeholder: "Start or stop copying, set your lot, or tap 📈 Copy trading",
 };
 
 /**
