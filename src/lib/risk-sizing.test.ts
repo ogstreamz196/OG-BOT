@@ -223,3 +223,16 @@ describe("profit in other currencies (the Boss, 2026-12-01: crosses auto-trade t
     expect(contractMatches("XAUEUR", 100)).toBe(true);
   });
 });
+
+describe("the $30 cap on any trade (the Boss, 2026-12-11)", () => {
+  it("cuts silver's 0.05 lot so the stop loses $30 at most, and skips what can't fit", async () => {
+    const { lotForMaxLoss, stopForMaxLoss } = await import("./risk-sizing");
+    // Silver 5,000 oz a lot, 0.555 stop + 0.046 spread: $3,005 a lot → 0.05 would lose $150; $30 fits 0.009 → skip.
+    expect(lotForMaxLoss(0.05, 3005)).toBeNull();
+    // Gold at a 3.0 stop + 0.5 spread: $350 a lot, so $30 fits 0.0857 → 0.08.
+    expect(lotForMaxLoss(0.15, 350)).toBe(0.08);
+    expect(lotForMaxLoss(0.05, 350)).toBe(0.05);
+    // An open silver sell at 0.01 lot: the $30 stop sits 0.554 above the entry (0.6 minus the spread).
+    expect(stopForMaxLoss({ direction: "SELL", entry: 43.266, volume: 0.01 }, 5000, 0.046)).toBeCloseTo(43.82, 3);
+  });
+});

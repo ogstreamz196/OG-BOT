@@ -154,6 +154,10 @@ sync. Follow this every time.
 - **Balance floor (the Boss, 2026-12-10): no bot opens a trade while the account is under 20 in its own currency** (USD,
   GBP...). Waiting orders are cancelled; open trades keep their stop and take profit. Every new way of opening trades
   must check `belowFloor` (mt5-autotrade.server.ts) or, in the Windows copier, `under_floor()`.
+- **No trade loses more than $30 (the Boss, 2026-12-11: "Set new rule so max loss on any trade is capped at 30usd").**
+  Every way of opening a trade sizes the lot so its stop loses at most `MAX_TRADE_LOSS_USD` (risk-sizing.ts
+  `lotForMaxLoss`; in the Windows copier `MAX_TRADE_LOSS`, in the account's own currency) and skips the trade if even
+  0.01 lot loses more. Orders already at Vantage are held to it too (`enforceMaxLoss`). Lot bands never override it.
 - **Keep learning, keep changing (the Boss, 2026-12-10: "Always change up strat to avoid loosing, constantly learn and keep
   self improving starting now").** Every strategy is judged on its own newest results and changes itself: what keeps
   losing goes on the bench (`marketBenched`, `floodSessionOff`) with a test trade every few hours (`probationDue`), and
