@@ -392,6 +392,18 @@ merged work, not open work.
 
 ## Log
 
+### 2026-12-11 · Boss's Claude · #PR Backtest now feeds the lot sizing
+Follow-up to #599: the Boss said "Do it" to letting the backtest feed lot sizing as a fallback when live trades are
+thin. `calibratedConfidence` (confidence-calibration.ts) already sized the Boss's auto-trade lots by each 5-point
+score band's real live win rate; now, when a band has fewer than 20 live closed trades, the backtest band stands in
+(BT_MIN 20 filled). `backtestBands` (trade-signal-tracker.server.ts) sums the saved markets/frames account-wide to
+match the live rows, `sumBands` (trade-signal-backtest.ts) is the pure summer, and both `calibratedConfidence` call
+sites in mt5-autotrade.server.ts (the limit-book ranking and the aim-band lot) pass the band for the signal's label.
+`confidenceLabel(pct)` (trade-signal.ts) is now the one place the 75/62 band thresholds live. So a signal the
+backtest shows as weak sizes down before 20 live trades accumulate, and with neither source the raw score is used as
+before. The member copier's own lot sizing is unchanged. Checks: tsc clean, 1595 vitest passing, build green,
+prettier clean.
+
 ### 2026-12-11 · Boss's Claude · #599 Backtest on the PC, feeding the live signal cards
 The Boss asked to "perform back test and improve self learning on pc". First I ran a real backtest over recent
 Binance history (BTC/ETH at 1H 45 days and 15M 20 days): TP1 hit only ~20–27% with avgR near zero, and the

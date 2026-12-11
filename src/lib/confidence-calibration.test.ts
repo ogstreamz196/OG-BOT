@@ -16,4 +16,21 @@ describe("confidence from results (the Boss, 2026-12-10)", () => {
     expect(calibratedConfidence(rows, 92)).toBe(92);
     expect(calibratedConfidence(rows, null)).toBeNull();
   });
+
+  describe("backtest fallback when live trades are thin (the Boss, 2026-12-11)", () => {
+    it("sizes down a band the backtest shows winning only 25%", () => {
+      // 92% has too few live trades; the backtest band (15/60 = 25%) stands in.
+      expect(calibratedConfidence(rows, 92, { n: 60, tp1: 15 })).toBe(55);
+    });
+    it("sizes up a band the backtest shows winning 65%", () => {
+      expect(calibratedConfidence(rows, 92, { n: 40, tp1: 26 })).toBe(90);
+    });
+    it("ignores a backtest band that is itself too small", () => {
+      expect(calibratedConfidence(rows, 92, { n: 10, tp1: 3 })).toBe(92);
+    });
+    it("still prefers the account's own trades when it has enough", () => {
+      // 86% has 40 live trades at 40% win → 61; the backtest is not consulted.
+      expect(calibratedConfidence(rows, 86, { n: 60, tp1: 60 })).toBe(61);
+    });
+  });
 });

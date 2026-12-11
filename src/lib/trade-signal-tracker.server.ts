@@ -6,7 +6,13 @@
 // signals. Outcome rules live in trade-signal-outcome.ts.
 import { BROKER_SYMBOLS, type Instrument } from "./trade-signal";
 import type { SignalFeeds, SignalPlan } from "./trade-signal-context.server";
-import { backtestKey, parseSavedBacktest, type SavedBacktest } from "./trade-signal-backtest";
+import {
+  backtestKey,
+  parseSavedBacktest,
+  sumBands,
+  type BacktestSummary,
+  type SavedBacktest,
+} from "./trade-signal-backtest";
 import { shiftCandles, spotOffset } from "./trade-signal-extras";
 import { usdPerLotMove } from "./trade-bias";
 import {
@@ -170,6 +176,37 @@ export async function savedBacktest(
       .maybeSingle();
     return parseSavedBacktest((data as { value?: string } | null)?.value);
   }).catch(() => null);
+}
+
+/** The crypto markets and frames the PC engine backtests (trade-signal-backtest.ts backtestTick). */
+const BACKTEST_SOURCES: { market: string; frame: string }[] = [
+  { market: "BTCUSD", frame: "1H" },
+  { market: "BTCUSD", frame: "15M" },
+  { market: "ETHUSD", frame: "1H" },
+  { market: "ETHUSD", frame: "15M" },
+  { market: "SOLUSD", frame: "1H" },
+  { market: "SOLUSD", frame: "15M" },
+];
+
+/**
+ * The backtest confidence bands summed across every saved market and frame,
+ * used to size lots when the account has too few live trades in a band to
+ * calibrate on its own (the Boss, 2026-12-11). Account-wide, to match the
+ * live calibration (confRows). Cached 15 min; empty bands when nothing's saved.
+ */
+export async function backtestBands(): Promise<BacktestSummary["bands"]> {
+  return cached("signal-backtest-bands", 15 * 60_000, async () => {
+    const admin = await db();
+    const { data } = await admin
+      .from("site_content")
+      .select("value")
+      .in(
+        "key",
+        BACKTEST_SOURCES.map((s) => backtestKey(s.market, s.frame)),
+      );
+    const saved = ((data ?? []) as { value?: string }[]).map((r) => parseSavedBacktest(r?.value));
+    return sumBands(saved);
+  }).catch(() => sumBands([]));
 }
 
 /**
