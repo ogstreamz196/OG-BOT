@@ -6,6 +6,7 @@ import {
   historyNeeded,
   parseSavedBacktest,
   runBacktest,
+  sumBands,
   summarise,
   toSavedBacktest,
   tradeR,
@@ -199,5 +200,23 @@ describe("saved backtest for live cards", () => {
 
   it("returns null when the market has no Binance symbol", async () => {
     expect(await backtestMarket({ market: "X", frame: "1H", days: 10 })).toBeNull();
+  });
+
+  it("sums confidence bands across saved markets and frames", () => {
+    const a = toSavedBacktest(summary, "BTCUSD", "1H", 45, T0);
+    const b = toSavedBacktest(
+      {
+        ...summary,
+        bands: { High: { n: 5, tp1: 1 }, Medium: { n: 3, tp1: 2 }, Low: { n: 0, tp1: 0 } },
+      },
+      "ETHUSD",
+      "15M",
+      20,
+      T0,
+    );
+    const bands = sumBands([a, b, null, undefined]);
+    expect(bands.High).toEqual({ n: 25, tp1: 10 });
+    expect(bands.Medium).toEqual({ n: 11, tp1: 4 });
+    expect(bands.Low).toEqual({ n: 2, tp1: 1 });
   });
 });
