@@ -392,7 +392,7 @@ merged work, not open work.
 
 ## Log
 
-### 2026-12-11 · Boss's Claude · #PENDING Tidy the OG SIGNAL BOT page
+### 2026-12-11 · Boss's Claude · #590 Tidy the OG SIGNAL BOT page
 The Boss: "Simplify dashboard to show all controls nice and neatly for all users" (the OG SIGNAL BOT page, /copier).
 The controls (status + copy on/off + settings in BotRemote, Telegram, notifications, renew) now sit together at the
 top; the long "Set it up" guide folds into a collapsible section that's closed once the bot is running, and the
