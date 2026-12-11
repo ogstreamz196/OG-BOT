@@ -392,6 +392,16 @@ merged work, not open work.
 
 ## Log
 
+### 2026-12-11 · Boss's Claude · #PR Full site audit
+The Boss: "Run a full site audit and fix any bugs and errors and faults u find." Ran the real gates on a fresh
+lovable-sync: `tsc --noEmit` clean (0 errors), `vitest run` 1585 passing (6 skipped), production build green, the
+route smoke test green (22), and no `@ts-ignore`/`@ts-expect-error` anywhere in `src` (only the generated
+`routeTree.gen.ts`, which is expected). No functional bugs surfaced. eslint reports ~4300 items but they're almost
+all `prettier/prettier` spacing and `no-explicit-any` in the Deno engine/hub code (eslint isn't a merge gate here),
+plus a few intentional terse patterns (toast ternaries, comma-sequences) that aren't faults. The one real nit was
+a stray `\"` escape I'd left in a single-quoted string in `copier-starter.ts` during #586; fixed that. No behaviour
+change.
+
 ### 2026-12-11 · Boss's Claude · #590 Tidy the OG SIGNAL BOT page
 The Boss: "Simplify dashboard to show all controls nice and neatly for all users" (the OG SIGNAL BOT page, /copier).
 The controls (status + copy on/off + settings in BotRemote, Telegram, notifications, renew) now sit together at the

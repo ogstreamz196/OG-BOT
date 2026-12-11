@@ -130,7 +130,7 @@ export function universalReadMe(): string {
     "  3. If MT5 asks, log in to your Vantage account (once: MT5 remembers it).",
     "  4. Your OG Signals dashboard opens by itself. Sign in if it asks, and the",
     '     page connects your bot on its own: it shows "Please wait while we',
-    '     connect\" and then "Connected". Nothing to type.',
+    '     connect" and then "Connected". Nothing to type.',
     "     (On a VPS with no browser, open the link in the black window on your",
     "      phone, or scan the QR code there, and sign in: same thing.)",
     "  5. That's it. The bot is now tied to this PC and this MT5 account and starts",
