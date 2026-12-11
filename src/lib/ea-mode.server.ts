@@ -2,14 +2,14 @@
 // (every 20 seconds, on the Boss's PC while the OG SIGNAL ENGINE runs, the cloud only as its fallback) and places it
 // through placeAutoTrade, so every account rule still applies: the balance floor, the stop and take profit at Vantage,
 // the copy bot's announcements and the $30 loss cap. manageEaTrades runs in followAutoTrades for its open trades.
-// Its trades are tagged strategy "ea" and judged on their own (the bench with a test trade every few hours). Never throws.
+// Its trades are tagged strategy "ea" (the copy card's per-strategy counter). No brakes of its own (the Boss, 2026-12-11:
+// "only brake applies when balance goes low"): the balance floor in placeAutoTrade is the only one. Never throws.
 import {
   EA_FRAME_MS,
   EA_MARKET,
   EA_TREND_FRAME_MS,
   atrSeries,
   closedBars,
-  eaGate,
   eaLevels,
   eaManage,
   eaSignal,
@@ -19,7 +19,6 @@ import {
   riskFromSetupKey,
   spreadSpiking,
   type Bar,
-  type EaRow,
 } from "./ea-mode";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -48,18 +47,6 @@ async function bars(interval: "5m" | "15m", limit: number): Promise<Bar[]> {
   });
 }
 
-async function eaRows(admin: Admin, days: number): Promise<(EaRow & { market: string })[]> {
-  const { data, error } = await admin
-    .from(MT5_TABLE)
-    .select("market, status, profit, created_at, opened_at, closed_at")
-    .eq("strategy", "ea")
-    .gte("created_at", new Date(Date.now() - days * 86_400_000).toISOString())
-    .order("created_at", { ascending: false })
-    .limit(1000);
-  if (error) return [];
-  return (data ?? []) as (EaRow & { market: string })[];
-}
-
 /** One look for an EA entry. Returns what happened, in a few words. */
 export async function runEaMode(admin: Admin, now = Date.now()): Promise<string> {
   try {
@@ -83,24 +70,6 @@ export async function runEaMode(admin: Admin, now = Date.now()): Promise<string>
       m.lastBar = last.t;
       return sig.skip;
     }
-    // Its own record (keep learning, 2026-12-10): a losing run benches it, with a test trade every few hours.
-    const rows = await eaRows(admin, 14);
-    const { strategyBenched } = await import("./strategy-records");
-    const { probationDue } = await import("./flood-rules");
-    const lastOpen = Math.max(0, ...rows.map((r) => Date.parse(r.opened_at ?? "") || 0)) || null;
-    if (
-      strategyBenched(
-        rows.map((r) => ({ ...r, strategy: "ea" })),
-        EA_MARKET,
-        "ea",
-      ) &&
-      !probationDue(lastOpen, now)
-    ) {
-      m.lastBar = last.t;
-      return "benched: losing lately (test trade every few hours)";
-    }
-    const gate = eaGate(rows, await mt5.realBalance(admin).catch(() => null), now);
-    if (gate) return gate;
     const lv = eaLevels(sig, q, 2);
     if (!lv) {
       m.lastBar = last.t;

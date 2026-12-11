@@ -3,8 +3,10 @@
 // fire"). The rules of tools/mt5-ea/OG_BTC_Scalper.mq5 as an OG B0T strategy on the Boss's account: bitcoin on the
 // 5-minute chart, in the 15-minute trend's direction only, two setups (a squeeze breakout and a pullback to the
 // EMA), cost gates against Vantage's spread, a stop of 1.2 ATR with the take profit at the broker, breakeven, an ATR
-// trail, an early cut and a time stop. While it's on, every other way of opening trades on the Boss's account is off.
-// The $30 cap (enforceMaxLoss) covers its trades like every other. Pure and browser-safe.
+// trail, an early cut and a time stop. Later the same day (the Boss: "Remove the brakes, only brake applies when balance
+// goes low. Lets allow turning it on same time as other strategies"): no limits of its own (the balance floor in
+// placeAutoTrade is the only brake) and it runs beside every other strategy. The $30 cap (enforceMaxLoss) covers its
+// trades like every other. Pure and browser-safe.
 import type { CopySettings } from "./copy-feed";
 
 export const EA_MARKET = "BTCUSD";
@@ -45,13 +47,6 @@ export const EA_RULES = {
   spikeMult: 1.8,
   /** A signal is good for the first quarter of the next bar. */
   entryWindowPct: 25,
-  /** Rapid fire, within limits: EA trades open at once, per day, the losing streak pause and the day's loss stop. */
-  maxOpen: 2,
-  maxPerDay: 60,
-  lossStreak: 5,
-  pauseMin: 60,
-  cooldownBars: 1,
-  dailyLossPct: 3,
 } as const;
 
 export type Bar = { t: number; o: number; h: number; l: number; c: number };
@@ -300,92 +295,16 @@ export function riskFromSetupKey(key: string | null | undefined): number | null 
   return p.length >= 4 && d > 0 ? d : null;
 }
 
-export type EaRow = {
-  status: string;
-  profit: number | null;
-  created_at: string;
-  opened_at: string | null;
-  closed_at: string | null;
-};
-
-/**
- * Whether EA MODE may open another trade now, from its own trades: open at once, trades today (UTC), the losing
- * streak pause, a bar's cooldown after a loss and the day's loss stop (a share of the balance). Null = go. Pure.
- */
-export function eaGate(rows: EaRow[], balance: number | null, now: number): string | null {
-  const R = EA_RULES;
-  const open = rows.filter((r) => r.status === "open" || r.status === "pending").length;
-  if (open >= R.maxOpen) return `${R.maxOpen} EA trades already open`;
-  const day = now - (now % 86_400_000);
-  const today = rows.filter((r) => Date.parse(r.created_at) >= day && r.status !== "failed");
-  if (today.length >= R.maxPerDay) return `${R.maxPerDay} EA trades today`;
-  const closed = rows
-    .filter((r) => r.status === "closed" && r.closed_at && Number.isFinite(Number(r.profit)))
-    .sort((a, b) => Date.parse(b.closed_at as string) - Date.parse(a.closed_at as string));
-  const last = closed[0];
-  if (last && Number(last.profit) < 0) {
-    const at = Date.parse(last.closed_at as string);
-    if (now - at < R.cooldownBars * EA_FRAME_MS) return "cooling down after a loss";
-    let streak = 0;
-    for (const r of closed) {
-      if (Number(r.profit) < 0) streak++;
-      else break;
-    }
-    if (streak >= R.lossStreak && now - at < R.pauseMin * 60_000)
-      return `${streak} losses in a row, pausing ${R.pauseMin} min`;
-  }
-  const dayPnl = closed
-    .filter((r) => Date.parse(r.closed_at as string) >= day)
-    .reduce((a, r) => a + Number(r.profit), 0);
-  if (balance && balance > 0 && dayPnl <= -(balance * R.dailyLossPct) / 100)
-    return `the day's EA loss reached ${R.dailyLossPct}% of the balance`;
-  return null;
-}
-
-/** The switches EA MODE turns off, kept so switching it off puts them back. */
-export type EaPrev = Pick<
-  CopySettings,
-  "hft" | "flood" | "aimLow" | "bank10" | "metaTradeSl" | "holdMin"
->;
-const EA_PREV_KEYS = ["hft", "flood", "aimLow", "bank10", "metaTradeSl", "holdMin"] as const;
-
-/**
- * EA MODE on or off on the copy card. On: every other strategy switch goes off (HFT, flood, Aim low, banking every
- * 10 minutes, the Meta trade SL and the hold time) and is remembered. Off: they're put back as they were. Pure.
- */
+/** EA MODE on or off on the copy card. It runs beside every other strategy, so nothing else changes. Pure. */
 export function eaSwitch(current: CopySettings, on: boolean): CopySettings {
-  if (on) {
-    if (current.eaMode) return current;
-    const prev: EaPrev = {};
-    for (const k of EA_PREV_KEYS)
-      if (current[k] !== undefined) (prev as Record<string, unknown>)[k] = current[k];
-    return {
-      ...current,
-      eaMode: true,
-      eaPrev: prev,
-      hft: false,
-      flood: false,
-      aimLow: false,
-      bank10: false,
-      metaTradeSl: false,
-      holdMin: 0,
-    };
-  }
-  if (!current.eaMode) return current;
-  const next: CopySettings = { ...current, eaMode: false };
-  for (const k of EA_PREV_KEYS) delete next[k];
-  Object.assign(next, current.eaPrev ?? {});
-  delete next.eaPrev;
-  return next;
+  if (!!current.eaMode === on) return current;
+  return { ...current, eaMode: on };
 }
 
-/** In EA MODE only EA trades go on the Boss's account; EA trades only while it's on. Pure. */
+/** EA trades go on the account only while EA MODE is on; every other strategy trades as before. Pure. */
 export function eaAllows(
   eaMode: boolean,
   feeds: Record<string, unknown> | null | undefined,
 ): string | null {
-  const isEa = !!feeds?.ea;
-  if (eaMode && !isEa) return "EA MODE is on (only its own trades)";
-  if (!eaMode && isEa) return "EA MODE is off";
-  return null;
+  return !eaMode && feeds?.ea ? "EA MODE is off" : null;
 }

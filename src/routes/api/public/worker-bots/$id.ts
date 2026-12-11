@@ -135,27 +135,19 @@ export const Route = createFileRoute("/api/public/worker-bots/$id")({
             // "cs:"/"es:"/"eg:" the settings card (eg: the signals group switchboard).
             // "ck:me:" is a user's own copier card (anyone with access, not only the Boss).
             const res: typeof fallback = press.data.startsWith("mc:")
-              ? await (
-                  await import("@/lib/member-copy.server")
-                )
+              ? await (await import("@/lib/member-copy.server"))
                   .memberCopyTap(admin, press.from.id, press.data)
                   .catch(() => fallback)
               : press.data.startsWith("ck:me:")
-                ? await (
-                    await import("@/lib/copier-keys.server")
-                  )
+                ? await (await import("@/lib/copier-keys.server"))
                     .myCopierTap(admin, press.from.id, press.data)
                     .catch(() => fallback)
                 : press.data.startsWith("ck:")
-                  ? await (
-                      await import("@/lib/copier-keys.server")
-                    )
+                  ? await (await import("@/lib/copier-keys.server"))
                       .copierKeysTap(admin, press.from.id, press.data)
                       .catch(() => fallback)
                   : press.data.startsWith("ct:")
-                    ? await (
-                        await import("@/lib/close-trades.server")
-                      )
+                    ? await (await import("@/lib/close-trades.server"))
                         .closeTradesTap(admin, press.from.id, press.data)
                         .catch(() => fallback)
                     : press.data.startsWith("mt:")
@@ -177,9 +169,7 @@ export const Route = createFileRoute("/api/public/worker-bots/$id")({
                             },
                           })
                           .catch(() => fallback)
-                      : await (
-                          await import("@/lib/copy-settings-bot.server")
-                        )
+                      : await (await import("@/lib/copy-settings-bot.server"))
                           .copySettingsTap(admin, press.from.id, press.data)
                           .catch(() => fallback);
             await f.fleetApi(
@@ -200,6 +190,15 @@ export const Route = createFileRoute("/api/public/worker-bots/$id")({
                 },
                 key,
               );
+            // The Boss's main card (cs:/es:/eg:) is the one kept up to date (copy-card-live.server.ts).
+            if (res.panel && /^(cs|es|eg):/.test(press.data))
+              await (
+                await import("@/lib/copy-card-live.server")
+              ).rememberCopyCard(admin, {
+                bot: bot.id,
+                chat: press.message.chat.id,
+                msg: press.message.message_id,
+              });
             // A new user key is shown once, in its own message.
             if (res.extra)
               await f.fleetApi(
@@ -507,12 +506,22 @@ export const Route = createFileRoute("/api/public/worker-bots/$id")({
                   key,
                 );
               }
-              await f.fleetApi(
+              const sent = await f.fleetApi<{ message_id: number }>(
                 bot.id,
                 "sendMessage",
                 { chat_id: msg.chat.id, text: settings.text, reply_markup: settings.reply_markup },
                 key,
               );
+              // The newest card is kept up to date by itself (copy-card-live.server.ts).
+              const msgId = (sent as { result?: { message_id?: number } }).result?.message_id;
+              if (sent.ok && msgId)
+                await (
+                  await import("@/lib/copy-card-live.server")
+                ).rememberCopyCard(admin, {
+                  bot: bot.id,
+                  chat: msg.chat.id,
+                  msg: msgId,
+                });
               return Response.json({ ok: true });
             }
           }

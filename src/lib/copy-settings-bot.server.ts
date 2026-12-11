@@ -50,8 +50,82 @@ export type Board = {
     rebate?: { gbp: number; lots: number };
     /** The month so far after costs: closed trades' profit, the rebate, MetaApi's hosting (the Boss only). */
     month?: { pnlUsd: number; rebateUsd: number; hostingUsd: number; netUsd: number };
+    /** Profit or loss per strategy: closed trades in the tally's window plus the open trades' live profit. */
+    strategies?: StrategyPnl[];
   };
 };
+
+export type StrategyPnl = { strategy: string; usd: number; trades: number; open: number };
+
+/** Every strategy the card counts, in the Boss's order, with its name (strategy-records.ts Strategy). */
+export const STRATEGY_NAMES: [string, string][] = [
+  ["ea", "🤖 EA"],
+  ["flood", "⚡ HFT"],
+  ["reversal", "🔄 Reversal"],
+  ["hedge", "⚖️ Hedge"],
+  ["range", "🔁 Range"],
+  ["dca", "📉 DCA"],
+  ["grid", "🔲 Grid"],
+  ["mirror", "🪞 Mirror"],
+  ["trend", "📈 Trend"],
+  ["bias", "🧭 Bias"],
+  ["hold", "⏳ Hold"],
+  ["signal", "📡 Signals"],
+];
+
+/**
+ * Profit or loss per strategy (the Boss, 2026-12-11: "Show a live counter of profit or loss per trade taken from each
+ * strategy"): each closed trade since `since` (not TEST) plus each open trade's live profit from the broker. Every
+ * strategy is listed, even at $0; trades saved before strategies were tagged count as "other". Pure.
+ */
+export function strategyPnl(
+  closed: {
+    strategy?: string | null;
+    label?: string | null;
+    profit: number | null;
+    closed_at?: string | null;
+  }[],
+  open: { strategy?: string | null; profit: number | null }[],
+  since: number,
+): StrategyPnl[] {
+  const by = new Map<string, StrategyPnl>(
+    STRATEGY_NAMES.map(([k]) => [k, { strategy: k, usd: 0, trades: 0, open: 0 }]),
+  );
+  const slot = (k?: string | null) => {
+    const key = k && by.has(k) ? k : "other";
+    if (!by.has(key)) by.set(key, { strategy: key, usd: 0, trades: 0, open: 0 });
+    return by.get(key)!;
+  };
+  for (const t of closed) {
+    const p = Number(t.profit);
+    if (t.label === "TEST" || t.profit == null || !Number.isFinite(p)) continue;
+    if (t.closed_at && Date.parse(t.closed_at) < since) continue;
+    const s = slot(t.strategy);
+    s.usd += p;
+    s.trades++;
+  }
+  for (const t of open) {
+    const s = slot(t.strategy);
+    s.open++;
+    if (t.profit != null && Number.isFinite(Number(t.profit))) s.usd += Number(t.profit);
+  }
+  return [...by.values()]
+    .filter((s) => s.strategy !== "other" || s.trades || s.open)
+    .map((s) => ({ ...s, usd: Math.round(s.usd * 100) / 100 }));
+}
+
+/** The card's strategy lines: name, then + or − the dollars. Pure. */
+export function strategyLines(rows: StrategyPnl[] | undefined): string[] {
+  if (!rows?.length) return [];
+  const names = new Map(STRATEGY_NAMES);
+  return [
+    "📊 Per strategy (closed + open, live):",
+    ...rows.map(
+      (r) =>
+        `${names.get(r.strategy) ?? "❔ Other"} ${usd(r.usd)}${r.open ? ` (${r.open} open)` : ""}`,
+    ),
+  ];
+}
 
 export type OpenTrade = {
   symbol: string;
@@ -99,6 +173,7 @@ export function accountLines(a?: Board["account"]): string[] {
           `📊 Month after costs: ${usd(a.month.netUsd)} (trades ${usd(a.month.pnlUsd)}, rebate +$${a.month.rebateUsd.toFixed(2)}, MetaApi −$${a.month.hostingUsd.toFixed(2)})`,
         ]
       : []),
+    ...strategyLines(a.strategies),
     `📂 Open trades: ${a.open}${a.open ? "" : " (none right now)"}`,
     ...(a.trades ?? []).slice(0, 10).map(openTradeLine),
     ...(a.open > 10 ? [`…and ${a.open - 10} more`] : []),
@@ -221,9 +296,7 @@ export function panelText(
             : "⛔️ SIGNALS: OFF · nothing posted",
           s.paused
             ? "⬜️ COPY: OFF · the group shows the demo account"
-            : s.eaMode
-              ? "✅ COPY: ON · members copy the signals; your account trades EA MODE only"
-              : "✅ COPY: ON · your account trades every signal",
+            : "✅ COPY: ON · your account trades every signal",
           `📈 Posting: 🥇 Gold ${board.group.gold ? "✅" : "⬜"} · ₿ BTC ${board.group.bitcoin ? "✅" : "⬜"} · 🌐 Other pairs ${board.group.pairs ? "✅" : "⬜"}`,
           `🧠 ${GROUP_LABEL.deskCheck}: ${board.group.deskCheck ? "ON" : "OFF"}`,
           ...board.status.slice(0, 2).map((l) => `• ${l}`),
@@ -241,7 +314,7 @@ export function panelText(
     s.holdMin ? `⏳ Hold: closes winners after ${s.holdMin} min (losers run on)` : "⏳ Hold: off",
     `📊 Charts: up to ${board?.frameMax && board.frameMax < 60 ? `${board.frameMax}m` : "1h"}`,
     s.eaMode
-      ? "🤖 EA MODE: ON · only the ₿ BTC rapid-fire scalper trades your account; every other strategy is off · $30 loss cap"
+      ? "🤖 EA MODE: ON · the ₿ BTC rapid-fire scalper trades beside your other strategies · $30 loss cap"
       : "🤖 EA MODE: OFF",
     s.hft
       ? "⚡ HFT (with rebate mode): ON · 10 trades open, limit orders up to 2 per pair"
@@ -306,7 +379,7 @@ export function panelKeyboard(
         { text: `📊 Up to ${frameName(board?.frameMax ?? 60)}`, callback_data: "cs:noop" },
         { text: "➕", callback_data: "ef:1" },
       ],
-      // 🤖 EA MODE (the Boss, 2026-12-11): the bitcoin scalper alone; on turns every other strategy off.
+      // 🤖 EA MODE (the Boss, 2026-12-11): the bitcoin scalper, beside every other strategy.
       [
         {
           text: s.eaMode ? "🤖 EA MODE ✅" : "🤖 EA MODE ⬜",
@@ -373,13 +446,9 @@ export function applyPanelAction(
   data: string,
 ): { next: CopySettings | null; toast: string } {
   const [, kind, val] = data.split(":");
-  // Switching another strategy on while EA MODE is on ends EA MODE (it runs alone); the rest stay as they are now.
-  const othersOn =
-    current.eaMode && val === "on" && ["hft", "flood", "aimlow", "bank10", "metasl"].includes(kind);
-  const base: CopySettings = othersOn ? { ...current, eaMode: false, eaPrev: undefined } : current;
   const save = (patch: CopySettings, toast: string) => ({
-    next: copySettings(JSON.stringify({ ...base, ...patch })),
-    toast: othersOn ? `${toast} · 🤖 EA MODE off` : toast,
+    next: copySettings(JSON.stringify({ ...current, ...patch })),
+    toast,
   });
   switch (kind) {
     case "pause":
@@ -497,8 +566,8 @@ export function applyPanelAction(
         next: copySettings(JSON.stringify(next)),
         toast:
           val === "on"
-            ? "🤖 EA MODE ON: only the BTC scalper trades your account. HFT, Aim low, Bank $1+, Meta trade SL and Hold are off"
-            : "🤖 EA MODE OFF: your other switches are back as they were",
+            ? "🤖 EA MODE ON: the BTC scalper trades beside your other strategies"
+            : "🤖 EA MODE OFF: the BTC scalper stops opening trades",
       };
     }
     case "refresh":
@@ -704,7 +773,9 @@ export async function loadBoard(admin: Admin, now = Date.now()): Promise<Board |
       signalRecord(admin).catch(() => null),
       admin
         .from("mt5_trades")
-        .select("symbol, direction, volume, entry, stop_loss, take_profit, status, ticket")
+        .select(
+          "symbol, direction, volume, entry, stop_loss, take_profit, status, ticket, strategy",
+        )
         .in("status", ["open", "pending"])
         .order("created_at", { ascending: false })
         .limit(50)
@@ -715,7 +786,7 @@ export async function loadBoard(admin: Admin, now = Date.now()): Promise<Board |
       ),
       admin
         .from("mt5_trades")
-        .select("market, volume, label, profit, closed_at")
+        .select("market, volume, label, profit, closed_at, strategy")
         .eq("status", "closed")
         .gte("closed_at", month.toISOString())
         .limit(5000)
@@ -748,13 +819,19 @@ export async function loadBoard(admin: Admin, now = Date.now()): Promise<Board |
         profit: r.ticket != null && live.has(String(r.ticket)) ? live.get(String(r.ticket))! : null,
       }),
     );
+    const since = Math.max(month.getTime(), record?.since ? Date.parse(record.since) : 0);
     const account = {
       balance,
       open: openRows,
       // The account's own trades this month (from the last purge if later), not the signals group's record.
-      ...accountTally(
-        counted,
-        Math.max(month.getTime(), record?.since ? Date.parse(record.since) : 0),
+      ...accountTally(counted, since),
+      strategies: strategyPnl(
+        counted as (ClosedRow & { strategy?: string | null })[],
+        (rows as Record<string, unknown>[]).map((r, i) => ({
+          strategy: r.strategy == null ? null : String(r.strategy),
+          profit: trades[i].profit,
+        })),
+        since,
       ),
       trades,
       rebate,
