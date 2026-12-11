@@ -392,7 +392,7 @@ merged work, not open work.
 
 ## Log
 
-### 2026-12-11 · Boss's Claude · #PR Backtest now feeds the lot sizing
+### 2026-12-11 · Boss's Claude · #601 Backtest now feeds the lot sizing
 Follow-up to #599: the Boss said "Do it" to letting the backtest feed lot sizing as a fallback when live trades are
 thin. `calibratedConfidence` (confidence-calibration.ts) already sized the Boss's auto-trade lots by each 5-point
 score band's real live win rate; now, when a band has fewer than 20 live closed trades, the backtest band stands in
