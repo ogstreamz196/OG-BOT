@@ -392,7 +392,7 @@ merged work, not open work.
 
 ## Log
 
-### 2026-12-11: 🤖 EA MODE on the Copy Trader B0T card (#PRNUM)
+### 2026-12-11: 🤖 EA MODE on the Copy Trader B0T card (#603)
 The Boss: "add it as a toggle on my copy telegram bot. Lets call it EA MODE. When this toggle is on, all others turn off and also apply 30usd cap rule". The MQL5 EA's rules (`tools/mt5-ea/OG_BTC_Scalper.mq5`, written the same day) run as a strategy on the Boss's account: `src/lib/ea-mode.ts` (pure, tested) and `ea-mode.server.ts` (`runEaMode` on every watch pass, `manageEaTrades` in `followAutoTrades`). On: HFT, flood, Aim low, Bank $1+, Meta trade SL and Hold go off (restored when it goes off), only EA trades reach the account (`placeAutoTrade` gate), DCA adds stop, the Boss's own Windows copier is paused. Members' copying and signal posting are unchanged. The $30 cap applies as before. The Boss was told the replay loses after the spread (about -0.17R a trade); the strategy bench stops it when it loses live. Watch its first days: `mt5_trades` where strategy = 'ea'.
 
 ### 2026-12-11 · Boss's Claude · #601 Backtest now feeds the lot sizing
