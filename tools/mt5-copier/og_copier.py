@@ -317,12 +317,26 @@ def account_balance():
 RISK_PCT = 2.0
 RISK_PCT_HFT = 1.0
 UNITS_PER_LOT = {"XAUUSD": 100.0, "BTCUSD": 1.0}
-# The most any one trade may lose at its stop, in the account's money (the Boss, 2026-12-11: "max loss on any trade
-# is capped at 30usd"). Same as the server's MAX_TRADE_LOSS_USD.
+# The most any one trade may lose, in the account's money (the Boss, 2026-12-11: "max loss on any trade is capped at
+# 30usd", then "just close manually if it hits the cap"). Trades open as usual; one down this much is closed at market.
+# Same as the server's MAX_TRADE_LOSS_USD.
 MAX_TRADE_LOSS = 30.0
 
 
-def risk_cap(sig, pct_cap=True):
+def close_at_loss_cap():
+    """Close every open trade of this bot whose loss (profit + swap) has reached MAX_TRADE_LOSS."""
+    try:
+        for p in mt5.positions_get() or []:
+            if p.magic != MAGIC:
+                continue
+            if p.profit + p.swap <= -MAX_TRADE_LOSS:
+                log(f"{p.symbol}: down {-(p.profit + p.swap):.2f}, closing at the {MAX_TRADE_LOSS:.0f} loss cap")
+                close(p.ticket, p.symbol, p.volume, "loss cap")
+    except Exception as e:
+        log(f"Loss cap check failed: {e}")
+
+
+def risk_cap(sig):
     """The biggest lot whose stop loses at most RISK_PCT of the balance, or None
     when the stop or balance isn't known. Never under 0.01."""
     try:
@@ -332,9 +346,8 @@ def risk_cap(sig, pct_cap=True):
         return None
     dist = abs(entry - stop)
     bal = account_balance()
-    if dist <= 0:
+    if dist <= 0 or not bal or bal <= 0:
         return None
-    have_bal = bool(bal) and bal > 0  # the $30 cap below works without a balance
     # What 1.0 lot loses at the stop, in the account's money: MT5 works it out for any symbol (crypto,
     # forex, metals), else the built-in contract sizes.
     loss = None
@@ -352,9 +365,7 @@ def risk_cap(sig, pct_cap=True):
             return None
         loss = dist * units
     pct = RISK_PCT_HFT if HFT else RISK_PCT
-    cap = max(0.01, math.floor(bal * pct / 100 / loss * 100 + 1e-9) / 100) if (pct_cap and have_bal) else 999.0
-    # No trade loses more than MAX_TRADE_LOSS at its stop (the Boss, 2026-12-11). 0 means even 0.01 loses more.
-    return min(cap, math.floor(MAX_TRADE_LOSS / loss * 100 + 1e-9) / 100)
+    return max(0.01, math.floor(bal * pct / 100 / loss * 100 + 1e-9) / 100)
 
 
 def lot_for(sig):
@@ -363,9 +374,7 @@ def lot_for(sig):
     wiping the account). The Boss's manual trade is taken exactly as he set it."""
     lot = band_lot(sig)
     if sig.get("manual") and sig.get("lots"):
-        # Taken as he set it, but never over the $30 loss cap (2026-12-11).
-        cap = risk_cap(sig, pct_cap=False)
-        return min(lot, cap) if cap is not None else lot
+        return lot
     cap = risk_cap(sig)
     if cap is not None and cap < lot:
         log(f"Lot {lot} capped to {cap} so the stop risks {RISK_PCT_HFT if HFT else RISK_PCT}% at most")
@@ -434,9 +443,6 @@ def under_floor():
 
 def open_trade(sig, sym):
     if under_floor():
-        return None
-    if lot_for(sig) < 0.01:
-        log(f"Skipped {sig.get('market')}: even 0.01 lot would lose over {MAX_TRADE_LOSS:.0f} at the stop")
         return None
     buy = sig["direction"] == "BUY"
     # A counter-trend hedge keeps its own ticket (the account is in hedging mode,
@@ -1042,6 +1048,7 @@ def hit_stop(sig, sym):
 
 
 def step(state):
+    close_at_loss_cap()
     signals = fetch()
     if signals is None:  # waiting for access: nothing to do this pass
         return

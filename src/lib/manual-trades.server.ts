@@ -317,22 +317,12 @@ export async function reviewManualOnSignal(
         spread: Number(spreads[(await marketOf(p.symbol)) ?? ""]) || 0,
       });
       const stop = what.stop != null ? what.stop + (at - price) : null;
-      // The $30 cap (the Boss, 2026-12-11): the re-entry's lot fits it, or it isn't placed.
-      const rs = await import("./risk-sizing");
-      const mk = (await marketOf(p.symbol)) ?? "";
-      const perLot =
-        stop != null ? rs.riskPerLotUsd(mk, Math.abs(at - stop), Number(spreads[mk]) || 0) : NaN;
-      const lot = Number.isFinite(perLot) ? rs.lotForMaxLoss(Number(p.volume), perLot) : null;
-      if (lot == null) {
-        out.push(`${banked}, not re-entered: it can't be kept under $${rs.MAX_TRADE_LOSS_USD} at its stop`);
-        continue;
-      }
       const open = await ctx.mt5.metaApi<{ stringCode?: string }>("/trade", {
         method: "POST",
         body: {
           actionType: direction === "BUY" ? "ORDER_TYPE_BUY_LIMIT" : "ORDER_TYPE_SELL_LIMIT",
           symbol: p.symbol,
-          volume: lot,
+          volume: Number(p.volume),
           openPrice: Number(at.toFixed(dp)),
           ...(stop != null ? { stopLoss: Number(stop.toFixed(dp)) } : {}),
           expiration: {
