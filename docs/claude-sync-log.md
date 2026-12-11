@@ -392,7 +392,7 @@ merged work, not open work.
 
 ## Log
 
-### 2026-12-11 · Boss's Claude · #PR Backtest on the PC, feeding the live signal cards
+### 2026-12-11 · Boss's Claude · #599 Backtest on the PC, feeding the live signal cards
 The Boss asked to "perform back test and improve self learning on pc". First I ran a real backtest over recent
 Binance history (BTC/ETH at 1H 45 days and 15M 20 days): TP1 hit only ~20–27% with avgR near zero, and the
 High-confidence band wasn't beating Medium — the confidence score isn't picking the best signals. That matches why
