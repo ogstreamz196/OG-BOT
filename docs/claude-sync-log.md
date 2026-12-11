@@ -392,6 +392,22 @@ merged work, not open work.
 
 ## Log
 
+### 2026-12-11 · Boss's Claude · #599 Backtest on the PC, feeding the live signal cards
+The Boss asked to "perform back test and improve self learning on pc". First I ran a real backtest over recent
+Binance history (BTC/ETH at 1H 45 days and 15M 20 days): TP1 hit only ~20–27% with avgR near zero, and the
+High-confidence band wasn't beating Medium — the confidence score isn't picking the best signals. That matches why
+`confidence-calibration.ts` (added 2026-12-10) sizes lots by each 5-point band's real win rate instead of trusting
+the score. Then I found the backtest's own self-learning loop was half-wired: the website reads
+`signals.backtest.<code>.<frame>` (`savedBacktest`) and shows an honest "signals like this hit TP1 x%" line on every
+card through `calibrationLine`, but nothing ever produced those keys, so the line never appeared and `runBacktest`
+had no caller outside tests. Fixed it on the PC, where heavy jobs belong: `tools/signal-engine/engine.ts`
+`backtestTick` replays the engine over recent crypto history every 6 hours (BTC/ETH/SOL, 1H and 15M — always-open,
+free data; gold is retired) and saves each result with the new `saveBacktest` (trade-signal-tracker.server.ts). New
+pure helpers `backtestMarket` and `toSavedBacktest` in trade-signal-backtest.ts do the fetch-replay-pack, with tests.
+This is read-only learning: it never changes which trades are taken or their lots. Letting the backtest also feed lot
+sizing as a fallback when live trades are thin is left for the Boss to approve, since that moves money. Checks: tsc
+clean, 1594 vitest passing, build green, engine build test passing, prettier clean.
+
 ### 2026-12-11 · Boss's Claude · #597 Copy bot controls on the Telegram main menu
 The Boss wants the member controls visible on the Copy Trader B0T's main keyboard, not hidden behind a tap. Added a
 control row to both member keyboards (`MEMBER_KEYBOARD`, `COPY_ONLY_KEYBOARD`): ▶️ Start copy / ⏸ Stop copy / 📏 Lot

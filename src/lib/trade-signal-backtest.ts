@@ -369,6 +369,27 @@ export function calibrationLine(
   return `Backtest, ${saved.days} days: ${who} hit TP1 ${Math.round((hits / n) * 100)}% of the time (${n} trades)`;
 }
 
+/** Build the record a periodic backtest saves for a market and timeframe. Pure. */
+export function toSavedBacktest(
+  summary: BacktestSummary,
+  market: string,
+  frame: BacktestFrame,
+  days: number,
+  to: number,
+): SavedBacktest {
+  return {
+    v: 1,
+    market,
+    frame,
+    days,
+    to,
+    filled: summary.filled,
+    tp1: summary.tp1,
+    avgR: summary.avgR,
+    bands: summary.bands,
+  };
+}
+
 /* ── Browser data: Binance's public market-data mirror ─────────────────── */
 
 const BINANCE_INTERVAL: Record<keyof CandleSets, string> = {
@@ -450,4 +471,37 @@ export function historyNeeded(frame: BacktestFrame, days: number, end: number) {
   if (cfg.fast === "5m") need.five = warm("five");
   if (cfg.fast === "1m") need.minute = warm("minute");
   return { start, need };
+}
+
+/**
+ * Fetch just enough Binance history for one market and timeframe, replay the
+ * engine over it and return the saved record (null when there's no symbol or
+ * too little filled). The PC signal engine runs this on a timer so live cards
+ * and the confidence line read real, recent numbers instead of nothing.
+ */
+export async function backtestMarket(opts: {
+  /** The key this is stored under (the signal market code, e.g. BTCUSD). */
+  market: string;
+  binance?: string;
+  futures?: string;
+  frame: BacktestFrame;
+  days: number;
+  to?: number;
+  fetcher?: typeof fetch;
+}): Promise<SavedBacktest | null> {
+  const symbol = opts.futures ?? opts.binance;
+  if (!symbol) return null;
+  const to = opts.to ?? Date.now();
+  const futures = !!opts.futures;
+  const { need } = historyNeeded(opts.frame, opts.days, to);
+  const sets: CandleSets = { daily: [], hourly: [], fifteen: [], five: [], minute: [] };
+  for (const k of Object.keys(need) as (keyof CandleSets)[]) {
+    sets[k] = await fetchBinanceHistory(symbol, k, need[k]!, to, opts.fetcher ?? fetch, {
+      futures,
+    });
+  }
+  const from = to - opts.days * 86_400_000;
+  const summary = summarise(await runBacktest({ sets, frame: opts.frame, from, to }));
+  if (summary.filled < 1) return null;
+  return toSavedBacktest(summary, opts.market, opts.frame, opts.days, to);
 }
