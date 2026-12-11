@@ -10,6 +10,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { Link, useSearch } from "@tanstack/react-router";
 import {
   Bot,
+  ChevronDown,
   Copy,
   Download,
   KeyRound,
@@ -357,16 +358,6 @@ export function MyCopierPage() {
               <BotRemote onRenew={pass ? () => buy.mutate() : null} renewing={buy.isPending} />
             )}
 
-            {!boss && (
-              <p className="text-center text-xs text-muted-foreground">
-                No PC on all day? You can also{" "}
-                <Link to="/copy" className="font-semibold text-coin underline">
-                  copy in the cloud with MetaApi
-                </Link>
-                .
-              </p>
-            )}
-
             {(c || boss) && (
               <SignalsTelegramPanel
                 canCopy={c?.state === "active"}
@@ -394,8 +385,14 @@ export function MyCopierPage() {
             )}
 
             {(c || boss) && (
-              <div className="space-y-3 rounded-2xl border border-border bg-card/80 p-5 text-sm shadow-card">
-                <h2 className="font-semibold text-foreground">Set it up (Windows PC or VPS)</h2>
+              <details
+                open={!c?.running}
+                className="group space-y-3 rounded-2xl border border-border bg-card/80 p-5 text-sm shadow-card [&>summary]:list-none"
+              >
+                <summary className="flex cursor-pointer items-center justify-between font-semibold text-foreground">
+                  <span>Set it up (Windows PC or VPS)</span>
+                  <ChevronDown className="h-4 w-4 text-muted-foreground transition-transform group-open:rotate-180" />
+                </summary>
                 {download ? (
                   <>
                     <ol className="list-decimal space-y-2 pl-5 text-muted-foreground">
@@ -440,7 +437,16 @@ export function MyCopierPage() {
                   Leave it running with MT5 open. For 24/7 without your PC, use a Windows VPS (ask
                   Vantage about their free VPS offer).
                 </p>
-              </div>
+                {!boss && (
+                  <p className="text-xs text-muted-foreground">
+                    No PC on all day? You can also{" "}
+                    <Link to="/copy" className="font-semibold text-coin underline">
+                      copy in the cloud with MetaApi
+                    </Link>
+                    .
+                  </p>
+                )}
+              </details>
             )}
           </>
         )}
