@@ -392,7 +392,7 @@ merged work, not open work.
 
 ## Log
 
-### 2026-12-11 · Boss's Claude · #PR Copy bot: low-balance alerts + hold leaves losers
+### 2026-12-11 · Boss's Claude · #594 Copy bot: low-balance alerts + hold leaves losers
 Two things the Boss asked for. (1) **Low-balance notifications** for members: a new `balance` app-notification kind
 (push.ts: `balancePush`, with its own toggle in App alerts). On each copier check-in, `balanceAlert` (copier-keys.ts,
 pure) fires it once when the reported balance first drops under 25 (a little above the 20 floor, so there's warning
@@ -404,7 +404,7 @@ Boss's own account (followAutoTrades) now check the trade's live profit+swap whe
 it if it isn't in the red; a loser runs on its stop and take profit. Card wording updated to "closes winners … (losers
 run on)". Tests added for `balancePush`/`balanceAlert`; `holdExpired` unchanged.
 
-### 2026-12-11 · Boss's Claude · #PR Full site audit
+### 2026-12-11 · Boss's Claude · #592 Full site audit
 The Boss: "Run a full site audit and fix any bugs and errors and faults u find." Ran the real gates on a fresh
 lovable-sync: `tsc --noEmit` clean (0 errors), `vitest run` 1585 passing (6 skipped), production build green, the
 route smoke test green (22), and no `@ts-ignore`/`@ts-expect-error` anywhere in `src` (only the generated
