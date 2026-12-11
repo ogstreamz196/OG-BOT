@@ -392,6 +392,11 @@ merged work, not open work.
 
 ## Log
 
+### 2026-12-11 · Boss's Claude · #589 $30 cap: close at market instead
+The Boss: "Dont worry about cancelling or not using those orders, just close manually if it hits the cap". #588's lot
+cut, skips, cancels, DCA check and manual re-entry cut are taken out; any open trade down $30 (profit + swap) is closed at
+market, on the server and in the Windows copier. CLAUDE.md rule updated. Checks: bun syntax/tests, py_compile.
+
 ### 2026-12-11 · Boss's Claude · #588 $30 cap on any trade
 Silver lost $141.25 at a 0.05 lot from the medium band (5,000 oz a lot). New rule in CLAUDE.md: lots cut so no stop loses
 over $30, trades that can't fit skipped, orders already at Vantage held to it, DCA, manual re-entries and the Windows
