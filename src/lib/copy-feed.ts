@@ -341,11 +341,10 @@ export type CopySettings = {
    */
   metaTradeSl?: boolean;
   /**
-   * 🤖 EA MODE (the Boss, 2026-12-11; ea-mode.ts): the bitcoin scalper strategy is the only thing trading the Boss's
-   * account; every other strategy switch is off and kept in eaPrev, put back when it's switched off.
+   * 🤖 EA MODE (the Boss, 2026-12-11; ea-mode.ts): the bitcoin scalper strategy trades the Boss's account, beside
+   * every other strategy, with no brakes of its own but the balance floor.
    */
   eaMode?: boolean;
-  eaPrev?: Pick<CopySettings, "hft" | "flood" | "aimLow" | "bank10" | "metaTradeSl" | "holdMin">;
 };
 
 /** Flood mode's cap: trades open or pending at once on the Boss's account (the Boss, 2026-11-30: "10 open at any 1 time"). */
@@ -391,15 +390,6 @@ export function copySettings(value: string | null | undefined): CopySettings {
   if (typeof t.holdMin === "number" && t.holdMin >= 0 && t.holdMin <= 60)
     out.holdMin = Math.round(t.holdMin);
   if (typeof t.eaMode === "boolean") out.eaMode = t.eaMode;
-  if (t.eaPrev && typeof t.eaPrev === "object") {
-    const p = t.eaPrev as Record<string, unknown>;
-    const prev: NonNullable<CopySettings["eaPrev"]> = {};
-    for (const k of ["hft", "flood", "aimLow", "bank10", "metaTradeSl"] as const)
-      if (typeof p[k] === "boolean") prev[k] = p[k] as boolean;
-    if (typeof p.holdMin === "number" && p.holdMin >= 0 && p.holdMin <= 60)
-      prev.holdMin = Math.round(p.holdMin);
-    out.eaPrev = prev;
-  }
   for (const k of Object.keys(out) as (keyof CopySettings)[])
     if (out[k] === undefined) delete out[k];
   return out;

@@ -109,6 +109,7 @@ export const Route = createFileRoute("/api/public/trade-signal-watch")({
             autopsy,
             backup,
             copierStatus,
+            copyCard,
           ] = await Promise.all([
             // Closed trades leave the signals chat a few minutes after they close (the Boss, 2026-12-01).
             job(
@@ -226,6 +227,12 @@ export const Route = createFileRoute("/api/public/trade-signal-watch")({
                 (await import("@/lib/copier-keys.server")).sweepCopierStatus(supabaseAdmin),
               0,
             ),
+            // The Boss's Copy Trader B0T card, re-drawn about once a minute (live balance, per-strategy counter).
+            job(
+              async () =>
+                (await import("@/lib/copy-card-live.server")).refreshCopyCard(supabaseAdmin),
+              "failed",
+            ),
           ]);
           return Response.json({
             ok: true,
@@ -250,6 +257,7 @@ export const Route = createFileRoute("/api/public/trade-signal-watch")({
             autopsy,
             backup,
             copierStatus,
+            copyCard,
           });
         } catch (e) {
           console.error("[signals] watch failed", e);

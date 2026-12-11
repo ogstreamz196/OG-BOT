@@ -7,7 +7,6 @@ import {
   atrSeries,
   closedBars,
   eaAllows,
-  eaGate,
   eaLevels,
   eaManage,
   eaSignal,
@@ -32,28 +31,14 @@ const bar = (i: number, o: number, h: number, l: number, c: number, frame = EA_F
 });
 
 describe("EA MODE switch", () => {
-  it("turns every other strategy off and puts them back", () => {
+  it("runs beside every other strategy and leaves them as they are", () => {
     const before = copySettings(
       JSON.stringify({ hft: true, aimLow: true, aimLowUsd: 7, holdMin: 15, paused: false }),
     );
     const on = eaSwitch(before, true);
-    expect(on).toMatchObject({
-      eaMode: true,
-      hft: false,
-      flood: false,
-      aimLow: false,
-      bank10: false,
-      metaTradeSl: false,
-      holdMin: 0,
-      paused: false,
-      aimLowUsd: 7,
-    });
-    // Survives a save and a read.
-    const off = eaSwitch(copySettings(JSON.stringify(on)), false);
-    expect(off).toEqual({ ...before, eaMode: false });
-    // bank10 and metaTradeSl were unset (on by default) and come back unset.
-    expect(off.bank10).toBeUndefined();
-    expect(off.metaTradeSl).toBeUndefined();
+    expect(on).toEqual({ ...before, eaMode: true });
+    expect(eaSwitch(copySettings(JSON.stringify(on)), false)).toEqual({ ...before, eaMode: false });
+    expect(eaSwitch(on, true)).toBe(on);
   });
 
   it("is a card button and an allowed website action", () => {
@@ -67,16 +52,15 @@ describe("EA MODE switch", () => {
     expect(allowedAction("cs:ea:maybe")).toBe(false);
   });
 
-  it("ends when another strategy is switched on", () => {
+  it("stays on when another strategy is switched on", () => {
     const on = applyPanelAction({}, "cs:ea:on").next!;
     const hft = applyPanelAction(on, "cs:hft:on");
-    expect(hft.next?.eaMode).toBe(false);
+    expect(hft.next?.eaMode).toBe(true);
     expect(hft.next?.hft).toBe(true);
-    expect(hft.toast).toContain("EA MODE off");
   });
 
-  it("lets only EA trades on the account while it's on", () => {
-    expect(eaAllows(true, { flood: true })).toMatch(/EA MODE is on/);
+  it("blocks only EA trades while it's off", () => {
+    expect(eaAllows(true, { flood: true })).toBeNull();
     expect(eaAllows(true, { ea: true })).toBeNull();
     expect(eaAllows(false, { ea: true })).toMatch(/EA MODE is off/);
     expect(eaAllows(false, {})).toBeNull();
@@ -199,33 +183,5 @@ describe("EA MODE levels and exits", () => {
     expect(entryWindowOpen(T0, T0 + EA_FRAME_MS + 90_000)).toBe(false);
     expect(spreadSpiking(40, 17)).toBe(true);
     expect(spreadSpiking(20, 17)).toBe(false);
-  });
-});
-
-describe("EA MODE limits", () => {
-  const now = T0 + 12 * 3_600_000;
-  const row = (status: string, profit: number | null, minsAgo: number) => ({
-    status,
-    profit,
-    created_at: new Date(now - (minsAgo + 10) * 60_000).toISOString(),
-    opened_at: new Date(now - (minsAgo + 10) * 60_000).toISOString(),
-    closed_at: status === "closed" ? new Date(now - minsAgo * 60_000).toISOString() : null,
-  });
-
-  it("goes when nothing stops it", () => {
-    expect(eaGate([row("closed", 5, 30)], 1000, now)).toBeNull();
-  });
-  it("caps trades open at once", () => {
-    expect(eaGate([row("open", null, 1), row("open", null, 2)], 1000, now)).toMatch(/already open/);
-  });
-  it("waits a bar after a loss and pauses after a losing streak", () => {
-    expect(eaGate([row("closed", -5, 2)], 1000, now)).toMatch(/cooling down/);
-    const streak = [1, 2, 3, 4, 5].map((i) => row("closed", -5, 10 * i));
-    expect(eaGate(streak, 1000, now)).toMatch(/5 losses in a row/);
-  });
-  it("stops for the day at 3% of the balance", () => {
-    expect(eaGate([row("closed", -31, 30), row("closed", 1, 40)], 1000, now)).toMatch(
-      /day's EA loss/,
-    );
   });
 });
