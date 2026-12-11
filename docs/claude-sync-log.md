@@ -392,7 +392,7 @@ merged work, not open work.
 
 ## Log
 
-### 2026-12-11 · Boss's Claude · #PRNUM $30 cap: close at market instead
+### 2026-12-11 · Boss's Claude · #589 $30 cap: close at market instead
 The Boss: "Dont worry about cancelling or not using those orders, just close manually if it hits the cap". #588's lot
 cut, skips, cancels, DCA check and manual re-entry cut are taken out; any open trade down $30 (profit + swap) is closed at
 market, on the server and in the Windows copier. CLAUDE.md rule updated. Checks: bun syntax/tests, py_compile.
