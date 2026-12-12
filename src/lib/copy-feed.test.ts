@@ -139,6 +139,27 @@ describe("copiers' remote settings", () => {
   });
 });
 
+describe("autopilot setting", () => {
+  it("is on unless it's been set to false, and the switch only flips a real change", async () => {
+    const { autopilotOn, autopilotSwitch, copySettings } = await import("./copy-feed");
+    // Default: nothing stored means autopilot is on.
+    expect(autopilotOn({})).toBe(true);
+    expect(autopilotOn({ autopilot: false })).toBe(false);
+    expect(autopilotOn({ autopilot: true })).toBe(true);
+    // The parser keeps an explicit boolean and drops anything else.
+    expect(copySettings(JSON.stringify({ autopilot: false }))).toEqual({ autopilot: false });
+    expect(copySettings(JSON.stringify({ autopilot: "yes" }))).toEqual({});
+    // Turning it off from the default writes the flag; turning on again clears to the default.
+    const off = autopilotSwitch({}, false);
+    expect(off).toEqual({ autopilot: false });
+    expect(autopilotSwitch(off, true)).toEqual({ autopilot: true });
+    // No change returns the same object (so the card doesn't re-save).
+    const on = { autopilot: true };
+    expect(autopilotSwitch(on, true)).toBe(on);
+    expect(autopilotSwitch({}, true)).toEqual({});
+  });
+});
+
 describe("risk multiplier cap", () => {
   it("10x is no longer accepted; 4x is the most", async () => {
     const { copySettings, MULTIPLIERS, MAX_MULTIPLIER } = await import("./copy-feed");
