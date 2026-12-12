@@ -7,13 +7,6 @@ add to it before merging. See `CLAUDE.md` for the routine.
 
 <!-- One line per open task: who · branch · what · files it touches -->
 
-- Boss's Claude · `claude/pc-autopilot` · AUTOPILOT: the PC trades every
-  accuracy-passing setup (gate split), plus an all-strategies win-rate line ·
-  `signal-scan.server.ts`, `signal-broadcast.server.ts`, `copy-feed.ts`,
-  `copy-settings-bot.server.ts`, `trading-switches.functions.ts`,
-  `signal-scan-log.ts`.
-
-
 - Boss's Claude · (not started) · Leaving Lovable, steps 3–5 (plan and the
   2026-11-18 notes in `docs/lovable-exit-plan.md`). **Taken over from the
   partner's Claude (the Boss, 2026-11-18: "This will be main Claude").**
@@ -402,7 +395,7 @@ merged work, not open work.
 ## Log
 
 ### 2026-12-12: 🛰️ AUTOPILOT — the PC trades every accuracy-passing setup (#606)
-The Boss: "Let my pc actively scan for set ups and initiate it", and chose "trade every valid setup". The scan already runs on the PC every 60 s and places trades through `placeAutoTrade`, but trading was tied to the posting gate, so a setup the gate held back was neither posted nor traded. I split the gate: `tradeGate` is the accuracy half only (the market/session bench from practice records), and `gate` stays accuracy plus the posting throttle (confidence floor, cooldown, quiet window). With autopilot on, `postOnce` trades every setup that passes `tradeGate` even when the full `gate` holds it back for posting — the limit-order path and the entered path both trade silently and log the scan outcome `autopilot`, returning no card. The group still only sees what passes the full gate, so posting and the copy feed are unchanged. The account's own brakes (the balance floor, the $30 cap, concurrency, the per-strategy bench) all stay in `placeAutoTrade`/`roomForAnother`/`tradeGate`. Switch: copy settings `autopilot` (on unless set to false; `autopilotOn`/`autopilotSwitch` in copy-feed.ts), Copy Trader B0T card "🛰️ AUTOPILOT" beside EA MODE (`cs:auto:on|off`, also allowed from the website switches). Only the Boss's account; members' copiers are unchanged.
+The Boss: "Let my pc actively scan for set ups and initiate it", and chose "trade every valid setup". The scan already runs on the PC every 60 s and places trades through `placeAutoTrade`, but trading was tied to the posting gate, so a setup the gate held back was neither posted nor traded. I split the gate: `tradeGate` is the accuracy half only (the market/session bench from practice records), and `gate` stays accuracy plus the posting throttle (confidence floor, cooldown, quiet window). With autopilot on, `postOnce` trades every setup that passes `tradeGate` even when the full `gate` holds it back for posting — the limit-order path and the entered path both trade silently and log the scan outcome `autopilot`, returning no card. The group still only sees what passes the full gate, so posting and the copy feed are unchanged. The account's own brakes (the balance floor, the $30 cap, concurrency, the per-strategy bench) all stay in `placeAutoTrade`/`roomForAnother`/`tradeGate`. Switch: copy settings `autopilot` (on unless set to false; `autopilotOn`/`autopilotSwitch` in copy-feed.ts), Copy Trader B0T card "🛰️ AUTOPILOT" beside EA MODE (`cs:auto:on|off`, also allowed from the website switches). Only the Boss's account; members' copiers are unchanged. The Boss also asked for the win rate from all trades, not just signals: that tally already exists and needed no change — the Telegram group's results post counts every closed `mt5_trades` row via `realTradeForm` (since 2026-12-01) and the Boss's Copy Trader B0T card counts them with `accountTally` plus a per-strategy breakdown, so autopilot's silent trades land in both as soon as they close.
 
 ### 2026-12-12: EA MODE counts Vantage's spread (#605)
 The Boss: "Do it so vantage spread is considered when ea mode". `eaLevels` puts the stop 1.2 ATR from the price the trade closes on (bid for a buy, ask for a sell), counts 1R as stop plus spread, sets the take profit at 2R of that, and skips setups where the spread is over 10% of the stop. Replayed on Sep-Nov 2026 BTC at $17 spread: −39R instead of −163R, 3.5 trades a day instead of 10. Still a loss, and the Boss was told.
