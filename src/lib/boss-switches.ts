@@ -10,7 +10,13 @@
  */
 
 export type SwitchArea =
-  "Everyone" | "Trading" | "Telegram" | "Members" | "Money" | "Services" | "You";
+  | "Everyone"
+  | "Trading"
+  | "Telegram"
+  | "Members"
+  | "Money"
+  | "Services"
+  | "You";
 
 export type BossSwitch = {
   name: string;
@@ -23,7 +29,12 @@ export type BossSwitch = {
   where: string;
   /** A Boss page (and tab) that has it. */
   to?:
-    "/admin" | "/admin/users" | "/admin/coins" | "/admin/signals" | "/admin/system" | "/settings";
+    | "/admin"
+    | "/admin/users"
+    | "/admin/coins"
+    | "/admin/signals"
+    | "/admin/system"
+    | "/settings";
   tab?: string;
   /** A Settings section (#id) when it lives on Settings. */
   hash?: string;
@@ -79,6 +90,14 @@ export const BOSS_SWITCHES: readonly BossSwitch[] = [
     where: "Copy Trader B0T card › Signals group, or Signals › Control room › Switchboard",
     to: "/admin/signals",
     tab: "controls",
+  },
+  {
+    name: "EA MODE",
+    on: "The bitcoin rapid-fire scalper trades your account beside every other strategy (5-minute chart, with the 15-minute trend, stop and take profit at Vantage, breakeven, trail, early cut, time stop). No limits of its own: only the balance floor stops it, and the $30 loss cap closes any trade.",
+    off: "The bitcoin scalper stops opening trades; its open trades are still managed.",
+    area: "Trading",
+    where: "Copy Trader B0T card (🤖 EA MODE)",
+    telegramOnly: true,
   },
   {
     name: "High-frequency (HFT)",
