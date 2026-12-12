@@ -396,7 +396,7 @@ merged work, not open work.
 
 ## Log
 
-### 2026-12-12: EA MODE counts Vantage's spread (#PRNUM)
+### 2026-12-12: EA MODE counts Vantage's spread (#605)
 The Boss: "Do it so vantage spread is considered when ea mode". `eaLevels` puts the stop 1.2 ATR from the price the trade closes on (bid for a buy, ask for a sell), counts 1R as stop plus spread, sets the take profit at 2R of that, and skips setups where the spread is over 10% of the stop. Replayed on Sep-Nov 2026 BTC at $17 spread: −39R instead of −163R, 3.5 trades a day instead of 10. Still a loss, and the Boss was told.
 
 ### 2026-12-11: EA MODE without brakes, per-strategy counter and a live card (#604)
