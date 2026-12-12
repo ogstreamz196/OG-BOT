@@ -23,6 +23,13 @@ The same rules were replayed bar by bar on 3 months of real BTC 5-minute candles
 | Defaults, $17 spread | 9.7 | −0.17R | 0.67 | −149R |
 | Defaults, no spread | 15.7 | −0.03R | 0.94 | −36R |
 | Wider stop and targets, ATR ≥ 10 spreads | 1.8 | −0.01R | 0.97 | −2R |
+| EA MODE now (spread counted, see below), $17 spread | 3.5 | −0.12R | 0.76 | −39R |
+
+**Spread counted (2026-12-12, the Boss: "Do it so vantage spread is considered when ea mode").** EA MODE's
+stop now sits 1.2 ATR from the price a trade closes on (a buy's bid, a sell's ask), 1R is the whole loss (stop plus
+spread), the take profit is 2R of that, and it skips any setup where the spread is over a tenth of the stop. On the
+same data (one position, take profit 1.5R before) that cut the loss from −163R to −39R and the trades from 10 to 3.5 a
+day, but it still loses: without the spread the rules break about even, so no spread handling makes them pay.
 
 Five other variations all lost. This matches the OG B0T trade record (bitcoin lost on the 1- and 5-minute charts
 and made money on the 1-hour chart) and the HFT lab (no bitcoin hold up to 5 minutes beats the spread). Don't run
