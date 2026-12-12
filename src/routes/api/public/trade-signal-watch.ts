@@ -21,7 +21,9 @@ export const Route = createFileRoute("/api/public/trade-signal-watch")({
           if (!ok) return new Response("Forbidden", { status: 403 });
           // The cloud's minute run watches the PC engine either way, so a quiet PC still gets reported
           // (the Boss, 2026-12-09: "If pc goes quiet then send me notifications on telegram og bot").
-          await (await import("@/lib/engine-watchdog.server")).watchEngine(supabaseAdmin).catch(() => null);
+          await (await import("@/lib/engine-watchdog.server"))
+            .watchEngine(supabaseAdmin)
+            .catch(() => null);
           // The OG SIGNAL ENGINE on the Boss's PC is watching: stand aside until its heartbeat goes quiet.
           if (await engine.pcEngineHolds(supabaseAdmin))
             return Response.json({ ok: true, skipped: "engine_on_pc" });
@@ -55,7 +57,11 @@ export const Route = createFileRoute("/api/public/trade-signal-watch")({
               // The Boss's own MT5 trades (placed by hand) trail the same way once in profit (2026-12-02).
               const { trailManualTrades } = await import("@/lib/manual-trades.server");
               const manualOpen = await trailManualTrades(supabaseAdmin).catch(() => 0);
-              return { ...r, mt5Open, manualOpen };
+              // 🤖 EA MODE (the Boss, 2026-12-11): a look for its next bitcoin entry on every pass (ea-mode.server.ts).
+              const ea = await import("@/lib/ea-mode.server")
+                .then((m) => m.runEaMode(supabaseAdmin))
+                .catch(() => "failed");
+              return { ...r, mt5Open, manualOpen, eaOn: ea !== "off" };
             },
             {
               // Every 20 seconds (was 12), and no more passes once nothing is live: less server time on
@@ -64,7 +70,8 @@ export const Route = createFileRoute("/api/public/trade-signal-watch")({
               // The last pass starts by 30s, leaving room for the jobs after it (WATCH_BUDGET_MS).
               lastStartMs: 30_000,
               // (Aim low keeps watching while the Boss has trades open.)
-              stopWhen: (r) => r.active === 0 && r.mt5Open === 0 && r.manualOpen === 0,
+              // (EA MODE keeps watching while it's on: rapid fire needs every pass.)
+              stopWhen: (r) => r.active === 0 && r.mt5Open === 0 && r.manualOpen === 0 && !r.eaOn,
             },
           );
           const events = passes.reduce((n, p) => n + p.events, 0);
@@ -102,6 +109,7 @@ export const Route = createFileRoute("/api/public/trade-signal-watch")({
             autopsy,
             backup,
             copierStatus,
+            copyCard,
           ] = await Promise.all([
             // Closed trades leave the signals chat a few minutes after they close (the Boss, 2026-12-01).
             job(
@@ -219,6 +227,12 @@ export const Route = createFileRoute("/api/public/trade-signal-watch")({
                 (await import("@/lib/copier-keys.server")).sweepCopierStatus(supabaseAdmin),
               0,
             ),
+            // The Boss's Copy Trader B0T card, re-drawn about once a minute (live balance, per-strategy counter).
+            job(
+              async () =>
+                (await import("@/lib/copy-card-live.server")).refreshCopyCard(supabaseAdmin),
+              "failed",
+            ),
           ]);
           return Response.json({
             ok: true,
@@ -243,6 +257,7 @@ export const Route = createFileRoute("/api/public/trade-signal-watch")({
             autopsy,
             backup,
             copierStatus,
+            copyCard,
           });
         } catch (e) {
           console.error("[signals] watch failed", e);

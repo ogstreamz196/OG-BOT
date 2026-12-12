@@ -98,9 +98,21 @@ type PostDeps = {
   paper?: (signal: Built) => Promise<Built>;
   /**
    * The last check before an alert goes out (signal-gate.ts): a reason to
-   * hold it back when its record says it's a loser, else null.
+   * hold it back when its record says it's a loser, else null. Covers both
+   * the accuracy hold (a losing record/bench) and the posting throttle
+   * (confidence floor, cooldown).
    */
   gate?: (signal: Built) => Promise<string | null>;
+  /**
+   * The accuracy half of the gate only (the losing-record/bench hold), without
+   * the posting throttle. When `autopilot` is on, a setup the full gate holds
+   * back only because of the throttle — not this — is still traded on the
+   * account, silently (the Boss, 2026-12-12: "let my pc actively scan for set
+   * ups and initiate it"). The group post stays gated by the full `gate`.
+   */
+  tradeGate?: (signal: Built) => Promise<string | null>;
+  /** Autopilot: trade every accuracy-passing setup, even ones under the posting bar. */
+  autopilot?: boolean;
   /** Keeps a silent shadow of a setup that isn't sent (signal-shadows.server.ts). */
   shadow?: (signal: Built, reason: ShadowReason) => Promise<void>;
   follow?: (signal: Built, messageId: number, card: string) => Promise<void>;
@@ -581,6 +593,9 @@ async function postOnce(
         .catch(() => DEFAULT_ENGINE_CONFIG);
       const { groupAllows } = await import("./engine-config");
       const p = signal.plan;
+      // Autopilot places a limit order for any accuracy-passing setup (the bench only), not just the
+      // ones good enough to post; otherwise the full gate (incl. the posting throttle) applies as before.
+      const brake = deps.autopilot && deps.tradeGate ? deps.tradeGate : deps.gate;
       const ok =
         groupAllows(cfg.group, p.market) &&
         !deps.strategyBlocks?.(
@@ -588,7 +603,7 @@ async function postOnce(
           frameOf(signal.summary?.timeframe),
           (p.feeds as { setup?: unknown } | undefined)?.setup,
         ) &&
-        !(deps.gate ? await deps.gate(signal).catch(() => null) : null);
+        !(brake ? await brake(signal).catch(() => null) : null);
       placed = ok
         ? await deps.trade(signal).catch((e) => `failed: ${(e as Error).message}`)
         : "held back";
@@ -709,6 +724,17 @@ async function postOnce(
   // held-back alert never costs an AI call.
   const held = deps.gate ? await deps.gate(signal).catch(() => null) : null;
   if (held) {
+    // Autopilot: a setup held back only by the posting throttle (its record/bench is fine) is still
+    // traded on the account, silently — the group just doesn't get a card for it (the Boss, 2026-12-12).
+    // The account's own brakes (floor, the $30 cap, concurrency above) still apply inside placeAutoTrade.
+    if (deps.autopilot && deps.trade) {
+      const accuracyHold = deps.tradeGate ? await deps.tradeGate(signal).catch(() => held) : held;
+      if (!accuracyHold) {
+        const r = await deps.trade(signal).catch((e) => `failed: ${(e as Error).message}`);
+        note("autopilot", typeof r === "string" ? r.slice(0, 120) : "traded");
+        return false;
+      }
+    }
     await deps.shadow?.(signal, "losing_record").catch(() => undefined);
     note("held", held);
     return false;
@@ -883,12 +909,18 @@ export async function maybeFloodFill(admin: Admin, deps: ScanDeps): Promise<stri
       rules.floodHoursOk(m) &&
       rules.floodSpreadOk(m, spreads[m]) &&
       // A losing market or session sits on the bench with a test trade every few hours (keep learning, 2026-12-10).
-      (!(rules.floodSessionOff(floodRows, m, sessionOf) ||
+      (!(
+        rules.floodSessionOff(floodRows, m, sessionOf) ||
         rules.marketBenched(floodRows, m) ||
-        rules.hourBenched(floodRows, m)) ||
+        rules.hourBenched(floodRows, m)
+      ) ||
         rules.probationDue(
-          Math.max(0, ...floodRows.filter((r) => r.market === m && r.opened_at).map((r) => Date.parse(r.opened_at as string))) ||
-            null,
+          Math.max(
+            0,
+            ...floodRows
+              .filter((r) => r.market === m && r.opened_at)
+              .map((r) => Date.parse(r.opened_at as string)),
+          ) || null,
         ));
     let placed = 0;
     for (const s of rules.floodPicks(built as (Built & { plan?: FloodPlan })[])) {
@@ -925,7 +957,9 @@ export async function maybeFloodFill(admin: Admin, deps: ScanDeps): Promise<stri
       const dp = s?.summary?.decimals ?? 2;
       const price = Number(s?.summary?.price ?? box.last);
       if (!(spread > 0) || !Number.isFinite(price)) continue;
-      for (const o of rules.rangeGrid(box, price, spread, dp).filter((g) => rules.trendAllows(g.direction, trend))) {
+      for (const o of rules
+        .rangeGrid(box, price, spread, dp)
+        .filter((g) => rules.trendAllows(g.direction, trend))) {
         const r = await mt5
           .placeAutoTrade(admin, {
             market: m,
