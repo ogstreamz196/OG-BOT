@@ -396,6 +396,9 @@ merged work, not open work.
 
 ## Log
 
+### 2026-12-12: EA MODE counts Vantage's spread (#605)
+The Boss: "Do it so vantage spread is considered when ea mode". `eaLevels` puts the stop 1.2 ATR from the price the trade closes on (bid for a buy, ask for a sell), counts 1R as stop plus spread, sets the take profit at 2R of that, and skips setups where the spread is over 10% of the stop. Replayed on Sep-Nov 2026 BTC at $17 spread: −39R instead of −163R, 3.5 trades a day instead of 10. Still a loss, and the Boss was told.
+
 ### 2026-12-11: EA MODE without brakes, per-strategy counter and a live card (#604)
 The Boss: "Remove the brakes, only brake applies when balance goes low. Lets allow turning it on same time as other strategies. Show a live counter of profit or loss per trade taken from each strategy. Keep it updated". EA MODE lost its limits and bench (`eaGate` gone) and no longer turns anything off or pauses the Boss's copier (`eaPrev` gone); EA trades skip the stacking cap and HFT's flood gates, and only the balance floor stops them. The card now shows every strategy's + or − dollars (closed since the tally's start plus open live profit) between the month-after-costs line and the open trades, and `copy-card-live.server.ts` re-draws the newest card about once a minute from the watch route (24 hours after the Boss last opened or tapped it).
 

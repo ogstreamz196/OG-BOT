@@ -136,11 +136,16 @@ describe("EA MODE signal", () => {
 
 describe("EA MODE levels and exits", () => {
   it("enters on the right side of the spread with the stop 1.2 ATR away", () => {
-    const buy = eaLevels({ direction: "BUY", atr: 100 }, { bid: 90_000, ask: 90_017 });
-    expect(buy).toEqual({ entry: 90_017, stop: 89_897, tp: 90_197, risk: 120 });
-    const sell = eaLevels({ direction: "SELL", atr: 100 }, { bid: 90_000, ask: 90_017 });
-    expect(sell).toEqual({ entry: 90_000, stop: 90_120, tp: 89_820, risk: 120 });
-    // A target under 3 spreads isn't worth it.
+    // The stop is 1.2 ATR from the price the trade closes on (a buy's bid, a sell's ask); 1R is the stop plus the
+    // spread, and the take profit is 2R of that.
+    const buy = eaLevels({ direction: "BUY", atr: 200 }, { bid: 90_000, ask: 90_017 });
+    expect(buy).toEqual({ entry: 90_017, stop: 89_760, tp: 90_531, risk: 257 });
+    const sell = eaLevels({ direction: "SELL", atr: 200 }, { bid: 90_000, ask: 90_017 });
+    expect(sell).toEqual({ entry: 90_000, stop: 90_257, tp: 89_486, risk: 257 });
+    // A win pays twice what a loss costs after the spread.
+    expect((buy!.tp - buy!.entry) / (buy!.entry - buy!.stop)).toBe(2);
+    // No trade when the spread is over a tenth of the stop.
+    expect(eaLevels({ direction: "BUY", atr: 100 }, { bid: 90_000, ask: 90_017 })).toBeNull();
     expect(eaLevels({ direction: "BUY", atr: 20 }, { bid: 90_000, ask: 90_017 })).toBeNull();
   });
 

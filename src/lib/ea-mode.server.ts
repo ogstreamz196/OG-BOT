@@ -73,7 +73,7 @@ export async function runEaMode(admin: Admin, now = Date.now()): Promise<string>
     const lv = eaLevels(sig, q, 2);
     if (!lv) {
       m.lastBar = last.t;
-      return "the target is too close for the spread";
+      return "the spread is too big for this stop";
     }
     m.lastBar = last.t;
     const res = await mt5.placeAutoTrade(admin, {
