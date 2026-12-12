@@ -27,7 +27,7 @@ export type TradingSwitches = {
 /**
  * The website may only send the copier card's own switch actions: pause or
  * resume, lot range, a market, the trade limit, the broker stop, high-frequency
- * and the four strategies. Pure.
+ * and the four strategies, EA MODE and autopilot. Pure.
  */
 export function allowedAction(a: unknown): a is string {
   return (
@@ -41,7 +41,7 @@ export function allowedAction(a: unknown): a is string {
       /^cs:band:(small|medium|large)$/.test(a) ||
       /^cs:(pause|resume|refresh)$/.test(a) ||
       a === "cs:test:btc" ||
-      /^cs:(stop|hft|flood|aimlow|bank10|metasl|ea):(on|off)$/.test(a) ||
+      /^cs:(stop|hft|flood|aimlow|bank10|metasl|ea|auto):(on|off)$/.test(a) ||
       /^cs:aimusd:(-1|1)$/.test(a) ||
       /^ef:(-1|1)$/.test(a) ||
       /^es:(sniper|hedges|rangeHedge|patternsAlongside|trendTight):(on|off)$/.test(a) ||

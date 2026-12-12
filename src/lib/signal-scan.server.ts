@@ -146,14 +146,22 @@ export async function buildScanDeps(
     };
   };
 
+  // The accuracy half only: a market/session whose record is losing is held back from trading too.
+  // Autopilot trades everything this lets through (signal-broadcast.server.ts); the posting throttle
+  // below never blocks a trade, only a group card.
+  const tradeGate: NonNullable<ScanDeps["tradeGate"]> = async (s) => {
+    if (!s.plan || !s.summary) return null;
+    const { heldBySession } = await import("./market-record");
+    const { loadRecords } = await import("./market-record.server");
+    return heldBySession(await loadRecords(), s.plan.market) ?? null;
+  };
+
   const gate: NonNullable<ScanDeps["gate"]> = async (s) => {
     if (!s.plan || !s.summary) return null;
     // Signal plan step 5: a market that loses in this trading session (its record on the PC, checked on the
     // newest trades too) is held back in that session.
     {
-      const { heldBySession } = await import("./market-record");
-      const { loadRecords } = await import("./market-record.server");
-      const why = heldBySession(await loadRecords(), s.plan.market);
+      const why = await tradeGate(s);
       if (why) return why;
     }
     const pa = await import("./paper-account.server");
@@ -207,6 +215,25 @@ export async function buildScanDeps(
 
   const shadow: NonNullable<ScanDeps["shadow"]> = (s, why) => recordShadow(admin, s.summary, why);
 
+  // Autopilot (the Boss, 2026-12-12: "Let my pc actively scan for set ups and initiate it"): the PC trades
+  // every accuracy-passing setup it finds, not just the ones good enough to post. The copy card switch
+  // (copy.settings autopilot); default on. The balance floor, the $30 cap and the per-strategy bench inside
+  // placeAutoTrade are the brakes.
+  const autopilot = await (async () => {
+    try {
+      const { data } = await admin
+        .from("site_content")
+        .select("value")
+        .eq("key", "copy.settings")
+        .maybeSingle();
+      const { copySettings, autopilotOn } = await import("./copy-feed");
+      // On unless the Boss turned it off (the default the Boss asked for).
+      return autopilotOn(copySettings((data as { value?: string } | null)?.value));
+    } catch {
+      return true;
+    }
+  })();
+
   const confirm = deskConfirmer(admin, (ask) => budgeted(ask, false), {
     now: Date.now,
     askUntil: startedAt + DESK_WINDOW_MS,
@@ -230,6 +257,8 @@ export async function buildScanDeps(
     confirm,
     paper,
     gate,
+    tradeGate,
+    autopilot,
     shadow,
     now: Date.now,
   };
