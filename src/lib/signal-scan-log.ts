@@ -19,6 +19,7 @@ export const SCAN_OUTCOMES = [
   "strategy_off",
   "waiting_entry",
   "hft_silent",
+  "autopilot",
   "not_active",
 ] as const;
 export type ScanOutcome = (typeof SCAN_OUTCOMES)[number];
@@ -47,6 +48,7 @@ export const OUTCOME_LABEL: Record<ScanOutcome, string> = {
   strategy_off: "not in the strategy (bitcoin: 15-minute and 1-hour only)",
   waiting_entry: "waiting silently for price to reach the entry",
   hft_silent: "HFT trade placed silently (not posted in the group)",
+  autopilot: "autopilot traded it on the account (not posted: under the group's posting bar)",
   not_active: "Not posted: the trade didn't open (a limit order or the account turned it down)",
 };
 
