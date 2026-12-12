@@ -390,6 +390,50 @@ describe("the Boss's MT5 trade goes with the post", () => {
   });
 });
 
+describe("autopilot: the PC trades accuracy-passing setups the group doesn't see", () => {
+  const scalp = () => ({
+    ...card("BTCUSD", "BUY", 90),
+    summary: { timeframe: "5M" } as never,
+  });
+
+  test("a setup held back only by the posting throttle is still traded, silently", async () => {
+    const traded: string[] = [];
+    const d = deps({ BTC: scalp() });
+    d.autopilot = true;
+    d.gate = async () => "held: too soon since the last post"; // full gate holds (posting throttle)
+    d.tradeGate = async () => null; // but its record is fine, so the account may trade it
+    d.trade = async () => (traded.push("BTCUSD BUY"), "opened");
+    const r = await scanAndBroadcast(fakeDb().db, d);
+    expect(traded).toEqual(["BTCUSD BUY"]); // the account took it
+    expect(r.posted).toEqual([]); // the group didn't get a card
+    expect(d.sent).toHaveLength(0);
+  });
+
+  test("a setup its own record holds back (the bench) is not traded", async () => {
+    const traded: string[] = [];
+    const d = deps({ BTC: scalp() });
+    d.autopilot = true;
+    d.gate = async () => "held: losing record"; // held, and
+    d.tradeGate = async () => "losing record"; // the accuracy check holds it too
+    d.trade = async () => (traded.push("BTCUSD BUY"), "opened");
+    const r = await scanAndBroadcast(fakeDb().db, d);
+    expect(traded).toEqual([]);
+    expect(r.posted).toEqual([]);
+  });
+
+  test("with autopilot off, a gate-held setup is neither posted nor traded", async () => {
+    const traded: string[] = [];
+    const d = deps({ BTC: scalp() });
+    d.autopilot = false;
+    d.gate = async () => "held: too soon since the last post";
+    d.tradeGate = async () => null;
+    d.trade = async () => (traded.push("BTCUSD BUY"), "opened");
+    const r = await scanAndBroadcast(fakeDb().db, d);
+    expect(traded).toEqual([]);
+    expect(r.posted).toEqual([]);
+  });
+});
+
 describe("the trading strategy at posting", () => {
   test("with the live filter, a 5-minute bitcoin alert is posted again (the Boss, 2026-11-29)", async () => {
     const { strategyBlocks } = await import("./trade-strategy");

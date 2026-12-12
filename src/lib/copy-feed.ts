@@ -345,6 +345,13 @@ export type CopySettings = {
    * every other strategy, with no brakes of its own but the balance floor.
    */
   eaMode?: boolean;
+  /**
+   * 🛰️ AUTOPILOT (the Boss, 2026-12-12: "Let my pc actively scan for set ups and initiate it"): the PC
+   * trades every accuracy-passing setup the scan finds on the Boss's account, not just the ones good
+   * enough to post in the group. On unless set to false. The balance floor, the $30 cap and the
+   * per-strategy bench are the only brakes. Only the Boss's account; members' copiers are unchanged.
+   */
+  autopilot?: boolean;
 };
 
 /** Flood mode's cap: trades open or pending at once on the Boss's account (the Boss, 2026-11-30: "10 open at any 1 time"). */
@@ -390,9 +397,24 @@ export function copySettings(value: string | null | undefined): CopySettings {
   if (typeof t.holdMin === "number" && t.holdMin >= 0 && t.holdMin <= 60)
     out.holdMin = Math.round(t.holdMin);
   if (typeof t.eaMode === "boolean") out.eaMode = t.eaMode;
+  if (typeof t.autopilot === "boolean") out.autopilot = t.autopilot;
   for (const k of Object.keys(out) as (keyof CopySettings)[])
     if (out[k] === undefined) delete out[k];
   return out;
+}
+
+/** Whether the PC's autopilot is on: on unless it's been set to false (the Boss, 2026-12-12). Pure. */
+export function autopilotOn(s: CopySettings): boolean {
+  return s.autopilot !== false;
+}
+
+/**
+ * Turn the PC's autopilot on or off. It runs beside the group's posting, so nothing else about the
+ * copier changes: only setups too weak to post are affected, and the account's brakes stay in place. Pure.
+ */
+export function autopilotSwitch(current: CopySettings, on: boolean): CopySettings {
+  if (autopilotOn(current) === on) return current;
+  return { ...current, autopilot: on };
 }
 
 /**

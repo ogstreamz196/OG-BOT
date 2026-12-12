@@ -15,6 +15,8 @@ import {
   multLabel,
   LOT_BAND_ORDER,
   lotBandLabel,
+  autopilotOn,
+  autopilotSwitch,
   type CopySettings,
   type LotBand,
 } from "./copy-feed";
@@ -316,6 +318,9 @@ export function panelText(
     s.eaMode
       ? "🤖 EA MODE: ON · the ₿ BTC rapid-fire scalper trades beside your other strategies · $30 loss cap"
       : "🤖 EA MODE: OFF",
+    autopilotOn(s)
+      ? "🛰️ AUTOPILOT: ON · the PC trades every accuracy-passing setup it finds, not only the ones strong enough to post · floor, $30 cap and auto-bench still apply"
+      : "🛰️ AUTOPILOT: OFF · only setups posted to the group are traded",
     s.hft
       ? "⚡ HFT (with rebate mode): ON · 10 trades open, limit orders up to 2 per pair"
       : "⚡ HFT (with rebate mode): OFF",
@@ -380,10 +385,16 @@ export function panelKeyboard(
         { text: "➕", callback_data: "ef:1" },
       ],
       // 🤖 EA MODE (the Boss, 2026-12-11): the bitcoin scalper, beside every other strategy.
+      // 🛰️ AUTOPILOT (the Boss, 2026-12-12): the PC trades every accuracy-passing setup, not only
+      // the ones strong enough to post. On by default.
       [
         {
           text: s.eaMode ? "🤖 EA MODE ✅" : "🤖 EA MODE ⬜",
           callback_data: s.eaMode ? "cs:ea:off" : "cs:ea:on",
+        },
+        {
+          text: autopilotOn(s) ? "🛰️ AUTOPILOT ✅" : "🛰️ AUTOPILOT ⬜",
+          callback_data: autopilotOn(s) ? "cs:auto:off" : "cs:auto:on",
         },
       ],
       // HFT (with rebate mode), flood rules built in (the Boss, 2026-12-01: no separate flood button).
@@ -568,6 +579,22 @@ export function applyPanelAction(
           val === "on"
             ? "🤖 EA MODE ON: the BTC scalper trades beside your other strategies"
             : "🤖 EA MODE OFF: the BTC scalper stops opening trades",
+      };
+    }
+    case "auto": {
+      if (val !== "on" && val !== "off") return { next: null, toast: "" };
+      const next = autopilotSwitch(current, val === "on");
+      if (next === current)
+        return {
+          next: null,
+          toast: val === "on" ? "🛰️ AUTOPILOT is already on" : "🛰️ AUTOPILOT is already off",
+        };
+      return {
+        next: copySettings(JSON.stringify(next)),
+        toast:
+          val === "on"
+            ? "🛰️ AUTOPILOT ON: the PC trades every accuracy-passing setup it finds"
+            : "🛰️ AUTOPILOT OFF: only setups posted to the group are traded",
       };
     }
     case "refresh":
