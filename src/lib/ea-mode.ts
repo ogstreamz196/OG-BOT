@@ -30,8 +30,11 @@ export const EA_RULES = {
   pullbackAtr: 0.35,
   /** Stop distance in ATR: this is 1R. */
   slAtr: 1.2,
-  /** One position per trade, its take profit at the broker (a split into two legs tested no better). */
-  tpR: 1.5,
+  /**
+   * One position per trade, its take profit at the broker, this many times the whole loss (stop + spread) away
+   * (the Boss, 2026-12-12: "Do it so vantage spread is considered when ea mode"; 1.5 before, 2 replayed better).
+   */
+  tpR: 2,
   beTriggerR: 0.7,
   beLockR: 0.1,
   trailStartR: 1.2,
@@ -43,6 +46,8 @@ export const EA_RULES = {
   /** The 5-minute ATR must be at least this many spreads, and the target this many spreads away. */
   minAtrSpreads: 5,
   minTpSpreads: 3,
+  /** No entry when Vantage's spread is over this share of the stop: the spread is part of every loss. */
+  maxSpreadOfStop: 0.1,
   /** No entry while the spread is over this many times its running average. */
   spikeMult: 1.8,
   /** A signal is good for the first quarter of the next bar. */
@@ -216,9 +221,12 @@ export function nextSpreadAvg(avg: number | null | undefined, spread: number): n
 export type EaLevels = { entry: number; stop: number; tp: number; risk: number };
 
 /**
- * Entry, stop and take profit for a signal at Vantage's price now: a buy enters on the ask, a sell on the bid; the
- * stop is 1.2 ATR away (1R) and the take profit EA_RULES.tpR beyond, so both are after the spread. Null when the
- * target would be under EA_RULES.minTpSpreads spreads. Pure.
+ * Entry, stop and take profit for a signal at Vantage's price now, with the spread counted (the Boss, 2026-12-12).
+ * A buy enters on the ask and closes on the bid (a sell the other way round), so the stop is 1.2 ATR from the price
+ * it closes on: the market has to really move 1.2 ATR, not 1.2 ATR less the spread. 1R is the whole loss (the stop
+ * plus the spread) and the take profit is EA_RULES.tpR of that beyond the entry, so a win pays tpR times what a loss
+ * costs after the spread. Null when the spread is over EA_RULES.maxSpreadOfStop of the stop or the target would be
+ * under EA_RULES.minTpSpreads spreads. Pure.
  */
 export function eaLevels(
   sig: Pick<EaSignal, "direction" | "atr">,
@@ -227,7 +235,9 @@ export function eaLevels(
 ): EaLevels | null {
   const spread = q.ask - q.bid;
   if (!(spread >= 0) || !(sig.atr > 0)) return null;
-  const risk = EA_RULES.slAtr * sig.atr;
+  const stopMove = EA_RULES.slAtr * sig.atr;
+  if (spread > EA_RULES.maxSpreadOfStop * stopMove) return null;
+  const risk = stopMove + spread;
   if (EA_RULES.tpR * risk < EA_RULES.minTpSpreads * spread) return null;
   const side = sig.direction === "BUY" ? 1 : -1;
   const entry = sig.direction === "BUY" ? q.ask : q.bid;
