@@ -149,6 +149,18 @@ export function PcEnginePanel() {
                       : `${b.ai.note} (the desk uses the online AI meanwhile)`}
                   </p>
                 )}
+                {q.data?.laptop && (
+                  <p className="text-xs text-muted-foreground">
+                    Laptop ({q.data.laptop.host}):{" "}
+                    {q.data.laptop.online ? (
+                      <span className="text-emerald-400">online</span>
+                    ) : (
+                      `offline, last seen ${new Date(q.data.laptop.at).toLocaleString("en-GB", { dateStyle: "short", timeStyle: "short" })}`
+                    )}
+                    {q.data.laptop.online &&
+                      ` · ${q.data.laptop.gpu ? `graphics card: ${q.data.laptop.gpu}` : "no graphics card plugged in"} · AI ${q.data.laptop.ai ? "running" : "not running"} · Tailscale ${q.data.laptop.tailscale ? "on" : "off"}`}
+                  </p>
+                )}
                 {b?.gpu && (
                   <p className="text-xs text-muted-foreground">
                     Graphics-card PC:{" "}
