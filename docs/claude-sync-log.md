@@ -394,6 +394,11 @@ merged work, not open work.
 
 ## Log
 
+### 2026-12-13 · Boss's Claude · #PRNUM The graphics-card PC joins the AI desk
+The Boss's GPD Pocket 4 + RTX 5080: one-time setup from the PC engine panel (Ollama on the home network, qwen2.5:14b);
+the engine finds it on the home network whenever it's on (`gpu-seat.ts`) and gives it the desk's first local seat.
+Code jobs for local AI were discussed and left out at the Boss's word. Checks: bun syntax and tests only.
+
 ### 2026-12-12: 🛰️ AUTOPILOT — the PC trades every accuracy-passing setup (#606)
 The Boss: "Let my pc actively scan for set ups and initiate it", and chose "trade every valid setup". The scan already runs on the PC every 60 s and places trades through `placeAutoTrade`, but trading was tied to the posting gate, so a setup the gate held back was neither posted nor traded. I split the gate: `tradeGate` is the accuracy half only (the market/session bench from practice records), and `gate` stays accuracy plus the posting throttle (confidence floor, cooldown, quiet window). With autopilot on, `postOnce` trades every setup that passes `tradeGate` even when the full `gate` holds it back for posting — the limit-order path and the entered path both trade silently and log the scan outcome `autopilot`, returning no card. The group still only sees what passes the full gate, so posting and the copy feed are unchanged. The account's own brakes (the balance floor, the $30 cap, concurrency, the per-strategy bench) all stay in `placeAutoTrade`/`roomForAnother`/`tradeGate`. Switch: copy settings `autopilot` (on unless set to false; `autopilotOn`/`autopilotSwitch` in copy-feed.ts), Copy Trader B0T card "🛰️ AUTOPILOT" beside EA MODE (`cs:auto:on|off`, also allowed from the website switches). Only the Boss's account; members' copiers are unchanged. The Boss also asked for the win rate from all trades, not just signals: that tally already exists and needed no change — the Telegram group's results post counts every closed `mt5_trades` row via `realTradeForm` (since 2026-12-01) and the Boss's Copy Trader B0T card counts them with `accountTally` plus a per-strategy breakdown, so autopilot's silent trades land in both as soon as they close.
 

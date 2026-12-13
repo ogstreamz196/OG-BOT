@@ -340,3 +340,71 @@ if errorlevel 1 (
 )
 powershell -NoProfile -ExecutionPolicy Bypass -File "%SETUP%"
 `;
+
+/**
+ * The graphics-card PC's one-time setup (the Boss, 2026-12-13, gpu-seat.ts): run on the Boss's GPD Pocket 4 with the
+ * RTX 5080 dock. Installs Ollama if missing, lets it answer on the home network only (OLLAMA_HOST 0.0.0.0, firewall
+ * open to the local subnet only, models kept loaded 30 minutes), and downloads GPU_MODEL. Ollama then starts with
+ * Windows by itself, so the PC joins the AI desk whenever it's switched on. No secrets, nothing else changed.
+ */
+export const POCKET_BAT = `@echo off
+title OG B0T AI helper setup
+net session >nul 2>&1
+if errorlevel 1 (
+  powershell -NoProfile -Command "Start-Process -FilePath '%~f0' -Verb RunAs"
+  exit /b
+)
+set "SETUP=%TEMP%\\og-ai-helper-setup.ps1"
+curl -fsSL -o "%SETUP%" "https://ogbot.co.uk/api/public/signal-engine?file=pocket-setup"
+if errorlevel 1 (
+  echo Couldn't reach ogbot.co.uk. Check the internet connection and run this again.
+  pause
+  exit /b 1
+)
+powershell -NoProfile -ExecutionPolicy Bypass -File "%SETUP%"
+`;
+
+export const POCKET_PS1 = `$ErrorActionPreference = "Stop"
+$model = "qwen2.5:14b"
+Write-Host ""
+Write-Host "OG B0T AI helper setup" -ForegroundColor Yellow
+Write-Host "This PC will help the AI desk whenever it's switched on and on the same home network as the OG SIGNAL ENGINE PC."
+Write-Host ""
+try {
+  $exe = Join-Path $env:LOCALAPPDATA "Programs\\Ollama\\ollama.exe"
+  if (-not (Test-Path $exe)) {
+    Write-Host "1/4 Installing Ollama (free, from its official source)..."
+    winget install -e --id Ollama.Ollama --accept-package-agreements --accept-source-agreements --silent | Out-Host
+    if (-not (Test-Path $exe)) { throw "Ollama didn't install. Install it from ollama.com, then run this again." }
+  } else { Write-Host "1/4 Ollama is already installed." }
+
+  Write-Host "2/4 Letting it answer on your home network only..."
+  [Environment]::SetEnvironmentVariable("OLLAMA_HOST", "0.0.0.0:11434", "User")
+  [Environment]::SetEnvironmentVariable("OLLAMA_KEEP_ALIVE", "30m", "User")
+  $env:OLLAMA_HOST = "0.0.0.0:11434"
+  $env:OLLAMA_KEEP_ALIVE = "30m"
+  Get-NetFirewallRule -DisplayName "OG B0T AI helper" -ErrorAction SilentlyContinue | Remove-NetFirewallRule
+  New-NetFirewallRule -DisplayName "OG B0T AI helper" -Direction Inbound -Protocol TCP -LocalPort 11434 -RemoteAddress LocalSubnet -Action Allow -Profile Any | Out-Null
+
+  Write-Host "3/4 Restarting Ollama with the new settings..."
+  Get-Process "ollama app","ollama" -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+  Start-Sleep -Seconds 2
+  $app = Join-Path $env:LOCALAPPDATA "Programs\\Ollama\\ollama app.exe"
+  if (Test-Path $app) { Start-Process $app } else { Start-Process $exe -ArgumentList "serve" -WindowStyle Hidden }
+  Start-Sleep -Seconds 5
+
+  Write-Host "4/4 Downloading the AI model ($model, about 9 GB, once)..."
+  & $exe pull $model
+  if ($LASTEXITCODE -ne 0) { throw "The model download didn't finish. Run this again to carry on." }
+
+  Write-Host ""
+  Write-Host "Done. Keep this PC on the same home network as the engine PC." -ForegroundColor Green
+  Write-Host "Whenever it's switched on, the engine finds it within about 2 minutes and gives it AI desk work."
+  Write-Host "Check it on the website: Signals control room, PC engine, 'Graphics-card PC'."
+} catch {
+  Write-Host ""
+  Write-Host ("Setup stopped: " + $_.Exception.Message) -ForegroundColor Red
+}
+Write-Host ""
+Read-Host "Press Enter to close"
+`;
