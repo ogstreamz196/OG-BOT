@@ -1,3 +1,5 @@
+// From anywhere (2026-12-13): it's looked for on the Boss's own Tailscale network first, so it can help from any
+// network; the home network is the fallback.
 // The Boss's graphics-card PC joins the AI desk whenever it's on (the Boss, 2026-12-13: "Can I use my gpu and and pc
 // and my free online ai all in synch, when ever turned on they join in to help?", then "Yes"). It runs Ollama on the
 // home network (set up once with the website's POCKET installer: OLLAMA_HOST 0.0.0.0, firewall open to the local
@@ -13,7 +15,21 @@ import {
   GPU_TIMEOUT_MS,
   lanNeighbours,
   setGpuAi,
+  tailnetPeers,
 } from "../../src/lib/local-ai";
+import { execFile } from "node:child_process";
+import { existsSync } from "node:fs";
+
+/** The online machines on the Boss's Tailscale network, if Tailscale is on this PC (else none). */
+function tailnet(): Promise<string[]> {
+  const exe = ["C:\\Program Files\\Tailscale\\tailscale.exe", "/usr/bin/tailscale"].find((p) => existsSync(p));
+  if (!exe) return Promise.resolve([]);
+  return new Promise((done) =>
+    execFile(exe, ["status", "--json"], { timeout: 8_000, windowsHide: true }, (err, out) =>
+      done(err ? [] : tailnetPeers(String(out))),
+    ),
+  );
+}
 
 type State = { ok: boolean; note: string; host?: string; model?: string; ms?: number; at: string };
 
@@ -37,10 +53,13 @@ export function startGpuSeat(o: { log: (s: string) => void; lanIp: () => string 
   };
 
   const scan = async (): Promise<string | null> => {
-    const all = lanNeighbours(o.lanIp());
+    // The Boss's own Tailscale network first (works from any network), then this PC's home network.
+    const all = [...(await tailnet()), ...lanNeighbours(o.lanIp())];
     for (let i = 0; i < all.length; i += 32) {
       const batch = all.slice(i, i + 32);
-      const found = await Promise.all(batch.map(async (h) => ((await ollamaAt(h, 600)) ? h : null)));
+      const found = await Promise.all(
+        batch.map(async (h) => ((await ollamaAt(h, h.startsWith("100.") ? 3_000 : 600)) ? h : null)),
+      );
       const h = found.find(Boolean);
       if (h) return h;
     }
@@ -57,7 +76,10 @@ export function startGpuSeat(o: { log: (s: string) => void; lanIp: () => string 
         host = await scan();
         if (!host) {
           setGpuAi(null);
-          return set({ ok: false, note: "off or not set up (the desk uses this PC and the online AI)" });
+          return set({
+            ok: false,
+            note: "off, or not on Tailscale or this network yet (the desk uses this PC and the online AI)",
+          });
         }
         o.log(`gpu seat: found Ollama at ${host}`);
       }
