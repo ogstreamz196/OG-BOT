@@ -394,7 +394,7 @@ merged work, not open work.
 
 ## Log
 
-### 2026-12-13 · Boss's Claude · #PRNUM The graphics-card PC helps from any network
+### 2026-12-13 · Boss's Claude · #612 The graphics-card PC helps from any network
 Over the Boss's own Tailscale network (both PCs signed in once): the engine looks there first, then the home network;
 the laptop's setup installs Tailscale and opens Ollama to it and the home network only. Checks: bun syntax and tests.
 
