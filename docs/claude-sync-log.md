@@ -394,7 +394,7 @@ merged work, not open work.
 
 ## Log
 
-### 2026-12-13 · Boss's Claude · #PRNUM The Boss's status board
+### 2026-12-13 · Boss's Claude · #614 The Boss's status board
 Local PC, local copy bot, GPD Pocket, RTX 5080, copy trading with its master switch, and the signal engine, live, on the
 control room and the Bot tab (Boss only). Members follow the master switch only. Checks: bun syntax only.
 
