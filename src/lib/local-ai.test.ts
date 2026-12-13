@@ -51,3 +51,17 @@ describe("the graphics-card PC's seat (the Boss, 2026-12-13)", () => {
     setLocalAi(null);
   });
 });
+
+describe("the graphics-card PC from anywhere (the Boss, 2026-12-13)", () => {
+  it("lists only online machines on the Boss's Tailscale network", async () => {
+    const { tailnetPeers } = await import("./local-ai");
+    const status = JSON.stringify({
+      Peer: {
+        a: { Online: true, TailscaleIPs: ["100.101.1.2", "fd7a:115c::1"] },
+        b: { Online: false, TailscaleIPs: ["100.101.1.3"] },
+      },
+    });
+    expect(tailnetPeers(status)).toEqual(["100.101.1.2"]);
+    expect(tailnetPeers("not json")).toEqual([]);
+  });
+});
