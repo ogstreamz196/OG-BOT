@@ -394,7 +394,7 @@ merged work, not open work.
 
 ## Log
 
-### 2026-12-13 · Boss's Claude · #PRNUM The Boss's own copier key is always on
+### 2026-12-13 · Boss's Claude · #611 The Boss's own copier key is always on
 /copier told the Boss "Message the Boss" over his old switched-off member key; his key is now shown always on with no
 end date (`bossView` in `keyOfUser`, + test). Checks: bun syntax and tests only.
 
