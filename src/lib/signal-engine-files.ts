@@ -384,7 +384,8 @@ try {
   $env:OLLAMA_HOST = "0.0.0.0:11434"
   $env:OLLAMA_KEEP_ALIVE = "30m"
   Get-NetFirewallRule -DisplayName "OG B0T AI helper" -ErrorAction SilentlyContinue | Remove-NetFirewallRule
-  New-NetFirewallRule -DisplayName "OG B0T AI helper" -Direction Inbound -Protocol TCP -LocalPort 11434 -RemoteAddress LocalSubnet -Action Allow -Profile Any | Out-Null
+  # The home network and the Boss's own Tailscale network (100.64.0.0/10) only: never the open internet.
+  New-NetFirewallRule -DisplayName "OG B0T AI helper" -Direction Inbound -Protocol TCP -LocalPort 11434 -RemoteAddress LocalSubnet,100.64.0.0/10 -Action Allow -Profile Any | Out-Null
 
   Write-Host "3/4 Restarting Ollama with the new settings..."
   Get-Process "ollama app","ollama" -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
@@ -393,13 +394,23 @@ try {
   if (Test-Path $app) { Start-Process $app } else { Start-Process $exe -ArgumentList "serve" -WindowStyle Hidden }
   Start-Sleep -Seconds 5
 
+  Write-Host "Tailscale (so it can help from any network)..."
+  $ts = "C:\\Program Files\\Tailscale\\tailscale.exe"
+  if (-not (Test-Path $ts)) {
+    winget install -e --id Tailscale.Tailscale --accept-package-agreements --accept-source-agreements --silent | Out-Host
+  }
+  if (Test-Path $ts) {
+    & $ts up --unattended 2>$null | Out-Host
+    Write-Host "If a Tailscale sign-in page opened, sign in with the same account you use on the engine PC."
+  } else { Write-Host "Tailscale didn't install; it will still help on the home network." -ForegroundColor Yellow }
+
   Write-Host "4/4 Downloading the AI model ($model, about 9 GB, once)..."
   & $exe pull $model
   if ($LASTEXITCODE -ne 0) { throw "The model download didn't finish. Run this again to carry on." }
 
   Write-Host ""
-  Write-Host "Done. Keep this PC on the same home network as the engine PC." -ForegroundColor Green
-  Write-Host "Whenever it's switched on, the engine finds it within about 2 minutes and gives it AI desk work."
+  Write-Host "Done." -ForegroundColor Green
+  Write-Host "Whenever it's switched on (on Tailscale, or on the engine PC's home network), the engine finds it within about 2 minutes and gives it AI desk work."
   Write-Host "Check it on the website: Signals control room, PC engine, 'Graphics-card PC'."
 } catch {
   Write-Host ""

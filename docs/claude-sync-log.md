@@ -394,6 +394,10 @@ merged work, not open work.
 
 ## Log
 
+### 2026-12-13 · Boss's Claude · #612 The graphics-card PC helps from any network
+Over the Boss's own Tailscale network (both PCs signed in once): the engine looks there first, then the home network;
+the laptop's setup installs Tailscale and opens Ollama to it and the home network only. Checks: bun syntax and tests.
+
 ### 2026-12-13 · Boss's Claude · #611 The Boss's own copier key is always on
 /copier told the Boss "Message the Boss" over his old switched-off member key; his key is now shown always on with no
 end date (`bossView` in `keyOfUser`, + test). Checks: bun syntax and tests only.

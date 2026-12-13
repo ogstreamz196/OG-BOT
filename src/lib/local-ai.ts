@@ -103,3 +103,22 @@ export function localTimeLeft(
   const ms = Math.min(timeoutMs, deadline - now - DESK_SPARE_MS);
   return ms >= LOCAL_MIN_MS ? ms : null;
 }
+
+/**
+ * The machines on the Boss's own Tailscale network that are online now, from `tailscale status --json` (the Boss,
+ * 2026-12-13: "Do it so theres remote access from anywhere dont worry about same network"). Their 100.x addresses
+ * reach each other from anywhere and nobody else can reach them, so the graphics-card PC can help from any network
+ * without opening it to the internet. Pure; anything unreadable gives none.
+ */
+export function tailnetPeers(statusJson: string): string[] {
+  try {
+    const j = JSON.parse(statusJson) as { Peer?: Record<string, { Online?: boolean; TailscaleIPs?: string[] }> };
+    const out: string[] = [];
+    for (const p of Object.values(j.Peer ?? {}))
+      if (p?.Online)
+        for (const ip of p.TailscaleIPs ?? []) if (/^100\.\d+\.\d+\.\d+$/.test(ip)) out.push(ip);
+    return out;
+  } catch {
+    return [];
+  }
+}
