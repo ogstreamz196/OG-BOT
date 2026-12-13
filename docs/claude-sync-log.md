@@ -394,7 +394,7 @@ merged work, not open work.
 
 ## Log
 
-### 2026-12-13 · Boss's Claude · #PRNUM Laptop setup: the online check's task fixed
+### 2026-12-13 · Boss's Claude · #615 Laptop setup: the online check's task fixed
 Windows refused the task with the short account name ("The parameter is incorrect", UserId:GPD4). It now uses the full
 account name and its own principal, and a failure there no longer stops the rest of the setup.
 
