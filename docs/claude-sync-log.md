@@ -394,6 +394,10 @@ merged work, not open work.
 
 ## Log
 
+### 2026-12-13 · Boss's Claude · #PRNUM The Boss's status board
+Local PC, local copy bot, GPD Pocket, RTX 5080, copy trading with its master switch, and the signal engine, live, on the
+control room and the Bot tab (Boss only). Members follow the master switch only. Checks: bun syntax only.
+
 ### 2026-12-13 · Boss's Claude · #613 Laptop online check
 The laptop tells the website once a minute while it's on (from any network; `helper-beat.ts`, + tests); the PC engine
 panel shows online or last seen, with its graphics card, AI and Tailscale. The Boss re-runs the laptop setup once.
