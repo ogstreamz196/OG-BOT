@@ -1205,3 +1205,9 @@ export function cleanDownloadUrl(v: unknown): string | null {
   if (s.length > 500 || !/^https:\/\/[^\s"'<>]+$/i.test(s)) return null;
   return s;
 }
+
+/** The Boss's own key as he sees it: never switched off, never runs out (the Boss, 2026-12-04 and 2026-12-13). Pure. */
+export function bossView(k: CopierKey): CopierKey {
+  const { revoked: _off, ...rest } = k;
+  return { ...rest, expiresAt: "2099-12-31T00:00:00.000Z" };
+}
