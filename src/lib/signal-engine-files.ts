@@ -431,11 +431,20 @@ while ($true) {
   Start-Sleep -Seconds 60
 }
 '@ | Set-Content -Path $beat
-  $act = New-ScheduledTaskAction -Execute "conhost.exe" -Argument ('--headless powershell.exe -NoProfile -ExecutionPolicy Bypass -File "' + $beat + '"')
-  $trg = New-ScheduledTaskTrigger -AtLogOn -User $env:USERNAME
-  $set = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit ([TimeSpan]::Zero) -MultipleInstances IgnoreNew
-  Register-ScheduledTask -TaskName "OG B0T laptop online" -Action $act -Trigger $trg -Settings $set -Force | Out-Null
-  Start-ScheduledTask -TaskName "OG B0T laptop online"
+  # Its own step: if Windows won't take the task, the rest of the setup still finishes.
+  try {
+    # The full account name (with the PC's or the account's domain in front): the short name alone is refused.
+    $me = [System.Security.Principal.WindowsIdentity]::GetCurrent().Name
+    $act = New-ScheduledTaskAction -Execute "conhost.exe" -Argument ('--headless powershell.exe -NoProfile -ExecutionPolicy Bypass -File "' + $beat + '"')
+    $trg = New-ScheduledTaskTrigger -AtLogOn -User $me
+    $who = New-ScheduledTaskPrincipal -UserId $me -LogonType Interactive -RunLevel Limited
+    $set = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit ([TimeSpan]::Zero) -MultipleInstances IgnoreNew
+    Register-ScheduledTask -TaskName "OG B0T laptop online" -Action $act -Trigger $trg -Principal $who -Settings $set -Force | Out-Null
+    Start-ScheduledTask -TaskName "OG B0T laptop online"
+  } catch {
+    Write-Host ("The online check couldn't be set up: " + $_.Exception.Message) -ForegroundColor Yellow
+    Write-Host "Everything else still works; the AI desk can still use this PC."
+  }
 
   Write-Host "4/4 Downloading the AI model ($model, about 9 GB, once)..."
   & $exe pull $model
