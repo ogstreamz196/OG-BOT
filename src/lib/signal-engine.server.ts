@@ -197,11 +197,60 @@ export async function readEngineOrder(admin: Admin): Promise<EngineOrder | null>
 
 /** Everything the website, Telegram and the desktop app show about the PC. */
 export async function engineState(admin: Admin) {
-  const [beat, stopped, paired, order] = await Promise.all([
+  const [beat, stopped, paired, order, helper] = await Promise.all([
     readBeat(admin),
     engineStopped(admin),
     enginePaired(admin),
     readEngineOrder(admin),
+    readHelper(admin).catch(() => null),
   ]);
-  return { beat, running: engineHolds(beat), stopped, paired, order };
+  const { helperOnline } = await import("./helper-beat");
+  const laptop = helper
+    ? {
+        at: helper.at,
+        host: helper.host,
+        gpu: helper.gpu,
+        ai: helper.ai,
+        tailscale: helper.tailscale,
+        online: helperOnline(helper),
+      }
+    : null;
+  return { beat, running: engineHolds(beat), stopped, paired, order, laptop };
+}
+
+async function readHelper(admin: Admin): Promise<import("./helper-beat").HelperBeat | null> {
+  const { HELPER_KEY } = await import("./helper-beat");
+  const { data } = await admin.from("site_content").select("value").eq("key", HELPER_KEY).maybeSingle();
+  try {
+    return JSON.parse(String((data as { value?: string } | null)?.value ?? "")) as import("./helper-beat").HelperBeat;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The laptop's once-a-minute check-in (helper-beat.ts). Writes at most every 30 seconds; a different laptop token is
+ * only taken once the stored one has gone quiet. Never throws.
+ */
+export async function helperBeat(admin: Admin, body: unknown): Promise<{ ok: boolean; reason?: string }> {
+  const hb = await import("./helper-beat");
+  const b = hb.cleanHelperBeat(body);
+  if (!b) return { ok: false, reason: "bad_beat" };
+  const { createHash } = await import("node:crypto");
+  const tokenHash = createHash("sha256").update(b.token).digest("hex");
+  const stored = await readHelper(admin).catch(() => null);
+  if (!hb.helperMayWrite(stored, tokenHash)) return { ok: false, reason: "another_laptop" };
+  if (stored && stored.tokenHash === tokenHash && Date.now() - Date.parse(stored.at) < 30_000) return { ok: true };
+  const next: import("./helper-beat").HelperBeat = {
+    at: new Date().toISOString(),
+    host: b.host,
+    gpu: b.gpu,
+    ai: b.ai,
+    tailscale: b.tailscale,
+    tokenHash,
+  };
+  const { error } = await admin
+    .from("site_content")
+    .upsert({ key: hb.HELPER_KEY, value: JSON.stringify(next), updated_at: next.at }, { onConflict: "key" });
+  return error ? { ok: false, reason: "not_saved" } : { ok: true };
 }

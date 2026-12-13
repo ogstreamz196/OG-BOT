@@ -404,6 +404,39 @@ try {
     Write-Host "If a Tailscale sign-in page opened, sign in with the same account you use on the engine PC."
   } else { Write-Host "Tailscale didn't install; it will still help on the home network." -ForegroundColor Yellow }
 
+  Write-Host "Telling the website when this laptop is online (once a minute, from any network)..."
+  $hdir = Join-Path $env:LOCALAPPDATA "OG-AI-Helper"
+  New-Item -ItemType Directory -Force -Path $hdir | Out-Null
+  $tok = Join-Path $hdir "token.txt"
+  if (-not (Test-Path $tok)) {
+    -join ((48..57) + (65..90) + (97..122) | Get-Random -Count 48 | ForEach-Object { [char]$_ }) | Set-Content -Path $tok -NoNewline
+  }
+  $beat = Join-Path $hdir "beat.ps1"
+  @'
+$dir = Split-Path -Parent $MyInvocation.MyCommand.Path
+$token = (Get-Content (Join-Path $dir "token.txt") -Raw).Trim()
+while ($true) {
+  try {
+    $gpu = $null
+    $smi = "C:\\Windows\\System32\\nvidia-smi.exe"
+    if (Test-Path $smi) { $gpu = (& $smi --query-gpu=name --format=csv,noheader 2>$null | Select-Object -First 1) }
+    $ai = $false
+    try { Invoke-RestMethod -Uri "http://127.0.0.1:11434/api/tags" -TimeoutSec 3 | Out-Null; $ai = $true } catch {}
+    $ts = $false
+    $tse = "C:\\Program Files\\Tailscale\\tailscale.exe"
+    if (Test-Path $tse) { & $tse status *> $null; $ts = ($LASTEXITCODE -eq 0) }
+    $body = @{ action = "helper-beat"; token = $token; host = $env:COMPUTERNAME; gpu = $gpu; ai = $ai; tailscale = $ts } | ConvertTo-Json -Compress
+    Invoke-RestMethod -Method Post -Uri "https://ogbot.co.uk/api/public/signal-engine" -ContentType "application/json" -Body $body -TimeoutSec 15 | Out-Null
+  } catch {}
+  Start-Sleep -Seconds 60
+}
+'@ | Set-Content -Path $beat
+  $act = New-ScheduledTaskAction -Execute "conhost.exe" -Argument ('--headless powershell.exe -NoProfile -ExecutionPolicy Bypass -File "' + $beat + '"')
+  $trg = New-ScheduledTaskTrigger -AtLogOn -User $env:USERNAME
+  $set = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit ([TimeSpan]::Zero) -MultipleInstances IgnoreNew
+  Register-ScheduledTask -TaskName "OG B0T laptop online" -Action $act -Trigger $trg -Settings $set -Force | Out-Null
+  Start-ScheduledTask -TaskName "OG B0T laptop online"
+
   Write-Host "4/4 Downloading the AI model ($model, about 9 GB, once)..."
   & $exe pull $model
   if ($LASTEXITCODE -ne 0) { throw "The model download didn't finish. Run this again to carry on." }

@@ -394,6 +394,11 @@ merged work, not open work.
 
 ## Log
 
+### 2026-12-13 · Boss's Claude · #613 Laptop online check
+The laptop tells the website once a minute while it's on (from any network; `helper-beat.ts`, + tests); the PC engine
+panel shows online or last seen, with its graphics card, AI and Tailscale. The Boss re-runs the laptop setup once.
+Jobs from anywhere still need Tailscale on the NUC (the Boss, when home). Checks: bun syntax and tests only.
+
 ### 2026-12-13 · Boss's Claude · #612 The graphics-card PC helps from any network
 Over the Boss's own Tailscale network (both PCs signed in once): the engine looks there first, then the home network;
 the laptop's setup installs Tailscale and opens Ollama to it and the home network only. Checks: bun syntax and tests.
