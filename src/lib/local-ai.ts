@@ -9,11 +9,25 @@ export type LocalAi = {
   model: string;
   /** How long one answer may take before the seat goes online. */
   timeoutMs: number;
+  /** "pc": the engine PC's own small model; "gpu": the Boss's graphics-card PC when it's on (gpu-seat.ts). */
+  name?: "pc" | "gpu";
+  /** How much chart data it reads (the graphics card reads far more, far faster). */
+  chars?: number;
 };
 
+// Two seats (the Boss, 2026-12-13: "Can I use my gpu and and pc and my free online ai all in synch, when ever turned
+// on they join in to help?"): the graphics-card PC first when it's on, then the engine PC's own model; each answers
+// one question at a time, and anything they can't take goes to the online keys as before.
 const KEY = "__ogLocalAi";
 const BUSY = "__ogLocalAiBusy";
-type G = { [KEY]?: LocalAi | null; [BUSY]?: boolean };
+const GKEY = "__ogGpuAi";
+const GBUSY = "__ogGpuAiBusy";
+type G = {
+  [KEY]?: LocalAi | null;
+  [BUSY]?: boolean;
+  [GKEY]?: LocalAi | null;
+  [GBUSY]?: boolean;
+};
 
 export function setLocalAi(ai: LocalAi | null): void {
   (globalThis as G)[KEY] = ai;
@@ -21,27 +35,56 @@ export function setLocalAi(ai: LocalAi | null): void {
 export function localAi(): LocalAi | null {
   return (globalThis as G)[KEY] ?? null;
 }
+export function setGpuAi(ai: LocalAi | null): void {
+  (globalThis as G)[GKEY] = ai ? { ...ai, name: "gpu" } : null;
+}
+export function gpuAi(): LocalAi | null {
+  return (globalThis as G)[GKEY] ?? null;
+}
 
-/** The local AI for one answer, if it's there and free (one at a time: it runs on the PC's processor). */
+/** A free local AI for one answer: the graphics-card PC if it's on and free, else the engine PC's model. */
 export function leaseLocalAi(): { ai: LocalAi; release: () => void } | null {
-  const ai = localAi();
   const g = globalThis as G;
-  if (!ai || g[BUSY]) return null;
-  g[BUSY] = true;
-  let done = false;
-  return {
-    ai,
-    release: () => {
-      if (!done) g[BUSY] = false;
-      done = true;
-    },
+  const pick = (ai: LocalAi | null | undefined, busy: typeof BUSY | typeof GBUSY) => {
+    if (!ai || g[busy]) return null;
+    g[busy] = true;
+    let done = false;
+    return {
+      ai,
+      release: () => {
+        if (!done) g[busy] = false;
+        done = true;
+      },
+    };
   };
+  return pick(g[GKEY], GBUSY) ?? pick(g[KEY], BUSY);
 }
 
 /** The desk's chart data cut down for the local model (it reads slowly on a processor). Pure. */
 export const LOCAL_DATA_CHARS = 2500;
-export function trimForLocal(text: string): string {
-  return text.length <= LOCAL_DATA_CHARS ? text : `${text.slice(0, LOCAL_DATA_CHARS)}\n…`;
+export function trimForLocal(text: string, max = LOCAL_DATA_CHARS): string {
+  return text.length <= max ? text : `${text.slice(0, max)}\n…`;
+}
+
+/** The graphics-card PC's seat (gpu-seat.ts): a bigger model, Ollama's usual port on the home network. */
+export const GPU_MODEL = "qwen2.5:14b";
+export const GPU_PORT = 11434;
+export const GPU_DATA_CHARS = 8000;
+export const GPU_TIMEOUT_MS = 12_000;
+/** A test answer must come back this fast for the seat to be used. */
+export const GPU_FAST_MS = 6_000;
+
+/** The other addresses on this PC's home network (a /24 like 192.168.50.x), to look for the GPU PC. Pure. */
+export function lanNeighbours(lanIp: string | undefined): string[] {
+  const m = /^(\d+)\.(\d+)\.(\d+)\.(\d+)$/.exec(lanIp ?? "");
+  if (!m) return [];
+  const [a, b, c, me] = m.slice(1).map(Number);
+  // Private ranges only: never scan anything on the internet.
+  const priv = a === 10 || (a === 192 && b === 168) || (a === 172 && b >= 16 && b <= 31);
+  if (!priv) return [];
+  const out: string[] = [];
+  for (let d = 1; d <= 254; d++) if (d !== me) out.push(`${a}.${b}.${c}.${d}`);
+  return out;
 }
 
 /** The model: small and quick, because the desk has 22 seconds in all and the PC has no graphics card. */

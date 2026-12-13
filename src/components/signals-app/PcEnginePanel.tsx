@@ -149,6 +149,14 @@ export function PcEnginePanel() {
                       : `${b.ai.note} (the desk uses the online AI meanwhile)`}
                   </p>
                 )}
+                {b?.gpu && (
+                  <p className="text-xs text-muted-foreground">
+                    Graphics-card PC:{" "}
+                    {b.gpu.ok
+                      ? `helping, answers in ${((b.gpu.ms ?? 0) / 1000).toFixed(1)}s (takes desk seats first)`
+                      : b.gpu.note}
+                  </p>
+                )}
                 {b?.powerAt && (
                   <p className="text-xs text-amber-400">
                     Power change at {new Date(b.powerAt).toLocaleTimeString("en-GB")}
@@ -247,6 +255,12 @@ export function PcEnginePanel() {
               download="INSTALL-OG-SIGNAL-ENGINE.bat"
             >
               <Download className="mr-2 h-4 w-4" /> Download installer
+            </a>
+          </Button>
+          {/* The graphics-card PC's one-time setup (gpu-seat.ts): run it on that PC, not this one. */}
+          <Button variant="outline" asChild>
+            <a href="/api/public/signal-engine?file=pocket" download="SETUP-OG-AI-HELPER.bat">
+              <Download className="mr-2 h-4 w-4" /> Graphics-card PC setup
             </a>
           </Button>
           <Input
