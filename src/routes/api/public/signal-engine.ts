@@ -53,6 +53,8 @@ export const Route = createFileRoute("/api/public/signal-engine")({
           if (body?.action === "link-start") return json(await eng.startLink(supabaseAdmin));
           if (body?.action === "link-poll")
             return json(await eng.pollLink(supabaseAdmin, body.code, body.poll));
+          // The Boss's laptop says it's online (helper-beat.ts; its own random token, no engine key).
+          if (body?.action === "helper-beat") return json(await eng.helperBeat(supabaseAdmin, body));
           const key = request.headers.get("x-og-engine-key");
           if (!(await eng.engineKeyOk(supabaseAdmin, key)))
             return json({ ok: false, reason: "not_paired" }, 401);
