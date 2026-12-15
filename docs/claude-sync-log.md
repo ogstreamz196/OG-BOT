@@ -394,7 +394,7 @@ merged work, not open work.
 
 ## Log
 
-### 2026-12-15: Lyrics without Pollinations (#PRNUM)
+### 2026-12-15: Lyrics without Pollinations (#616)
 A song sang Pollinations' out-of-credits notice: `generate-lyrics`' `outputIssue` never refused anything, so the notice passed as lyrics. Pollinations is off the lyrics tiers (Groq, OpenRouter, free Gemini, paid Gemini now), and every tier refuses provider notices so the next API writes the song.
 
 ### 2026-12-13 · Boss's Claude · #615 Laptop setup: the online check's task fixed
