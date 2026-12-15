@@ -31,7 +31,7 @@ Deno.serve(async (req) => {
   if (pre) return pre;
 
   try {
-    if (!["PAID_GEMINI_F196", "FREE_GROQ_API_KEY", "FREE_GROQ_API_KEY_2", "FREE_POLLINATIONS_API_KEY", "FREE_POLLINATIONS_API_KEY_2", "FREE_OPENROUTER_API_KEY", "FREE_OPENROUTER_API_KEY_2"].some((name) => envKey(name)))
+    if (!["PAID_GEMINI_F196", "FREE_GROQ_API_KEY", "FREE_GROQ_API_KEY_2", "FREE_OPENROUTER_API_KEY", "FREE_OPENROUTER_API_KEY_2", "FREE_GEMINI_API_KEY_1", "FREE_GEMINI_API_KEY_2", "FREE_GEMINI_API_KEY_3"].some((name) => envKey(name)))
       return jsonResponse({ error: "No lyrics writer is configured" }, 500);
 
     const auth = await requireUserOrService(req);
@@ -389,7 +389,14 @@ Deno.serve(async (req) => {
     // Owner rule: the dictionary + intensity live in the prompt only. Replies
     // are never rejected for swear density — only empty replies are retried.
     void lyricIntensityIssue;
-    const outputIssue = (_text: string): string | null => null;
+    // A provider's notice sent back as if it were the lyrics (the Boss, 2026-12-15: a song sang about Pollinations
+    // being out of credits). Same check as src/lib/ai-notice.ts; the next API writes the lyrics instead.
+    const outputIssue = (text: string): string | null =>
+      /enough credits|insufficient (?:credits?|balance|quota|funds)|pollinations(?:\.ai)?|(?:quota|credits?) (?:exceeded|exhausted|used up)|rate limit (?:exceeded|reached)|(?:invalid|missing|expired) api key|api key (?:is )?(?:invalid|missing|expired)/i.test(
+        text,
+      )
+        ? "provider notice, not lyrics"
+        : null;
 
     // Hard budget: the server kills requests at ~150s, so every AI call gets a
     // timeout and we stop trying new models once the budget is nearly spent.
@@ -474,12 +481,13 @@ Deno.serve(async (req) => {
     };
 
 
-    // Owner rule: free keys (Groq ×2, Pollinations ×2, OpenRouter ×2) write
-    // lyrics first; Gemini then OpenAI are only fallbacks.
+    // Owner rule: free keys (Groq ×2, OpenRouter ×2) write lyrics first; the free Gemini keys, then the paid
+    // Gemini, are the fallbacks. Pollinations is out (the Boss, 2026-12-15: "its singing about pollination been out of
+    // credits, make another api generate lyrics instead").
     const callFree = async (contents: unknown[]): Promise<Gen> => {
       const or = { "HTTP-Referer": "https://ogbot.co.uk", "X-Title": "OG BOT" };
       const foulModel = "nvidia/nemotron-3-super-120b-a12b:free";
-      // Foul Mouth ON: Groq/Pollinations failed the live swearing test, so only
+      // Foul Mouth ON: Groq failed the live swearing test, so only
       // the OpenRouter model that swears back is tried before Gemini.
       const tiers: Array<[string, string, string, Record<string, string>]> = foulMouth
         ? [
@@ -491,8 +499,6 @@ Deno.serve(async (req) => {
             ["FREE_GROQ_API_KEY_2", "https://api.groq.com/openai/v1/chat/completions", "openai/gpt-oss-120b", {}],
             ["FREE_OPENROUTER_API_KEY", "https://openrouter.ai/api/v1/chat/completions", foulModel, or],
             ["FREE_OPENROUTER_API_KEY_2", "https://openrouter.ai/api/v1/chat/completions", foulModel, or],
-            ["FREE_POLLINATIONS_API_KEY", "https://gen.pollinations.ai/v1/chat/completions", "openai-fast", {}],
-            ["FREE_POLLINATIONS_API_KEY_2", "https://gen.pollinations.ai/v1/chat/completions", "openai-fast", {}],
           ];
       const messages = [
         { role: "system", content: systemPrompt },
@@ -575,7 +581,7 @@ Deno.serve(async (req) => {
           }
           const data = await r.json().catch(() => null);
           const text = extractText(data);
-          if (text.length > 200) {
+          if (text.length > 200 && !outputIssue(text)) {
             logAiUsage({ feature: "lyrics", provider: env.toLowerCase().replace("_api_key", ""), model, ...geminiUsage(data) });
             return { ok: true, status: 200, text };
           }
