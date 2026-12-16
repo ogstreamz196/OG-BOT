@@ -12,6 +12,7 @@ import { Mt5Panel } from "@/components/admin/Mt5Panel";
 import { TradingSwitchesPanel } from "@/components/admin/TradingSwitchesPanel";
 import { CopyBotControls } from "@/components/signals-app/CopyBotControls";
 import { PcEnginePanel } from "@/components/signals-app/PcEnginePanel";
+import { StatusBoard } from "@/components/signals-app/StatusBoard";
 import { HftLabPanel } from "@/components/admin/HftLabPanel";
 import { LossAutopsyPanel } from "@/components/admin/LossAutopsyPanel";
 import { ToolSection } from "@/components/admin/ToolSection";
@@ -169,6 +170,8 @@ function ControlRoom({ open }: { open?: SectionKey }) {
   const [current, setCurrent] = useState<SectionKey | null>(open ?? "quick");
   return (
     <div className="space-y-2" aria-label="Signals control room">
+      {/* The Boss's status at a glance (the Boss, 2026-12-13). */}
+      <StatusBoard />
       {SECTIONS.map((sec) => {
         const isOpen = current === sec.key;
         return (

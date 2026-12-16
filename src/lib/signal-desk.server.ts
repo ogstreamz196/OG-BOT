@@ -196,7 +196,7 @@ async function askLocal(
         max_tokens: 120,
         messages: [
           { role: "system", content: system },
-          { role: "user", content: trimForLocal(user) },
+          { role: "user", content: trimForLocal(user, lease.ai.chars) },
         ],
       }),
       signal,
@@ -206,7 +206,12 @@ async function askLocal(
       choices?: { message?: { content?: string } }[];
     } | null;
     const out = parseJsonReply(data?.choices?.[0]?.message?.content ?? "");
-    if (out) logAiUsage({ feature: "signal_desk", provider: "local", model: lease.ai.model });
+    if (out)
+      logAiUsage({
+        feature: "signal_desk",
+        provider: lease.ai.name === "gpu" ? "local-gpu" : "local",
+        model: lease.ai.model,
+      });
     return out;
   } catch {
     return null;

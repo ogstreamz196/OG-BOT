@@ -404,6 +404,35 @@ merged work, not open work.
 
 ## Log
 
+### 2026-12-15: Lyrics without Pollinations (#616)
+A song sang Pollinations' out-of-credits notice: `generate-lyrics`' `outputIssue` never refused anything, so the notice passed as lyrics. Pollinations is off the lyrics tiers (Groq, OpenRouter, free Gemini, paid Gemini now), and every tier refuses provider notices so the next API writes the song.
+
+### 2026-12-13 · Boss's Claude · #615 Laptop setup: the online check's task fixed
+Windows refused the task with the short account name ("The parameter is incorrect", UserId:GPD4). It now uses the full
+account name and its own principal, and a failure there no longer stops the rest of the setup.
+
+### 2026-12-13 · Boss's Claude · #614 The Boss's status board
+Local PC, local copy bot, GPD Pocket, RTX 5080, copy trading with its master switch, and the signal engine, live, on the
+control room and the Bot tab (Boss only). Members follow the master switch only. Checks: bun syntax only.
+
+### 2026-12-13 · Boss's Claude · #613 Laptop online check
+The laptop tells the website once a minute while it's on (from any network; `helper-beat.ts`, + tests); the PC engine
+panel shows online or last seen, with its graphics card, AI and Tailscale. The Boss re-runs the laptop setup once.
+Jobs from anywhere still need Tailscale on the NUC (the Boss, when home). Checks: bun syntax and tests only.
+
+### 2026-12-13 · Boss's Claude · #612 The graphics-card PC helps from any network
+Over the Boss's own Tailscale network (both PCs signed in once): the engine looks there first, then the home network;
+the laptop's setup installs Tailscale and opens Ollama to it and the home network only. Checks: bun syntax and tests.
+
+### 2026-12-13 · Boss's Claude · #611 The Boss's own copier key is always on
+/copier told the Boss "Message the Boss" over his old switched-off member key; his key is now shown always on with no
+end date (`bossView` in `keyOfUser`, + test). Checks: bun syntax and tests only.
+
+### 2026-12-13 · Boss's Claude · #610 The graphics-card PC joins the AI desk
+The Boss's GPD Pocket 4 + RTX 5080: one-time setup from the PC engine panel (Ollama on the home network, qwen2.5:14b);
+the engine finds it on the home network whenever it's on (`gpu-seat.ts`) and gives it the desk's first local seat.
+Code jobs for local AI were discussed and left out at the Boss's word. Checks: bun syntax and tests only.
+
 ### 2026-12-12: 🛰️ AUTOPILOT — the PC trades every accuracy-passing setup (#606)
 The Boss: "Let my pc actively scan for set ups and initiate it", and chose "trade every valid setup". The scan already runs on the PC every 60 s and places trades through `placeAutoTrade`, but trading was tied to the posting gate, so a setup the gate held back was neither posted nor traded. I split the gate: `tradeGate` is the accuracy half only (the market/session bench from practice records), and `gate` stays accuracy plus the posting throttle (confidence floor, cooldown, quiet window). With autopilot on, `postOnce` trades every setup that passes `tradeGate` even when the full `gate` holds it back for posting — the limit-order path and the entered path both trade silently and log the scan outcome `autopilot`, returning no card. The group still only sees what passes the full gate, so posting and the copy feed are unchanged. The account's own brakes (the balance floor, the $30 cap, concurrency, the per-strategy bench) all stay in `placeAutoTrade`/`roomForAnother`/`tradeGate`. Switch: copy settings `autopilot` (on unless set to false; `autopilotOn`/`autopilotSwitch` in copy-feed.ts), Copy Trader B0T card "🛰️ AUTOPILOT" beside EA MODE (`cs:auto:on|off`, also allowed from the website switches). Only the Boss's account; members' copiers are unchanged. The Boss also asked for the win rate from all trades, not just signals: that tally already exists and needed no change — the Telegram group's results post counts every closed `mt5_trades` row via `realTradeForm` (since 2026-12-01) and the Boss's Copy Trader B0T card counts them with `accountTally` plus a per-strategy breakdown, so autopilot's silent trades land in both as soon as they close.
 

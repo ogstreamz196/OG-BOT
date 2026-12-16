@@ -26,6 +26,7 @@ import { ConnectBotPanel } from "@/components/copier/ConnectBotPanel";
 import { SignalsTelegramPanel } from "@/components/copier/SignalsTelegramPanel";
 import { AppNotificationsPanel } from "@/components/copier/AppNotificationsPanel";
 import { BotRemote } from "@/components/signals-app/BotRemote";
+import { StatusBoard } from "@/components/signals-app/StatusBoard";
 import { DashboardShell } from "@/components/dashboard/DashboardShell";
 import { StripeCheckoutDialog } from "@/components/payments/StripeCheckoutDialog";
 import { Button } from "@/components/ui/button";
@@ -354,6 +355,8 @@ export function MyCopierPage() {
         ) : (
           <>
             {/* The bot remote: connected or not, the copy switch, what to fix, settings (BotRemote). */}
+            {/* The Boss's status board (2026-12-13), above his bot remote. */}
+            {boss && <StatusBoard />}
             {(c || boss) && (
               <BotRemote onRenew={pass ? () => buy.mutate() : null} renewing={buy.isPending} />
             )}

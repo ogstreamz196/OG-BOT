@@ -262,3 +262,13 @@ describe("the user's own view", () => {
     expect(isMyCommand("/users")).toBe(false);
   });
 });
+
+describe("the Boss's own key (the Boss, 2026-12-13)", () => {
+  it("is never switched off and never runs out in his view", async () => {
+    const { bossView, isExpired } = await import("./copier-keys");
+    const k = { id: "x", name: "OGB1GB0SS", revoked: true, expiresAt: "2026-12-21T16:46:25.457Z" } as never;
+    const v = bossView(k);
+    expect((v as { revoked?: boolean }).revoked).toBeUndefined();
+    expect(isExpired(v, Date.parse("2030-01-01"))).toBe(false);
+  });
+});

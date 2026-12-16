@@ -25,3 +25,43 @@ describe("local AI", () => {
     expect(localTimeLeft(9_000, 22_000, 9_000)).toBeNull();
   });
 });
+
+describe("the graphics-card PC's seat (the Boss, 2026-12-13)", () => {
+  it("looks only at the home network's other addresses", async () => {
+    const { lanNeighbours } = await import("./local-ai");
+    const n = lanNeighbours("192.168.50.200");
+    expect(n).toHaveLength(253);
+    expect(n).not.toContain("192.168.50.200");
+    expect(n[0]).toBe("192.168.50.1");
+    expect(lanNeighbours("8.8.8.8")).toEqual([]);
+    expect(lanNeighbours(undefined)).toEqual([]);
+  });
+  it("gives the graphics card the first seat, then the PC's own model, one answer each", async () => {
+    const { setGpuAi, setLocalAi, leaseLocalAi } = await import("./local-ai");
+    setLocalAi({ url: "pc", model: "small", timeoutMs: 1 });
+    setGpuAi({ url: "gpu", model: "big", timeoutMs: 1 });
+    const a = leaseLocalAi();
+    const b = leaseLocalAi();
+    expect(a?.ai.name).toBe("gpu");
+    expect(b?.ai.url).toBe("pc");
+    expect(leaseLocalAi()).toBeNull();
+    a?.release();
+    expect(leaseLocalAi()?.ai.name).toBe("gpu");
+    setGpuAi(null);
+    setLocalAi(null);
+  });
+});
+
+describe("the graphics-card PC from anywhere (the Boss, 2026-12-13)", () => {
+  it("lists only online machines on the Boss's Tailscale network", async () => {
+    const { tailnetPeers } = await import("./local-ai");
+    const status = JSON.stringify({
+      Peer: {
+        a: { Online: true, TailscaleIPs: ["100.101.1.2", "fd7a:115c::1"] },
+        b: { Online: false, TailscaleIPs: ["100.101.1.3"] },
+      },
+    });
+    expect(tailnetPeers(status)).toEqual(["100.101.1.2"]);
+    expect(tailnetPeers("not json")).toEqual([]);
+  });
+});

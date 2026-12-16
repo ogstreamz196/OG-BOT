@@ -123,6 +123,7 @@ let pcCheck: import("../../src/lib/pc-check").PcCheck | undefined;
 let mt5Bridge: ReturnType<typeof import("./mt5-bridge").startMt5Bridge> | null = null;
 /** The free AI on this PC (local-ai.ts): takes one AI desk seat per wave when it's quick enough. */
 let localAiRunner: ReturnType<typeof import("./local-ai").startLocalAi> | null = null;
+let gpuSeat: ReturnType<typeof import("./gpu-seat").startGpuSeat> | null = null;
 /** Practice (signal plan step 3): every other Vantage market, read nonstop for its record, never posted. */
 /** Step 5: how many market-sessions are proven / held back (market-record.ts), refreshed every 15 minutes. */
 let records: { good: number; bad: number; learning: number; at: string } | undefined;
@@ -163,6 +164,7 @@ async function beat() {
       pc: pcCheck,
       mt5: mt5Bridge?.state(),
       ai: localAiRunner?.state(),
+      gpu: gpuSeat?.state(),
       practice: practice.markets ? practice : undefined,
       records,
       fix: lastFix,
@@ -398,6 +400,13 @@ try {
   localAiRunner = startLocalAi({ log, dir: PATHS.localAi });
 } catch (e) {
   log(`local ai: ${(e as Error).message}`);
+}
+// The Boss's graphics-card PC joins the desk whenever it's switched on (the Boss, 2026-12-13, gpu-seat.ts).
+try {
+  const { startGpuSeat } = await import("./gpu-seat");
+  gpuSeat = startGpuSeat({ log, lanIp: () => nic().lanIp });
+} catch (e) {
+  log(`gpu seat: ${(e as Error).message}`);
 }
 await beat();
 setInterval(() => void beat(), BEAT_EVERY_MS);

@@ -21,17 +21,25 @@ export const Route = createFileRoute("/api/public/signal-engine")({
                 ? f.SETUP_PS1
                 : file === "install"
                   ? f.INSTALL_BAT
-                  : null;
+                  : file === "pocket"
+                    ? f.POCKET_BAT
+                    : file === "pocket-setup"
+                      ? f.POCKET_PS1
+                      : null;
         if (!text) return new Response("Not found", { status: 404 });
         // The installer comes as a file to save (the PC engine panel's Download button links here).
         const save: Record<string, string> =
           file === "install"
             ? { "content-disposition": 'attachment; filename="INSTALL-OG-SIGNAL-ENGINE.bat"' }
-            : {};
+            : file === "pocket"
+              ? { "content-disposition": 'attachment; filename="SETUP-OG-AI-HELPER.bat"' }
+              : {};
         return new Response(file === "bootstrap" ? text : text.replace(/\n/g, "\r\n"), {
           headers: {
             "content-type":
-              file === "install" ? "application/octet-stream" : "text/plain; charset=utf-8",
+              file === "install" || file === "pocket"
+                ? "application/octet-stream"
+                : "text/plain; charset=utf-8",
             "cache-control": "no-store",
             ...save,
           },
@@ -45,6 +53,8 @@ export const Route = createFileRoute("/api/public/signal-engine")({
           if (body?.action === "link-start") return json(await eng.startLink(supabaseAdmin));
           if (body?.action === "link-poll")
             return json(await eng.pollLink(supabaseAdmin, body.code, body.poll));
+          // The Boss's laptop says it's online (helper-beat.ts; its own random token, no engine key).
+          if (body?.action === "helper-beat") return json(await eng.helperBeat(supabaseAdmin, body));
           const key = request.headers.get("x-og-engine-key");
           if (!(await eng.engineKeyOk(supabaseAdmin, key)))
             return json({ ok: false, reason: "not_paired" }, 401);

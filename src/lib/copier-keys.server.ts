@@ -28,6 +28,7 @@ import {
   parseKeyTap,
   parseMyTap,
   pickUserKey,
+  bossView,
   resetLock,
   restoreKey,
   revokeKey,
@@ -404,7 +405,13 @@ export async function copierKeysTap(
 /* ── the user's own view ────────────────────────────────────────────────── */
 
 async function keyOfUser(admin: Admin, userId: string): Promise<Stored | null> {
-  return pickUserKey(await listKeys(admin), userId);
+  const stored = pickUserKey(await listKeys(admin), userId);
+  if (!stored) return null;
+  // The Boss has no limits (the Boss, 2026-12-04): his own key is never switched off and never runs out, here and
+  // wherever his own copier is shown (2026-12-13: the copier page told him "Message the Boss" over an old switched-
+  // off key). Only the view changes; the stored key stays as it is.
+  const { isBossUser } = await import("./boss-role");
+  return (await isBossUser(admin, userId)) ? { ...stored, key: bossView(stored.key) } : stored;
 }
 
 /** The member's key id (the partition remote files use), or null when they have no key. */
