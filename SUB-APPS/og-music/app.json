@@ -1,0 +1,14 @@
+{
+  "id": "og-music",
+  "name": "OG B0T Music",
+  "shortName": "OG Music",
+  "appId": "og.bot.music",
+  "iosBundleId": "uk.co.ogbot.music",
+  "host": "music.ogbot.co.uk",
+  "startUrl": "https://music.ogbot.co.uk/library",
+  "userAgentTag": "OGSubApp/og-music",
+  "accent": "#ef4444",
+  "nativeShell": false,
+  "manifest": "/manifests/og-music.webmanifest",
+  "version": "1.0.0"
+}
