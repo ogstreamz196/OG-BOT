@@ -396,6 +396,9 @@ merged work, not open work.
 
 ## Log
 
+### 2026-12-16: OG Music live (#620)
+The Boss added music.ogbot.co.uk in Lovable; Cloudflare already had its records (A/AAAA DNS only, _lovable.music TXT). It answered 200 after Lovable verified it, so MUSIC_APP_LIVE is on: ogbot.co.uk/library opens on music.ogbot.co.uk (website only). Still to try: Google sign-in there.
+
 ### 2026-12-16: OG Music sub app, music.ogbot.co.uk (#619)
 The Boss asked for a music.ogbot.co.uk copy of the music hub matching the main site, Nasheed included, with the site's music sending people there like signals. Built the web-only sub app `og-music` (same pages and tabs as Roast Tracks, but the main site's styles and clean PG) and `musicAppRedirect` (ogbot.co.uk/library → music.ogbot.co.uk, website only). The redirect is off (`MUSIC_APP_LIVE = false`) until the address is connected; it answers 404 today. Preview now with `?subapp=og-music`.
 
