@@ -291,7 +291,7 @@ export const OG_MUSIC: SubApp = {
  * Whether music.ogbot.co.uk is connected (Lovable domain + Cloudflare record). Until then the main site
  * keeps its music hub and sends no one there; set true once https://music.ogbot.co.uk/welcome answers 200.
  */
-export const MUSIC_APP_LIVE = false;
+export const MUSIC_APP_LIVE = true;
 
 export const SUB_APPS: readonly SubApp[] = [ROAST_TRACKS, OG_SIGNALS, OG_MUSIC];
 

@@ -17,7 +17,7 @@ add to it before merging. See `CLAUDE.md` for the routine.
 
 ## To-do list (handover)
 
-- **music.ogbot.co.uk: connect the address (the Boss, then a Claude).** OG Music is built (#619). The Boss: Lovable → OG BOT → Settings → Domains → add `music.ogbot.co.uk` (no primary domain), Cloudflare DNS: A `music` → 185.158.133.1 grey cloud + the `_lovable.music` TXT. Then a Claude checks https://music.ogbot.co.uk/welcome is 200, sets `MUSIC_APP_LIVE = true` (src/sub-apps/registry.ts) so ogbot.co.uk/library goes there, and tries Google sign-in there (the auth redirect list may need the address).
+- **music.ogbot.co.uk: try Google sign-in there** (live 2026-12-16; the auth redirect list may need the address).
 
 - **Gemini exchange as a second crypto price check (the Boss, 2026-12-10).** The Boss's Gemini connector is read-only market data (ticker, candles, order book, recent trades; no trading). Idea: before a crypto signal posts (BTC, ETH, SOL, XRP, LTC…), compare Vantage's price with Gemini's public ticker and order book. Skip or warn when they disagree by more than the spread, and use Gemini's order-book depth as a liquidity hint for the weekend crypto trades. Gemini's public API needs no key, so it can run on the PC engine (`tools/signal-engine`) as a worker, with the cloud only as a fallback. Not started.
 
