@@ -22,6 +22,7 @@ import {
 } from "lucide-react";
 
 import { toast } from "sonner";
+import { ReportTrackButton } from "@/components/track/ReportTrackButton";
 import { supabase } from "@/integrations/supabase/client";
 import { downloadFile } from "@/lib/download-file";
 import { shareTrack } from "@/lib/share-track";
@@ -368,7 +369,8 @@ export function SongWorkspace({ song, onSaved, onRefresh }: Props) {
     if (!isPending) {
       if (lastStatus.current === "pending" || lastStatus.current === "processing") {
         if (isReady) toast.success("Sample ready — full track unlocked");
-        else if (isFailed) toast.error(song.error_message || "Generation failed — O.G CA$H refunded");
+        else if (isFailed)
+          toast.error(song.error_message || "Generation failed — O.G CA$H refunded");
         // Refresh coin balance after generation settles (unlock cost or refund).
         refreshCoinBalance();
       }
@@ -960,9 +962,7 @@ export function SongWorkspace({ song, onSaved, onRefresh }: Props) {
                           {LENGTH_OPTIONS.map((m) => (
                             <SelectItem key={m} value={String(m)}>
                               {m} min
-                              {m > MIN_LENGTH
-                                ? ` · +${m - MIN_LENGTH} O.G CA$H`
-                                : ""}
+                              {m > MIN_LENGTH ? ` · +${m - MIN_LENGTH} O.G CA$H` : ""}
                             </SelectItem>
                           ))}
                         </SelectContent>
@@ -1328,6 +1328,14 @@ export function SongWorkspace({ song, onSaved, onRefresh }: Props) {
                       </>
                     )}
                   </Button>
+                  {/* 🚩 Report what the AI made (Google Play's AI-generated content rule, track-report.ts). */}
+                  <ReportTrackButton
+                    songId={song.id}
+                    title={song.title}
+                    signedIn
+                    own={isOwner}
+                    className="w-full"
+                  />
                   {ownsFull && (
                     <SendToTelegramButton
                       songId={song.id}
@@ -1615,7 +1623,9 @@ function GeneratingProgress({
       }
       const refunded = Number((data as { refunded?: number } | null)?.refunded ?? 0);
       toast.success(
-        refunded > 0 ? `Generation cancelled — ${refunded} O.G CA$H refunded` : "Generation cancelled",
+        refunded > 0
+          ? `Generation cancelled — ${refunded} O.G CA$H refunded`
+          : "Generation cancelled",
       );
       onCancelled?.();
     } catch (e) {

@@ -1,11 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
 import { ChevronDown, Headphones, Home, Pause, Play, Volume2 } from "lucide-react";
 import { ogBotLogo } from "@/assets/ogbot-logo";
 import ogStreamzLogo from "@/assets/og-streamz-presentz-288.webp";
 import { Button } from "@/components/ui/button";
 import type { PublicSharedTrack } from "@/lib/public-track.functions";
+import { trackViewerState, unblockTrackCreator } from "@/lib/track-report.functions";
 import { PortalLinks } from "./PortalLinks";
+import { ReportTrackButton } from "./ReportTrackButton";
 
 /**
  * The page a shared track link opens: artwork, title and player sized to
@@ -21,6 +24,53 @@ export function SharedTrackView({
   signedIn: boolean;
 }) {
   const lyrics = track?.lyrics?.trim();
+  // Reporting and blocking (track-report.ts): a blocked creator's tracks don't play for the blocker, and a track
+  // the viewer just reported is hidden for them straight away.
+  const [viewer, setViewer] = useState<{ own: boolean; blocked: boolean } | null>(null);
+  const [reported, setReported] = useState(false);
+  const stateFn = useServerFn(trackViewerState);
+  const unblockFn = useServerFn(unblockTrackCreator);
+  useEffect(() => {
+    if (!signedIn || !track?.id) return;
+    let live = true;
+    stateFn({ data: { songId: track.id } })
+      .then((v) => live && setViewer(v))
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [signedIn, track?.id, stateFn]);
+  if (track && (reported || viewer?.blocked)) {
+    return (
+      <main className="flex min-h-dvh flex-col items-center justify-center gap-4 bg-background px-4 text-center text-foreground">
+        <h1 className="font-display text-3xl">
+          {reported ? "Thanks for reporting" : "Creator blocked"}
+        </h1>
+        <p className="max-w-md text-muted-foreground">
+          {reported
+            ? "This track is hidden while we review it. We act on every report within 24 hours."
+            : "You blocked the person who made this track, so it won't play for you."}
+        </p>
+        {!reported && (
+          <Button
+            variant="outline"
+            onClick={() =>
+              void unblockFn({ data: { songId: track.id } }).then(() =>
+                setViewer((v) => (v ? { ...v, blocked: false } : v)),
+              )
+            }
+          >
+            Unblock and listen
+          </Button>
+        )}
+        <Button asChild variant="ghost">
+          <Link to="/welcome">
+            <Home className="h-4 w-4" /> Back to OG B0T
+          </Link>
+        </Button>
+      </main>
+    );
+  }
   // The artwork is as big as the screen allows while the title and player
   // still fit without scrolling: by height on phones, beside them on wide screens.
   // Real cover art carries the OG Streamz presentz badge in its corner, like a
@@ -87,6 +137,14 @@ export function SharedTrackView({
                 </h1>
               </div>
               <SharedTrackPlayer src={track.audioUrl} title={track.title} />
+              <ReportTrackButton
+                songId={track.id}
+                title={track.title}
+                signedIn={signedIn}
+                own={!!viewer?.own}
+                onReported={(r) => r.hidden && setReported(true)}
+                className="-my-2 self-center lg:self-start"
+              />
               {lyrics && (
                 // Collapsed until asked for, so the player stays the focus.
                 <details className="group w-full rounded-2xl border border-border bg-card text-left">
