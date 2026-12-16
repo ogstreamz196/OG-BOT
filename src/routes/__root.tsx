@@ -31,7 +31,8 @@ import { TrackUnlockReturnHandler } from "@/components/library/TrackUnlockReturn
 import { NativeAppLinkBridge } from "@/components/NativeAppLinkBridge";
 import { useRouterState } from "@tanstack/react-router";
 import { useSubAppAfterMount } from "@/sub-apps/current";
-import { subAppAllows } from "@/sub-apps/detect";
+import { musicAppRedirect, subAppAllows } from "@/sub-apps/detect";
+import { Capacitor } from "@capacitor/core";
 import { RevenueCatBridge } from "@/components/revenuecat/RevenueCatBridge";
 import { registerAppServiceWorker } from "@/lib/register-sw";
 import { TrackReadyNotifier } from "@/components/TrackReadyNotifier";
@@ -230,6 +231,17 @@ function RootComponent() {
   useEffect(() => {
     if (blocked && subApp) void router.navigate({ href: subApp.landing, replace: true });
   }, [blocked, subApp, router]);
+  // ogbot.co.uk's music hub opens on music.ogbot.co.uk (website only, once that address is live).
+  useEffect(() => {
+    if (subApp) return;
+    const to = musicAppRedirect({
+      hostname: window.location.hostname,
+      pathname,
+      search: window.location.search,
+      native: Capacitor.isNativePlatform(),
+    });
+    if (to) window.location.replace(to);
+  }, [subApp, pathname]);
   const bootstrapUser = useServerFn(ensureCurrentUserBootstrap);
   useTrackGuestSession();
 

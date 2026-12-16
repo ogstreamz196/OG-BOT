@@ -12,7 +12,7 @@
 // header, menus and extras are swapped for the app's own, and the app's feature switches apply.
 // ogbot.co.uk itself never changes.
 
-export type SubAppId = "roast-tracks" | "og-signals";
+export type SubAppId = "roast-tracks" | "og-signals" | "og-music";
 
 /** A bottom tab (the icon is a key SubAppShell knows). */
 export type SubAppTab = {
@@ -238,7 +238,62 @@ export const OG_SIGNALS: SubApp = {
   revenuecat: { android: "", ios: "" },
 };
 
-export const SUB_APPS: readonly SubApp[] = [ROAST_TRACKS, OG_SIGNALS];
+/**
+ * OG Music (the Boss, 2026-12-16: "Clone another version called music.ogbot.co.uk and it should match the
+ * original from site including nasheeds"). OG B0T's music hub on its own address, exactly as on the main
+ * site (Nasheed, the clean PG, 18+): only the header, tabs and start page are the sub app's. Website you
+ * can install, no store apps (the main OG B0T app already has the music on the stores).
+ */
+export const OG_MUSIC: SubApp = {
+  id: "og-music",
+  name: "OG B0T Music",
+  shortName: "OG Music",
+  host: "music.ogbot.co.uk",
+  // Web only: kept for the day it gets store apps (never reuse them for anything else).
+  appId: "og.bot.music",
+  iosBundleId: "uk.co.ogbot.music",
+  accent: "#ef4444",
+  tagline: "AI songs with real vocals, Nasheed to 18+",
+  nativeShell: false,
+  manifest: "/manifests/og-music.webmanifest",
+  tabs: ROAST_TRACKS.tabs,
+  landingCopy: {
+    title: "Make a song about anyone",
+    line: "Type a name, pick a style, and OG B0T writes and sings the whole track.",
+    points: [
+      {
+        icon: "mic",
+        title: "Real vocals, full song",
+        text: "Say who it's for and what it's about. OG B0T writes the lyrics and sings the whole track.",
+      },
+      {
+        icon: "shield",
+        title: "Nasheed, PG or 18+",
+        text: "Every style from the music hub, Nasheed included, with clean PG or uncensored 18+.",
+      },
+      {
+        icon: "share",
+        title: "Cover art and a share link",
+        text: "Every track gets its own artwork and a link to send to the group chat.",
+      },
+    ],
+    guestCta: "Make a track free",
+  },
+  art: "music",
+  landing: "/welcome",
+  home: "/library",
+  pages: ROAST_TRACKS.pages,
+  features: { noNasheed: false, miniPlayer: true },
+  revenuecat: { android: "", ios: "" },
+};
+
+/**
+ * Whether music.ogbot.co.uk is connected (Lovable domain + Cloudflare record). Until then the main site
+ * keeps its music hub and sends no one there; set true once https://music.ogbot.co.uk/welcome answers 200.
+ */
+export const MUSIC_APP_LIVE = false;
+
+export const SUB_APPS: readonly SubApp[] = [ROAST_TRACKS, OG_SIGNALS, OG_MUSIC];
 
 export function subAppById(id: string | null | undefined): SubApp | null {
   return SUB_APPS.find((a) => a.id === id) ?? null;
