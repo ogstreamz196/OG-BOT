@@ -246,7 +246,29 @@ export function CreateNowWizard({
   const toggle = (list: string[], v: string) =>
     list.includes(v) ? list.filter((x) => x !== v) : [...list, v];
 
+  // The store apps are rated 17+ / Mature: 18+ asks once that the listener is an adult (Roast Tracks only, the
+  // website is unchanged). Remembered on this device.
+  const adultOk = () => {
+    if (!subApp) return true;
+    try {
+      if (localStorage.getItem("og_adult_ok") === "1") return true;
+    } catch {
+      /* no storage: ask each time */
+    }
+    const ok = window.confirm(
+      "18+ mode has strong language and no filter. Tap OK to confirm you're 18 or over.",
+    );
+    if (ok)
+      try {
+        localStorage.setItem("og_adult_ok", "1");
+      } catch {
+        /* fine */
+      }
+    return ok;
+  };
+
   const selectRating = (explicit: boolean) => {
+    if (explicit && intensity === 0 && !adultOk()) return;
     const nextIntensity = explicit ? 3 : 0;
     setIntensityLocal(nextIntensity);
     if (guestMode) return;
@@ -255,12 +277,14 @@ export function CreateNowWizard({
 
   const changeIntensity = (next: number) => {
     const value = Math.max(0, Math.min(3, Math.round(next)));
+    if (value > 0 && intensity === 0 && !adultOk()) return;
     setIntensityLocal(value);
     if (guestMode) return;
   };
 
   const saveIntensity = (next: number) => {
     if (guestMode) return;
+    if (next > 0 && intensity === 0) return; // 18+ wasn't confirmed
     setFoulIntensity.mutate(Math.max(0, Math.min(3, Math.round(next))));
   };
 
@@ -462,9 +486,7 @@ export function CreateNowWizard({
         <div className="min-w-0 flex-1 text-center">
           <p className="text-xl font-bold tabular-nums leading-none">{targetMinutes} min</p>
           <p className="mt-1 text-xs font-medium text-muted-foreground">
-            {targetMinutes > MIN_LENGTH
-              ? `+${targetMinutes - MIN_LENGTH} O.G CA$H`
-              : "Included"}
+            {targetMinutes > MIN_LENGTH ? `+${targetMinutes - MIN_LENGTH} O.G CA$H` : "Included"}
           </p>
         </div>
         <button

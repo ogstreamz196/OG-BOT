@@ -49,9 +49,14 @@ Capabilities: your team → Product → Archive.
    `src/sub-apps/registry.ts` (`revenuecat.android`, `revenuecat.ios`). Until then the Coins tab
    shows the store's "not available yet" message and nothing can be bought in the app. People can
    still use the coins on their account.
-2. **Report button (required by both stores for AI-generated content).** Google Play's AI-generated
-   content policy and Apple's guideline 1.2 want a way to report an offensive track inside the
-   app. The Music hub doesn't have one yet; ask Claude to add it before submitting.
+2. **Report and block (done 2026-12-16).** Every track has a 🚩 Report button, on the shared track page and on
+   the track's own page in the library (`src/components/track/ReportTrackButton.tsx`, `src/lib/track-report*.ts`).
+   Reasons: hate, bullying a real person, threats, sexual, a child, illegal, spam, other, plus a note. Someone
+   else's report hides the track from everyone at once (`is_public` off) and can block its maker for the
+   reporter (their tracks then don't play for them, with an Unblock button); the maker's own report (a bad AI
+   result) is just recorded. Every report reaches the Boss on Telegram ("act within 24 hours"). Signed-out
+   listeners report by email. Sign-up now needs the "I agree to the Terms" tick (zero tolerance for
+   objectionable content), and 18+ in the Create wizard asks once that the user is 18 or over.
 3. **Google sign-in** is hidden inside the phone apps (as in the OG B0T app). Email and username
    sign-in work. Google stays on the website.
 4. **Icon and feature graphic.** It currently uses the OG B0T app's icon. A Roast Tracks icon

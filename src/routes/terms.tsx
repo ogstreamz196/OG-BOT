@@ -61,15 +61,15 @@ function TermsPage() {
         <Section title="2. O.G CA$H">
           <p>
             O.G CA$H is a limited, non-transferable licence to use features inside OG B0T and the
-            other OGSTREAMZ apps. It has no cash value and cannot be exchanged for money. Unused
-            O.G CA$H is forfeited if you delete your account.
+            other OGSTREAMZ apps. It has no cash value and cannot be exchanged for money. Unused O.G
+            CA$H is forfeited if you delete your account.
           </p>
           <p>
             <strong className="text-foreground">Refunds:</strong> once any O.G CA$H from a purchase
             have been used, that purchase cannot be refunded. Website purchases can only be refunded
-            within 14 days and only while all of the purchased O.G CA$H are unused. Purchases made in
-            the Apple App Store or Google Play are refunded by Apple or Google under their own rules
-            and time limits. Contact{" "}
+            within 14 days and only while all of the purchased O.G CA$H are unused. Purchases made
+            in the Apple App Store or Google Play are refunded by Apple or Google under their own
+            rules and time limits. Contact{" "}
             <a href="mailto:ogbot196@gmail.com" className="text-primary underline">
               ogbot196@gmail.com
             </a>{" "}
@@ -108,8 +108,15 @@ function TermsPage() {
             these rules.
           </p>
           <p>
-            Community and Battle Zone posts are moderated. Report anything that breaks these rules
-            and we will review and remove it, and may suspend the account responsible.
+            We have zero tolerance for objectionable content or abusive users. Tracks, lyrics,
+            Community and Battle Zone posts are moderated. Every track has a Report button: a
+            reported track is hidden straight away while we review it, and we act on every report
+            within 24 hours, removing content that breaks these rules and closing the account
+            responsible. You can also block a creator so their tracks no longer play for you.
+          </p>
+          <p>
+            Diss tracks are for fun. Don't use them to bully, threaten or harass a real person, or
+            to target anyone for their race, religion, gender, sexuality, disability or nationality.
           </p>
         </Section>
 
