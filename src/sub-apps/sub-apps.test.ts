@@ -170,3 +170,17 @@ describe("OG Music (music.ogbot.co.uk)", () => {
     expect(musicAppRedirect({ ...web, hostname: "music.ogbot.co.uk" }, true)).toBeNull();
   });
 });
+
+describe("OG Music looks exactly like the main site", () => {
+  it("uses the main frame, and the rest of OG B0T opens on ogbot.co.uk", async () => {
+    const { OG_MUSIC } = await import("./registry");
+    const { mainSiteRedirect } = await import("./detect");
+    expect(OG_MUSIC.features.mainShell).toBe(true);
+    expect(ROAST_TRACKS.features.mainShell).toBeFalsy();
+    const on = { hostname: "music.ogbot.co.uk", search: "" };
+    expect(mainSiteRedirect(OG_MUSIC, { ...on, pathname: "/messenger" })).toBe("https://ogbot.co.uk/messenger");
+    expect(mainSiteRedirect(OG_MUSIC, { ...on, pathname: "/" })).toBeNull();
+    expect(mainSiteRedirect(OG_MUSIC, { hostname: "ogbot.co.uk", pathname: "/messenger" })).toBeNull();
+    expect(mainSiteRedirect(ROAST_TRACKS, { hostname: ROAST_TRACKS.host, pathname: "/messenger" })).toBeNull();
+  });
+});

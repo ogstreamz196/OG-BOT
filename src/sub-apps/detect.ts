@@ -77,3 +77,17 @@ export function musicAppRedirect(
   if (s.pathname !== "/library" && !s.pathname.startsWith("/library/")) return null;
   return `https://${OG_MUSIC.host}${s.pathname}${s.search ?? ""}`;
 }
+
+/**
+ * A main-look sub app (features.mainShell, OG Music) on its own address: a page it doesn't have (Home,
+ * OG B0T, Earnings...) opens on ogbot.co.uk, like moving between OG B0T's modules. Its "/" and previews
+ * stay inside. Pure: the address to go to, or null.
+ */
+export function mainSiteRedirect(
+  app: SubApp,
+  s: { hostname?: string | null; pathname: string; search?: string | null },
+): string | null {
+  const path = s.pathname.replace(/\/+$/, "") || "/";
+  if (!app.features.mainShell || (s.hostname ?? "").toLowerCase() !== app.host || path === "/") return null;
+  return `https://ogbot.co.uk${path}${s.search ?? ""}`;
+}
