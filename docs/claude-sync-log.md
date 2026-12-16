@@ -17,6 +17,8 @@ add to it before merging. See `CLAUDE.md` for the routine.
 
 ## To-do list (handover)
 
+- **music.ogbot.co.uk: connect the address (the Boss, then a Claude).** OG Music is built (#619). The Boss: Lovable → OG BOT → Settings → Domains → add `music.ogbot.co.uk` (no primary domain), Cloudflare DNS: A `music` → 185.158.133.1 grey cloud + the `_lovable.music` TXT. Then a Claude checks https://music.ogbot.co.uk/welcome is 200, sets `MUSIC_APP_LIVE = true` (src/sub-apps/registry.ts) so ogbot.co.uk/library goes there, and tries Google sign-in there (the auth redirect list may need the address).
+
 - **Gemini exchange as a second crypto price check (the Boss, 2026-12-10).** The Boss's Gemini connector is read-only market data (ticker, candles, order book, recent trades; no trading). Idea: before a crypto signal posts (BTC, ETH, SOL, XRP, LTC…), compare Vantage's price with Gemini's public ticker and order book. Skip or warn when they disagree by more than the spread, and use Gemini's order-book depth as a liquidity hint for the weekend crypto trades. Gemini's public API needs no key, so it can run on the PC engine (`tools/signal-engine`) as a worker, with the cloud only as a fallback. Not started.
 
 - **Confirm before a limit fills (the Boss, 2026-12-10: "All"; too big for one go).** Gold buy limits won 32% and lost $288 in 7 days; losers die in 3-8 minutes (filled while price falls through the level). Plan: the Boss's own limit orders (and flood fill's) become watched levels instead of broker orders: the PC watch (every 20 s) waits for price to touch the level, then for a 1-minute candle to close back the trade's way off it, then sends a market order with the stop and take profit (all `placeAutoTrade` gates, `belowFloor`, the stacking cap). Expiry as the fill window; the live page and announcements show "waiting for confirmation". Results check and bench like every strategy (strategy `confirm`). Members' copier unchanged until it's proven.
@@ -393,6 +395,9 @@ merged work, not open work.
   progress).
 
 ## Log
+
+### 2026-12-16: OG Music sub app, music.ogbot.co.uk (#619)
+The Boss asked for a music.ogbot.co.uk copy of the music hub matching the main site, Nasheed included, with the site's music sending people there like signals. Built the web-only sub app `og-music` (same pages and tabs as Roast Tracks, but the main site's styles and clean PG) and `musicAppRedirect` (ogbot.co.uk/library → music.ogbot.co.uk, website only). The redirect is off (`MUSIC_APP_LIVE = false`) until the address is connected; it answers 404 today. Preview now with `?subapp=og-music`.
 
 ### 2026-12-16: Report and block on every track, Roast Tracks store rules (#618)
 The Boss: "Add the report button to OG Roast Tracks and make it fully store compliant with google and apple". A 🚩 Report button on the shared track page and the library track page (reasons, note, block the creator); someone else's report hides the track at once and alerts the Boss on Telegram; blocked makers' tracks don't play for the blocker. Sign-up needs the Terms tick, Terms say zero tolerance, 18+ asks to confirm age in Roast Tracks. Uses the existing `community_reports` and `community_blocks` tables, so no migration. Still for the Boss before submitting: RevenueCat keys, the app's own icon and feature graphic, a test account for reviewers.
