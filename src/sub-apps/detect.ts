@@ -1,6 +1,6 @@
 // Which sub app (if any) this page is running as, and which pages it may open. Pure, so it's tested
 // without a browser; current.ts feeds it the real address, user agent and cookie.
-import { SUB_APPS, subAppById, type SubApp } from "./registry";
+import { MUSIC_APP_LIVE, OG_MUSIC, SUB_APPS, subAppById, type SubApp } from "./registry";
 
 /** The phone apps' web view adds this to the user agent: "OGSubApp/<id>". */
 export const UA_TAG = "OGSubApp/";
@@ -61,4 +61,19 @@ export function subAppAllows(app: SubApp, pathname: string): boolean {
 export function subAppStyles<T extends string>(app: SubApp | null, styles: readonly T[]): T[] {
   if (!app?.features.noNasheed) return [...styles];
   return styles.filter((s) => !/^nasheed$/i.test(s.trim()));
+}
+
+/**
+ * The main website's music hub lives on music.ogbot.co.uk (the Boss, 2026-12-16): opening /library on
+ * ogbot.co.uk goes there, like the signals have their own address. Never in the phone app (it stays on
+ * the main site) and never before the address is connected. Pure: the address to go to, or null.
+ */
+export function musicAppRedirect(
+  s: { hostname?: string | null; pathname: string; search?: string | null; native: boolean },
+  live: boolean = MUSIC_APP_LIVE,
+): string | null {
+  const host = (s.hostname ?? "").toLowerCase();
+  if (!live || s.native || (host !== "ogbot.co.uk" && host !== "www.ogbot.co.uk")) return null;
+  if (s.pathname !== "/library" && !s.pathname.startsWith("/library/")) return null;
+  return `https://${OG_MUSIC.host}${s.pathname}${s.search ?? ""}`;
 }

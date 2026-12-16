@@ -152,3 +152,21 @@ describe("each sub app's folder in SUB-APPS matches the web side", () => {
     });
   }
 });
+
+describe("OG Music (music.ogbot.co.uk)", () => {
+  it("is the main site's music hub: Nasheed and the clean PG stay", async () => {
+    const { OG_MUSIC } = await import("./registry");
+    const { subAppStyles, musicAppRedirect } = await import("./detect");
+    expect(detectSubApp({ hostname: "music.ogbot.co.uk" })?.id).toBe("og-music");
+    expect(OG_MUSIC.features.noNasheed).toBe(false);
+    expect(OG_MUSIC.features.pgStyle).toBeUndefined();
+    expect(subAppStyles(OG_MUSIC, ["Nasheed", "Rap"])).toContain("Nasheed");
+    // ogbot.co.uk/library goes there on the website, once live; never in the phone app or elsewhere.
+    const web = { hostname: "ogbot.co.uk", pathname: "/library/abc", search: "?x=1", native: false };
+    expect(musicAppRedirect(web, true)).toBe("https://music.ogbot.co.uk/library/abc?x=1");
+    expect(musicAppRedirect(web, false)).toBeNull();
+    expect(musicAppRedirect({ ...web, native: true }, true)).toBeNull();
+    expect(musicAppRedirect({ ...web, pathname: "/signals" }, true)).toBeNull();
+    expect(musicAppRedirect({ ...web, hostname: "music.ogbot.co.uk" }, true)).toBeNull();
+  });
+});
