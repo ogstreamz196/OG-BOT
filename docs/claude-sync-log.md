@@ -396,6 +396,9 @@ merged work, not open work.
 
 ## Log
 
+### 2026-12-16: OG Music looks exactly like the main site (#621)
+The Boss: "Make music sub app page replicate main music page. Same with playlist ect". OG Music now uses the main frame (sidebar, header, bottom nav, player, playlists, background music) and the main create wizard (`features.mainShell`); pages it doesn't have open on ogbot.co.uk (`mainSiteRedirect`). Roast Tracks and OG Signals unchanged.
+
 ### 2026-12-16: OG Music live (#620)
 The Boss added music.ogbot.co.uk in Lovable; Cloudflare already had its records (A/AAAA DNS only, _lovable.music TXT). It answered 200 after Lovable verified it, so MUSIC_APP_LIVE is on: ogbot.co.uk/library opens on music.ogbot.co.uk (website only). Still to try: Google sign-in there.
 

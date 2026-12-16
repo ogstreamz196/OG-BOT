@@ -78,6 +78,13 @@ export type SubApp = {
      * organically and new users on new database").
      */
     hubAccounts?: boolean;
+    /**
+     * Looks and works exactly like the main site (OG Music, the Boss 2026-12-16: "Make music sub app page
+     * replicate main music page. Same with playlist ect"): the main AppShell (sidebar, header, bottom bar,
+     * player, background music) and the main create wizard instead of SubAppShell. Links to the rest of
+     * OG B0T open on ogbot.co.uk.
+     */
+    mainShell?: boolean;
   };
   /**
    * RevenueCat public SDK keys for this app's own store listings (they ship inside the app; not
@@ -283,7 +290,7 @@ export const OG_MUSIC: SubApp = {
   landing: "/welcome",
   home: "/library",
   pages: ROAST_TRACKS.pages,
-  features: { noNasheed: false, miniPlayer: true },
+  features: { noNasheed: false, miniPlayer: true, mainShell: true },
   revenuecat: { android: "", ios: "" },
 };
 

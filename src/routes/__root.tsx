@@ -31,7 +31,7 @@ import { TrackUnlockReturnHandler } from "@/components/library/TrackUnlockReturn
 import { NativeAppLinkBridge } from "@/components/NativeAppLinkBridge";
 import { useRouterState } from "@tanstack/react-router";
 import { useSubAppAfterMount } from "@/sub-apps/current";
-import { musicAppRedirect, subAppAllows } from "@/sub-apps/detect";
+import { mainSiteRedirect, musicAppRedirect, subAppAllows } from "@/sub-apps/detect";
 import { Capacitor } from "@capacitor/core";
 import { RevenueCatBridge } from "@/components/revenuecat/RevenueCatBridge";
 import { registerAppServiceWorker } from "@/lib/register-sw";
@@ -229,7 +229,14 @@ function RootComponent() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const blocked = !!subApp && !subAppAllows(subApp, pathname);
   useEffect(() => {
-    if (blocked && subApp) void router.navigate({ href: subApp.landing, replace: true });
+    if (!blocked || !subApp) return;
+    const out = mainSiteRedirect(subApp, {
+      hostname: window.location.hostname,
+      pathname,
+      search: window.location.search,
+    });
+    if (out) window.location.assign(out);
+    else void router.navigate({ href: subApp.landing, replace: true });
   }, [blocked, subApp, router]);
   // ogbot.co.uk's music hub opens on music.ogbot.co.uk (website only, once that address is live).
   useEffect(() => {
@@ -381,11 +388,11 @@ function RootComponent() {
           <AuraBridge />
           <SingleAudioBridge />
           {/* The live stream page (/live) stays clean: no music or install prompt on the stream. */}
-          {subApp || pathname === "/live" ? null : <PersistentBackgroundMusic />}
+          {(subApp && !subApp.features.mainShell) || pathname === "/live" ? null : <PersistentBackgroundMusic />}
           <TrackUnlockReturnHandler />
           <UserActivityArchiver />
           <NativeAppLinkBridge />
-          {subApp || pathname === "/live" ? null : <InstallAppPrompt />}
+          {(subApp && !subApp.features.mainShell) || pathname === "/live" ? null : <InstallAppPrompt />}
           {blocked ? null : <Outlet />}
           <TrackReadyNotifier />
           <Toaster position="top-center" offset={72} />
