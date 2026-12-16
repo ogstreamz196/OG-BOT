@@ -394,6 +394,9 @@ merged work, not open work.
 
 ## Log
 
+### 2026-12-16: Report and block on every track, Roast Tracks store rules (#PRNUM)
+The Boss: "Add the report button to OG Roast Tracks and make it fully store compliant with google and apple". A 🚩 Report button on the shared track page and the library track page (reasons, note, block the creator); someone else's report hides the track at once and alerts the Boss on Telegram; blocked makers' tracks don't play for the blocker. Sign-up needs the Terms tick, Terms say zero tolerance, 18+ asks to confirm age in Roast Tracks. Uses the existing `community_reports` and `community_blocks` tables, so no migration. Still for the Boss before submitting: RevenueCat keys, the app's own icon and feature graphic, a test account for reviewers.
+
 ### 2026-12-15: Lyrics without Pollinations (#616)
 A song sang Pollinations' out-of-credits notice: `generate-lyrics`' `outputIssue` never refused anything, so the notice passed as lyrics. Pollinations is off the lyrics tiers (Groq, OpenRouter, free Gemini, paid Gemini now), and every tier refuses provider notices so the next API writes the song.
 

@@ -714,6 +714,30 @@ function EmailAuthPanel({
             />
           </div>
         )}
+        {tab === "signup" && (
+          // The terms and the community rules are agreed to before anything is made or shared (Apple guideline
+          // 1.2: users agree to terms with no tolerance for objectionable content; track-report.ts).
+          <label className="flex cursor-pointer items-start gap-3 text-left text-xs text-muted-foreground">
+            <input
+              type="checkbox"
+              required
+              disabled={busy || disabled}
+              className="mt-0.5 h-4 w-4 shrink-0 accent-[var(--primary)]"
+            />
+            <span>
+              I agree to the{" "}
+              <Link to="/terms" className="font-semibold text-foreground underline">
+                Terms
+              </Link>{" "}
+              and{" "}
+              <Link to="/policy" className="font-semibold text-foreground underline">
+                Privacy policy
+              </Link>
+              . No hate, threats or harassment: tracks that break the rules are removed and the
+              account can be closed.
+            </span>
+          </label>
+        )}
 
         <Button
           type="submit"

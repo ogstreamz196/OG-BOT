@@ -56,7 +56,7 @@ declarations.
 | News app | No |
 | Data safety | Collected: email address (account), user IDs, app activity (tracks made), user-generated content (lyrics and audio you create), purchase history. All encrypted in transit. Users can request deletion (https://ogbot.co.uk/delete-account). Not shared with third parties for ads. Used for: app functionality, account management. |
 | Government apps / Financial features / Health | No / None / None |
-| Generative AI | Declare the app generates AI content (songs and lyrics). Needs the in-app **Report** button first (see README). |
+| Generative AI | Declare the app generates AI content (songs and lyrics). In-app reporting: every track has a 🚩 **Report** button (the shared track page and the track's own page in the library), no need to leave the app. |
 
 **Store presence → Main store listing:** the text above, icon, feature graphic, screenshots.
 **Store settings:** category Music & Audio, email ogbot196@gmail.com, website as above.
@@ -80,8 +80,10 @@ add yourself as a tester. When happy: Production → Create release → same `.a
 | App Information | Subtitle above · Category Music (secondary Entertainment) · Content rights: no third-party content · Age rating: Profanity or Crude Humour **Frequent/Intense** (because of 18+ mode), everything else None → 17+ |
 | Pricing and Availability | Free · all territories |
 | App Privacy | Privacy policy URL above · Data: Contact info (email), Identifiers (user ID), User content (audio, lyrics), Purchases; all linked to the user, none used for tracking |
-| Version (1.0) | Screenshots (6.7" and 5.5"), promotional text, description, keywords, support URL https://ogbot.co.uk/terms, marketing URL as website · Build: upload from Xcode (Product → Archive → Distribute) · Sign-in required: give the same test account · Notes: "AI makes the songs; PG mode never swears; 18+ is opt-in." |
+| Version (1.0) | Screenshots (6.7" and 5.5"), promotional text, description, keywords, support URL https://ogbot.co.uk/terms, marketing URL as website · Build: upload from Xcode (Product → Archive → Distribute) · Sign-in required: give the same test account · Notes: "AI makes the songs; PG mode never swears; 18+ is opt-in and asks the user to confirm they're 18 or over. Every track has a Report button (track page and library): a report from another user hides the track at once and we review within 24 hours; the report form can also block the creator. Users agree to the Terms (zero tolerance for objectionable content) when signing up. Account deletion: Account → Settings, or ogbot.co.uk/delete-account. In-app purchases use the App Store only." |
 | In-App Purchases | Same products as Google Play, then RevenueCat iOS key into `src/sub-apps/registry.ts` |
 
-Apple guideline 1.2 (user-generated content) also wants the Report button and a way to block
-abusive users; get the Report button added before submitting.
+Apple guideline 1.2 (user-generated content) is covered (2026-12-16): users agree to the Terms with
+zero tolerance for objectionable content at sign-up; the lyrics writer is told never to write slurs or incite violence;
+every track has a Report button; reporting someone else's track hides it straight away and can block
+its maker; the Boss is told on Telegram to act within 24 hours; contact email in the Terms.
