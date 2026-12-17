@@ -398,6 +398,9 @@ merged work, not open work.
 
 ## Log
 
+### 2026-12-17: OG Music gets a graphical landing like the main site (#623)
+The Boss: "it looks different to the original version, i want it all to exact same replica but just the music page with store and library. Make it look like a proper app with graphics rather then just boring plain bland site." The signed-in pages already use the main frame (#621), but the signed-out `/welcome` fell back to the plain `SubAppLanding` shared by every sub app, which is what looked bland. New `src/sub-apps/MusicLanding.tsx` replaces it for a `features.mainShell` app (OG Music only): the master logo with the sweep, the `WelcomeBackdrop` 3D wallpaper with music-only side art, a bold display headline and three cover-art `ModeCard`s (Make a Track → guest wizard, Library, Store). `welcome.tsx` branches to it; Roast Tracks and OG Signals keep `SubAppLanding`. Sign-in and the guest wizard stay the welcome page's own events, so accounts, O.G CA$H and tracks are untouched.
+
 ### 2026-12-17: Signal engine shares the OFFLINE FORGE's AI (#622)
 The Boss: "Bring in the signal engine on to my offline forge too", then "Both". When the Forge's Ollama (127.0.0.1:11434) on the same PC already has the engine's model, `local-ai.ts` uses it and stops its own 11435 runner (`ai.source` forge/own). Each beat writes a safe `%ProgramData%\OG-SIGNAL-ENGINE\status.json` the Forge shows in Settings → Machines (Forge kit 1.9.6 downloads the model on the Intel).
 
