@@ -151,6 +151,8 @@ not built yet; the newest hand-over goes first. Formerly "Planned". -->
 
 <!-- Whoever finishes a session updates this so the other Claude can pick up. -->
 
+- **Boss's Claude (2026-12-17, engine + OFFLINE FORGE):** #622. The engine on the Intel PC shares the Forge's AI when
+  the Forge has the model, and writes `status.json` for the Forge. Nothing else changed in the engine.
 - **Boss's Claude (2026-12-11, EA MODE v2):** #604. EA MODE runs beside every strategy with only the balance floor
   as a brake; the copy card shows a per-strategy +/− counter and re-draws itself each minute. EA still lost in the
   replay after the spread, so judge it on its live line on the card (`mt5_trades` strategy = 'ea').
@@ -395,6 +397,9 @@ merged work, not open work.
   progress).
 
 ## Log
+
+### 2026-12-17: Signal engine shares the OFFLINE FORGE's AI (#622)
+The Boss: "Bring in the signal engine on to my offline forge too", then "Both". When the Forge's Ollama (127.0.0.1:11434) on the same PC already has the engine's model, `local-ai.ts` uses it and stops its own 11435 runner (`ai.source` forge/own). Each beat writes a safe `%ProgramData%\OG-SIGNAL-ENGINE\status.json` the Forge shows in Settings → Machines (Forge kit 1.9.6 downloads the model on the Intel).
 
 ### 2026-12-16: OG Music looks exactly like the main site (#621)
 The Boss: "Make music sub app page replicate main music page. Same with playlist ect". OG Music now uses the main frame (sidebar, header, bottom nav, player, playlists, background music) and the main create wizard (`features.mainShell`); pages it doesn't have open on ogbot.co.uk (`mainSiteRedirect`). Roast Tracks and OG Signals unchanged.
