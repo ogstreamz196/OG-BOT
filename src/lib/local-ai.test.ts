@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { leaseLocalAi, localTimeLeft, setLocalAi, trimForLocal } from "./local-ai";
+import { LOCAL_MODEL, leaseLocalAi, localTimeLeft, setLocalAi, trimForLocal } from "./local-ai";
 
 describe("local AI", () => {
   afterEach(() => setLocalAi(null));
@@ -63,5 +63,16 @@ describe("the graphics-card PC from anywhere (the Boss, 2026-12-13)", () => {
     });
     expect(tailnetPeers(status)).toEqual(["100.101.1.2"]);
     expect(tailnetPeers("not json")).toEqual([]);
+  });
+});
+
+describe("the engine shares the OFFLINE FORGE's AI", () => {
+  it("uses the Forge's runner only when it already has the engine's model", async () => {
+    const { hasModel, FORGE_BASE } = await import("../../tools/signal-engine/local-ai");
+    expect(FORGE_BASE).toBe("http://127.0.0.1:11434");
+    expect(hasModel({ models: [{ name: "qwen3:4b" }, { name: LOCAL_MODEL }] })).toBe(true);
+    expect(hasModel({ models: [{ name: `${LOCAL_MODEL}:latest` }] })).toBe(true);
+    expect(hasModel({ models: [{ name: "qwen3:4b" }] })).toBe(false);
+    expect(hasModel(null)).toBe(false);
   });
 });
