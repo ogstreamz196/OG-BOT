@@ -18,11 +18,21 @@ export type LocalAiState = {
   model?: string;
   /** How long the last test answer took. */
   ms?: number;
+  /** "forge": the OFFLINE FORGE's AI on this PC (shared); "own": the engine's own runner. */
+  source?: "forge" | "own";
   at: string;
 };
 
+/** The OFFLINE FORGE's AI runner on this PC (the Boss, 2026-12-17: "have the signal engine share the Forge's AI"). */
+export const FORGE_BASE = "http://127.0.0.1:11434";
+
+/** True when a runner's model list already has the engine's model. */
+export function hasModel(tags: { models?: { name?: string }[] } | null | undefined, model = LOCAL_MODEL): boolean {
+  return !!tags?.models?.some((m) => m.name === model || m.name === `${model}:latest`);
+}
+
 const PORT = 11435;
-const BASE = `http://127.0.0.1:${PORT}`;
+const OWN_BASE = `http://127.0.0.1:${PORT}`;
 const ZIP_URL =
   "https://github.com/ollama/ollama/releases/latest/download/ollama-windows-amd64.zip";
 /** A test answer slower than this means the PC is too busy: the desk stays online. */
@@ -43,10 +53,20 @@ export function startLocalAi(opts: { log: (line: string) => void; dir: string })
     state = { ...s, at: new Date().toISOString() };
   };
 
-  async function up(): Promise<boolean> {
+  async function up(base = OWN_BASE): Promise<boolean> {
     try {
-      const r = await fetch(`${BASE}/api/version`, { signal: AbortSignal.timeout(3_000) });
+      const r = await fetch(`${base}/api/version`, { signal: AbortSignal.timeout(3_000) });
       return r.ok;
+    } catch {
+      return false;
+    }
+  }
+
+  /** The Forge's runner, when it is up and already has the model (the Forge downloads it, never the engine). */
+  async function forgeReady(): Promise<boolean> {
+    try {
+      const r = await fetch(`${FORGE_BASE}/api/tags`, { signal: AbortSignal.timeout(3_000) });
+      return r.ok && hasModel((await r.json()) as { models?: { name?: string }[] });
     } catch {
       return false;
     }
@@ -98,7 +118,16 @@ export function startLocalAi(opts: { log: (line: string) => void; dir: string })
     busy = true;
     try {
       if (process.platform !== "win32") return set({ ok: false, note: "Windows only" });
-      if (!(await up())) {
+      const forge = await forgeReady();
+      const BASE = forge ? FORGE_BASE : OWN_BASE;
+      const source = forge ? ("forge" as const) : ("own" as const);
+      if (forge && child) {
+        // Sharing the Forge's AI: free the memory our own runner was using.
+        child.kill();
+        child = null;
+        log("local ai: sharing the Forge's AI");
+      }
+      if (!forge && !(await up())) {
         if (!existsSync(bin)) {
           set({ ok: false, note: "installing" });
           await install();
@@ -114,7 +143,7 @@ export function startLocalAi(opts: { log: (line: string) => void; dir: string })
       const tags = (await (await fetch(`${BASE}/api/tags`)).json()) as {
         models?: { name?: string }[];
       };
-      if (!tags.models?.some((m) => m.name === LOCAL_MODEL || m.name === `${LOCAL_MODEL}:latest`)) {
+      if (!hasModel(tags)) {
         set({ ok: false, note: "fetching the model" });
         log(`local ai: fetching ${LOCAL_MODEL}`);
         const r = await fetch(`${BASE}/api/pull`, {
@@ -153,16 +182,17 @@ export function startLocalAi(opts: { log: (line: string) => void; dir: string })
       const ms = Date.now() - t1;
       if (!r.ok || !r2.ok) {
         setLocalAi(null);
-        return set({ ok: false, note: `test answer failed (${r2.status})`, model: LOCAL_MODEL });
+        return set({ ok: false, note: `test answer failed (${r2.status})`, model: LOCAL_MODEL, source });
       }
       await r2.text();
       if (ms > FAST_ENOUGH_MS) {
         setLocalAi(null);
-        return set({ ok: false, note: "too slow right now", model: LOCAL_MODEL, ms });
+        return set({ ok: false, note: "too slow right now", model: LOCAL_MODEL, ms, source });
       }
       setLocalAi({ url: `${BASE}/v1/chat/completions`, model: LOCAL_MODEL, timeoutMs: TIMEOUT_MS });
-      if (!state.ok) log(`local ai: ready (${ms} ms, warm-up ${t1 - t0} ms)`);
-      set({ ok: true, note: "ready", model: LOCAL_MODEL, ms });
+      if (!state.ok || state.source !== source)
+        log(`local ai: ready on ${source === "forge" ? "the Forge's AI" : "its own runner"} (${ms} ms, warm-up ${t1 - t0} ms)`);
+      set({ ok: true, note: "ready", model: LOCAL_MODEL, ms, source });
     } catch (e) {
       setLocalAi(null);
       set({ ok: false, note: (e as Error).message.slice(0, 120) });

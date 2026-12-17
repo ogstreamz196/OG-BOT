@@ -146,7 +146,37 @@ let practice: { markets: number; round: number; read: number; setups: number; at
   setups: 0,
 };
 
+/** Where the OFFLINE FORGE on this PC reads how the engine is doing. Only these safe fields, never keys. */
+const FORGE_STATUS = path.join(
+  process.env.ProgramData || path.join(process.env.SystemDrive || "C:", path.sep, "ProgramData"),
+  "OG-SIGNAL-ENGINE",
+  "status.json",
+);
+function writeForgeStatus() {
+  if (process.platform !== "win32") return;
+  try {
+    mkdirSync(path.dirname(FORGE_STATUS), { recursive: true });
+    const ai = localAiRunner?.state();
+    const gpu = gpuSeat?.state();
+    const body = {
+      at: new Date().toISOString(),
+      host: hostname(),
+      version: VERSION,
+      paused,
+      scan: lastScan,
+      watch: lastWatch,
+      ai: ai ? { ok: ai.ok, note: ai.note, model: ai.model, ms: ai.ms, source: ai.source } : null,
+      gpu: gpu ? { ok: gpu.ok, model: gpu.model } : null,
+    };
+    writeFileSync(`${FORGE_STATUS}.part`, JSON.stringify(body));
+    renameSync(`${FORGE_STATUS}.part`, FORGE_STATUS);
+  } catch {
+    /* the Forge just doesn't see it */
+  }
+}
+
 async function beat() {
+  writeForgeStatus();
   try {
     stopped = await eng.engineStopped(supabaseAdmin);
     paused = stopped || !!powerAt;
