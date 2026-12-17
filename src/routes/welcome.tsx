@@ -62,6 +62,7 @@ import { useCarromLink } from "@/hooks/use-carrom-link";
 import { useSettings } from "@/hooks/use-settings";
 import { currentSubApp, useSubApp } from "@/sub-apps/current";
 import { SubAppLanding } from "@/sub-apps/SubAppLanding";
+import { MusicLanding } from "@/sub-apps/MusicLanding";
 import { moveToHub, shouldMoveToHub } from "@/sub-apps/hub-move";
 
 // The song wizard is a pop-up: it loads once the page is idle (or on first
@@ -967,7 +968,13 @@ function WelcomePage() {
         className="safe-top safe-bottom safe-x relative min-h-dvh overflow-x-hidden text-foreground"
       >
         {subApp ? (
-          <SubAppLanding app={subApp} />
+          // OG Music (a "main shell" app) gets the rich, graphical landing that mirrors the main
+          // site; the other sub apps keep their own plain landing.
+          subApp.features.mainShell ? (
+            <MusicLanding app={subApp} />
+          ) : (
+            <SubAppLanding app={subApp} />
+          )
         ) : (
           <>
             <WelcomeBackdrop />
