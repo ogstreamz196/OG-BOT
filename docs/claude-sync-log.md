@@ -398,6 +398,11 @@ merged work, not open work.
 
 ## Log
 
+### 2026-12-20 · Boss's Claude · #624 Site scan fixes
+Scanned ogbot.co.uk (welcome, signals, live, rap page, 404) on phone and desktop. Fixed: stale waiting orders (past
+their window, or never sent) now leave the book; countdown shows hours; playlist shows short style labels and one card
+per song; footer Sign in opens the form; 404 heading colour; OG Signals card wording. Checks: bun syntax and tests.
+
 ### 2026-12-17: OG Music gets a graphical landing like the main site (#623)
 The Boss: "it looks different to the original version, i want it all to exact same replica but just the music page with store and library. Make it look like a proper app with graphics rather then just boring plain bland site." The signed-in pages already use the main frame (#621), but the signed-out `/welcome` fell back to the plain `SubAppLanding` shared by every sub app, which is what looked bland. New `src/sub-apps/MusicLanding.tsx` replaces it for a `features.mainShell` app (OG Music only): the master logo with the sweep, the `WelcomeBackdrop` 3D wallpaper with music-only side art, a bold display headline and three cover-art `ModeCard`s (Make a Track → guest wizard, Library, Store). `welcome.tsx` branches to it; Roast Tracks and OG Signals keep `SubAppLanding`. Sign-in and the guest wizard stay the welcome page's own events, so accounts, O.G CA$H and tracks are untouched.
 

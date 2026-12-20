@@ -145,14 +145,17 @@ export function Sessions({ now }: { now: Date }) {
 }
 
 /** Minutes and seconds until the bot's next-signal estimate. */
+/** "4:05" under an hour, "3h 40m" past it (it read "219:53", found 2026-12-20). Pure. */
+export function countdownText(left: number): string {
+  if (!(left > 0)) return "any moment";
+  if (left >= 3600) return `${Math.floor(left / 3600)}h ${String(Math.floor((left % 3600) / 60)).padStart(2, "0")}m`;
+  return `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`;
+}
+
 export function Countdown({ at, now }: { at: string | null | undefined; now: Date }) {
   if (!at) return null;
   const left = Math.max(0, Math.round((Date.parse(at) - now.getTime()) / 1000));
-  const mm = Math.floor(left / 60);
-  const ss = String(left % 60).padStart(2, "0");
-  return (
-    <span className="font-mono tabular-nums">{left > 0 ? `${mm}:${ss}` : "any moment"}</span>
-  );
+  return <span className="font-mono tabular-nums">{countdownText(left)}</span>;
 }
 
 /** A green or red pulse when the price ticks up or down. Returns the class to put on the price box. */

@@ -2180,6 +2180,25 @@ export async function followAutoTrades(admin: Admin, now = Date.now()): Promise<
             newsCut.add(t.id);
           }
       }
+      // Past its own fill window: a waiting order whose expiry has gone by is cancelled at the broker
+      // (found 2026-12-20: three currency limits still "waiting" a day after their window, kept on the live
+      // page). Clearing waiting orders is always allowed (the Boss, 2026-12-05).
+      const lateCut = new Set<string>();
+      {
+        const keep = new Set(extra.map((t) => t.id));
+        const { pendingPastWindow } = await import("./flood-rules");
+        for (const t of trades)
+          if (
+            t.status === "pending" &&
+            t.ticket &&
+            !open.has(t.ticket) &&
+            !keep.has(t.id) &&
+            pendingPastWindow(t.expires_at, t.created_at, now)
+          ) {
+            extra.push({ ...t, confidence: Number(t.confidence_pct ?? 0), createdAt: t.created_at });
+            lateCut.add(t.id);
+          }
+      }
       if (belowFloor(lastBal)) {
         await floorAlert(admin, lastBal);
         const keep = new Set(extra.map((t) => t.id));
@@ -2213,7 +2232,9 @@ export async function followAutoTrades(admin: Admin, now = Date.now()): Promise<
             updated_at: iso,
             error: newsCut.has(t.id)
               ? "cancelled: big news due"
-              : "trimmed: too many waiting on one side",
+              : lateCut.has(t.id)
+                ? "cancelled: its fill window ran out"
+                : "trimmed: too many waiting on one side",
           })
           .eq("id", t.id);
         gone.add(t.id);
@@ -2289,7 +2310,20 @@ export async function followAutoTrades(admin: Admin, now = Date.now()): Promise<
     const holdMin = await holdMinutes(admin);
     const { holdExpired } = await import("./risk-sizing");
     for (const t of trades) {
-      if (!t.ticket) continue;
+      if (!t.ticket) {
+        // Never reached Vantage (no ticket) and its window is over: it can't fill, so it stops "waiting"
+        // (found 2026-12-20: a gold buy limit from 3 Dec still showing on the live page).
+        const { pendingPastWindow } = await import("./flood-rules");
+        if (t.status === "pending" && pendingPastWindow(t.expires_at, t.created_at, now)) {
+          const iso = new Date(now).toISOString();
+          await admin
+            .from(MT5_TABLE)
+            .update({ status: "failed", closed_at: iso, updated_at: iso, error: "never reached Vantage" })
+            .eq("id", t.id);
+          changed++;
+        }
+        continue;
+      }
       if (t.status === "open" && open.has(t.ticket) && holdExpired(t.opened_at, now, holdMin)) {
         // Only when we can see it isn't losing; an unknown profit is left alone rather than risk closing a loser.
         const pnl = value.get(t.ticket);
