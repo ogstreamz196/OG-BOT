@@ -198,6 +198,14 @@ export function PcEnginePanel() {
                 >
                   <Play className="mr-2 h-4 w-4" /> Scan now
                 </Button>
+                {/* Restarts just the engine so its starter fetches the latest version (2026-12-20). */}
+                <Button
+                  variant="outline"
+                  disabled={!live || send.isPending}
+                  onClick={() => send.mutate("update")}
+                >
+                  <RotateCcw className="mr-2 h-4 w-4" /> Update engine now
+                </Button>
                 <Button
                   variant="outline"
                   disabled={!live || send.isPending}

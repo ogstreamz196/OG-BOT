@@ -27,6 +27,23 @@ const api = async (body, key) => {
   return r;
 };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+// Tell OG B0T how an update went (2026-12-20: the PC sat on one version for a week and nothing said why).
+// Short, no secrets: versions, a note and the last lines of this starter's own log. Never stops the start.
+const report = async (key, note, extra = {}) => {
+  try {
+    let log = "";
+    try {
+      const OUTP = path.join(DIR, "Logs", "starter.log");
+      if (existsSync(OUTP)) log = readFileSync(OUTP, "utf8").slice(-1500);
+    } catch {}
+    await fetch(SITE + "/api/public/signal-engine", {
+      method: "POST",
+      headers: { "content-type": "application/json", ...(key ? { "x-og-engine-key": key } : {}) },
+      body: JSON.stringify({ action: "engine-report", note, log, ...extra }),
+      signal: AbortSignal.timeout(8000),
+    });
+  } catch {}
+};
 
 async function pair() {
   const { code, poll } = await (await api({ action: "link-start" })).json();
@@ -79,15 +96,19 @@ try {
 let version = read(VER);
 try {
   const want = (await (await api({ action: "version" }, engineKey)).json()).version;
-  if (want && (!existsSync(ENGINE) || (want !== version && want !== read(BAD)))) {
+  const bad = read(BAD);
+  if (want && (!existsSync(ENGINE) || (want !== version && want !== bad))) {
     if (existsSync(ENGINE) && version) {
       copyFileSync(ENGINE, PREV);
       writeFileSync(PREV_VER, version);
     }
+    const was = version;
     version = await update(engineKey);
-  }
+    await report(engineKey, "updating", { from: was, to: version, bad });
+  } else await report(engineKey, want === bad ? "skipping a version that crashed here" : "up to date", { version, want, bad });
 } catch (e) {
   console.error("Update check failed (" + e.message + "), running what's here.");
+  await report(engineKey, "update check failed: " + e.message, { version });
   if (!existsSync(ENGINE)) process.exit(1);
 }
 const started = Date.now();
@@ -96,7 +117,7 @@ const child = spawn(process.execPath, [ENGINE], {
   stdio: "inherit",
   env: { ...process.env, OG_ENGINE_DIR: DIR, OG_ENGINE_VERSION: version },
 });
-child.on("exit", (code) => {
+child.on("exit", async (code) => {
   // A new version that stops within 2 minutes (not an update restart): go back to the last good one.
   const prev = read(PREV_VER);
   if (code !== 75 && Date.now() - started < 120000 && existsSync(PREV) && prev && prev !== version) {
@@ -104,6 +125,7 @@ child.on("exit", (code) => {
     writeFileSync(BAD, version);
     copyFileSync(PREV, ENGINE);
     writeFileSync(VER, prev);
+    await report(engineKey, "rolled back: version " + version + " stopped straight away (code " + code + ")", { version, prev });
   }
   process.exit(code ?? 1);
 });
