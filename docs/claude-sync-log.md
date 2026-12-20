@@ -398,7 +398,7 @@ merged work, not open work.
 
 ## Log
 
-### 2026-12-20 · Boss's Claude · #PRNUM PC update reports and an "Update engine now" button
+### 2026-12-20 · Boss's Claude · #626 PC update reports and an "Update engine now" button
 The site builds the engine fine (7eb976dd2830) but the PC stays on 3a8b449fdb45. The starter now reports how each update
 goes to `signals.engine.update` (with its log tail), and the PC engine panel can order an engine update.
 
