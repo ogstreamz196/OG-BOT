@@ -170,6 +170,17 @@ export async function engineBundle(): Promise<{ code: string; version: string } 
   }
 }
 
+/** What the website offers the PC right now: its version, or why it couldn't be built (public, no secrets). */
+export async function engineBuildStatus(): Promise<{ version: string | null; error: string | null }> {
+  try {
+    const mod = (await import("virtual:signal-engine")) as { default: string; buildError?: string };
+    if (!mod.default) return { version: null, error: mod.buildError || "not built" };
+    return { version: sha(mod.default).slice(0, 12), error: null };
+  } catch (e) {
+    return { version: null, error: e instanceof Error ? e.message.slice(0, 200) : "not loaded" };
+  }
+}
+
 /* ── Orders ──────────────────────────────────────────────────────────────── */
 
 export async function sendEngineOrder(
