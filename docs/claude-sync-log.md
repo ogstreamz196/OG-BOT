@@ -34,8 +34,8 @@ add to it before merging. See `CLAUDE.md` for the routine.
   4. Done in #484. **Results page**: win rate, pips, best/worst markets, a running profit line, and the member's own copied trades beside the signals, counting the spread. Reuse `SignalRecordPanel` data and `RingGauge`/`Sparkline` from `signals-app/art.tsx`.
   5. Done in #485. **Small touches**: next-signal countdown (the signals bot's estimate), market filter on /signals, a share card for winning trades, a Renew button inside the "days running out" warning.
   6. Done in #482 (mirrorLimit). **Limits on both sides (the Boss, 2026-12-05: "use both buys and sells to catch movement in all directions").** The waiting-order book now holds at most 2 per market and side (#480), but the signals still only post the trend side. Plan: when a market posts a limit on one side, also place the opposite-side limit at the nearest opposite structure level (a buy limit at support under price, a sell limit at resistance above), each with its own stop and first take profit at the broker, spaced at least one stop apart (stackBlock); one per side per market. Start in `postOnce`/the plan builder (signal-broadcast.server.ts) and `limitBookChoice`.
-  6a. Done in #481 and #482 (ETH, SOL, XRP, BNB, ADA, DOT, LTC, TRX). Still worth a look: the weekend scan log's build_failed counts. **Weekend pairs (the Boss, 2026-12-05).** ETHUSD added (#481). Next: check which other Vantage crypto (LTCUSD, XRPUSD, SOLUSD…) the signals scan and add them to BROKER_SYMBOLS after a contract-size check; look at the scan log's "build_failed" counts at the weekend (signals.scanlog in site_content).
-  6b. **Boss decisions still open**: drop the exotic pairs or allow one USD trade at a time; members' lots follow the learned lots (`learnedLotCap`, trade-learning.ts).
+     6a. Done in #481 and #482 (ETH, SOL, XRP, BNB, ADA, DOT, LTC, TRX). Still worth a look: the weekend scan log's build_failed counts. **Weekend pairs (the Boss, 2026-12-05).** ETHUSD added (#481). Next: check which other Vantage crypto (LTCUSD, XRPUSD, SOLUSD…) the signals scan and add them to BROKER_SYMBOLS after a contract-size check; look at the scan log's "build_failed" counts at the weekend (signals.scanlog in site_content).
+     6b. **Boss decisions still open**: drop the exotic pairs or allow one USD trade at a time; members' lots follow the learned lots (`learnedLotCap`, trade-learning.ts).
   7. **Check live** after #479: the Get started card ticks off on /signals; Quick controls open first on /admin/signals; the signals pages look like ogbot.co.uk (blue edge, silver accent, no green chrome).
 
 - **O.G CA$H: one currency for every OGSTREAMZ app (the Boss, 2026-12-07).** Exact spelling **O.G CA$H**. It's OG B0T's main currency beside card payments (Stripe). The rename is done (#523). The value is already 5 O.G CA$H = £0.99 (`CUSTOM_COIN_UNIT`; the packs are bulk deals on top). Every new account is universal and gets 20 O.G CA$H, set by the Boss in Pricing controls ("Welcome O.G CA$H", app_settings `signup_credits`, already wired through `grant_welcome_bonus`). Other apps can't earn it yet (the Boss decides later): for now it is a payment method only. Next, in order:
@@ -49,7 +49,7 @@ add to it before merging. See `CLAUDE.md` for the routine.
   3. ✅ #563 (realtime already shares one channel per key; its WAL cost comes from write volume, cut by item 4). **Realtime (WAL polling is the top query: 713k calls)**: 11 browser subscriptions (shared-realtime.ts, use-presence, app-settings-realtime, chat). Fix: one shared channel, drop subscriptions on pages that don't need live data, and stop presence when the tab is hidden.
   4. ✅ #563 (held-state.ts). **`site_content` reads (3.5M) and upserts (530k)**: settings and state read per run. Fix: the PC engine keeps them in memory/its own DB and writes to the cloud only when a value changes.
   5. ⛔ Not done on purpose: live shared trade state must stay fresh in the cloud (a PC copy could double-send to members). **`trade_signals` reads (98k+235k)**: the watcher's reads move to the PC's database copy (cloud-copy.ts already keeps the live signal tables), writing back only changes.
-  Do one item per PR and check the effect with a pg_stat_statements snapshot before and after (calls per hour).
+     Do one item per PR and check the effect with a pg_stat_statements snapshot before and after (calls per hour).
 
 <!-- The Boss's shared to-do list, also called "the handover" (the Boss, 2026-12-01: "I'll call it todo
 list or handover"). When the Boss says "to-do list" or "handover", this is the section. Ideas agreed but
@@ -118,10 +118,10 @@ not built yet; the newest hand-over goes first. Formerly "Planned". -->
   3. Sign-in screen: a "Sign in with OG VAULT" choice that asks for the Vault
      username + password and calls the endpoint; on success start a normal
      ogbot.co.uk session.
-  Save `VAULT_LINK_SECRET` as a project secret (same value as OG VAULT; never in
-  code or chat). OG VAULT side (og-vault-react, the Boss builds once OG BOT is
-  live): the logo tap re-asks for the Vault password (Vault never stores it),
-  calls this endpoint, and shows the setup QR when a new account is created.
+     Save `VAULT_LINK_SECRET` as a project secret (same value as OG VAULT; never in
+     code or chat). OG VAULT side (og-vault-react, the Boss builds once OG BOT is
+     live): the logo tap re-asks for the Vault password (Vault never stores it),
+     calls this endpoint, and shows the setup QR when a new account is created.
 
 - **OG VAULT (repo og-vault-react, branch main, database = the hub's
   `public` schema, so changes can be applied straight to the hub with
@@ -398,79 +398,104 @@ merged work, not open work.
 
 ## Log
 
+### 2026-12-20 · Boss's Claude · (#PRNUM) Learning from 7 losses in a row: the profit-factor bench and the 4-loss pause
+
+The 7 losses were all grid BTC sells, layers stacked in one range that stopped out together as BTC broke upwards (06:00 and 13:09 UTC). New: the bench also catches a record that wins often but loses more (`BENCH_PF` 0.9), and a strategy that just lost 4 in a row on a market sits out there for 2 hours (`streakPaused`). In the 21-day replay the PF bench skips −$300 of flood/HFT trades (the old rule skipped −$146), and every trade the pause would have skipped was a loser. A grid backtest on BTC 1-minute candles found no setting that makes money (every variant had PF under 0.85 on the unseen Nov–Dec data), so the grid constants weren't changed. Flood/HFT overall: 983 trades, −$857.63 in 21 days.
+
 ### 2026-12-20 · Boss's Claude · #626 PC update reports and an "Update engine now" button
+
 The site builds the engine fine (7eb976dd2830) but the PC stays on 3a8b449fdb45. The starter now reports how each update
 goes to `signals.engine.update` (with its log tail), and the PC engine panel can order an engine update.
 
 ### 2026-12-20 · Boss's Claude · #625 Engine update check
+
 The PC has run engine 3a8b449fdb45 since 13 Dec. New public `?file=engine-status` says what the site offers or why the
 engine build failed, so the cause can be read without the PC.
 
 ### 2026-12-20 · Boss's Claude · #624 Site scan fixes
+
 Scanned ogbot.co.uk (welcome, signals, live, rap page, 404) on phone and desktop. Fixed: stale waiting orders (past
 their window, or never sent) now leave the book; countdown shows hours; playlist shows short style labels and one card
 per song; footer Sign in opens the form; 404 heading colour; OG Signals card wording. Checks: bun syntax and tests.
 
 ### 2026-12-17: OG Music gets a graphical landing like the main site (#623)
+
 The Boss: "it looks different to the original version, i want it all to exact same replica but just the music page with store and library. Make it look like a proper app with graphics rather then just boring plain bland site." The signed-in pages already use the main frame (#621), but the signed-out `/welcome` fell back to the plain `SubAppLanding` shared by every sub app, which is what looked bland. New `src/sub-apps/MusicLanding.tsx` replaces it for a `features.mainShell` app (OG Music only): the master logo with the sweep, the `WelcomeBackdrop` 3D wallpaper with music-only side art, a bold display headline and three cover-art `ModeCard`s (Make a Track → guest wizard, Library, Store). `welcome.tsx` branches to it; Roast Tracks and OG Signals keep `SubAppLanding`. Sign-in and the guest wizard stay the welcome page's own events, so accounts, O.G CA$H and tracks are untouched.
 
 ### 2026-12-17: Signal engine shares the OFFLINE FORGE's AI (#622)
+
 The Boss: "Bring in the signal engine on to my offline forge too", then "Both". When the Forge's Ollama (127.0.0.1:11434) on the same PC already has the engine's model, `local-ai.ts` uses it and stops its own 11435 runner (`ai.source` forge/own). Each beat writes a safe `%ProgramData%\OG-SIGNAL-ENGINE\status.json` the Forge shows in Settings → Machines (Forge kit 1.9.6 downloads the model on the Intel).
 
 ### 2026-12-16: OG Music looks exactly like the main site (#621)
+
 The Boss: "Make music sub app page replicate main music page. Same with playlist ect". OG Music now uses the main frame (sidebar, header, bottom nav, player, playlists, background music) and the main create wizard (`features.mainShell`); pages it doesn't have open on ogbot.co.uk (`mainSiteRedirect`). Roast Tracks and OG Signals unchanged.
 
 ### 2026-12-16: OG Music live (#620)
-The Boss added music.ogbot.co.uk in Lovable; Cloudflare already had its records (A/AAAA DNS only, _lovable.music TXT). It answered 200 after Lovable verified it, so MUSIC_APP_LIVE is on: ogbot.co.uk/library opens on music.ogbot.co.uk (website only). Still to try: Google sign-in there.
+
+The Boss added music.ogbot.co.uk in Lovable; Cloudflare already had its records (A/AAAA DNS only, \_lovable.music TXT). It answered 200 after Lovable verified it, so MUSIC_APP_LIVE is on: ogbot.co.uk/library opens on music.ogbot.co.uk (website only). Still to try: Google sign-in there.
 
 ### 2026-12-16: OG Music sub app, music.ogbot.co.uk (#619)
+
 The Boss asked for a music.ogbot.co.uk copy of the music hub matching the main site, Nasheed included, with the site's music sending people there like signals. Built the web-only sub app `og-music` (same pages and tabs as Roast Tracks, but the main site's styles and clean PG) and `musicAppRedirect` (ogbot.co.uk/library → music.ogbot.co.uk, website only). The redirect is off (`MUSIC_APP_LIVE = false`) until the address is connected; it answers 404 today. Preview now with `?subapp=og-music`.
 
 ### 2026-12-16: Report and block on every track, Roast Tracks store rules (#618)
+
 The Boss: "Add the report button to OG Roast Tracks and make it fully store compliant with google and apple". A 🚩 Report button on the shared track page and the library track page (reasons, note, block the creator); someone else's report hides the track at once and alerts the Boss on Telegram; blocked makers' tracks don't play for the blocker. Sign-up needs the Terms tick, Terms say zero tolerance, 18+ asks to confirm age in Roast Tracks. Uses the existing `community_reports` and `community_blocks` tables, so no migration. Still for the Boss before submitting: RevenueCat keys, the app's own icon and feature graphic, a test account for reviewers.
 
 ### 2026-12-15: Lyrics without Pollinations (#616)
+
 A song sang Pollinations' out-of-credits notice: `generate-lyrics`' `outputIssue` never refused anything, so the notice passed as lyrics. Pollinations is off the lyrics tiers (Groq, OpenRouter, free Gemini, paid Gemini now), and every tier refuses provider notices so the next API writes the song.
 
 ### 2026-12-13 · Boss's Claude · #615 Laptop setup: the online check's task fixed
+
 Windows refused the task with the short account name ("The parameter is incorrect", UserId:GPD4). It now uses the full
 account name and its own principal, and a failure there no longer stops the rest of the setup.
 
 ### 2026-12-13 · Boss's Claude · #614 The Boss's status board
+
 Local PC, local copy bot, GPD Pocket, RTX 5080, copy trading with its master switch, and the signal engine, live, on the
 control room and the Bot tab (Boss only). Members follow the master switch only. Checks: bun syntax only.
 
 ### 2026-12-13 · Boss's Claude · #613 Laptop online check
+
 The laptop tells the website once a minute while it's on (from any network; `helper-beat.ts`, + tests); the PC engine
 panel shows online or last seen, with its graphics card, AI and Tailscale. The Boss re-runs the laptop setup once.
 Jobs from anywhere still need Tailscale on the NUC (the Boss, when home). Checks: bun syntax and tests only.
 
 ### 2026-12-13 · Boss's Claude · #612 The graphics-card PC helps from any network
+
 Over the Boss's own Tailscale network (both PCs signed in once): the engine looks there first, then the home network;
 the laptop's setup installs Tailscale and opens Ollama to it and the home network only. Checks: bun syntax and tests.
 
 ### 2026-12-13 · Boss's Claude · #611 The Boss's own copier key is always on
+
 /copier told the Boss "Message the Boss" over his old switched-off member key; his key is now shown always on with no
 end date (`bossView` in `keyOfUser`, + test). Checks: bun syntax and tests only.
 
 ### 2026-12-13 · Boss's Claude · #610 The graphics-card PC joins the AI desk
+
 The Boss's GPD Pocket 4 + RTX 5080: one-time setup from the PC engine panel (Ollama on the home network, qwen2.5:14b);
 the engine finds it on the home network whenever it's on (`gpu-seat.ts`) and gives it the desk's first local seat.
 Code jobs for local AI were discussed and left out at the Boss's word. Checks: bun syntax and tests only.
 
 ### 2026-12-12: 🛰️ AUTOPILOT — the PC trades every accuracy-passing setup (#606)
+
 The Boss: "Let my pc actively scan for set ups and initiate it", and chose "trade every valid setup". The scan already runs on the PC every 60 s and places trades through `placeAutoTrade`, but trading was tied to the posting gate, so a setup the gate held back was neither posted nor traded. I split the gate: `tradeGate` is the accuracy half only (the market/session bench from practice records), and `gate` stays accuracy plus the posting throttle (confidence floor, cooldown, quiet window). With autopilot on, `postOnce` trades every setup that passes `tradeGate` even when the full `gate` holds it back for posting — the limit-order path and the entered path both trade silently and log the scan outcome `autopilot`, returning no card. The group still only sees what passes the full gate, so posting and the copy feed are unchanged. The account's own brakes (the balance floor, the $30 cap, concurrency, the per-strategy bench) all stay in `placeAutoTrade`/`roomForAnother`/`tradeGate`. Switch: copy settings `autopilot` (on unless set to false; `autopilotOn`/`autopilotSwitch` in copy-feed.ts), Copy Trader B0T card "🛰️ AUTOPILOT" beside EA MODE (`cs:auto:on|off`, also allowed from the website switches). Only the Boss's account; members' copiers are unchanged. The Boss also asked for the win rate from all trades, not just signals: that tally already exists and needed no change — the Telegram group's results post counts every closed `mt5_trades` row via `realTradeForm` (since 2026-12-01) and the Boss's Copy Trader B0T card counts them with `accountTally` plus a per-strategy breakdown, so autopilot's silent trades land in both as soon as they close.
 
 ### 2026-12-12: EA MODE counts Vantage's spread (#605)
+
 The Boss: "Do it so vantage spread is considered when ea mode". `eaLevels` puts the stop 1.2 ATR from the price the trade closes on (bid for a buy, ask for a sell), counts 1R as stop plus spread, sets the take profit at 2R of that, and skips setups where the spread is over 10% of the stop. Replayed on Sep-Nov 2026 BTC at $17 spread: −39R instead of −163R, 3.5 trades a day instead of 10. Still a loss, and the Boss was told.
 
 ### 2026-12-11: EA MODE without brakes, per-strategy counter and a live card (#604)
+
 The Boss: "Remove the brakes, only brake applies when balance goes low. Lets allow turning it on same time as other strategies. Show a live counter of profit or loss per trade taken from each strategy. Keep it updated". EA MODE lost its limits and bench (`eaGate` gone) and no longer turns anything off or pauses the Boss's copier (`eaPrev` gone); EA trades skip the stacking cap and HFT's flood gates, and only the balance floor stops them. The card now shows every strategy's + or − dollars (closed since the tally's start plus open live profit) between the month-after-costs line and the open trades, and `copy-card-live.server.ts` re-draws the newest card about once a minute from the watch route (24 hours after the Boss last opened or tapped it).
 
 ### 2026-12-11: 🤖 EA MODE on the Copy Trader B0T card (#603)
+
 The Boss: "add it as a toggle on my copy telegram bot. Lets call it EA MODE. When this toggle is on, all others turn off and also apply 30usd cap rule". The MQL5 EA's rules (`tools/mt5-ea/OG_BTC_Scalper.mq5`, written the same day) run as a strategy on the Boss's account: `src/lib/ea-mode.ts` (pure, tested) and `ea-mode.server.ts` (`runEaMode` on every watch pass, `manageEaTrades` in `followAutoTrades`). On: HFT, flood, Aim low, Bank $1+, Meta trade SL and Hold go off (restored when it goes off), only EA trades reach the account (`placeAutoTrade` gate), DCA adds stop, the Boss's own Windows copier is paused. Members' copying and signal posting are unchanged. The $30 cap applies as before. The Boss was told the replay loses after the spread (about -0.17R a trade); the strategy bench stops it when it loses live. Watch its first days: `mt5_trades` where strategy = 'ea'.
 
 ### 2026-12-11 · Boss's Claude · #601 Backtest now feeds the lot sizing
+
 Follow-up to #599: the Boss said "Do it" to letting the backtest feed lot sizing as a fallback when live trades are
 thin. `calibratedConfidence` (confidence-calibration.ts) already sized the Boss's auto-trade lots by each 5-point
 score band's real live win rate; now, when a band has fewer than 20 live closed trades, the backtest band stands in
@@ -483,6 +508,7 @@ before. The member copier's own lot sizing is unchanged. Checks: tsc clean, 1595
 prettier clean.
 
 ### 2026-12-11 · Boss's Claude · #599 Backtest on the PC, feeding the live signal cards
+
 The Boss asked to "perform back test and improve self learning on pc". First I ran a real backtest over recent
 Binance history (BTC/ETH at 1H 45 days and 15M 20 days): TP1 hit only ~20–27% with avgR near zero, and the
 High-confidence band wasn't beating Medium — the confidence score isn't picking the best signals. That matches why
@@ -499,6 +525,7 @@ sizing as a fallback when live trades are thin is left for the Boss to approve, 
 clean, 1594 vitest passing, build green, engine build test passing, prettier clean.
 
 ### 2026-12-11 · Boss's Claude · #597 Copy bot controls on the Telegram main menu
+
 The Boss wants the member controls visible on the Copy Trader B0T's main keyboard, not hidden behind a tap. Added a
 control row to both member keyboards (`MEMBER_KEYBOARD`, `COPY_ONLY_KEYBOARD`): ▶️ Start copy / ⏸ Stop copy / 📏 Lot
 size. `memberControlReply` (copier-keys.server.ts, dispatched in worker-bots/$id.ts beside `memberOptionReply`)
@@ -510,6 +537,7 @@ no uncaught JS errors, no failed same-origin requests — the site is healthy (o
 failed, which real visitors reach fine).
 
 ### 2026-12-11 · Boss's Claude · #594 Copy bot: low-balance alerts + hold leaves losers
+
 Two things the Boss asked for. (1) **Low-balance notifications** for members: a new `balance` app-notification kind
 (push.ts: `balancePush`, with its own toggle in App alerts). On each copier check-in, `balanceAlert` (copier-keys.ts,
 pure) fires it once when the reported balance first drops under 25 (a little above the 20 floor, so there's warning
@@ -522,6 +550,7 @@ it if it isn't in the red; a loser runs on its stop and take profit. Card wordin
 run on)". Tests added for `balancePush`/`balanceAlert`; `holdExpired` unchanged.
 
 ### 2026-12-11 · Boss's Claude · #592 Full site audit
+
 The Boss: "Run a full site audit and fix any bugs and errors and faults u find." Ran the real gates on a fresh
 lovable-sync: `tsc --noEmit` clean (0 errors), `vitest run` 1585 passing (6 skipped), production build green, the
 route smoke test green (22), and no `@ts-ignore`/`@ts-expect-error` anywhere in `src` (only the generated
@@ -532,22 +561,26 @@ a stray `\"` escape I'd left in a single-quoted string in `copier-starter.ts` du
 change.
 
 ### 2026-12-11 · Boss's Claude · #590 Tidy the OG SIGNAL BOT page
+
 The Boss: "Simplify dashboard to show all controls nice and neatly for all users" (the OG SIGNAL BOT page, /copier).
 The controls (status + copy on/off + settings in BotRemote, Telegram, notifications, renew) now sit together at the
 top; the long "Set it up" guide folds into a collapsible section that's closed once the bot is running, and the
 stray "copy in the cloud" link moved inside it. Layout only, no logic change.
 
 ### 2026-12-11 · Boss's Claude · #589 $30 cap: close at market instead
+
 The Boss: "Dont worry about cancelling or not using those orders, just close manually if it hits the cap". #588's lot
 cut, skips, cancels, DCA check and manual re-entry cut are taken out; any open trade down $30 (profit + swap) is closed at
 market, on the server and in the Windows copier. CLAUDE.md rule updated. Checks: bun syntax/tests, py_compile.
 
 ### 2026-12-11 · Boss's Claude · #588 $30 cap on any trade
+
 Silver lost $141.25 at a 0.05 lot from the medium band (5,000 oz a lot). New rule in CLAUDE.md: lots cut so no stop loses
 over $30, trades that can't fit skipped, orders already at Vantage held to it, DCA, manual re-entries and the Windows
 copier too. Checks: bun syntax/tests, py_compile.
 
 ### 2026-12-10 · Boss's Claude · #586 Copier connects itself on sign-in, no code to type
+
 The Boss: "lets skip the stage when running batch ... change it so opens the website and links as soon as user signs
 in ... First show please wait while we connect." `og_copier.py` main drops `connect_with_code` (removed) and goes
 straight to `link_from_dashboard`, which opens the dashboard in the browser (QR/link only as a VPS fallback).
@@ -555,6 +588,7 @@ straight to `link_from_dashboard`, which opens the dashboard in the browser (QR/
 we connect…" then "Connected", no button. A hand-typed code still shows the warning and Connect button.
 
 ### 2026-12-10 · Boss's Claude · #584 Apify news catalyst: more signals, block the losers
+
 The Boss: "Can we use it to increase signal win rate and new signals" (chose "More signals + block losers"). Builds on
 #582. A catalyst is the economic-calendar surprise and the fresh headline cluster both agreeing (`catalystFrom`):
 aligned with a chart setup already at the floor, a small `CATALYST_BONUS` (3) lets a near-ready setup cross the bar and
@@ -563,6 +597,7 @@ source alone still only nudges like any other check. It acts only through confid
 per-score-band learning judges it. Empty without headlines, so live signals are unchanged.
 
 ### 2026-12-10 · Boss's Claude · #582 Market headlines from Apify, scored cautiously into the signals
+
 The Boss: "Utilise my APIFY_API_TOKEN from supabase as much as u can to give the best signals. Signals doing well so
 far." Beyond the economic calendar, `ogbot-news` now also scrapes Google News through the same Apify key (GET
 `?feed=headlines`, POST `scope:"news"`, stored in `ogbot_feed.headlines`, `supabase/hub/09_news_headlines.sql`),
@@ -574,104 +609,132 @@ returned nothing), so the live signals are unchanged without headlines. The acto
 applied by this Claude; the site goes live on the Boss's Publish → Update.
 
 ### 2026-12-10 · Boss's Claude · #581 Guest redirect before the stylesheets
+
 The redirect from #580 sat after the 364 KB stylesheet, so it waited for it (~9 s for a new visitor). It's now first in <head>.
 
 ### 2026-12-10 · Boss's Claude · #580 Faster first load, and the news feed survives Apify running out
+
 The Boss: "make ogbot appear faster" and "add fail safe so hide anything that depends on apify". New visitors at `/` go
 straight to the server-rendered /welcome (inline head script, `fast-start.ts`) instead of waiting for the whole app;
 fonts no longer block the first paint; the 5 MB background track only downloads when played; the welcome logo is 80 KB.
 `ogbot-news` pauses for 6 hours when Apify's credit is used up (the bot already falls back to the free calendar).
 
 ### 2026-12-10 · Boss's Claude · #578 HFT/flood sit out big news
+
 The day's record showed all of gold flood's losses came after the Fed and US CPI. HFT/flood now open nothing from 15 min
 before to 60 (90 for Fed/CPI/jobs) after high-impact news for the market, and their waiting orders are cancelled.
 
 ### 2026-12-10 · Boss's Claude · #577 Economic calendar with actual vs forecast (Apify)
+
 The hub's `ogbot-news` (Investing.com via Apify) gives the calendar the released numbers; the bot reads it first (Forex
 Factory as fallback) and asks for a refresh only when a release is due its number. New news check (beat/miss in the last
 hour, with/against like the dollar check), shown in the report's by-check rows. Tests: `news-surprise.test.ts`.
 
 ### 2026-12-10 · Boss's Claude · #576 The bench by hour
+
 A market's losing UTC hour is benched on its own (`hourBenched`, + test), test trade every 4 hours. Stop-out skip and a
 closer TP1 checked against the data and not built (see AGENTS.md); limit confirmation put on the handover.
 
 ### 2026-12-10 · Boss's Claude · #575 The signal score learns
+
 The posting bar compares a learned score (each score band's shadow win rate against the average, `signal-score.ts`, +
 tests); stored scores stay raw. Checks: bun only.
 
 ### 2026-12-10 · Boss's Claude · #574 Confidence from results
+
 Each score band is judged on its real win rate (`confidence-calibration.ts`, + tests); used for ranking waiting orders and
 the aim-low lot. Checks: bun only.
 
 ### 2026-12-10 · Boss's Claude · #573 Win rate: stacking cap and learned minimum stops
+
 At most 2 same-direction entries per market per 10 minutes while HFT is on (grid exempt), and each market learns its own
 minimum stop in spreads from its results (lot cut to keep the same risk). `stop-learning.ts` (+ tests). Checks: bun only.
 
 ### 2026-12-10 · Boss's Claude · #572 Strategy column live
+
 Migration 20261210140000 (mt5_trades.strategy and its index) applied on the live database with the Boss's OK and
 checked. It's IF NOT EXISTS, so Lovable's own run of it later does nothing.
 
 ### 2026-12-10 · Boss's Claude · #571 Results per strategy
+
 Each order saved with its strategy (`strategy-records.ts`, migration 20261210140000); a strategy losing on a market is
 benched there by itself, with the 4-hour test trade; DCA too. Safe without the column. Checks: bun syntax and tests only.
 
 ### 2026-12-10 · Boss's Claude · #570 Keep learning: the bench and probation
+
 Losing markets (last 20 trades in the red, under 40% wins) and losing sessions go on the bench, with a test trade every
 4 hours so the newest results bring them back. Standing rule in CLAUDE.md. `marketBenched`/`probationDue` (+ tests).
 tsc/vitest/vite couldn't run here (no package installs); syntax checked and tests run with bun.
 
 ### 2026-12-10 · Boss's Claude · #569 DCA ladders
+
 Up to 3 adds at the same lot (1R, 2R, 3R against), a shared 4R stop and a take profit off the average entry, one
 ladder per market, never over 10% of the balance at worst, never under the balance floor. `dca-rules.ts` (+ tests),
 `runLadders` in `mt5-autotrade.server.ts`, AGENTS.md. Only tsc/vitest/vite could not run here (no package installs):
 syntax checked with bun, the rules tested with bun.
 
 ### 2026-12-10: Flood trail starts as soon as a trade is clear of the spread (#568)
+
 The Boss chose this over a tighter take profit. AGENTS.md "Flood trail from clear of the spread". DCA ("up to 3 adds, same lot") is waiting on the Boss's OK of the worst case before it's built.
 
 ### 2026-12-10: Balance floor false alarms fixed (#567)
+
 #566 believed a 0.00 balance from MetaApi (saved 09:22) while the account held 151.17: followAutoTrades read the stale 0 ("under"), placeAutoTrade read the live 151.17 ("back on"), and OG B0T sent the Boss the two messages over and over. Now 0 counts as unknown everywhere, only a balance from the last 15 minutes can clear the waiting orders, and floor messages are at most one per 30 minutes. My mistake: I took the 0 at face value instead of treating it as a missing answer.
 
 ### 2026-12-10: Balance floor: no trading under 20 (#566)
+
 The Boss: stop all bots under 20 USD/GBP (the account's own currency). AGENTS.md "Balance floor"; house rule in CLAUDE.md. Server (placeAutoTrade, pending cancel, manual re-entries, Telegram once each way) and members' copier (`under_floor()`, ships with their self-update). Checked by syntax build and py_compile; full checks couldn't run here.
 
 ### 2026-12-10: Copy Trader B0T stops sending the daily market records card (#565)
+
 The Boss called it random market info he doesn't care about. It was signal plan step 8's 08:00 records card (sent 08:11 today). Switched off with `DAILY_RECORDS_CARD_OFF`; the records themselves keep working.
 
 ### 2026-12-10: Engine's busy state held on the PC (#563)
+
 Handover items 3–5 (AGENTS.md "Engine state held on the PC"). ~70 KB/min of site_content rewrites from the engine now go to the cloud every 5 minutes. Realtime was already one shared channel per key; its WAL decoding scales with writes, so this cuts it too. trade_signals reads stay in the cloud (fresh shared state). Tested the store with a fake cloud in bun; full checks couldn't run here. **Partner's Claude:** this patches `SupabaseClient.prototype.from` again after local-db.ts's patch (site_content only).
 
 ### 2026-12-10: Cron gate fix (#562)
+
 My #561 gate kept `SELECT` inside the PL/pgSQL block (the stored command starts with a new line; trim() kept it), so at 00:40 UTC the watch job failed with "query has no destination" when the gate opened. The dry run hadn't caught it because the gate was closed then. Fixed live (THEN PERFORM) and tested with the gate forced open in a rolled-back block; the migration file now does the same.
 
 ### 2026-12-10: Copier feed shares its reads; cloud timers sleep while the PC runs (#561)
+
 Handover items 1 and 2 of "Move database and cloud credit use onto the PC" (AGENTS.md "Credits moved off the cloud"). The cron gate is migration 20261210010000, idempotent; I dry-ran both new commands inside a rolled-back transaction, then applied it live with query_database (cron.alter_job, no schema change), so Lovable applying the file later changes nothing. Items 3–5 stay on the handover.
 
 ### 2026-12-10: Trailing stop starts only once it locks a profit after the spread (#559)
+
 The Boss: the trail must be in profit first; the normal stop stays until then. tpTrailArm now returns null until 50% of the gain is more than 1.2 spreads; tp1-trail test updated (a 5 spread on a 9 gain no longer arms). Checked with bun; full checks couldn't run here.
 
 ### 2026-12-09: Flood quality applies to every trade on the account while HFT is on (#558)
+
 After #557 a gold order still went in at 23:42 UTC: every strategy's trade is saved as flood while HFT is on (placeAutoTrade sets `flood = floodOn()`), and #557 only gated flood fill and the grid. placeAutoTrade now applies gold's London hours, the spread cap and the losing-session switch to every trade while HFT is on. Posting to the group is unchanged.
 
 ### 2026-12-09: Flood quality: gold London only, trend confluence, losing sessions off, break-even, more markets (#557)
+
 The Boss asked how to win more often, then "do all" and "dont reduce the frequency, scan all pairs". See AGENTS.md "Flood quality". Touches flood-rules.ts, maybeFloodFill (signal-broadcast.server.ts) and followAutoTrades (mt5-autotrade.server.ts). Logic checked with bun; full checks couldn't run here. **To watch:** flood win rate and net per market-session over the next few days, and how many trades the proven extra markets add.
 
 ### 2026-12-09: PC engine watchdog on Telegram, and self-fixing with the PC's AI (#556)
+
 The Boss: Telegram from OG B0T when the PC goes quiet, saying what's happening and a fix, and self-fixing with the local AI. See AGENTS.md "PC engine watchdog and self-fixing". Touches tools/signal-engine/engine.ts (counters, `selfFix`, beat.fix) and the cloud branch of trade-signal-watch.ts. Checks: only a syntax build per file and the pure logic run with bun (no package registry); `engine-watchdog.test.ts` added. **Partner's Claude:** please run the full checks on your next pass (signal-engine.test.ts builds the engine).
 
 ### 2026-12-09: Live page: Growth tile swapped for 7-day profit factor (#555)
+
 The Growth tile compared the balance with `mt5.growthStart`, so deposits and withdrawals moved it (-28.8% then +48.2% the same evening): misleading on a public stream. The Boss OK'd replacing it: "Profit factor 7d" = money won ÷ money lost on closed trades.
 
 ### 2026-12-09: Live page polish: trade pop-ups, ticker, sessions, countdown, cleaner charts (#554)
+
 The Boss: "Improve everything u can think of. Lets make it super appealing n tempting." Added (AGENTS.md "Live stream page"): open/close pop-ups, a scrolling CTA + results ticker, session badges, a next-signal countdown, price-tick pulses, and decluttered charts (open trades in full, nearest 2 limits each side). Real data only; the risk warnings stay on screen.
 
 ### 2026-12-09: Live page in MetaTrader 5's look, mixed with the site theme (#553)
+
 The Boss: "Optimise the live page to look like its meta trader 5 theme and my theme mixed." Charts now look like MT5's dark chart (black, dotted grid, `XAUUSD,M1 O H L C`, time axis, bid and ask lines, entry dashed / SL / TP with right-axis price tags, labels no longer overlap) and each market has MT5's SELL / spread / BUY boxes (live spread from `currentSpreads`, cached 30 s). Header, bias, footer keep the site's theme.
 
 ### 2026-12-09: Free AI on the Boss's PC takes AI desk seats (#552)
+
 The Boss: "U can add a local free ai to help ease of usuage on online usuage", then chose the automatic install. The engine downloads Ollama once (official GitHub release) into `<data>\Local-AI`, runs it on 127.0.0.1:11435, pulls qwen2.5:1.5b and times it hourly; when it answers in under 8 s the AI desk gives it one analyst seat per wave, only with 10 s of the desk's budget to spare. Otherwise the online keys answer as before. Panel line "Free AI on this PC". Files: `src/lib/local-ai.ts`, `tools/signal-engine/local-ai.ts`, `signal-desk.server.ts`, engine heartbeat `ai`.
 
 ### 2026-12-09: Live page published; gold price fallback (#551)
+
 /live works live (the partner's #548 regenerated the route list). First run: Bitcoin drew, gold said "Waiting for prices" (no 1-minute candles from the PC or MetaApi at that moment), so the live board now falls back to the signal engine's own price feeds (`candles(inst, "1m")`); account tiles no longer wrap the % sign.
 
 ### 2026-12-09: Signal plan step 7 closed: no local AI, the desk keeps the shared AI keys (#550)
@@ -679,6 +742,7 @@ The Boss: "U can add a local free ai to help ease of usuage on online usuage", t
 - Boss's Claude. The Boss: "U dont need to make it sole local coz i need internet to trade anyway so continue to use any ai api currently linked to supabase secrets". No code change: the AI check is the existing desk (deskConfirmer, `group.deskCheck`) on the shared AI keys in the secret stores (`envKey()`), with its daily budget and no OpenRouter for automatic runs. To-do updated: every step of the ultimate signal generator plan is done.
 
 ### 2026-12-09: Live page: @ogbotsignalz channel and the Wanna'B Traderz logo (#549)
+
 The Boss gave the channel (https://t.me/ogbotsignalz, now the default for the stream's Telegram panel and QR) and the Wanna'B Traderz "powered by OG BOT" logo (src/assets/wannab-traderz-256/512.webp), now spinning in the header. **Still open:** /live and /api/public/live-board are 404 live because `routeTree.gen.ts` hasn't been regenerated (no package registry here; hand edits are against the house rule). Whoever next runs the build: regenerate and commit it.
 
 ### 2026-12-09: Market records count practice setups only (fix for #545) (#548)
@@ -686,6 +750,7 @@ The Boss gave the channel (https://t.me/ogbotsignalz, now the default for the st
 - Boss's Claude. The first live records (#545) judged markets on every shadow reason including below_alert, floor, losing_record and desk_no: setups the filters had already held back, so the losers by selection. Gold came out "bad" in all five sessions (and bitcoin in two), which would have held back every gold signal once posting was on (it was off, so nothing was held). `RECORD_REASONS` is now `practice` only: raw setups of markets the group doesn't get. The group's own markets keep being judged on their real posted results by the existing gate. The PC recomputes within a minute of updating; the first daily card (sent 18:24) listed gold as held back and is out of date. Also: `src/routeTree.gen.ts` as regenerated by the build (the /live route from #547 was missing from it, so tsc failed on lovable-sync).
 
 ### 2026-12-09: Live stream page signals.ogbot.co.uk/live (#547)
+
 The Boss: a live dashboard of gold and BTC with every entry, the market bias and the account, to stream on YouTube without using much power, inside the signals app with a Live button, promoting the Telegram channel, themed like the main site with OG-STREAMZ PRESENTZ / OG COPY TRADE B0T and spinning 3D logos. Built as a public 1920×1080 page (AGENTS.md "Live stream page"). Account shown in % only (the stream is public). Reads only: no trading, engine or watcher code touched. New route files: the build regenerates `routeTree.gen.ts`. Checks couldn't run here. **Waiting on the Boss:** the Telegram channel's public link (site_content `live.telegram`, default @OGB0T_bot), a Copy Trade bot logo file if he wants it on the stream, and whether to stream via OBS, a Pi or a cloud box.
 
 ### 2026-12-09: Signal plan step 8: the daily market records report with allow, stop and undo (#546)
@@ -769,473 +834,634 @@ The Boss: "do squishi checkout". Squishy City is a children's game with no card 
 The Boss: "Do number 5". Step 1 of 2: other OGSTREAMZ apps can now check a member's O.G CA$H, take it for an order and refund it, through `POST /api/public/ogcash` (key header `x-ogcash-key`). Spends are idempotent on app + order id (via `deduct_coins`), refunds happen once, each app has a daily cap, the Boss has none. Keys are made in Coins → Prices → "Apps that take O.G CA$H" and shown once. Next: squishi.city checkout (repo `squishy-game-no-ads`): add the app there as `squishi`, put its key in that app's server secrets as `OGCASH_APP_KEY`.
 
 ### 2026-12-08: The Boss's copy switch is the master for every bot (#528)
+
 The Boss asked that if he doesn't copy, nobody does. His copy on/off now pauses every member's OG SIGNAL BOT (open trades still managed, nothing new opens) and stops the cloud copies opening anything. When he switches copy on, each member's own switch decides as before.
 
 ### 2026-12-08: O.G CA$H rename, second pass: plain "coins" too (#527)
+
 The Boss's Settings screenshots still showed "20 COINS", "Coin activity", "PRO, coins & invites", "£10 or 50 Coins", "You earn coins…". #523 only renamed "OG Coins". This pass renames every plain coin(s) word members or the Boss read (strings with spaces, JSX text including multi-line text and one-word labels, Telegram buttons, Edge Function messages), ~94 files. Kept: identifiers, CSS (`text-coin`), routes (`/buy-coins`, `/admin/coins`), query keys, "coin flip", comments. Error matchers (og-error-message.ts, JobQueuePanel) also match "o.g ca$h"; telegram-coins test updated. Checks couldn't run here.
 
 ### 2026-12-07: Flood range grid: limits at the top and bottom of the range, levels sized from it (#526)
+
 The Boss: "Sometimes the range changes so make the tp and sl appropriate and when in flood mode just add loads in both direction at tops and bottoms of range." New `rangeBox`/`rangeGrid` (flood-rules.ts) on BTC and gold 1-minute candles; up to 3 sell limits under the top and 3 buy limits over the bottom per market, stop 0.2 and take profit 0.4 of the range height; ranging flood picks size TP from the range too. PENDING_PER_SIDE 2 → 3 (tests updated). Checks couldn't run here. **To watch:** grid fill and win rate after spread, MetaApi candle reads (2 extra a minute), and whether the 3-per-side cap is "loads" enough for the Boss.
 
 ### 2026-12-07: Ranging flood trades: $2 per 0.01 lot, stop about as far (#525)
+
 The Boss sent a BTC 1-minute screenshot of flood sell #412630631, moved by hand to stop $1.76 / take profit $2.15: "Tp and sl should be around this much apart if the chart is ranging… profit target could be 2usd for each 0.01 lot multiple." The bot had sent it with stop 48927.55 / TP 46930.13 (~$980 / ~$1,017 away: BTC_FLOOD stopShare 0.3 of a wide 5m stop, then tpAtLeastStop). Now a flood plan whose quality isn't Clean (Mixed/Choppy) is marked feeds.range, and placeAutoTrade uses TP = $2 per 0.01 lot after the spread, stop = 0.85 of that move (min stop in spreads still applies), skip if the move is under 3 spreads. Gold 0.01: ~$2.5 TP move, stop at the 5-spread minimum. Checks couldn't run here. **To watch:** ranging flood win rate after spread; members' Windows copier still sizes its own stops (copier unchanged).
 
 ### 2026-12-07: O.G CA$H store payments tested; last "OG Coins" messages fixed (#524)
+
 Tested on the live database inside a transaction that was forced to roll back (nothing kept, checked after), as the server's service role on ogbot004 (20 welcome O.G CA$H): Sports Guide (10) bought, balance and ledger both 10, a -10 `sports_guide_access` row; buying again says already owned and charges nothing; the Vault pass (50) refused at 10; after +50 it sold. Found: the database functions still raise "Not enough OG Coins", which the store shows members; the server functions now rename it on the way out (no migration needed), and the Vault pass button said "50 coins". Note: without the service role the balance trigger keeps the balance while the ledger row goes in, so balances must only change through the server (as today).
 
 ### 2026-12-07: OG Coins renamed O.G CA$H everywhere members see it (#523)
+
 The Boss: "RENAMING it to O.G CA$H everywhere on the site including all portals like battle zone and music hub", exact spelling. Every user-facing "OG Coin(s)" in the site, portals, Battle Zone, Music Hub, store, Boss pages, Telegram replies, the AI persona and Edge Function messages, plus the plain "Coins" labels (Buy O.G CA$H, Welcome O.G CA$H, Pay with O.G CA$H). Code names, tables, CSS classes and Stripe IDs stay (`coins`, `coin_transactions`, `.og-coin`, `coins_*_gbp`), like VIP → PRO. Terms now say it works across the OGSTREAMZ apps and has no cash value. The plan for the hub wallet and squishi.city is on the to-do list. Checks couldn't run here (no package registry).
 
 ### 2026-12-07: Flood's room check uses flood's own stop (#522)
+
 Zero trades from the open on Sunday 22:00 to Monday 08:00, HFT and flood on. The scan log and `signal_shadows` showed ~1,200 setups turned down since 22:00, ~650 of them "no room" (`MIN_ROOM_R` 1.5 in trade-signal.ts), and flood only places what the engine already calls a trade, so it had nothing (last flood order 01:25). Flood trades half the stop, so the room check was sized for the wrong stop. Now flood asks carry "flood" and use `FLOOD_MIN_ROOM_R` (0.75); normal signals unchanged. Checks couldn't run here (no package registry). **To watch:** flood trade count and win rate after spread over the next day; if flood's "no room" shadows win less than its trades, put it back.
 
 ### 2026-12-07: Bitcoin flood take profit really tighter at the broker (#521)
+
 Checked the first orders after #520: the TP at Vantage still sat ~$217 away. The broker TP comes from the Aim low dollar target ($10 at 0.05 lot), not from `floodLevels`, and `tpAtLeastStop` lifts it to the stop distance, so #520's $250 minimum stop would have pushed TP further out. Now a bitcoin flood trade's broker TP is the closer of the dollar target and its first target (`closerTp`, flood-rules.ts), and `BTC_FLOOD.minDist` is $100 (~6 spreads). With the usual engine stop (~$376) that is a stop and TP of ~$113 (~6.6 spreads, about $5 net at 0.05 lot). Gold, forex and non-flood trades unchanged. **To watch:** same as #520; if the win rate after spread falls under ~58%, raise `stopShare`.
 
 ### 2026-12-07: Bitcoin flood, tighter entries and take profit (#520)
+
 The Boss: "Increase frequency of trades while on HFT and flood. Tighter trade entries and TP". Live week first (flood, spread counted): BTCUSD +$58 over 217 closed (64% wins, TP ~58 spreads, SL ~48, 450 limits cancelled unfilled); XAUUSD −$500 over 157 (39% wins, TP ~11.5 spreads); forex and exotics lost on nearly every trade. Asked; the Boss chose **bitcoin only**. `floodLevels` now takes the price: a bitcoin limit waits half as far from it, and its stop and TP are 0.3 of the engine's stop (was 0.5), at least $250. Everything else unchanged; lots still capped at 1% risk. **To watch:** BTC flood fills per day and win rate after the spread over the next few days (`mt5_trades` where `flood` and market BTCUSD); if the win rate after spread falls under ~55%, widen `BTC_FLOOD.stopShare` back towards 0.5.
 
 ### 2026-12-07: Signals group posts every strategy except HFT and flood (#518, Boss decision, no code change)
+
 The Boss asked "Is copy trade active? Not seen a signal" (Monday 01:10 UTC). Checked live: the copier placed 21 orders in 24h (1 open, 6 pending limits with SL/TP, 6 closed −20.95, latest 01:03 UTC); the signals scan ran every minute (325 setups held back in 3h: no_room 154, below_alert 60, floor 53, choppy 23), last post Sunday 06:54 UTC. The Boss then decided handover item 4: only post signals from all strategies other than HFT and flood. That is already how it works (non-flood trades over 7 days: 29 of 29 had a signal, plus 2 test trades), so the rule is written into `CLAUDE.md` and the handover item is closed.
 
 ### 2026-12-06: Weekend quiet message says why it's quiet (#517)
+
 The Boss: "I haven't seen any signals come thru today" (Saturday). Checked live: the scan ran every minute (1,120 setups held back in 24h, two BTCUSD posts at 05:16 and 06:54 UTC that reached the channel); no open trade was blocking. Held back mostly "no room to the next level". The weekend crypto setups held back over the last 30 days **lost on average** (no_room 1,173W/1,238L, −15 pips each; choppy, floor and under-70% also negative; no coin or confidence band was profitable, BTC 85%+ worst at −70), so the Boss agreed to keep the bar and only explain the quiet. `og-idle-nudge.server.ts`: `forexWeekend()` (Fri 10pm to Sun 10pm UK) and `WEEKEND_LINE`; at the weekend `pickNudge` says gold and forex are shut until Sunday 10pm and a signal only goes out when one clears the bar (no conversation starter that weekend message). Test: `og-idle-nudge.test.ts`. No trading change.
 Weekday look (asked by the Boss, nothing changed): weekday crypto no_room shadows are positive only for BTCUSD (+37 pips each over 6,406, raw shadows, not deduped by move); BTC's no_room stays in `NEVER_RELAXED` (the Boss's 2026-12-03 lock; the learning has it relaxed, one live let-through lost 67). ETHUSD weekday no_room lost (−2 each, 49W/227L). The other coins (added #481/#482) have no weekday history yet; the filter learning relaxes them by itself once 15+ decided shadows win ≥55% after the spread. Only the Boss can lift the BTC lock.
 
 ### 2026-12-06: Cron jobs spread out (#516)
+
 The Boss: "spread the jobs out". The 13:17 check after #502 (cron health) showed the 502s down from about 45 to about 27 per 6 hours, with the scan and watcher answering in full, but the rest landed on :00, :30 and other minutes where the four web jobs all started in the same second. Now trade-signal-watch stays every minute, signal-scan runs on odd minutes, sports-guide-reminders at 2, 7, 12 … and retry-failed-songs at 4, 9, 14 …. Same frequency for every job. Migration 20261206130000_stagger_cron_jobs, already applied to the live database with cron.alter_job (checked with query_database). Next: count the 502s again in a few hours. The scan hadn't posted since 06:54 UTC on Sunday because every pass found no setup on gold or BTC, not a failure. Files: the migration, AGENTS.md, docs/migrations-checklist.md.
 
 ### 2026-12-06: Remote screen — view and control the bot's desktop from the phone (#PR)
+
 The Boss: "remote connect via the bot to view and control desktop ... all automatically ... minimal clicks." Built into the OG Signals app, no setup and no toggle: open Settings → Remote files → Remote screen, press Start, and you see your PC's desktop a frame at a time and tap to click, scroll and type. It only acts while you're on that page (the dashboard asks for each frame), it's your own machine and account, and the page is hidden in the store apps. Frames are JPEGs the bot uploads to the same short-lived private links remote files use (one object per session, overwritten each frame, re-read fresh so nothing piles up); input events (fractional coordinates, known keys only) ride the bot's own feed as a new `rds` array. The bot (`handle_rds`) grabs the screen with Pillow (shrunk to 1280px, q50) and moves the pointer/keyboard with Windows' user32 — it never runs anything it's sent; `Pillow` was added to requirements so running bots pick it up on their next self-update. It refreshes every 1–3s (the feed poll), so it's a slideshow with a second or two of lag per action, not smooth video — I offered a real-time RustDesk hand-off and the Boss chose this built-in route for the seamless, no-extra-software feel. Not tested on a real Windows PC from here. Files: remote-screen.ts/.test.ts/.server.ts/.functions.ts, RemoteScreenPanel.tsx, copy-feed.ts, settings.tsx, og_copier.py, requirements.txt, AGENTS.md.
 
 ### 2026-12-06: Remote files reach every drive; one folder for all bot content; QR connect (#PR)
+
 Follow-ups to the remote-files work (#510), all from the Boss. (1) The phone file explorer now browses **every drive** on the member's PC, not one base folder: `remote-fs.ts` drops the path jail for a light `cleanPath` (absolute path, or "" = list the drives) plus `pathCrumbs`; the bot lists drive roots for "" and works on absolute paths (`_rfs_drive_roots`, `_rfs_run_one`), still only ever reading/writing files, never executing. It's the member's own machine and account and off until they switch it on. The explorer opens at "Drives" and drills in. (2) The bot keeps everything in one folder, **COPY TRADER BOT.files**, on the drive it was started from (default that drive's Downloads), so the member can delete all bot content in one go. Neat sub-folders with a READ ME.txt: Installation files (a fresh zip of the bot, the Vantage MetaTrader installer, and the two shortcuts), MetaTrader 5, From phone, To phone, Cache. `prepare_mt5` makes exactly two shortcuts (OG Signals control room .url + Open Vantage MetaTrader.bat) on the desktop and in Installation files to copy anywhere, and **removes MetaTrader's MetaEditor desktop shortcut** every run ("it confuses everyone"). `first_run_setup` asks once (interactive, Windows): a bot started from a USB/other drive can run in place or copy itself to this PC's Downloads, and the member can keep the default storage path or set a custom one. MetaTrader's own binaries still land where Vantage installs them (Boss to decide on Program Files later). (3) `link_from_dashboard` shows the connect link as a **QR to scan with the phone** (`qrcode` package, added to requirements), falling back to the printed URL; on a refused account it prints the store link. The typed copy-bot-code flow (#506) still works. Not tested on a real Windows PC from here (installer flags, shortcuts, copy-to-local); the bot logs plainly if a step doesn't take, and the website is untouched. Files: remote-fs.ts/.test.ts/.functions.ts, RemoteFilesPanel.tsx, og_copier.py, requirements.txt, config.example.ini, AGENTS.md.
 
 ### 2026-12-06: Remote files — browse the bot's PC and move files to and from the phone (#510)
+
 The Boss: "users can also have remote desktop access to files and folders on the account where the bot is installed ... pull and push files between their mobile device and computer. Make it like a proper file explorer and add a new settings menu tab called remote settings." Built it off by default and scoped to the member's own bot. New Remote files card in the OG Signals Settings menu (RemoteFilesPanel, its own jump-bar section): a switch to turn it on, then a small file explorer — breadcrumbs, folders first, new folder, rename, delete, upload from the phone, download to the phone. The dashboard's commands ride the member's own copy feed (copy-feed.ts adds an `rfs` array when the member switched it on, keyed by their key id, delivered once) and the bot posts results back to the new /api/public/copier-rfs (same x-copy-token). File bytes never touch the database or the feed: they move through short-lived signed links to the hub's private `copier-transit` bucket (10-minute expiry, 50 MB cap). The pure path jail (remote-fs.ts safeRel/safeName/parseCommand/parseResult, tested) keeps every path inside one base folder (config.ini `rfs_base`, default the member's home folder); og_copier.py re-checks the resolved real path is still inside that base and never runs anything it receives — list/get/put/mkdir/delete/rename only. The Boss's own bot uses the master id. Server pieces: remote-fs.server.ts (on/off, queue, results, transit signed links; hubConfig now exported from ai-keys.server), remote-fs.functions.ts (dashboard server fns). Files: remote-fs.ts/.server.ts/.functions.ts/.test.ts, RemoteFilesPanel.tsx, copier-rfs route, copy-feed.ts, settings.tsx, og_copier.py, config.example.ini.
+
 ### 2026-12-06: Purge card names both balances; MetaApi link was frozen since Friday (#509)
+
 The Boss's screenshots before a purge: the card said "Now: $1,338.51", the group said "Balance: $528.62", MT5 on the phone said 1,058.66. Found: (1) MetaApi (account 36199162, VantageMarkets-Live 4, london) said CONNECTED but its terminal copy was frozen at Friday 4 Dec ~21:00 UTC: balance 528.62, the 4 Dec XAUUSD/BTCUSD positions, 3 orders already gone. Orders still went through (tickets 4120xxxx today), but the next minute the bot saw them missing from the frozen positions and marked them closed at $0. Fixed live by restarting the MetaApi link (provisioning redeploy, nothing at the broker touched); it reconnected and re-downloaded the history. Not the weekend: a closed market freezes prices, not the balance. (2) The purge card's "Now" was the practice tally (signals.paper), not the account. It now shows "💰 Account balance" (the broker's, which the Purge to balance button uses) and "🧪 Practice tally" separately (resetPanel, test in purge-bot.test.ts). Still to do: a watchdog that spots a frozen MetaApi copy (orders filled but never seen in positions) and restarts the link.
 
 ### 2026-12-06: Members → Bots tab for the Boss, with date expiry editing (#508)
+
 The Boss: "add a new tab in members section showing user accounts with connected bot and ability to mod expiry dates same as VIP pro subscription and vault pass." The Members area now has two tabs (MembersTabs: People / Bots). Bots (/admin/users/bots, BotMembersPanel) lists the accounts whose OG SIGNAL BOT has checked in: connected or not, days left and exact expiry, MT5 account and balance. "Edit expiry" opens SignalExpiryDialog — the same lifetime / length / custom-date choices as VipExpiryDialog — which calls the new signalKeyAction "setexpiry" (bossKeyAction → setKeyExpiry in copier-keys.ts: sets an exact date, clamped to the 10-year cap and at least a minute ahead, and switches the key back on). Plus the quick +30 days and switch on/off. The existing Signals Control Room token panel is unchanged.
 
 ### 2026-12-06: Copy bot code from the website, typed into the bot; settings menu tidied (#506)
+
 The Boss: "the first thing asked when they start the batch file is the copy bot code from the website, displayed in the header inside signals app and inside store inside the signal card and inside menu. Tidy up menu so all items can be seen." New connect-code flow (the reverse of the dashboard link, which still works): a signed-in member has a short code (ConnectCode.tsx, getMyConnectCode / refreshMyConnectCode, server-only rows copier.connect.<sha(code)> → account and copier.mycode.<userId> for display, 2-hour single-use), shown as a chip in the OG Signals header, a card in the Store (under the OG SIGNAL BOT card) and a card at the top of the Settings menu in OG Signals mode. og_copier.py asks for the code on first run (connect_with_code) and redeems it at /api/public/copier-connect for its token; pressing Enter with no code falls back to the old open-the-dashboard flow, and a bot with no console skips to that too. The Settings section jump-bar now wraps (flex-wrap) so every item shows instead of scrolling off. The member's key still decides access, expiry and the one-PC-one-account lock, so a code only ever connects that member's own bot.
+
 ### 2026-12-06: Backup nightly only, no live copy (#505)
-The Boss: "Dont waste cloudflare and lovable at same time... do one or the other"; asked which to keep, he chose the Cloudflare nightly copy only. The nightly R2 copy reads the hub's og_bot_backup, so the hub copy now fills once a night (02:00-02:59 UTC, every minute of that hour until caught up) instead of all day; the 03:17 UTC R2 run follows. Lovable no longer sends data out for a backup during the day. Check after 03:17 UTC: hub og_bot_backup._status rows updated tonight and `_r2` last_error null.
+
+The Boss: "Dont waste cloudflare and lovable at same time... do one or the other"; asked which to keep, he chose the Cloudflare nightly copy only. The nightly R2 copy reads the hub's og_bot_backup, so the hub copy now fills once a night (02:00-02:59 UTC, every minute of that hour until caught up) instead of all day; the 03:17 UTC R2 run follows. Lovable no longer sends data out for a backup during the day. Check after 03:17 UTC: hub og_bot_backup.\_status rows updated tonight and `_r2` last_error null.
 
 ### 2026-12-06: The OG SIGNAL BOT sets itself up: MetaTrader 5, Algo Trading, desktop shortcut, its own starter (#503)
+
 The Boss: "do it so users dont need any input, not even a click; everything updates on its own", plus install Vantage's MT5 and a desktop shortcut to signals.ogbot.co.uk. In og_copier.py (so every self-updating bot gets it without a download): before connecting, `prepare_mt5` (Windows, run as the program) puts an "OG Signals" shortcut on the desktop once, installs MetaTrader 5 from Vantage's download (the link without its tracking part, checked to be a Windows program, run with /auto, at most once an hour) when no terminal64.exe is found in Program Files (Vantage's first), and opens MT5 with a start-up config that switches Algo Trading on (og_mt5.ini, [Experts] Enabled=1). If MT5 is open with Algo Trading off, it restarts MT5 that way, at most once an hour. The update check now also runs before connecting (at most every 10 minutes), so a fix reaches a PC whose MT5 isn't ready, and it covers the starter: a new `START OG SIGNAL BOT.bat` is left as `.bat.new` and the starter swaps it in on its next loop (one parenthesised line, read before the swap; only offered to starters that have that line). What still needs the member, once: MT5's own login (their broker password, never ours) and pressing Connect on the dashboard (it ties the PC to their account). Not tested on a real Windows PC from here: Vantage's installer's silent flag and the Algo Trading start-up config are MetaTrader's documented options; if either doesn't take, the bot says so in its window as before.
 
 ### 2026-12-06: Fewer killed cron runs: heavy jobs take turns, lighter backup and scan (#502)
-The Boss: "fix the 502 errors and the CPU limit on the scan". In 6 hours of the cron log: 38 502s and 7 Cloudflare 1102s; the 5-minute jobs were fine, the trade watcher lost ~6% of runs and the scan ~12%. Both route handlers catch their own errors (they answer 500), so the 502s are the host killing the call. Changes (see AGENTS.md): the watcher's heavy studies take turns (cron-turns.ts), the backup every 5 minutes with its full sweep every 30, the scan one main pass per call and HFT's extra round once. Check net._http_response a few hours after the publish: 502/503 should be near zero, and Lovable's egress should drop. Tests: cron-turns.test.ts.
+
+The Boss: "fix the 502 errors and the CPU limit on the scan". In 6 hours of the cron log: 38 502s and 7 Cloudflare 1102s; the 5-minute jobs were fine, the trade watcher lost ~6% of runs and the scan ~12%. Both route handlers catch their own errors (they answer 500), so the 502s are the host killing the call. Changes (see AGENTS.md): the watcher's heavy studies take turns (cron-turns.ts), the backup every 5 minutes with its full sweep every 30, the scan one main pass per call and HFT's extra round once. Check net.\_http_response a few hours after the publish: 502/503 should be near zero, and Lovable's egress should drop. Tests: cron-turns.test.ts.
 
 ### 2026-12-06: The OG SIGNAL BOT updates itself (#500)
+
 The Boss: "make users download the zip but all future updates done via the script automatically so users only worry about keeping the token active". og_copier.py now checks `/api/public/copier-files/version.json` (sha256 of the current og_copier.py and requirements.txt, so nothing to bump by hand) a minute after it starts and every 30 minutes. When the site's file differs, it downloads it, checks the hash and that it compiles, installs new packages first if requirements changed, keeps the old file as og_copier.py.bak, saves its trade memory and exits with code 3; the starter (`START OG SIGNAL BOT.bat`, and start_copier.bat) starts the new version straight away (older starters restart it after 15 s). Open trades stay open and are picked up again from copier_state.json. Off with `auto_update = false` in config.ini; never inside the stick's app or a built .exe. The bot reports `x-copy-updates`; members still on a bot from before this get "Your bot is an older version that can't update itself" with a one-more-download fix on the Bot page and their pinned Telegram card. This is the last download anyone needs.
 
 ### 2026-12-06: MetaApi candle reads rationed, so balance and trade checks get through (#498)
+
 Behind the 528 balance: the hub's MetaApi function logged thousands of candle refusals an hour ("too many concurrent historical requests"), mostly the signals scan reading forex, indices, gold crosses, oil and gas while those markets were shut for the weekend. The balance read and the trade follow-up queued behind them and timed out. Fixed in two places. The hub function `ogstreamz-metaapi` (deployed, version 20, live straight away) keeps each candle answer for a while by timeframe, shares identical reads, runs at most two at once and rests a minute after a 429, answering from a slightly old copy or a local 429 meanwhile; account calls are untouched. On the site, `brokerCandles` skips non-crypto symbols from Friday 22:00 to Sunday 22:00 UTC (`brokerMarketShut`, tested) and stops asking for a minute after a 429, so the candle chain falls through to its next source. Still to check: the MT5 trade records that drifted (XAU/BTC rows still open, XAUJPY recorded closed) once MetaApi answers normally.
 
 ### 2026-12-06: Site audit: database traffic cut, song retry job on the live site, welcome title (#496)
 
-The Boss asked for a full site audit with fixes along the way, and shared Lovable's bill (14 days: 64.9 credits; 22.1 egress for 49 GB, 24.7 database compute, 11.7 build). Audit: every public page and the signed-in pages (logged out) on ogbot.co.uk and signals.ogbot.co.uk, desktop and phone: no script errors, no sideways scrolling, signed-in pages send visitors to /welcome, unknown pages 404; all 22 public API routes refuse cleanly without credentials; every public table has row-level security and no open write policies; lint finds only formatting and intentional shorthand. Fixed: (1) the 220 KB spread model read and rewritten every minute (the biggest share of the egress): a 3 KB now copy (see AGENTS.md); (2) the song retry cron called the dev preview, now the live site; (3) /welcome said "0G B0T". Still to watch: the cron log had 33 "Internal server error" (502) answers in 6 hours, at 5-minute marks (the song retry or sports reminder jobs), and 7 Cloudflare 1102 (out of CPU) on the signal scan; recheck net._http_response after this deploy. The sandbox can't sign in, so pages behind sign-in were only checked for the redirect.
+The Boss asked for a full site audit with fixes along the way, and shared Lovable's bill (14 days: 64.9 credits; 22.1 egress for 49 GB, 24.7 database compute, 11.7 build). Audit: every public page and the signed-in pages (logged out) on ogbot.co.uk and signals.ogbot.co.uk, desktop and phone: no script errors, no sideways scrolling, signed-in pages send visitors to /welcome, unknown pages 404; all 22 public API routes refuse cleanly without credentials; every public table has row-level security and no open write policies; lint finds only formatting and intentional shorthand. Fixed: (1) the 220 KB spread model read and rewritten every minute (the biggest share of the egress): a 3 KB now copy (see AGENTS.md); (2) the song retry cron called the dev preview, now the live site; (3) /welcome said "0G B0T". Still to watch: the cron log had 33 "Internal server error" (502) answers in 6 hours, at 5-minute marks (the song retry or sports reminder jobs), and 7 Cloudflare 1102 (out of CPU) on the signal scan; recheck net.\_http_response after this deploy. The sandbox can't sign in, so pages behind sign-in were only checked for the redirect.
+
 ### 2026-12-06: The signals group never shows the practice balance as the account balance (#495)
+
 The Boss: the Telegram results post said "💰 Balance: $528" while his Vantage account showed 1,058.66. 528 was the practice account (signals.paper, start 1,346 on 2026-12-04, minus its closed demo trades): `refreshScore` fell back to it whenever MetaApi didn't answer within 8 seconds. Now `accountBalanceLine` (mt5-autotrade.server.ts) decides: with an account linked, the line is the live MetaApi balance (saved as site_content `mt5.balance.last`), else that last balance from the past day with its UK time ("(at 08:12)"), else no balance line. The practice balance only shows when no account is linked (or the copy switch is off, as before). Worth checking next: the database's MT5 trades drifted from the account since 2026-12-04 (two XAU/BTC rows still "open" that MT5 doesn't have, an open XAUJPY recorded as closed), which also points at MetaApi answering slowly or not at all.
 
 ### 2026-12-06: Members' pinned bot status keeps the balance fresh (#492)
+
 The Boss: "Balance isnt updating". The member's bot was reporting fine (ogbot004: 102.21 at 04:35, 104.78 at 08:48), but the pinned status in the Copy Trader B0T was only edited when the connection or settings changed. `statusSignature` now has two parts: before "#" what's checked at every check-in (`statusCore`), after it the balance to the dollar and a 5-minute clock while the bot runs, which the minute sweep (`sweepCopierStatus`) checks. So the balance and the "Updated" time stay fresh, with at most one edit a minute. Bots that were already running before #488 never got a card (it was only made when a bot came online): the sweep now posts and pins one, once (`statusOffered`), for any running bot whose member has Telegram linked.
 
 ### 2026-12-06: Windows bot hold time, ⚡ Generate on the Boss's bar only (#491)
+
 The Boss: "do as much as you can without my input", from the MT5 handover. (1) The Windows bot (og_copier.py, also og_stick.py) now closes a trade at market once it has been open longer than the card's hold time (copy settings holdMin, read from the feed's settings; hold_expired; trades opened before this version have no openedAt and are left to the signal). (2) OG B0T's bottom bar: the ⚡ Generate Signal Now button shows only in the Boss's chat (mainKeys: Boss = ⚡ + Menu + Clear chat; members = Menu + Clear chat; not linked yet = Clear chat + OGBOT.CO.UK). Typing the button's text or "signal" still gets anyone a signal, and the signals group's own button is unchanged. Flow tests updated. Checked: migration 20261130010000 is applied. Not done: 30-minute charts (see the handover note). Checks: typecheck, the full suite, the build.
 
 ### 2026-12-06: The signals app as a simple remote for the bot (#489)
+
 The Boss: "Improve the signals app so its simple and straightforward and easy remote to the bot". New `BotRemote` (`src/components/signals-app/BotRemote.tsx`): one card with the copy switch (PowerOrb), 🟢 Connected / 🔴 Not connected with last check-in, MT5 account, balance, days left, what to fix (with Renew), the member's settings folded under ⚙️ Settings (`BotSettingsChoices`), and links to the Bot page and their Telegram status. It sits at the top of /signals (compact: first problem only) and replaces the status panel, BotHealth and the separate settings panel on /copier. The Boss without a key gets a Control Room button. /signals' control strip lost its duplicate "Your bot" tile and the "All / Live only" filter (live setups already come first). The app's tabs are now Signals · Bot · Results · Store · Account: the cloud copier (/copy) is linked from the Bot page instead of having its own tab.
 
 ### 2026-12-06: Members copy every account trade; pinned bot status and own settings in the Copy Trader B0T (#488)
+
 The Boss: the ogbot004 member's bot "has not had a single trade since it was connected". Cause: the copy feed only carried group-card signals from trade_signals, and since entries went silent and waiting trades became limit orders most account trades never get a card, so members' feeds were empty while the Boss's account traded. Fix: the feed now adds every filled trade on the Boss's account (`mt5_trades`, open or closed, last 24h) as a member feed entry (`accountTradeSignals` in `copy-feed.ts`; a setup already in the feed as a signal is skipped, tested). Members' bots from 2026-12-05 on (they send `x-copy-logged-in`) get every market the feed carries; older downloads keep gold and bitcoin. `og_copier.py` sizes the 2% risk cap on any symbol through MT5 (`order_calc_profit`). That member had two keys on one account and the site/Telegram could pick the unused one: `pickUserKey` now picks the one the bot checks in with (also on sign-in). Their bot is an old download (no health headers): they should download it again from the Bot page.
 Copy Trader B0T for members: their card is a status that is pinned and edits itself (🟢 CONNECTED / 🔴 NOT CONNECTED with last check-in, MT5 account, balance, days left, copy on/off, settings, what to fix; `myPanel`, `statusSignature`), a "✅ Your OG SIGNAL BOT is connected" message when the bot comes online (a pinned card is made if they had none), and a "stopped checking in" message from the minute sweep (`sweepCopierStatus` in trade-signal-watch). ⚙️ Settings: lot size (Auto/Small/Medium/Large), pairs (every market / gold and bitcoin), most trades open (3/6/10/bot's), saved on the key as `lotSize`, `pairs`, `maxOpen` (new names: the old `lotBand`/`markets` stay ignored) and applied by `memberSettings`; still capped at 2% risk. The same settings on the Bot page (`MyBotSettingsPanel`, `setMyCopierSetting`). PC-bot members see their status for 📈 Copy trading and anything they type.
 
 ### 2026-12-06: Unlink Telegram, Copy Trader bot options, and a control-room /signals (#487)
+
 The Boss's asks. Unlink Telegram: "🔓 Unlink Telegram" in the OG B0T menu (confirm, then the link on the profile is cleared), the same in the Copy Trader B0T, and an Unlink button on the website (Settings card and the Bot page's Telegram panel); linking another account works as before. Copy Trader B0T members' keyboard now has 🌐 Site version (opens signals.ogbot.co.uk), 📊 Results, 🔔 App alerts and 🔓 Unlink Telegram (members get the new buttons after /start). /signals: the two big cards that repeated the Copy and Bot tabs are gone; a control-room strip sits under the hero (live setups, next-signal countdown, your bot's state and days, the streak linking to Results) and the hero says "Live · Control room".
 
 ### 2026-12-06: App notifications without Telegram (#486)
+
 To-do item 3 of the OG Signals list. The Bot page (/copier) has an "App notifications" panel: Turn on asks the phone or browser, then five switches (new signal, take profit hit, stop hit, my trades closed with the result, days running out). Sent through the new hub Edge Function `ogstreamz-push` (source in `supabase/hub/functions/ogstreamz-push`, deployed on the hub, JWT checks off, hub key required), which makes each app's VAPID keys itself on first use and keeps keys and devices in the hub's new `ogstreamz_push` schema (server only). Nothing for the Boss or Lovable to enter. Not yet checked end to end: the first "Turn on" on the live site after publishing makes the keys; check a test notification then.
 
 ### 2026-12-05: OG Signals small touches: next-signal countdown, market filter, share cards, Renew button (#485)
+
 To-do item 5 of the OG Signals list. /signals shows a ticking "⏳ Next signal likely in 12:30" pill (the signals bot's own estimate from when it really posted over the last week, any market; "any minute now" once the middle of the estimate passes) and a market filter (All markets / Gold / Bitcoin, remembered on the browser). /results has a "Latest wins" list with a Share button on each, and on the member's own winning closes: it draws a picture card in ogbot.co.uk's colours and opens the phone's share sheet, or saves the picture where sharing isn't supported. The Bot page's "days running out" and "days have run out" warnings have a Renew button that starts the pass checkout (or the free claim).
 
 ### 2026-12-05: Results page on OG Signals (#484)
+
 To-do item 4 of the OG Signals list. New page /results (website only, in the OG Signals pages list; the win-rate block on /signals links to it). It shows the signal record since the Boss's last reset: signals, won, lost, net pips after the spread (Vantage's recorded typical spread for that hour is taken off each settled signal), a running pips line, the streak, and every market with its best and worst. Beside it, the member's own copied trades in dollars, straight from MT5 (profit + swap + commission, so the spread is in them): trades, win rate, profit, best market, a running profit line, per-market totals and the latest closes. The Windows bot now reports its last closed trades about once a minute (x-copy-closed), kept on the member's key; the Boss's own figures come from his MetaApi account (mt5_trades). Members need the new download for their own trades to show. Details in AGENTS.md.
 
 ### 2026-12-05: Live bot health on the Bot page (#483)
+
 To-do item 2 of the OG Signals list. The Windows bot now tells the site, on every check-in, whether MT5 is logged in, whether Algo Trading is on, and its latest error; the site keeps them on the member's key and /copier shows "Running on your PC · MT5 <account> · last check-in 5s ago" with each problem and its fix (Algo Trading off, MT5 not logged in, not checking in, never connected, days running out, access off, copy off, the bot's own error). Details in AGENTS.md. Also ticked off to-do items done by #481/#482 (broker SL and TP on the Windows bot, limits on both sides, more crypto). Members need the new download for the health part; the page's other problems work for everyone.
 
 ### 2026-12-05: More crypto, limit orders on both sides, and broker stops with a profit lock on the Windows bot (#482)
+
 The Boss asked for three things. (1) Crypto Vantage offers that the engine reads: SOL, XRP, BNB, ADA, DOT, LTC, TRX added with Vantage's contract sizes (checked through a temporary read-only hub function, now retired: `tmp-crypto-spec-check` returns 410); crypto trades day and night; win sizes fixed for the new coins. (2) Buy and sell limits on both sides of a market: per-side slots in the limit book, the cross guard allows a waiting order the other way, and in HFT each waiting order gets its mirror on the other side (`mirrorLimit`). (3) Windows bot: SL and TP at the broker on every trade, and above $10 profit the stop locks half the best profit and trails. Tests added. Note for the other Claude: this session no longer has the hub's management token, so hub function calls go through a deployed function.
 
 ### 2026-12-05: Weekend trading: ETHUSD added; stuck BTC limits handed back (#481)
+
 No trades since 04:44 UTC: forex is shut at the weekend and the best setup, ETHUSD at 78%, was refused with "skipped: market" because ETHUSD wasn't on the auto-trader's list (BROKER_SYMBOLS). Added (the contract-size check still guards it). The orphaned BTC sell limit still waiting was marked pending again so #480's trim manages it. New standing rules in CLAUDE.md: clear pending orders any time without asking; never stop trading at the weekend.
 
 ### 2026-12-05: No more piles of limit orders in one place (#480)
+
 The Boss's screenshot showed about 80 BTC sell limits a few points apart. Cause: the follower marked a waiting order cancelled as soon as it was missing from MetaApi's order list, so the bot forgot it and placed another every two minutes (187 in a day). Now a missing order stays waiting until it expires, and every pass keeps at most two waiting orders per market and side, cancelling the rest at Vantage. The 69 still waiting were put back under the bot's control after publishing so the clean-up cancels the extras. Both-sides limits are on the to-do list.
 
 ### 2026-12-05: OG Signals guided start, a simple control room, and ogbot.co.uk's theme everywhere (#479)
+
 The Boss asked for the signals app ideas on the to-do list (they're under To-do list), then the guided start and a control room with simple buttons, range pickers and on/off switches, all in ogbot.co.uk's theme, a rule for every future sub app and module (now in CLAUDE.md). /signals now has a Get started card (claim, download, connect, running, Telegram) that ticks itself off and hides once done. The control room (/admin/signals) opens on Quick controls: the big switches and range pickers from the Copy page; the old switchboard is below it. The shared signals look now uses ogbot.co.uk's blue edge, glass cards and silver accent; green only means good.
 
 ### 2026-12-05: Claim the OG SIGNAL BOT from the store on both sites; a clearer README (#478)
+
 The Boss asked whether the README gives clear instructions and for members to claim the bot from the store on ogbot.co.uk or signals.ogbot.co.uk. The zip's README is now a full step-by-step guide with fixes for common problems. signals.ogbot.co.uk has a Store tab showing only the OG SIGNAL BOT (claim free / buy days, the same card and checkout as the main store); ogbot.co.uk/store already had it. After claiming, both point to the Bot page to download and connect. Found, not changed: the Windows bot doesn't put the take profit (and only sometimes the stop) at the broker, unlike the website's MT5 trades; waiting on the Boss.
 
 ### 2026-12-04: OG SIGNAL BOT in one universal zip; it connects itself from the dashboard (#477)
+
 The Boss asked for one zip that's the same for everyone and a bot that asks the member's dashboard for access instead of a token. Now /copier has one download (OG-SIGNAL-BOT.zip). On first start the bot shows a code and opens the member's OG Signals dashboard; they check the PC name and MT5 account and press Connect, the bot collects its access by itself, saves it in link.json and binds to that PC and MT5 account on its first check-in. If that access stops working, it shows a new code. The zip has an "Open OG Signals" shortcut (signals.ogbot.co.uk once that address is set up in Lovable Domains, the main site until then). The Bot page also has a Telegram panel: link Telegram to OG B0T, copy on/off, and the Copy Trader B0T. No migration (pending links live in site_content).
 
 ### 2026-12-04: OG Signals app redesigned, with the Boss's copy bot controls (#476)
+
 The Boss asked for the signals app rebuilt as the best interface, from the copy bot controls to the graphics. All three pages (Signals, Copy, Bot) now share one look (`src/components/signals-app/`): a hero over a code-drawn live chart, a win-rate ring, a stop-to-target ladder on every signal card with the live price moving along it, big power buttons for copy on/off, and tap-sized tiles. On the Copy page the Boss gets every Copy Trader B0T switch, saved through the same code as Telegram and the control room. Members' pages keep the same features in the new look. Also fixed the control room's max-trades buttons, which the server was refusing.
 
 ### 2026-12-04: Learning from the Boss's trades: no too-tight stops, lots follow real results (#475)
+
 The Boss asked the bot to learn from his data. His Vantage record (Dec 1-4) showed two leaks. First, signals with a stop closer than the bot's minimum (5 spreads on gold) were widened at the broker and mostly lost: gold 28% won, -$283. Those are now kept as practice (shadow) trades instead of going out. Second, confidence didn't predict wins (85-89% won 45% and lost the most), yet the lot range gave them the biggest lots. On the Boss's account the lot inside the range now follows that market and side's last 30 real trades: losing money = the smallest lot, winning 70%+ = the top. `src/lib/trade-learning.ts`.
 
 ### 2026-12-04: Nightly R2 backup is on (#474)
+
 The Boss saved his Cloudflare key in the hub as `CLOUDFLARE_API_TOKEN`. A test run of `og-bot-backup-r2` wrote all 67 tables copied so far to the R2 bucket `og-bot-backups` (`og-bot/2026-12-04/`), and `_status` row `_r2` reads ok. From now on it runs every night at 03:17 UTC. Docs only.
 
 ### 2026-12-04: Live backup keeps its place (#473)
+
 The first live runs copied rows but the watcher's deadline cut them off before they saved their place, so they kept recopying the same tables. `backupToHub` now saves its place after every page, checks for changes in every table (empty checks no longer count towards the 12-page limit), starts each run where the last stopped (`state.next`), and skips the sweep when time is short.
 
 ### 2026-12-04: Backup A + C: live copy in the hub, nightly copy in Cloudflare (#471)
+
 The Boss chose backup options A and C. **A:** every OG B0T table is copied each minute into the hub's new `og_bot_backup` schema (`src/lib/hub-backup.server.ts`, run by the minute watcher). The copies are plain tables with no triggers or foreign keys, so nothing fires there, and nothing is ever deleted. The hub's `og_bot.mt5_trades` also got the two columns it was missing. **C:** the hub function `og-bot-backup-r2` writes the whole copy to the Cloudflare R2 bucket `og-bot-backups` every night at 03:17 UTC, gzipped and kept forever. It waits on the Boss adding the hub secret `CLOUDFLARE_R2_TOKEN`. Notes: `SUB-APPS/hub/backup.md`. Not built yet: switching the site over to the copy if the main database goes down (it goes with leaving Lovable).
 
 ### 2026-12-04: Bitcoin hedges may go against the trend (#470)
+
 The Boss: "btc yes hedge". `blockedByTrend` (entry-quality.ts) lets a hedge through, so an open BTC trade gets its opposite hedge even against the 1-hour trend. Ordinary BTC signals still trade with the trend only. Also from the Boss: Meta trade SL stays at the wicks (it already trails a spread past the last closed 1m candle's wick), and the old gold buy limit at 3746.90 stays.
 
 ### 2026-12-04: OG Signals app on signals.ogbot.co.uk (#469)
+
 The Boss asked for his signals app cloned into its own app like the track app, with every change coming from the main project, and members moving to their own database as they sign in. Built as the second sub app, OG Signals (`OG_SIGNALS` in `src/sub-apps/registry.ts`): the signals, Copy Trader, OG SIGNAL BOT and store pages with their own start page, tabs (Signals, Copy, Bot, Account), emerald look and an installable web app (`public/manifests/og-signals.webmanifest`). There are no store apps (his choice; trading stays off the stores). Each sign-in and each new account there is also sent to the hub's auth bridge (`src/sub-apps/hub-move.ts`), which makes the same account in the hub's database the first time. Sub app tabs, landing words and wallpaper now come from the registry, so Roast Tracks looks the same as before. The Boss still has to add signals.ogbot.co.uk on Lovable (no primary domain). Until then: https://ogbot.co.uk/welcome?subapp=og-signals. Phase 2 is in the handover.
 
 ### 2026-12-04: The Boss without limits, free checkouts for him, member key limits kept (#468)
+
 The Boss: unlimited everything for him, buy everything free to see the flow, members keep expiry and one bot per key at the current free price (ask him again when the price is revisited). bossFreeCheckout adds a 100%-off coupon to his website checkouts; his ready zip always uses the master token. New CLAUDE.md house rules record both.
 
 ### 2026-12-04: OG SIGNAL BOT ready zip with a one-click starter (#467)
+
 The Boss: update his downloadable zip and make a script needing nothing but start/stop in the Telegram copy bot. /copier now downloads OG-SIGNAL-BOT.zip built in the browser with the token inside (zip-store.ts) and START OG SIGNAL BOT.bat (copier-starter.ts): installs Python if missing, the packages, starts with Windows, restarts the copier if it stops. The Boss gets his own feed token in it. The Control Room's exe download link (copier.downloadUrl) is still unset.
 
 ### 2026-12-04: 🛡 Meta trade SL (#466)
+
 The Boss: leave his manual MetaTrader trades alone, only trail a visible stop he can still move, on its own switch. The close-and-reopen on signals is off (MANUAL_REVIEW_ON false); the trail has the copy-card switch 🛡 Meta trade SL (copy.settings metaTradeSl, on by default) and trails a spread past the last closed 1-minute candle once the trade breaks his way (candleTrailStop), forwards only, never closing.
 
 ### 2026-12-03: Banked manual trades wait for a pullback (#465)
+
 The Boss: the bot closed his manual BTC trade and reopened it at the same price. reviewManualOnSignal now reopens with a limit order half the banked gain back (manualPullback, at least 2 spreads), expiring in 2 hours.
 
 ### 2026-12-03: Hedge every open trade, any pair (#464)
+
 The Boss: "if there is open trade in any pair, look for hedge trades in opposite direction". The hedge step now reads the Boss's open MT5 trades on every pair (mt5HedgeRows), hedges trade on his account at the hedge floor (55%), and the cross guard allows the opposite side on the same pair for a hedge. Bitcoin's with-trend rule (#462) still drops a bitcoin hedge against its 1H trend.
 
 ### 2026-12-03: Gold max lot 0.08 (#463)
+
 The Boss: "make gold max at 0.08 from now". risk-sizing.ts GOLD_MAX_LOT 0.2 → 0.08 (cappedLot in placeAutoTrade, after the lot band and the wider-stop cut).
 
 ### 2026-12-03: Bitcoin trades with its 1-hour trend only (#462)
+
 The Boss OK'd: no bitcoin sells while the 1H chart rises, no buys while it falls (entry-quality.ts blockedByTrend, in waitForBetterPrice), and the learned "no room" switch-off can't apply to bitcoin (NEVER_RELAXED). Fewer bitcoin trades on one-way days, on purpose.
 
 ### 2026-12-03: No more stacked orders stopping out together (#461)
+
 Two clusters of about ten gold buy limits filled and stopped out together. Now: after 3 losses in a row a market and side places nothing for 30 minutes (was: waits deeper); same-side limit orders a whole stop apart and at most 2 waiting per market and side; gold stops at least 5 spreads with band lots cut so the dollar risk stays the same. flood-rules.ts, risk-sizing.ts, signal-broadcast.server.ts, mt5-autotrade.server.ts. The gold buy limits already waiting at Vantage were left for the Boss to decide.
 
 ### 2026-12-03: Closed trades leave the group (#460)
+
 The Boss: don't keep closed trades displayed in the group. The copy bot's "I have placed…" message is deleted when the trade closes, no close message is posted, the score post is refreshed. The 326 older ones are cleared 25 every 2 minutes; their pointer rows go too (less database). The old separate "CLOSED IN PROFIT" messages had no stored id, so they can't be deleted by the bot.
 
 ### 2026-12-03: Win rate: enter at the plan, trend side, losing streak (#459)
+
 The Boss asked for all three fixes without fewer trades. Waiting entries go in at market only within a quarter stop of the plan (was a whole stop at 85%+); against both the 1H and 15M trends, or after 3 losses in a row on a market and side (30 min), the trade waits as a limit half a stop further on. entry-quality.ts, signal-broadcast.server.ts waitForBetterPrice, signal-entry.ts. Today's replay: the streak rule touched 7 trades (-$2.70 net); the trend rule can't be replayed exactly (trends weren't stored). Watch the fill rate of the deeper limits.
 
 ### 2026-12-03: Aim low chases: TP runs away, stop follows closely (#458)
+
 The Boss: winners hit TP instead of the trailing stop. Aim low was on ($10 target, since 13:51) and the TP sat $3 ahead of the profit, hit between the 20-second passes; the bank sweep also closed trades at $5 (0.05 lot). Now from half the target the stop trails (gap 40% of the target, closing to 20% at the target) and the TP runs a whole target ahead; tpForTarget and the bank sweep leave trades whose stop locks profit alone. dollar-ladder.ts, mt5-autotrade.server.ts, the copy card's Aim low line.
 
 ### 2026-12-03: roasttracks.ogbot.co.uk live (#457)
+
 The Boss connected roasttracks.ogbot.co.uk to the Lovable project and unset the primary domain (with a primary, Lovable 301'd it to ogbot.co.uk and Roast Tracks mode was lost). Checked: it serves 200, opens as OG B0T Roast Tracks, other pages bounce to its start page, and the 5-step wizard works. Never set a primary domain on the project again. Google sign-in on the new address still to be tried.
 
 ### 2026-12-03: Track app home theme and 5-step wizard (#456)
+
 The Boss: OG B0T's home theme and logo in the track app, blended into the wallpaper; one screen per wizard step, overlapping toggles moved to the next page; clear navigation. src/sub-apps/SubAppTheme.tsx (wallpaper with music/cuss battle/coins art, masked master logo, mascot header). CreateNowWizard steps come from section lists: MAIN_STEPS (3, unchanged) and SUB_APP_STEPS (5). Next for the track app: move title ideas, "improve my story", the queue runner and prepay into a hub Edge Function; payments last (SUB-APPS/roast-tracks/README.md, "What runs where").
 
 ### 2026-12-03: Reward never smaller than risk (#455)
+
 The Boss: "I've lost a lot of money on these bad trades". 3 Dec: gold buys 55 trades, 24 won, -$291.70 (wins ~$12 at TP 2.46, losses $20-50 on 4-9 point stops), BTC sells +$87.88. Caused by #450: lots went 0.01-0.02 → 0.05 while the dollar take profit and the $1 bank sweep stayed fixed. Take profit now at least the stop distance (tpAtLeastStop); the bank sweep needs $1 per 0.01 lot.
 
 ### 2026-12-03: Sub app addresses without CoDUB (#454)
+
 The Boss: no need to rely on CoDUB for roasttracks.ogbot.co.uk; he'll copy this modular sub app system onto CoDUB later, so CoDUB's developers can make new apps that join squishi.city and get their own store builds. The CoDUB-repo fallback is no longer needed. SUB-APPS/roast-tracks/README.md has the DNS-only route (Lovable domain + grey-cloud A record to 185.158.133.1), which needs the Boss in Lovable and Cloudflare. Docs only.
 
 ### 2026-12-03: Less database load (#453)
+
 The Boss: "reduce the database usage by whatever you think won't harm the frequency of trades". New migration 20261203100000_less_database_load (site_content out of Realtime, an index for the alert bar's shadow read); shadows save their candle mark alone every 10 minutes; the spread model is rounded to six significant figures; alertBar cached 30 minutes. Trade placing, sizing and gating untouched.
 
 ### 2026-12-03: Commodities first, by rebate (#452)
+
 The Boss sent his Vantage IB rebate screen (forex 3.55 GBP on 0.79 lots, commodities 13.20 on 1.04, crypto 2.77 on 4.27): "adjust the priority accordingly, keep BTC and gold rules the same". Half of each pass's extra reads now go to the commodities (signal-markets COMMODITY_MARKETS, priorityRotating); the card's rebate uses the new per-lot rates (trade-strategy rebateGbpPerLot). Gold and bitcoin untouched.
 
 ### 2026-12-03: Medium lot band is 0.05-0.15 (#451)
+
 The Boss: "change the mid range so its 0.05-0.15". LOT_BANDS.medium (copy-feed), the members' copier label (copier-keys), og_copier.py and the Aim low target factor (dollar-ladder BAND_MIDDLE medium 0.1: small to medium now moves $5 to $11). Tests updated.
 
 ### 2026-12-03: HFT keeps to the card's lot range (#450)
+
 The Boss: "let HFT respect the lot size selection range". The Boss's own trades (placeAutoTrade) now keep the risk-sized lot inside the picked band (copy-feed lotInBand). The band is Large (0.1-0.5), so HFT trades go from 0.01-0.02 to at least 0.1; gold still caps at 0.2. Also pinned the clock in an mt5-autotrade test that failed outside London hours.
 
 ### 2026-12-02: Only add to winners (#449)
+
 The Boss: "check the win loss rate, been losing so much, tweak according to u". Last 3 days: BTC sells +$35 (59W/30L), gold buys -$57 (5W/14L), and the losses came in clusters: nine gold buys filled one after another as price fell and stopped out together (-$45, 20:34-21:20 UTC), and bitcoin sells were added at worse prices (-$25, 18:40-19:10). flood-rules stackBlock, checked in placeAutoTrade: a new trade on a market and side must be a spread better than every open one there, and limit orders keep a quarter of the stop apart. No cap on how many.
 
 ### 2026-12-02: No 2-per-market cap on bitcoin and gold (#448)
+
 The Boss: "remove limit of 2 for BTC and gold". Limit orders (limitOrdersPerPair, UNCAPPED_MARKETS), open trades with HFT on (floodMarketRoom) and reversals (reversalRoom) no longer cap BTCUSD and XAUUSD. Other pairs keep 2.
 
 ### 2026-12-02: HFT learning pause switched off (#447)
+
 The Boss agreed to switch it off: after #446 the "HFT has learned this setup loses money" pause refused 6-9 setups a scan. placeAutoTrade no longer checks it (hftLearnedBlock removed).
 
 ### 2026-12-02: Risk budget never refuses a trade; scan log counts the reasons (#446)
+
 After #445 the scan log showed most setups refused with "the account's risk budget is used up" (a 0.05-lot silver limit order from the Aim-low band held ~$100 of ~$115). The Boss said no limits: a used-up budget now places the trade at 0.01 lot (the band still applies). Scan runs keep `reasons` (the account's answers, counted).
 
 ### 2026-12-02: Limit orders for every good waiting setup; 85%+ enter at market (#445)
+
 The Boss: place the actual trades as limit orders and instant execution for good trades, not just announcements. Waiting setups now become limit orders with HFT on or off (the scan log's waiting_entry note says what the account did); 85%+ setups enter at market within a whole stop distance. Today's dry spell was the daily brake refusing every order (removed in #444).
 
 ### 2026-12-02: Daily brake removed completely (#444)
+
 The Boss: "remove the brake completely, no limits". placeAutoTrade no longer stops after a 3% losing day; the 🛑 Daily brake button (#439), the dailyBrake setting, dailyBrakeHit/DAILY_BRAKE and their tests are gone. The risk budget, max open and per-pair limit orders are unchanged.
 
 ### 2026-12-02: Gold capped at 0.2 lot; card tally from the account; daily brake shown (#443)
+
 The Boss: gold max 0.2 lot; the copy card (82% win rate) didn't match MetaTrader (mostly losses); trades had dried up. Gold orders are capped at 0.2 lot (cappedLot). The card's 🏆 line counts the account's own closed trades this month (accountTally), not the signals group's record. The dry spell was the daily brake (today −$66 on $1,156 by 07:34 UTC); the card now says when the brake has stopped new trades. The brake itself is unchanged; the Boss can turn it off with 🛑 Daily brake on the card.
 
 ### 2026-12-02: Sub app zips served from public/ (#442)
+
 The Roast Tracks download links were 404 live after #438: the zips were written into .output/public after the build, which the hosted build doesn't serve. The sub-app-packages step now makes them before the build into public/sub-apps/<id>/repos/ (git-ignored), so Vite copies them with the other public files.
 
 ### 2026-12-02: Manual MT5 trades: each signal reviews all of them, not just its pair (#441)
+
 The Boss: "all manual trades, not just pair". reviewManualOnSignal now closes every manual trade $1+ in profit on any pair and reopens it at market (same lot, no TP); manualReview decides the stop: the signal's pair same way takes the signal's stop, other way banked; other pairs keep their own stop while it's behind the price.
 
 ### 2026-12-02: Group shows only active trades, no "rebate mode"; the Boss's manual MT5 trades trail and are reviewed on each signal (#440)
+
 The Boss: no "rebate mode" in the group, no entries mentioned before entering, only active trades (not limit orders); manual MetaTrader 5 trades trail once in profit (no TP changes); on each signal, close them if in profit and reopen. postOnce now places the order first and posts only an opened trade, in the done tense (limit orders and turned-down setups: scan note "not_active"); the lock line is "🔒 In profit" for every trade. manual-trades.server.ts: trailManualTrades each watch pass, reviewManualOnSignal after each posted signal (same pair, $1+ in profit: close; same direction: reopen same lot at market with the signal's stop, no TP). The Boss's first message also asked for a 0.2 lot max on gold; the re-send left it out, so it isn't built.
 
 ### 2026-12-02: Daily brake switch; setup scan every 2 minutes (#439)
-The Boss: no limit orders with HFT on. Cause: the account was 5% down on the day, so the 3% daily brake paused every trade. He chose a switch: 🛑 Daily brake ✅/❌ on the copy card (on by default). Then: find setups every 2 minutes to cut database use: signal-scan cron is now */2 (migration, applied directly). The trade watch stays every minute.
+
+The Boss: no limit orders with HFT on. Cause: the account was 5% down on the day, so the 3% daily brake paused every trade. He chose a switch: 🛑 Daily brake ✅/❌ on the copy card (on by default). Then: find setups every 2 minutes to cut database use: signal-scan cron is now \*/2 (migration, applied directly). The trade watch stays every minute.
+
 ### 2026-12-02: Roast Tracks: ready-to-build app zips on every publish, APP REPOS and MEDIA in OG VAULT, 4 promos (#438)
+
 The Boss: promos (2 each, different, named by length), a MEDIA folder, and APP REPOS > WEBAPP / IOS / ANDROID to download later for the APK and IPA, "wired properly". scripts/sub-apps/pack.mjs makes self-contained Android and iOS zips, built into the site on every publish (vite.config.ts) at /sub-apps/roast-tracks/repos/; the Android zip was unzipped in a fresh folder and built. OG VAULT links point there. 4 LTX promos ($10.40) in MEDIA > Promo videos (short)/(long).
 
 ### 2026-12-02: Bank $1+ every 10 minutes (#437)
+
 The Boss: every 10 minutes, close all trades $1 or more in profit. bankProfitsSweep closes the Boss's MT5 trades at >= $1 profit every 10 minutes; switch 💵 on the copy card, on by default. Tested.
 
 ### 2026-12-02: Purge & reset in two taps, back to the main menu (#436)
+
 The Boss: purge has too many steps. The card now shows only Purge to balance / Purge to $500, then Confirm; when done, the card turns into the main copy card with the result on top. Tests updated.
 
 ### 2026-12-02: At least one signal an hour, and one right after the quiet-chat nudge (#435)
+
 The Boss: in any mode at least one signal per hour; and give a signal straight after the random quiet-chat message. maybeHourlySignal posts the strongest gold/bitcoin 5m/15m trade when the group has had none for an hour, or once right after og-idle-nudge posts (signals.hourly.force). No AI desk or gate, switchboard and repeat checks still apply. Tested.
 
 ### 2026-12-02: HFT's own signals trade silently, not posted in the group (#434)
+
 The Boss: in flood/HFT mode don't announce those signals in the group, only the other strategies; keep the balance and tally real. postOnce silentInHft: flood fill and reversals trade (Boss and members) without a group card while HFT is on. Balance and tally already come from the real account and real closed trades (#416), silent ones included.
 
 ### 2026-12-02: Bitcoin on 5 minutes, re-checked every 5 minutes (#433)
+
 The Boss: 5-minute trades for bitcoin instead of 1-minute reversals, and when each 5 minutes is up, re-evaluate and close if the bias has changed. No 1-minute bitcoin anywhere (main scan, reversals, flood fill). Each running bitcoin trade is re-checked once per finished 5-minute candle; a bias turned against it closes it at market (a win if in profit), MT5 too even with Aim low on. rebiasDue and biasFlipped tested.
 
 ### 2026-12-02: Cross pair guards after ten losses in a row (#432)
+
 The Boss: the last ten trades all lost. Cause: all on the new crosses, opened in Asian hours, stopped out together at the London open, the same bet several times (EUR/AUD and GBP/AUD sells), 0.1-lot trades from the Aim low band, wide exotic spreads. Fixes on the Boss's MT5 (pair-guards.ts, tested): crosses only 07:00-22:00 UK, one per pair and no same-currency bet twice, skip spreads over 15% of the stop, Aim low band lot capped at 0.05 unless the large band. Gold and bitcoin unchanged.
 
 ### 2026-12-02: One login for every app: the hub auth bridge (#430)
+
 The Boss chose the bridge: apps on the OGSTREAMZ hub sign in through ogstreamz-auth-bridge, which brings an OG B0T account into the hub the first time its owner signs in (password checked with OG B0T, nothing copied in bulk). Deployed and checked (a made-up login gets wrong_password). Guide: SUB-APPS/hub/auth-bridge.md.
 
 ### 2026-12-02: Limit orders 2 per pair, no total cap; TPs follow the Telegram target (#429)
+
 The Boss: 2 limit orders per pair, no total; tighten TPs to the target set in Telegram. Live trades showed TPs left at older targets (about $10, or the $2 flood TP) after the target changed. Now, with Aim low on, open trades (before trailing) and waiting orders are brought to the current target each minute (partner's ladder untouched otherwise).
 
 ### 2026-12-02: SUB APPS, and the first one: OG B0T Roast Tracks (#428)
-The Boss: a SUB-APPS folder of standalone apps (store listings + a subdomain web app, easy to open in Android Studio), starting with Roast Tracks = the Music hub without Nasheed, PG that insults without swearing, 18+ unchanged, website unchanged. Built: SUB-APPS/ (README; roast-tracks with Android + iOS Capacitor projects, store listing, screenshots, guide), sub app mode in src/sub-apps (UA tag, subdomain or ?subapp= preview), the PG insult style in generate-lyrics, and OG VAULT folders OG BOT STUDIO > SUB APPS > ROAST TRACKS. Android debug and release builds checked. The web address needs codub-api's fallback (SUB-APPS/hub/codub-api-subdomains.md) in the CoDUB repo, which needs the Boss's OK. Partner's Claude: touch welcome.tsx, __root.tsx, _authenticated/route.tsx, CreateNowWizard, SongWorkspace with sub app mode in mind (only behind useSubApp()).
+
+The Boss: a SUB-APPS folder of standalone apps (store listings + a subdomain web app, easy to open in Android Studio), starting with Roast Tracks = the Music hub without Nasheed, PG that insults without swearing, 18+ unchanged, website unchanged. Built: SUB-APPS/ (README; roast-tracks with Android + iOS Capacitor projects, store listing, screenshots, guide), sub app mode in src/sub-apps (UA tag, subdomain or ?subapp= preview), the PG insult style in generate-lyrics, and OG VAULT folders OG BOT STUDIO > SUB APPS > ROAST TRACKS. Android debug and release builds checked. The web address needs codub-api's fallback (SUB-APPS/hub/codub-api-subdomains.md) in the CoDUB repo, which needs the Boss's OK. Partner's Claude: touch welcome.tsx, \_\_root.tsx, \_authenticated/route.tsx, CreateNowWizard, SongWorkspace with sub app mode in mind (only behind useSubApp()).
 
 ### 2026-12-02: Lot bands under the Aim low target; the target follows the lot by half (#427)
+
 The Boss: move the lot size buttons right under the Aim low target; a lot change moves the target by half (lot doubles, target +50%); the target can still be changed on its own. Chose the copier bands: they now sit under the target, a band change scales the target (targetForBandChange, tested, reversible), and with Aim low on the Boss's own trades use the band's lot.
 
 ### 2026-12-02: Aim low target ➖/➕, and Trend follow on its own in the Boss report (#426)
+
 The Boss: let me set the Aim low target lower or higher, then show Trend follow's results on their own. Copy card: 🎯 ➖ / Target $N / ➕ over $2–$50 (`aimLowUsd`); the ladder scales with the target (`ladderLevels`, tested). Boss report: new "By strategy" table with 📈 Trend follow (tight stop) on its own line (`strategyOf`, tested).
 
 ### 2026-12-02: 📈 Trend follow with a tight stop, on by default (#425)
+
 The Boss: signals that follow the trend with a tight SL, on by default, switchable on the website. New strategy `trendTight` (engine-config, default on): the engine's 5-minute trade on gold and bitcoin, kept only when it goes with the bigger trend, stop at half its risk, one target at 1.5x; one per market, tried every 2 minutes, through postOnce. Switch on the website (Trading switches) and the Telegram strategies card. `trend-tight.ts` tested.
 
 ### 2026-12-02: 🎯 Aim low switch: $5 take profit, +$1 lock above $3, trail from $4 (#424)
+
 The Boss asked for a master toggle in Telegram, named "aim low with a tick or a cross". On the copy card: 🎯 Aim low ✅/❌. On: the Boss's trades aim for $5; above $3 the stop locks +$1; from $4 the stop trails $1 behind (never under +$4) and the take profit moves $1.50 ahead, both at Vantage (`runDollarLadder`, `dollar-ladder.ts` tested). Signal-driven stop/TP moves and signal-ended closes step aside while it's on. Boss's account only.
 
 ### 2026-12-01: Less Lovable usage (#423)
+
 The Boss: Lovable says OG B0T is using more credits than usual; option 1 (cut usage, no move). Found: two every-minute jobs keeping the server busy ~40s a minute, browsers re-fetching site_content on every bot write (realtime, the biggest database job), and a 125 MB cron log. Browsers now refetch site_content every 5 minutes instead of live; the watch and the scan pass every 20 seconds (were 12 and 10) and the watch stops early when nothing is live; the cron log was cleared (database 178 → 125 MB) and a nightly clean-up job keeps two days (migration `20261201170000_cron_log_cleanup.sql`, applied directly and idempotent). The full move off Lovable stays with the Boss's Claude (In progress).
 
 ### 2026-12-01: LTX promo videos for OG B0T, Why and CoDUB in OG VAULT (#422)
+
 The Boss: promo videos for TikTok and YouTube with LTX, in OG VAULT's folders. New hub function ogstreamz-ltx (source in supabase/hub/functions/ogstreamz-ltx) works only through public.hub_ltx_jobs, uploads each finished MP4 to OG VAULT's download storage and lists it (staff only). First batch: 6 clips (9:16 and 16:9, 20 s, sound) for OG B0T, Why and CoDUB, about $15.60. New OG VAULT folders under OG B0T > MEDIA and Why > MEDIA. Details in docs/RENDERING-TODO.md.
 
 ### 2026-12-01: Longer hold trades in the mix (#421)
-Long holds run in every mode (were HFT only), from the 1-hour chart first, up to 2 per market; the never-a-loss lock waits for half the stop distance on a hold. The hub already holds OG B0T (og_bot) beside Padel Rival (padel) and OG Vault (public vault_* tables).
+
+Long holds run in every mode (were HFT only), from the 1-hour chart first, up to 2 per market; the never-a-loss lock waits for half the stop distance on a hold. The hub already holds OG B0T (og*bot) beside Padel Rival (padel) and OG Vault (public vault*\* tables).
 
 ### 2026-12-01: OG B0T savage again, the right dictionary (and its hub copy), never-a-loss lock, wick sniper (#420)
+
 Foul Mouth is full savage from the first reply again (the 3 Nov softening is off). Every OG prompt has the house dictionary; a code dump in og_persona.script and the stale "Sonix" dictionary are never sent; the dictionary row was rewritten in both databases and the hub og_bot copy brought level. Signals: every trade locks a spread past the entry once 5 spreads in profit (before TP1), 85%+ setups get a 0.5R entry window (and re-entries), and the 1m wick sniper enters on the forming candle.
 
 ### 2026-12-01: Free PC copier beside MetaApi, limit orders by balance, Battle Zone bite back, simpler menus (#419)
+
 The Boss: the copy card now shows both ways (☁️ cloud MetaApi, paid, PC can be off; 🖥 free OG SIGNAL BOT token on a Windows PC that must stay on) with the difference. Limit orders: 5 per pair and 5/10/20 in all by balance. Battle Zone: the logs showed every reply since 24 Nov came from the polite models; the swearing model is first again with 9s to itself. Menus: OG B0T's menu and "/" list cut down, the copy bot gives members the copy card and one button, and the Boss's card is short lines. Webhooks: all three bots OK. Still to check: the scan timeouts after #418.
 
 ### 2026-12-01: Signal scan inside 50 seconds; MetaApi's cost in the month's profit (#418)
+
 After #417 the watcher stopped timing out (4 in 4 on time, the HFT lab reports "late"), but the signal scan still timed out 3 in 4, so the flood fill (HFT's top-up to 10 trades) was often cut off. The scan's steps now run against a 34s deadline, the last passes start by 30s, and the flood fill gets until 44s. The Boss sent MetaApi's rates (cloud-g2 $0.0127575 an hour): his copy card now shows the month's MetaApi hosting and the month after costs (trades + rebate − MetaApi). Which tier his account is on (g1 or g2) is still to confirm with him.
 
 ### 2026-12-01: Minute watcher stays inside 50 seconds (#417)
+
 The trade watcher (/api/public/trade-signal-watch) timed out in pg_net about 40 times an hour: after the 12-second tracking passes, 16 independent jobs ran one after another. They now start together against one deadline (46s, `byDeadline` in run-by-deadline.ts), and the last tracking pass starts by 30s. A job not done in time reports "late" and runs next minute. Handover item 3 (check HFT live) is next.
 
 ### 2026-12-01: MetaApi is paid; the tally follows the real trades and the balance post goes last (#416)
+
 The Boss: MetaApi isn't free (members pay it privately), so step 1 on /copy and the /copy card say so. Then, with a screenshot: the tally's last dot was red while the last trade closed +$0.76, and the close message came after the balance. The dots and win rate now come from the real closed MT5 trades whenever the real balance is shown (`realTradeForm`), the results post is re-posted under every copy bot trade message, and it notifies (was silent).
 The Boss: MetaApi isn't free; he paid and members pay privately. Step 1 on the /copy page and the copy bot's /copy card now say MetaApi is a paid service members pay directly.
 
 ### 2026-12-01: Copy trading steps checked and made exact (#415)
+
 The Boss: "verify that telegram has the exact correct steps". The copy bot's /copy card now has four numbered steps (MetaApi sign-up, copy the token from API access, paste it on ogbot.co.uk/copy signed in with the token, MT5 account number, password and server, then back to /copy to turn copying on and pick the risk), names the real Settings path to link Telegram (Settings → OG B0T on Telegram → Connect Telegram), and no longer calls MetaApi free (not verified). The /copy page says the same.
 
 ### 2026-12-01: Crosses auto-trade: profit currencies turned into dollars (#414)
+
 The Boss: "Convert other currencies in the lot sizing so the crosses can auto-trade". `quoteToUsd` in `risk-sizing.ts` (tested) converts yen, euro, rand… into dollars at Vantage's live rate; sizing, TP1 and open risk use it, and a missing rate skips the trade. 18 crosses and gold crosses added with Vantage's contract sizes. Indices and gas stay signal-only (0.1 minimum lot).
 
 ### 2026-12-01: Members copy on their own MT5 with their own MetaApi key (#413)
+
 The Boss: members with OG B0T on Telegram connect easily: links to get a MetaApi key with a clear video, a page to paste it, a 'save it safe' prompt, then the backend links their account to the copy bot; once connected, copy on/off, account balance and risk 25% (0.01–0.05) or 50% (0.1–0.5, balances over $500), gold kept smallest. New `/copy` page, `member-copy.ts` (tested), `member-copy.server.ts`, `member-copy.functions.ts`, the copy bot's `/copy` card (`mc:` taps), copies placed with the Boss's trade and closed when the signal finishes. No migration: one sealed `site_content` row per member. Video: 1 LTX clip + step cards, saved in OG Vault › OG HUB › OG B0T › MEDIA. Not yet tried end to end with a real member MetaApi account (none exists yet).
 
 ### 2026-12-01: The take profit follows the trailing stop, at Vantage too (#412)
+
 The Boss (with an MT5 screenshot): "I want sl to start trailing when price hits 50% between entry n tp1" and "I want tp to keep moving up as sl follows". Arming at 50% was already the rule (`TP_TRAIL.ARM`), but only the bot's hidden stop moved, so Vantage's SL never did. Now an armed trail (`feeds.trail.follow`) moves the take profit too (`followingTp`: one TP distance ahead of the stop, never back, capped at 3x), and `trailAtBroker` sends both to Vantage in one change (throttled to moves of a tenth of the TP distance). The simple chat card shows the moving TP. Tests in `trade-signal-outcome.test.ts` and `simple-chat-card.test.ts`.
 
 ### 2026-12-01: The Boss's pair list: 27 more markets (#411)
+
 The Boss sent a list of pairs "if my broker accepts it". Checked every symbol against Vantage's specification through `ogstreamz-metaapi`: all there except USDHKD (trading disabled); US30 is `DJ30.r`, NAS100 `NAS100.r`, GER40 `GER40.r`, natural gas `NG-Cr`. Added to `SIGNAL_MARKETS` and `BROKER_SYMBOLS` (Vantage candles), scanned a few per minute (`rotating`, `EXTRA_PER_PASS` 6) behind the 🌐 All other pairs switch. MT5 auto-trading stays on USD-priced pairs with confirmed contract sizes (now UKOUSD too); the rest are signals only for now. Fixed `usdPerLotMove` for oil (1,000 not 100,000). Checked with tsc, vitest and build.
+
 ### 2026-12-01: Signals chat: closed trades go at once, simple Entry / TP / SL cards (#410)
+
 The Boss: "Remove closed trades as soon as they are done or expired. Only keep pending orders open, make the pending order display entry price, tp and sl. Nice n simple clutter free". `CLOSED_CARD_GRACE_MS` is now 0 and `tidyClosedCards` runs every 12-second pass, so a finished card (done, stopped or expired) leaves the chat within seconds. Live cards in the signals chat are edited to `simpleChatCard` (side, pair, timeframe, Entry, TP, SL, then Pending / In the trade with the price now), flagged once with `feeds.simple`. No trade data deleted. Tests in `simple-chat-card.test.ts` and `trade-signal-outcome.test.ts`.
 
 ### 2026-12-01: Signals chat: closed trades leave the chat (#409)
+
 The Boss: "For ogbot signal group, delete the trades that have closed. Keep chat tidy". Every trade-signal-watch run now calls `tidyClosedCards` (`src/lib/trade-signal-tracker.server.ts`): a finished card in the signals chat (and its not-reached notice) is deleted 5 minutes after `closed_at` (`CLOSED_CARD_GRACE_MS`, `closedCardsDue` in `trade-signal-outcome.ts`, tested), then its `chat_id` is cleared; a pair with nothing in play also loses its leftover tracked update messages. No trade data is deleted. Checked with tsc, vitest and vite build.
 
 ### 2026-12-01: 3D wallpaper with the app's art in the margins (#408)
+
 The Boss: make the wallpaper 3D without getting in the way of text or logos, with app images scattered in blank areas. WelcomeBackdrop adds a blue glow, edge embers and (1280px+ only) the app's art as tilted 3D cards in the side margins, parallax with the pointer and scroll, all under the smoky tint. Phones get no cards; the phone apps skip Signals and Vault. Checked with screenshots at 1440, 1920 and 390 wide. Next: a Meshy 3D model of the mascot through a hub function (RENDERING-TODO.md), shown to the Boss first.
 
 ### 2026-12-01: Stop four spreads from entry; rebate on the Boss's card only (#407)
+
 The Boss: "set the SL further away from entry because the spread is too close for market execution" and "rebate is only for the Boss's eyes". MIN_STOP_SPREADS 2 → 4 (risk-sizing.ts; the lot is sized on the wider stop, so the dollar risk is the same), and the in-profit stop (rebateTrailStart) waits until it can sit four spreads behind the close price. The rebate this month (from the Boss's IB report: commodities ~£8.80 a lot, crypto ~£0.79) shows only on his Copy Trader B0T card under the balance; an unmerged change that put it on the group's results post was dropped. Built on top of the partner's #367–#399 (broker stops, HFT with rebate, flood rules).
 
 ### 2026-12-01: HFT carries the flood rules; up to 5 limit orders waiting in MetaTrader (#399)
+
 The Boss: "only display hft mode which has build in flood rule. So remove flood button. As soon as u have a clear signal in mind feel free to add to limit order book inside metatrader, upto additional 5 limit orders. Remember to diversify pairs with highest confidence". The 🌊 Flood button is gone from the Telegram card and the website; floodOn() is now HFT's switch (the old flood setting no longer counts). The 10 counts open trades only. With HFT on, a clear signal still away from its entry (postOnce: not near enough for a market entry) goes in MetaTrader as a limit order, silently, after the same switch, strategy and gate checks a post gets; placeAutoTrade keeps at most LIMIT_ORDERS_MAX (5) waiting, one per market, and a stronger signal cancels and replaces the same market's weaker order or the weakest in the book (limitBookChoice in flood-rules.ts). Orders still expire on the signal's fill window, and the copy bot announces one when it fills.
 
 ### 2026-12-01: Copy bot keyboard and tidy chat, market entries announced silently, flood fills 10 slots (#398)
+
 The Boss's batch. (1) Copy Trader B0T: each option tapped in the Boss's chat deletes the tap and the cards before it (worker-screens.server.ts: cards remembered in site_content "worker.screens.<bot>.<chat>"; the message carrying the bottom keyboard is never deleted). The bottom keyboard is now ⚙️ Copier settings + 🧪 BTC test trade (TEST_BUTTON, testTradeReply: the same request as the card's Test BTC), 👥 Copier users + 🧹 Purge & reset, then ⚡ Generate Signal Now + 💰 Close trades on one row. Manual trade is off the keyboard (/trade still works). The new keyboard appears after /start. (2) No more "I'm gonna buy … on a pullback": postOnce turns a limit or stop setup into a market entry at Vantage's live price once price is within a quarter of the stop distance of the entry, levels moved by the same amount (signal-entry.ts: nearEntry, shiftLevels, marketCard); until then it waits silently (scan note "waiting_entry"). The minute scan rebuilds every setup, so one that stops being relevant simply isn't posted. The trade and the post go together. (3) The copy bot's trade message is now "🟢 I have placed a buy on XAUUSD @ 0.02 lot" plus "📈 Now: +$1.20 in profit" / "📉 Now: −$0.80 in loss", edited every minute by followAutoTrades from the position's profit (liveAnnounce; message id in site_content "mt5.announce.<trade id>"), and "✅ Closed: +$0.70" at the end; the separate closed message still posts. (4) Flood mode merged with HFT: after the scan and the HFT steps, maybeFloodFill fills the slots left of FLOOD_MAX_OPEN (10) from every allowed market's 1-minute chart, strongest first, 70% floor, with half the engine's stop and targets at 1R/2R/3R of it (flood-rules.ts); the order's take profit is FLOOD_TP_USD ($2 after the spread). With flood on, the max-trades setting can't hold the account under 10. Each minute's scan refills closed slots.
 
 ### 2026-12-01: ⚡ Generate Signal Now scouts every market; the other pairs join the automatic scan (#397)
+
 The Boss: "change the bottom button into generate signal which then scouts everywhere … and sends any pair signal from my broker. Also I have only seen btc n gold". The button is now "⚡ Generate Signal Now" (GENERATE_SIGNAL_TEXT; the old "⚡ Generate BTC Signal Now" still on screens works, isGenerateSignal). A tap, or a bare "signal" / "/signal", builds every SIGNAL_MARKETS market (gold, bitcoin, silver, EURUSD, GBPUSD, US oil) on 5-minute and sends the strongest (bestMarketAsk: a real trade beats a bias read, then the higher confidence); "signal btc" / "signal gold" still pick one market. Applies in OG B0T's DM, groups, the signals chat and the worker bots' DMs. Why no other pairs had posted: scanAndBroadcast only ever scanned BROADCAST_MARKETS (gold, bitcoin), so the "🌐 All other pairs" switch had nothing to let through. The full scan now adds the other signal markets while that switch is on (extraScanAsks); the extra steps (hedges, reversals, desk scouts) stay gold and bitcoin.
 
 ### 2026-12-01: MT5 trades unblocked: spread scanner inside MetaApi's limits, no far-off orders (#396)
+
 The Boss: "my meta account hasnt done any trades" (screenshots: history with only deposits, one gold buy limit at 3,638.99 sitting unfilled). The hub logs showed MetaApi answering 429 ("too many unexisting or undeployed trading accounts") on current-price, even for XAUUSD and GBPUSD: the spread scanner read about 25 symbols a minute, some that Vantage doesn't have (OJ-Cr, Coffee-Cr), and MetaApi rate-limits not-found calls. With no quote there's no spread, and placeAutoTrade skips every trade ("the broker's spread isn't known yet"). Now recordSpreads reads only the six signal markets (scannedMarkets), one at a time; brokerQuote remembers a 404 symbol for a day and waits two minutes after a 429. placeAutoTrade also skips a waiting (limit or stop) order whose entry is further from Vantage's price than four stops or 0.6% (entryNearPrice in risk-sizing.ts), so stray orders like that buy limit aren't placed again. The existing buy limit expires by itself, or the Boss deletes it in MT5.
 
 ### 2026-12-01: Manual trade: stop and target set in dollars of profit (#395)
+
 The Boss: "show it in 3usd profit instead of price movement". With a lot picked, the card shows only dollars ("🛑 Stop: lose $6.00 if it goes against you", "🎯 Target: make $12.00 profit"), the − and + buttons move them $1 at a time at that lot (mt:slusd / mt:tpusd), and changing the lot keeps the same dollars. The spread-safe minimum price move still applies (on bitcoin 0.02 lot that is about $1). With a risk % instead of a lot, it still shows the price move.
 
 ### 2026-12-01: Manual trade: stop and target worded as money first (#394)
+
 The Boss: the stop and target limits are right but the wording confused him. The manual trade card now says "🛑 Stop: lose about $6.00 (price moves $3)" and "🎯 Target: make about $12.00 (price moves $6)", and the buttons read "🛑 Lose $6.00" and "🎯 Make $12.00" (moveUsd: price move × contract size × lot). With a risk % instead of a lot it still shows the price move. The limits and steps are unchanged.
 
 ### 2026-12-01: Copy card explains every button and lists each open trade (#393)
+
 The card message now lists each open or pending trade on the Boss's account under the balance: symbol, side, lot, entry, stop, take profit and live profit from the broker (or "waiting to fill"), up to 10 with a count of the rest (openTradeLine, Board.account.trades from mt5_trades and MetaApi /positions). Every button has a one-line description: pairs posted, AI desk, lot size, copier markets, max trades, late, hold, charts, HFT, flood, test BTC and refresh.
 
 ### 2026-12-01: Copy card layout: short labels, nothing cut off; hold explained (#392)
+
 The Boss asked what "Hold" means and for a better layout. Telegram splits a row evenly, so the long middle labels were cut off. The card now uses short labels (✅/⬜ for switches; "🔢 Max 10", "⏳ Hold off", "⏱ Late 5m", "📊 Up to 1h"), puts Signals and Copy on one row, HFT and Flood on one row, and the AI desk and the BTC test together. The card text explains each setting in one line, including hold (a trade still open after that many minutes is closed at market; off means no time limit). Button actions are unchanged (the wiring test still passes).
 
 ### 2026-12-01: HFT learns: weak setups are paused on the Boss's MT5 account (#391)
+
 While HFT is on, placeAutoTrade skips a setup on a market once it has at least LEARN_MIN_TRADES (8) closed trades with a negative average profit (hft-learning.ts, hftLearnedBlock over the last 300 closed trades). It only removes trades; it never changes a stop, a target or a lot. Pauses lift as the record recovers. Not built yet: learning from the shadow trades, tuning stops or targets from the record, and a scorecard view on the card.
 
 ### 2026-12-01: Copy card wiring audit: Telegram routing fixed, max trades on the Boss's MT5 account (#390)
+
 Audit of every card button (manual trades excluded). Fixed: the Telegram card handled time frames (ef:) and the BTC test button through the panel handler, so those taps did nothing; they now go through applyCopierAction, the same as the website. The Boss's MT5 account now obeys the card's max trades (maxTradesNow in placeAutoTrade), as the copier does. Checked as wired: signals (group master), copy pause, AI desk check (signal-broadcast), lot range (copy-feed), gold/bitcoin/all pairs (groupAllows), late joining (og_copier.py reads maxLateMinutes), max trades in the copier (og_copier.py MAX_OPEN), HFT/rebate (quick-profit mode), flood, hold time on the Boss's MT5 account (followAutoTrades), time frames (scan route), BTC test (watch route). Gap: the Windows copier does not apply hold time. Not done: 30-minute charts.
 
 ### 2026-12-01: Hold time, max trades in steps of 5, Boss BTC test trade, card wiring test (#389)
+
 The Boss: the − and + row is the trade hold time (off, or 5 to 60 minutes in steps of 5); a trade still open after its hold time is closed at market (followAutoTrades, holdExpired). Max trades moves in steps of 5, 5 to 20 (nextMaxOpen). A Boss-only "🧪 Test BTC trade" button on the card requests the existing one-off test trade (0.01 BTC, now with the broker stop). Wiring: the website accepted neither the late-joining buttons nor the card's own actions; copy-card-wiring.test.ts now checks every card button is accepted. Not done: charts up to 30m (the candle timeframe type needs 30m). The live test has not been run: the Boss presses the test button after the Lovable publish. Checks: typecheck, the full suite (1215 passed), the build.
 
 ### 2026-12-01: Copy card stage 3: balance hidden when copy is off; manual trade lot − and + (#388)
+
 The Boss: when copy is off the signal group's results don't show the account balance (signal-chat.server.ts). The manual trade lot is now − and + (nextManualLot: 0.02 steps up to 1.0, then 0.1 steps; default 0.02), replacing the fixed lot buttons. Checks: typecheck, the full suite (1212 passed), the build. Not done: the website strategy list still shows trade-type switches; 30-minute charts.
 
 ### 2026-12-01: Copy card, stage 2: chart time frames 1m to 60m, max trades up to 20 (#387)
+
 The Boss: time frames from 1m to 60m with − and +, and the max-trades button up to 20 with HFT on. The scanner reads every chart up to the largest one chosen (engine config frameMax, steps 1, 5, 15, 60 minutes; framesUpTo and applyFrameTap in engine-config.ts; the scan route uses them). The copier cap is the max-trades button, up to 20, with or without HFT (copierMaxOpen). 30-minute charts need the candle type extended; they are not in the steps yet. Checks: typecheck, the full suite (1210 passed), the build.
 
 ### 2026-12-01: Copy card, stage 1: order, account lines, HFT with rebate, no trade-type switches (#386)
+
 The Boss asked for the card in this order: balance and open trades, win-rate tally with ticks and crosses, signals on or off, copy on or off, lot size range, pairs with All pairs as one option, max trades with − and +, late joining, then one HFT switch that is rebate mode. Trade-type switches (sniper, hedges, range hedge, patterns) are off the card: they stay on and only the master copy switch gates trades. HFT and rebate mode are one switch (cs:hft sets both hft and useBrokerStop). Not yet: time frames 1m to 60m, max trades up to 20 (stage 2), balance hidden when copy is off, and the manual trade simplification (stage 3). The website strategy list still shows the trade-type switches.
 
 ### 2026-11-30: Telegram menu for other users; PRO package expiry shown as stream profile expiry; Vault pass status (#385)
+
 The Boss: simplify the menu for other users (no signal controls), show the PRO package expiry labelled "Stream profile expiry", and show Vault pass active or inactive. Done: the "/" command list and the help text drop /signals and the old /vip name; the /pro reply and the menu button say "Stream profile expiry"; the /pro reply shows "Vault pass: active or inactive" (from vip_pass_purchases; logins are never shown there). Not done: the bottom bar still shows the generate-signal button to everyone (it is covered by six flow tests and set at several call sites; the Boss needs a separate bar); manual trade simplification; a full check that every Telegram control matches the signal group. Declined: collecting streaming logins in Telegram and sharing a login list with Vault buyers.
 
 ### 2026-11-30: Diversified MT5 pairs: silver, EURUSD, GBPUSD, USOUSD (#383)
+
 The Boss: "try and do different pairs, don't be strict, diversify but prioritise confidence". The MT5 account now trades gold, bitcoin and the four broker-priced pairs. Each pair must match Vantage's own contract size (the hub now reads /symbols/{s}/specification, deployed as version 16). Flood mode allows at most two trades per market. Not built: ranking competing alerts by confidence within the flood slots, and replacing a closed trade within a minute.
 
 ### 2026-11-30: Entries database, trade frequency, and three more markets scanned (#382)
+
 The Boss: "do what u need to", then the engine. Migration 20261130010000 adds flood and spread_at_entry to mt5_trades (needs applying in Lovable, the database is theirs). Trades record both (best effort). trade-frequency.ts counts trades per day with flood on and off, and getMt5Status returns it. EURUSD, GBPUSD and USOUSD are scanned (SIGNAL_MARKETS, Vantage candles first). The MT5 account still trades only gold and bitcoin, because the other contract sizes are unconfirmed (an earlier change had let silver through; corrected). Checks: typecheck, the full suite and the build.
 
 ### 2026-11-30: Spread scanner covers every instrument in the universe (#381)
+
 The Boss: "Do scanner". recordSpreads (broker-quotes.server.ts) now reads the live bid and ask for every instrument in pair-universe.ts, once a minute, read only, and keeps each hour-of-week average in site_content signals.spreads. Not built: flood-mode frequency measurement (needs a flood flag stored with each trade), replacement entries within a minute, per-pair pattern learning and an entries database (the last needs a migration Lovable must apply).
 
 ### 2026-11-30: Flood mode: at most 10 MT5 trades open or pending (#380)
+
 The Boss: "10 open at any 1 time". A Boss-only switch in the copy card and the website Strategies list (off by default). While on, placeAutoTrade skips new MT5 trades at 10 open or pending. It does not add alerts yet. Not built: automatic spread scanning and the pre-order grid. Checks: typecheck and the full suite (1207 passed).
 
 ### 2026-11-30: All Vantage commodities and oil listed; rebate mode focuses on entries (#379)
+
 The Boss: "Use all of them pairs" (the three Vantage symbol screenshots), and rebate mode should turn off all other modes and focus on maximum entries. Every instrument from the screenshots is in pair-universe.ts; null contract sizes mean listed but not traded. Rebate mode (cs:stop:off) turns the sniper, hedges, range hedge, patterns alongside and the AI desk wait off, and turns high-frequency on (rebateFocus in engine-config.ts). Not yet: the engine does not scan these instruments (only gold, bitcoin and silver), and most contract sizes and pip values are unconfirmed.
 
 ### 2026-11-30: Oil symbol corrected to USOUSD (checked on the Vantage symbol list)
+
 Silver is XAGUSD on Vantage (confirmed). WTI oil is USOUSD, so the pair list uses that name. Contract sizes and pip values are still unconfirmed.
 
 ### 2026-11-30: Silver in the engine (#377)
+
 The Boss: "Ok do it". Silver (XAGUSD) is now in SIGNAL_MARKETS. Its candles come first from Vantage through the hub's historical route (Instrument.broker, brokerCandles, source "Vantage"); the Yahoo silver futures remain the fallback. The pairs switch starts off, so nothing posts until the Boss turns it on. Not verified against the live account: the Vantage XAGUSD candle read, and the symbol name. Known cost: the scanner now also builds silver plans each cycle, which may use AI budget even while the switch is off. Oil is not in the engine yet. Checks: typecheck and the full suite (1203 passed).
 
 ### 2026-11-30: Market switches for gold, bitcoin and all other pairs; commodities in the universe (#376)
+
 The Boss: commodities pay the most; add a Telegram toggle for all pairs, next to gold and bitcoin, and make sure every toggle works. Gold and bitcoin switches had stopped gating anything on 2026-11-28; groupAllows now checks the posting switch, then each market's own switch. Added the pairs switch (eg:pairs), buttons on the Telegram card and rows on the website panel, and silver (XAGUSD) and oil (USOIL) to the universe. Silver and oil symbol names, contract sizes and pip values are unconfirmed. The copy card's market buttons (cs:mk) and lot bands were not traced end to end. Checks: typecheck and the full suite.
 
 ### 2026-11-30: Pair universe and broker candles, foundation (#375)
+
 The Boss: "Build the pairs", ranked by rebate and confidence. This is the foundation only: the hub function ogstreamz-metaapi (version 14) now also reads MetaApi historical candles (read only, startTime and limit as the only query keys). src/lib/broker-candles.ts parses them (pure, tested). src/lib/pair-universe.ts lists EURUSD, GBPUSD, AUDUSD, NZDUSD and ETHUSD with Vantage contract sizes and the rebate terms from the Introducer Appendix (pips per lot for forex, $15 per million for crypto), ranked by rebate per lot. risk-sizing.ts knows their contract sizes. Not built yet: the engine does not trade these pairs (SIGNAL_MARKETS is still gold and bitcoin), no confidence ranking, and the pip value of gold and silver under the rebate terms is unconfirmed. Compliance note: the Introducer Agreement clauses 4.11, 4.19(c), 4.24, 6.8(f) and 6.8(k) bear on rebate-driven scalping and on posting signals to a group; the Boss says it is for bot users, not his own account, and asked to proceed.
 
 ### 2026-11-30: MT5 account risk sizing and broker stops (#373)
+
 The Boss: each order gets its stop loss and TP1 at the broker; the lot comes from the live balance and a 10/25/50% account risk shared by every open trade; TP1 grows 50% per step of risk; quick scalps (0.02) sit outside the budget. Built: src/lib/risk-sizing.ts (pure, tested), placeAutoTrade reads the live balance, the risk setting and the live spread. Not built yet: $4 trailing start, runner stop at halfway to TP1, the quick scalp, removing the Telegram lot card. The risk toggle is built (Signals controls, replaces the lot-range picker). Checked: typecheck, vitest (1194 passed), build.
 
 ### 2026-11-30: Home: CoDUB and Squishy City cards (#372)
+
 The Boss (via the CoDUB Claude session): "Add codub and squishi city as cards on home page". Two family app cards sit between OG Carrom and the OG Keys teaser on the members' home and the welcome page (`src/components/home/FamilyAppCards.tsx`, art `src/assets/og-codub*.webp` and `og-squishy-city*.webp`). CoDUB opens codub.download and is website only, since its plans are paid by card (native-policy); Squishy City opens squishy.city and shows everywhere. Both open in a new tab. Checked with tsc, vitest and vite build, plus desktop and phone screenshots.
 
 ### 2026-11-30: Results post: balance first, then the tally (#371)
+
 The Boss: "write balance in first line followed by the tally followed by rest of message". With a balance, the results post now opens with the balance, then the win-rate tally, then the rest. Without one, the post keeps its old order. Checked: typecheck, signal-record and signal-chat tests. Full suite and build run before the PR.
 
 ### 2026-11-29: Bitcoin reversals pile on (#370)
+
 The Boss: "let it pile on positions, no problem with btc". reversalRoom no longer caps bitcoin reversals; gold keeps the two-per-market cap. The daily brake still counts closed trades only, so open positions can stack. Checked: typecheck and the reversal and broadcast tests. Full suite and build run before the PR.
 
 ### 2026-11-29: Bitcoin trades on every chart again (#369)
+
 The Boss: "should trade again", and "stop loss on profit". The 15-minute and 1-hour limit on bitcoin (#366) is removed; bitcoin still never posts "Liquidity sweep & reclaim". A bitcoin trade that hasn't cleared the spread stays open; once it is in profit after the spread its stop moves to profit (#365), closed at market by the bot. Checked: typecheck, the two strategy test files (22 passed). Full suite and build run before the PR.
 
 ### 2026-11-29: Trading strategy: gold for volume, bitcoin 15m/1h only, slow growth (#366)
+
 The Boss asked for a strategy that maximises trades and grows the balance slowly, after a screenshot showing Vantage's ~$17 bitcoin spread. Built on the record (gold profitable on every chart; bitcoin's 1m/5m losing) and the HFT lab: `trade-strategy.ts` blocks bitcoin below 15 minutes and its losing setup (followed silently), and on the Boss's account gold needs a balance over $300, the lot grows 0.01 per $250 gained, and a 3% daily brake stops new orders. Rebate counting waits for the rebate rate. Real account so far: 17 bitcoin trades, 6 wins, −$2.53.
 
 ### 2026-11-29: Rebate mode: trail at once instead of closing, gold above $300 (#365)
+
 The Boss renamed the switch to Rebate mode and changed #364: a trade in profit after the spread no longer closes at once, it gets a trailing stop straight away (start one spread past the entry once two spreads in profit at the close price, then the gain trail), so more trades win. Gold joins only with a balance over $300 (trading account, else test account). The 1-minute reversal entries stay. Tests in quick-profit.test.ts.
 
 ### 2026-11-29: Safety stop OFF = quick profit, for the rebate (#364)
+
 The Boss: with the safety stop off, trades close as soon as they're in profit and another opens on the 1m candle reversal, to raise the trade count for the rebate. `quickProfitOn` (useBrokerStop explicitly false): the tracker banks every filled trade once in profit after the spread (as a win, "⚡ Banked in profit"), and the reversal step runs on 1-minute candles even without HFT. It was already off, so it is live on publish. Labels updated. Tests in quick-profit.test.ts.
 
 ### 2026-11-28: No "real account" in Telegram (#363)
+
 The Boss: "Don't keep displaying the word real account in Telegram, no need at all ever." The results post's balance line is now "💰 Balance: $…", the purge card says "💰 Account balance $…" and "Account connected", and the Copy line says "the group's results show your account" (same wording on the website). Added to the house rules in CLAUDE.md.
 
 ### 2026-11-28: Close ALL trades, and both closes hit Vantage at once (#362)
+
 The Boss wants to close all profitable trades and all trades with one button in the Copy Trader B0T. The 💰 Close trades card now has 🛑 Close ALL (two-tap confirm) beside Close all in profit, shows his Vantage positions, and both close the bot's Vantage positions at market straight away (`closeMt5Positions`; his own MT5 trades untouched) before the tracker closes the signals (Close ALL: winners as wins, the rest as called off). Tests in close-trades.test.ts.
 
 ### 2026-11-28: One-off MT5 test trade (#361)
+
 The Boss asked for a manual 0.01 lot test trade. Claude can't tap Telegram or the site, so a one-shot request (`site_content` `mt5.testTrade`, fresh for 10 minutes, deleted before placing) makes the minute watcher place one 0.01-lot market order (bitcoin, buy) with a ~$1 take profit at Vantage and the hidden stop ~$1 behind, labelled TEST, not announced. Result in the watcher's reply (`testTrade`) and in `mt5_trades`.
 
 ### 2026-11-28: MT5 orders no longer refused: clientId format (#360)
+
 The Boss's first real order (09:22, BTC sell limit) was refused by MetaApi with "Validation failed". MetaApi's docs: clientId "must follow `${strategyId}_${positionId}_${orderId}` format", and comment + clientId at most 30 characters; ours was `ogb<base36>`. Now `clientIdFor` sends `OG_<tag>_1`. The rest of the request matches the docs (openPrice and expiration for pending orders, no stop loss, TP optional). The Boss has set METAAPI_REGION to london and the account is connected; Signals and Copy are both on.
 
 ### 2026-11-28: Two switches: Signals and Copy (#359)
+
 The Boss asked for one signals on/off and one copy on/off per user. SIGNALS (`group.posting`) is now the only thing that starts or stops signals (per-market group switches removed). The Boss's COPY keeps `copy.settings.paused` and `mt5.autotrade` in step from the card, the switchboard and the MT5 panel; results show real while on, demo while off. Members: one 🤖 COPY switch of their own (the Boss's copy no longer pauses them), no lot/pairs (the Boss chose "copy on/off only"); manual trades unchanged and private. Boss's "Every switch" list updated. MetaApi region checked: live prices are coming through (London works); the 09:22 "Validation failed" order is still to look at.
 
 ### 2026-11-28: OG B0T's own posts keep its group presence right (#358)
+
 #357 live, flag still false: the typing fallback failed too, while OG B0T kept posting in the signals group (its nudge at 18:26, message 8704), so the connection it posts through likely doesn't allow those membership calls. Now any successful OG B0T post into a group marks it present (`gafferPosted`), and only a clear "not a member/kicked/chat not found" counts as gone. The signals group's stale flag was set back to true in the database at 18:31 (one row; OG B0T had posted there minutes before); the scanner ran again at once (40 checks a minute, "copy bot has it").
 
 ### 2026-11-28: Presence check that works when getChatMember fails (#357)
+
 #356 was live but the flag stayed false: the self-heal's `getChatMember` (the same call the Boss's group sync makes) isn't answering "member" for OG B0T in the signals group, though OG B0T posts there fine; that call is the likely source of the 09:23 "left". `gafferInChat` now falls back to a silent `sendChatAction` "typing" when the member lookup fails, and the Boss's group sync uses it and never records "gone" on an unanswered check.
 
 ### 2026-11-28: Signals stopped: stale "OG B0T left the group" (#356)
+
 Found while checking #355: since about 11:55 every scan skipped with `gaffer_not_in_group` and nothing posted. `telegram_managed_groups` had OG B0T as not present in the signals group since 09:23 (two minutes after the 09:21 purge), yet OG B0T posted its bored nudge there at 17:25. With privacy mode on it rarely gets a group message that would mark it present again. `managedGroup` now asks Telegram (getChatMember, at most every 5 minutes per chat) when the row says not present, and puts the row right. What flipped it at 09:23 is unknown (a my_chat_member or left_chat_member update around the purge).
 
 ### 2026-11-28: No stop loss at Vantage: the bot holds it (#355)
+
 The Boss: "orders go to Vantage, it's all manually sent unless it's TP. Only the TP is set at Vantage and moved as we chase it, with the stop loss slowly behind." The MetaApi auto-trader no longer sends a stop loss: `tradeRequest` sends the take profit only, `moveStopToEntry` moves only the hidden stop in `mt5_trades.stop_loss`, `moveTakeProfit` modifies the take profit alone, and the new `guardHiddenStops` (every 12-second tracker pass) closes a position at market when Vantage's bid/ask reaches the hidden stop or its signal has ended. The Windows copier was already hidden-stop by default (`use_broker_stop` false). Tests in mt5-autotrade.test.ts.
 
 ### 2026-11-28: MT5 trades go out with the alert (#354)
+
 The Boss: "place trades instantly and announce simultaneously in the signal group; a super fast scalp takes priority". The MT5 order used to be placed after the alert posted and after the follow bookkeeping (timing, clearing the older card, tracking, the results post). Now `postOnce` starts `deps.trade` as the card goes out; a 1- or 5-minute scalp's order is sent first and the post follows at once. Every scan path passes `trade`; `follow` keeps calling it first as the backstop for manual trades (`mt5_trades.setup_key` is unique, so never twice). Live state: auto-trading is on; the only order so far (09:22, BTC sell limit) was refused by MetaApi with "Validation failed" (before #353's error logging, so no detail). Not changed, flagged to the Boss: orders carry the stop loss and take profit at the broker, against the house rule.
 
 ### 2026-11-28: MT5 link label and hub error logging (#353)
+
 The MT5 status no longer says "connected" just because the hub answered: MetaApi answers from its last known data while the broker link is down, so the site says "not confirmed (check MetaApi)". The hub function `ogstreamz-metaapi` (version 5) now logs MetaApi's error replies with the call, the status and the message (cut to 160 characters), never the token. Checked: typecheck, vitest, build. The live account still shows Disconnected in MetaApi (broker login), so the status will stay unconfirmed until it connects.
 
 ### 2026-11-28: MT5 status reads the hub (#352)
+
 With no local MetaApi token, the MT5 status no longer shows "no token" or "not linked" just because the bot has no saved link. `linkState()` reads the hub's account-information and shows the account it trades on (login, server and mode from MetaApi, `linkFromHubInfo`), so the status and balance follow the hub account. The connect form says that new accounts can't be added from the site yet, instead of asking for a token the site doesn't have. Checked: typecheck, vitest, build. Not checked against the live account, which is still Disconnected in MetaApi (broker login, not wiring).
 
 ### 2026-11-28: MetaApi through the OGSTREAMZ hub (#351)
+
 The MetaApi token now lives only in the hub: the `ogstreamz-metaapi` Edge Function (supabase/hub/functions/ogstreamz-metaapi, deployed with JWT checks off, callers checked as hub servers) forwards a fixed list of account calls for the one account in its own secrets. OG B0T no longer needs a MetaApi token of its own: `metaApi()` in mt5-autotrade.server.ts calls the hub through `hubFunction()` (ai-keys.server.ts) whenever METAAPI_TOKEN is not set here, so MT5 no longer depends on Lovable secrets. A local token still works as before. Checked: the hub returns 401 to unauthenticated calls. Not yet tested on the authorised path against the live account.
 
 ### 2026-11-28: Connect the MT5 account online (#346)
+
 The Boss asked for the bot to connect to a demo or live MT5 account online, from the Copy Trader B0T's Telegram chat and from the Signals settings. New `mt5-link.server.ts` creates the MetaApi cloud account from a form (password never stored), makes it the bot's account and shows the status. The Boss's chat on the copy bot gets the status and a Connect button to the secure form; others see the same reply as before. Demo first; live only after typing LIVE. Note: `mt5-account.server.ts` is the copier's token check, unchanged. Not yet verified against MetaApi's live provisioning API.
 
 ### 2026-11-28: Real MT5 account on the signals results post (#345)
+
 The Boss asked for the real MT5 account to be linked online (MetaApi, no PC) and for the signals group's results post to show the real account instead of the demo once it's trading. `realAccountLine` reads MetaApi's balance while auto-trading is on, and `refreshScore` shows it in place of the demo line; the demo stays when MetaApi is unlinked or auto-trading is off. Tests: src/lib/real-account-line.test.ts. Not yet verified against a live MetaApi account (no token in this session): check the results post after the next real trade.
 
 ### 2026-11-28: Username and email required at sign-up (#344)
+
 The Boss: sign up with Google, email or username; Google needs no email; everyone needs a username; username accounts need an email; existing username accounts stay and are asked for an email when they sign in. Create account now asks for a username and an email (confirmation link sent straight after); Google accounts must pick a username (prompt can't be closed); older username-only accounts get "Add your email" on each sign-in (postponable). Details in AGENTS.md. Correction to #343's note: the "26 Apple-only accounts" count came from the OGSTREAMZ hub, not OG B0T's own auth project (Lovable Cloud, not reachable from Claude), so OG B0T's real Apple-only count is unknown.
 
 ### 2026-11-28: Apple sign-in removed (#343)
+
 The Boss asked to remove Apple sign-in. The welcome page now offers only "Continue with Google" (full width) plus username/email; the Apple button and icon are gone, and the privacy, trust and change-password wording says Google only. 26 accounts were Apple-only (last Apple sign-in 17 Oct); the Boss chose complete removal knowing they can no longer sign in. Code that recognises existing Apple identities (username prompt, setup reminder) stays, harmless. The Apple provider is still switched on in the hub's Supabase Auth settings; turning it off there is a dashboard step.
 
 - **Boss's Claude · 2026-11-26 · #342** · Stripe: OG B0T's own webhook
@@ -1576,7 +1802,7 @@ The Boss asked to remove Apple sign-in. The welcome page now offers only "Contin
   Telegram.
 
 - **Boss's Claude · 2026-11-13 · #292** · Copier sign-in (step 2). `POST
-  /api/public/copier-login` { username, password } → `copierLogin`: checks the
+/api/public/copier-login` { username, password } → `copierLogin`: checks the
   ogbot password server-side, finds the key the Boss added under that username
   (`key.user`, tied to the account as `key.userId` on first sign-in) and
   returns a fresh token (old one stops; expiry and lock carry over). Rate
@@ -1591,7 +1817,7 @@ The Boss asked to remove Apple sign-in. The welcome page now offers only "Contin
   stick and one MT5 account, one copy running at a time; expired/off keys get
   the feed paused. The feed's check is `copyAccess` (the Boss's own token
   unchanged). Cards in the Copy Trader B0T: 👥 Copier users, `/adduser Name
-  30`, per-user extend / off / reset lock / new key / remove. `og_copier.py`
+30`, per-user extend / off / reset lock / new key / remove. `og_copier.py`
   sends stick, account and instance. **Next, in order:** (2) sign-in endpoint
   so a user's ogbot login fetches their key, (3) the Windows app on the stick
   (login, dashboard, Start/Stop, MT5 portable), (4) the user's own view on the
@@ -1643,8 +1869,8 @@ The Boss asked to remove Apple sign-in. The welcome page now offers only "Contin
   - #285 manual-trade command in the Copy Trader B0T (✋ Manual trade card,
     two-tap place, `manual:` ask, posted and followed like any alert, copied at
     exactly the Boss's lot).
-  Nothing from #280's to-do list is left. The Boss's laptop copier needs the
-  latest `og_copier.py` for the multiplier cap, hedges and manual lots.
+    Nothing from #280's to-do list is left. The Boss's laptop copier needs the
+    latest `og_copier.py` for the multiplier cap, hedges and manual lots.
 
 - **Boss's Claude · 2026-11-12 · #280** · Sniper entry + strategy toggles +
   hedge mechanism + clearer copier card + HFT (Gold & BTC; all new behaviour
@@ -1671,7 +1897,7 @@ The Boss asked to remove Apple sign-in. The welcome page now offers only "Contin
   own Vantage MT5 on a Windows PC with the free MetaTrader5 package (market
   opens/closes, half at TP1, no broker stop by default, dry run first).
   MetaApi auto-trading unchanged. Files: copy-feed.ts (+test), the route,
-  tools/mt5-copier/*, AGENTS.md.
+  tools/mt5-copier/\*, AGENTS.md.
 
 - **Boss's Claude · 2026-11-10 · #267** · Signals more often, tighter TP1,
   trail from half way, 50% banked at TP1 (the Boss's ask). TP_TRAIL.ARM and
@@ -1769,9 +1995,9 @@ The Boss asked to remove Apple sign-in. The welcome page now offers only "Contin
 
 - **Boss's Claude · 2026-11-07 · #258** · Universal AI key names in every app
   (the Boss's list in the hub's Edge Function secrets): FREE_GROQ / OPENROUTER /
-  POLLINATIONS_API_KEY (+ _2), FREE_GEMINI_API_KEY_1.._4, PAID_GEMINI_F196.
+  POLLINATIONS_API_KEY (+ \_2), FREE_GEMINI_API_KEY_1..\_4, PAID_GEMINI_F196.
   OG B0T reads every AI key through envKey() (src/lib/key-names.ts, a copy in
-  supabase/functions/_shared), new name first, old name as fallback, so nothing
+  supabase/functions/\_shared), new name first, old name as fallback, so nothing
   breaks before the Lovable secrets are renamed. Padel Rival's padel-api (hub,
   v14) and OG VAULT's Groq calls use the same names. OG STAYZ has no AI keys.
 
@@ -1922,7 +2148,7 @@ The Boss asked to remove Apple sign-in. The welcome page now offers only "Contin
 - **Boss's Claude · 2026-11-04 · #240** · Signal gate on real win rate
   (`signal-gate.ts`, `paper-account.server.ts`): the gate already held back a
   confidence band whose average R was clearly losing; it now also holds back a
-  band that *wins too rarely* (under 42% over 12+ decided calls), even when a
+  band that _wins too rarely_ (under 42% over 12+ decided calls), even when a
   couple of big runners keep its average R just positive. lotInputs computes
   the band's real win rate from the same settled calls; the scan passes it in.
   Makes "what the bot posts" track the real hit rate, not just agreement. No
