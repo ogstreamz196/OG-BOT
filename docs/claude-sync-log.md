@@ -398,6 +398,9 @@ merged work, not open work.
 
 ## Log
 
+### 2026-12-20 · Boss's Claude · #629 Bank profit before it turns back, and re-enter
+The Boss turned aim low off and asked to "realise profits before they go back into loss ... re enter again if need be". The flood trail now locks 80% of the gain (was 50%) from 2 spreads up (was 2.4), and trades closed in profit no longer block re-entry under the stacking limit. Bitcoin candle replay: an earlier start lost more, keeping more won in both halves. A 24-hour check is scheduled for 2026-12-21 16:44 UTC.
+
 ### 2026-12-20 · Boss's Claude · #628 HFT and flood: each side benched on its own, judged on the last 10
 "Tweak the hft n flood so they counter balance the losses." Wins were small (a quarter to a third of the target) while losses took nearly the whole stop. Replays on 21 days: benching each side (buy/sell) on its own last 10 trades cut −$596 to −$375. Bigger lots on winners and a fixed-dollar early loss cut both made things worse, so they weren't built. Also fixed the shared `flood-record` cache reading different columns in the trade gate and flood fill. HFT/flood still loses money after this; the newest 10 days didn't improve in the replay.
 

@@ -309,16 +309,19 @@ describe("flood quality (the Boss, 2026-12-09)", () => {
   });
 });
 
-describe("flood trail from clear of the spread (the Boss, 2026-12-10)", () => {
+describe("flood trail from clear of the spread (the Boss, 2026-12-10; keeps more from 2026-12-20)", () => {
   const b = { direction: "BUY" as const, entry: 3800, stop: 3795 };
   it("waits until the trade is clear of the spread", () => {
-    expect(floodTrailStop(b, 3801, 0.5)).toBeNull();
+    expect(floodTrailStop(b, 3800.9, 0.5)).toBeNull();
   });
-  it("then locks half the gain and only moves forward", () => {
-    expect(floodTrailStop(b, 3802, 0.5)).toBe(3801);
-    expect(floodTrailStop({ ...b, stop: 3801 }, 3802, 0.5)).toBeNull();
-    expect(floodTrailStop({ ...b, stop: 3801 }, 3803, 0.5)).toBe(3801.5);
-    expect(floodTrailStop({ direction: "SELL", entry: 50000, stop: 50200 }, 49950, 17)).toBe(49975);
+  it("then locks 80% of the gain and only moves forward", () => {
+    expect(floodTrailStop(b, 3801, 0.5)).toBeCloseTo(3800.8);
+    expect(floodTrailStop(b, 3802, 0.5)).toBeCloseTo(3801.6);
+    expect(floodTrailStop({ ...b, stop: 3801.6 }, 3802, 0.5)).toBeNull();
+    expect(floodTrailStop({ ...b, stop: 3801.6 }, 3803, 0.5)).toBeCloseTo(3802.4);
+    expect(floodTrailStop({ direction: "SELL", entry: 50000, stop: 50200 }, 49950, 17)).toBeCloseTo(
+      49960,
+    );
   });
 });
 
