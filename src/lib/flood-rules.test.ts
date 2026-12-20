@@ -21,6 +21,7 @@ import {
   hourBenched,
   streakPaused,
   BENCH_PF,
+  sideBenched,
 } from "./flood-rules";
 
 const plan = {
@@ -382,5 +383,36 @@ describe("the bench by hour (the Boss, 2026-12-10)", () => {
     ];
     expect(hourBenched(rows, "XAUUSD", Date.UTC(2026, 11, 12, 19, 30))).toBe(true);
     expect(hourBenched(rows, "XAUUSD", Date.UTC(2026, 11, 12, 13, 30))).toBe(false);
+  });
+});
+
+describe("each side judged on its own, and quicker (the Boss, 2026-12-20)", () => {
+  const at = (i: number) => new Date(Date.UTC(2026, 11, 20, 10, i)).toISOString();
+  const row = (i: number, direction: string, profit: number) => ({
+    market: "XAUUSD",
+    direction,
+    opened_at: at(i),
+    closed_at: at(i),
+    profit,
+  });
+  it("benches gold buys that keep losing while its sells win", () => {
+    const rows = [
+      ...Array.from({ length: 6 }, (_, i) => row(i, "BUY", -5)),
+      ...Array.from({ length: 14 }, (_, i) => row(10 + i, "SELL", 3)),
+    ];
+    expect(sideBenched(rows, "XAUUSD", "BUY")).toBe(true);
+    expect(sideBenched(rows, "XAUUSD", "SELL")).toBe(false);
+  });
+  it("reacts on the last 10 trades, not 20", () => {
+    const rows = [
+      ...Array.from({ length: 10 }, (_, i) => row(i, "SELL", 4)),
+      ...Array.from({ length: 10 }, (_, i) => row(20 + i, "SELL", -2)),
+    ];
+    expect(marketBenched(rows, "XAUUSD")).toBe(false);
+    expect(sideBenched(rows, "XAUUSD", "SELL")).toBe(true);
+  });
+  it("needs at least 5 trades on a side", () => {
+    const rows = Array.from({ length: 4 }, (_, i) => row(i, "BUY", -5));
+    expect(sideBenched(rows, "XAUUSD", "BUY")).toBe(false);
   });
 });

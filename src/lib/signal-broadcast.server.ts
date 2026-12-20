@@ -889,15 +889,19 @@ export async function maybeFloodFill(admin: Admin, deps: ScanDeps): Promise<stri
     // 15-minute trend's way when it's clean, and no market-session that keeps losing for flood.
     const { cached } = await import("./server-cache");
     const { sessionOf } = await import("./market-record");
+    // The same columns as placeAutoTrade's read: they share this cache key (the strategy bench needs strategy).
     const floodRows = await cached("flood-record", 5 * 60_000, async () => {
-      const { data } = await admin
-        .from("mt5_trades")
-        .select("market, opened_at, profit")
-        .eq("flood", true)
-        .eq("status", "closed")
-        .gte("closed_at", new Date(Date.now() - rules.FLOOD_REC_DAYS * 86_400_000).toISOString())
-        .limit(2000);
-      return (data ?? []) as import("./flood-rules").FloodResult[];
+      const read = (cols: string) =>
+        admin
+          .from("mt5_trades")
+          .select(cols)
+          .eq("flood", true)
+          .eq("status", "closed")
+          .gte("closed_at", new Date(Date.now() - rules.FLOOD_REC_DAYS * 86_400_000).toISOString())
+          .limit(2000);
+      let { data, error } = await read(rules.FLOOD_RECORD_COLS);
+      if (error) ({ data } = await read(rules.FLOOD_RECORD_COLS_OLD));
+      return (data ?? []) as unknown as import("./flood-rules").FloodResult[];
     }).catch(() => [] as import("./flood-rules").FloodResult[]);
     const htf = (m: string) =>
       cached(`flood-htf:${m}`, 5 * 60_000, async () => {
@@ -905,13 +909,13 @@ export async function maybeFloodFill(admin: Admin, deps: ScanDeps): Promise<stri
         const sm = r?.summary;
         return sm ? { direction: sm.direction, quality: sm.quality as string } : null;
       }).catch(() => null);
-    const marketOk = (m: string) =>
+    const marketOk = (m: string, dir: string) =>
       rules.floodHoursOk(m) &&
       rules.floodSpreadOk(m, spreads[m]) &&
       // A losing market or session sits on the bench with a test trade every few hours (keep learning, 2026-12-10).
       (!(
         rules.floodSessionOff(floodRows, m, sessionOf) ||
-        rules.marketBenched(floodRows, m) ||
+        rules.sideBenched(floodRows, m, dir) ||
         rules.hourBenched(floodRows, m)
       ) ||
         rules.probationDue(
@@ -926,7 +930,8 @@ export async function maybeFloodFill(admin: Admin, deps: ScanDeps): Promise<stri
     for (const s of rules.floodPicks(built as (Built & { plan?: FloodPlan })[])) {
       if (placed >= slots) break;
       const p = s.plan as FloodPlan;
-      if (!marketOk(p.market) || !rules.trendAllows(p.direction, await htf(p.market))) continue;
+      if (!marketOk(p.market, p.direction) || !rules.trendAllows(p.direction, await htf(p.market)))
+        continue;
       const dp = p.decimals ?? s.summary?.decimals ?? 2;
       // Bitcoin: tighter entry and take profit (the Boss, 2026-12-07), from the price the signal was built at.
       const tight = rules.floodLevels(p, dp, s.summary?.price);
@@ -950,7 +955,7 @@ export async function maybeFloodFill(admin: Admin, deps: ScanDeps): Promise<stri
     // The grid: limits at the top (sells) and bottom (buys) of each ranging market, straight to the account.
     let grid = 0;
     for (const [m, box] of boxes) {
-      if (!marketOk(m)) continue;
+      if (!marketOk(m, "BUY") && !marketOk(m, "SELL")) continue;
       const trend = await htf(m);
       const spread = Number(spreads[m]);
       const s = built[markets.indexOf(m)];
@@ -959,7 +964,7 @@ export async function maybeFloodFill(admin: Admin, deps: ScanDeps): Promise<stri
       if (!(spread > 0) || !Number.isFinite(price)) continue;
       for (const o of rules
         .rangeGrid(box, price, spread, dp)
-        .filter((g) => rules.trendAllows(g.direction, trend))) {
+        .filter((g) => rules.trendAllows(g.direction, trend) && marketOk(m, g.direction))) {
         const r = await mt5
           .placeAutoTrade(admin, {
             market: m,
