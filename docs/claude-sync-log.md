@@ -398,6 +398,10 @@ merged work, not open work.
 
 ## Log
 
+### 2026-12-20 · Boss's Claude · #627 Learning from 7 losses in a row: the profit-factor bench and the 4-loss pause
+
+The 7 losses were all grid BTC sells, layers stacked in one range that stopped out together as BTC broke upwards (06:00 and 13:09 UTC). New: the bench also catches a record that wins often but loses more (`BENCH_PF` 0.9), and a strategy that just lost 4 in a row on a market sits out there for 2 hours (`streakPaused`). In the 21-day replay the PF bench skips −$300 of flood/HFT trades (the old rule skipped −$146), and every trade the pause would have skipped was a loser. A grid backtest on BTC 1-minute candles found no setting that makes money (every variant had PF under 0.85 on the unseen Nov–Dec data), so the grid constants weren't changed. Flood/HFT overall: 983 trades, −$857.63 in 21 days.
+
 ### 2026-12-20 · Boss's Claude · #626 PC update reports and an "Update engine now" button
 The site builds the engine fine (7eb976dd2830) but the PC stays on 3a8b449fdb45. The starter now reports how each update
 goes to `signals.engine.update` (with its log tail), and the PC engine panel can order an engine update.

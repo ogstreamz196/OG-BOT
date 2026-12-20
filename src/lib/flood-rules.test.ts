@@ -1,5 +1,27 @@
 import { describe, expect, it } from "vitest";
-import { BTC_FLOOD, closerTp, floodCard, floodLevels, floodPicks, floodSlots, breakEvenStop, floodTrailStop, floodHoursOk, floodSessionOff, floodSpreadOk, rangeBox, rangeFloodStop, rangeFloodUsd, rangeGrid, trendAllows, marketBenched, probationDue, hourBenched } from "./flood-rules";
+import {
+  BTC_FLOOD,
+  closerTp,
+  floodCard,
+  floodLevels,
+  floodPicks,
+  floodSlots,
+  breakEvenStop,
+  floodTrailStop,
+  floodHoursOk,
+  floodSessionOff,
+  floodSpreadOk,
+  rangeBox,
+  rangeFloodStop,
+  rangeFloodUsd,
+  rangeGrid,
+  trendAllows,
+  marketBenched,
+  probationDue,
+  hourBenched,
+  streakPaused,
+  BENCH_PF,
+} from "./flood-rules";
 
 const plan = {
   direction: "BUY" as const,
@@ -139,15 +161,39 @@ describe("both sides of a market (the Boss, 2026-12-05)", () => {
 });
 
 describe("bitcoin flood, tighter (the Boss, 2026-12-07)", () => {
-  const btc = { direction: "BUY" as const, entry: 45500, stop: 43500, targets: [47500, 49500, 51500], confidencePct: 82, market: "BTCUSD", entryType: "limit" };
+  const btc = {
+    direction: "BUY" as const,
+    entry: 45500,
+    stop: 43500,
+    targets: [47500, 49500, 51500],
+    confidencePct: 82,
+    market: "BTCUSD",
+    entryType: "limit",
+  };
   it("waits half as far from the price and takes profit at 0.3 of the stop", () => {
     // price 46000, limit 500 below → 250 below; stop distance 2000 × 0.3 = 600.
-    expect(floodLevels(btc, 2, 46000)).toMatchObject({ entry: 45750, stop: 45150, targets: [46350, 46950, 47550] });
+    expect(floodLevels(btc, 2, 46000)).toMatchObject({
+      entry: 45750,
+      stop: 45150,
+      targets: [46350, 46950, 47550],
+    });
     const sell = { ...btc, direction: "SELL" as const, entry: 46500, stop: 48500 };
-    expect(floodLevels(sell, 2, 46000)).toMatchObject({ entry: 46250, stop: 46850, targets: [45650, 45050, 44450] });
+    expect(floodLevels(sell, 2, 46000)).toMatchObject({
+      entry: 46250,
+      stop: 46850,
+      targets: [45650, 45050, 44450],
+    });
   });
   it("never goes under the minimum distance", () => {
-    expect(floodLevels({ ...btc, stop: 45300 }, 2, 46000)).toMatchObject({ entry: 45750, stop: 45750 - BTC_FLOOD.minDist, targets: [45750 + BTC_FLOOD.minDist, 45750 + 2 * BTC_FLOOD.minDist, 45750 + 3 * BTC_FLOOD.minDist] });
+    expect(floodLevels({ ...btc, stop: 45300 }, 2, 46000)).toMatchObject({
+      entry: 45750,
+      stop: 45750 - BTC_FLOOD.minDist,
+      targets: [
+        45750 + BTC_FLOOD.minDist,
+        45750 + 2 * BTC_FLOOD.minDist,
+        45750 + 3 * BTC_FLOOD.minDist,
+      ],
+    });
   });
   it("leaves market orders, wrong-side limits and a missing price where they are", () => {
     expect(floodLevels({ ...btc, entryType: "market" }, 2, 46000).entry).toBe(45500);
@@ -155,7 +201,11 @@ describe("bitcoin flood, tighter (the Boss, 2026-12-07)", () => {
     expect(floodLevels(btc, 2).entry).toBe(45500);
   });
   it("gold and forex keep their levels", () => {
-    expect(floodLevels({ ...plan, market: "XAUUSD", entryType: "limit" }, 2, 4010)).toMatchObject({ entry: 4000, stop: 3998, targets: [4002, 4004, 4006] });
+    expect(floodLevels({ ...plan, market: "XAUUSD", entryType: "limit" }, 2, 4010)).toMatchObject({
+      entry: 4000,
+      stop: 3998,
+      targets: [4002, 4004, 4006],
+    });
   });
 });
 
@@ -198,13 +248,21 @@ describe("range box and grid (the Boss, 2026-12-07)", () => {
     expect(rangeBox(cs)).toEqual({ top: 110, bottom: 100, height: 10 });
   });
   it("isn't a range when price trends through", () => {
-    const trend = Array.from({ length: 60 }, (_, i) => ({ h: 100 + i + 1, l: 100 + i, c: 100 + i + 0.5 }));
+    const trend = Array.from({ length: 60 }, (_, i) => ({
+      h: 100 + i + 1,
+      l: 100 + i,
+      c: 100 + i + 0.5,
+    }));
     expect(rangeBox(trend)).toBeNull();
   });
   it("lays sells under the top and buys over the bottom, sized from the range", () => {
     const g = rangeGrid({ top: 110, bottom: 100, height: 10 }, 105, 0.2, 2);
-    expect(g.filter((o) => o.direction === "SELL").map((o) => o.entry)).toEqual([109.5, 108.5, 107.5]);
-    expect(g.filter((o) => o.direction === "BUY").map((o) => o.entry)).toEqual([100.5, 101.5, 102.5]);
+    expect(g.filter((o) => o.direction === "SELL").map((o) => o.entry)).toEqual([
+      109.5, 108.5, 107.5,
+    ]);
+    expect(g.filter((o) => o.direction === "BUY").map((o) => o.entry)).toEqual([
+      100.5, 101.5, 102.5,
+    ]);
     const top = g.find((o) => o.direction === "SELL")!;
     expect(top.stop).toBe(112);
     expect(top.tp).toBe(105.5);
@@ -276,6 +334,29 @@ describe("keep learning: the bench and probation (the Boss, 2026-12-10)", () => 
     const winning = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((i) => row(i, i % 2 ? 4 : -3));
     expect(marketBenched(winning, "XAUJPY")).toBe(false);
   });
+  it("benches a record that wins often but loses more than it wins (the 2026-12-20 grid)", () => {
+    // 10 of 20 win $2, 10 lose $4: 50% won, so the old win-rate test let it trade on.
+    const grid = Array.from({ length: 20 }, (_, i) => row(i, i % 2 ? 2 : -4));
+    expect(marketBenched(grid, "XAUJPY")).toBe(true);
+    expect(BENCH_PF).toBe(0.9);
+    // Losing a little with wins nearly paying for losses stays on.
+    const close = Array.from({ length: 20 }, (_, i) => row(i, i % 2 ? 3.8 : -4));
+    expect(marketBenched(close, "XAUJPY")).toBe(false);
+  });
+  it("pauses after 4 losses in a row for 2 hours", () => {
+    const now = Date.UTC(2026, 11, 20, 13);
+    const t = (minsAgo: number, profit: number) => ({
+      market: "BTCUSD",
+      opened_at: new Date(now - (minsAgo + 5) * 60_000).toISOString(),
+      closed_at: new Date(now - minsAgo * 60_000).toISOString(),
+      profit,
+    });
+    const streak = [t(10, -4), t(20, -3), t(30, -4), t(40, -3), t(50, 2)];
+    expect(streakPaused(streak, "BTCUSD", now)).toBe(true);
+    expect(streakPaused(streak, "BTCUSD", now + 3 * 3_600_000)).toBe(false); // the pause is over
+    expect(streakPaused([t(10, -4), t(20, 1), t(30, -4), t(40, -3)], "BTCUSD", now)).toBe(false);
+    expect(streakPaused(streak.slice(0, 3), "BTCUSD", now)).toBe(false); // only 3
+  });
   it("lets one test trade through every 4 hours", () => {
     const now = Date.UTC(2026, 11, 10, 12);
     expect(probationDue(null, now)).toBe(true);
@@ -288,8 +369,16 @@ describe("the bench by hour (the Boss, 2026-12-10)", () => {
   it("benches a market's losing hour and leaves its other hours trading", () => {
     const at = (day: number, h: number) => new Date(Date.UTC(2026, 11, day, h, 5)).toISOString();
     const rows = [
-      ...Array.from({ length: 10 }, (_, i) => ({ market: "XAUUSD", opened_at: at(i + 1, 19), profit: i % 5 === 0 ? 4 : -5 })),
-      ...Array.from({ length: 10 }, (_, i) => ({ market: "XAUUSD", opened_at: at(i + 1, 13), profit: i % 3 === 0 ? -5 : 4 })),
+      ...Array.from({ length: 10 }, (_, i) => ({
+        market: "XAUUSD",
+        opened_at: at(i + 1, 19),
+        profit: i % 5 === 0 ? 4 : -5,
+      })),
+      ...Array.from({ length: 10 }, (_, i) => ({
+        market: "XAUUSD",
+        opened_at: at(i + 1, 13),
+        profit: i % 3 === 0 ? -5 : 4,
+      })),
     ];
     expect(hourBenched(rows, "XAUUSD", Date.UTC(2026, 11, 12, 19, 30))).toBe(true);
     expect(hourBenched(rows, "XAUUSD", Date.UTC(2026, 11, 12, 13, 30))).toBe(false);

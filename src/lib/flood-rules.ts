@@ -41,7 +41,10 @@ export function rangeFloodStop(tpMove: number, spread: number): number | null {
  */
 export const RANGE_CANDLES = 60;
 export type RangeBox = { top: number; bottom: number; height: number };
-export function rangeBox(cs: { h: number; l: number; c: number }[], n = RANGE_CANDLES): RangeBox | null {
+export function rangeBox(
+  cs: { h: number; l: number; c: number }[],
+  n = RANGE_CANDLES,
+): RangeBox | null {
   const box = cs.slice(-n);
   if (box.length < n) return null;
   const top = Math.max(...box.map((c) => c.h));
@@ -90,10 +93,20 @@ export function rangeGrid(box: RangeBox, price: number, spread: number, dp: numb
   for (const d of GRID_DEPTHS.slice(0, GRID_LAYERS)) {
     const sell = box.top - d * h;
     if (sell > price + spread)
-      out.push({ direction: "SELL", entry: r(sell), stop: r(box.top + GRID_STOP_OUT * h), tp: r(sell - GRID_TP * h) });
+      out.push({
+        direction: "SELL",
+        entry: r(sell),
+        stop: r(box.top + GRID_STOP_OUT * h),
+        tp: r(sell - GRID_TP * h),
+      });
     const buy = box.bottom + d * h;
     if (buy < price - spread)
-      out.push({ direction: "BUY", entry: r(buy), stop: r(box.bottom - GRID_STOP_OUT * h), tp: r(buy + GRID_TP * h) });
+      out.push({
+        direction: "BUY",
+        entry: r(buy),
+        stop: r(box.bottom - GRID_STOP_OUT * h),
+        tp: r(buy + GRID_TP * h),
+      });
   }
   return out;
 }
@@ -135,7 +148,12 @@ export function trendAllows(
  */
 export const FLOOD_REC_DAYS = 14;
 export const FLOOD_REC_MIN = 25;
-export type FloodResult = { market: string; opened_at: string | null; profit: number | null };
+export type FloodResult = {
+  market: string;
+  opened_at: string | null;
+  profit: number | null;
+  closed_at?: string | null;
+};
 export function floodSessionOff(
   rows: FloodResult[],
   market: string,
@@ -160,10 +178,17 @@ export function floodSessionOff(
  * other markets carry on, so frequency moves to what's working. A benched market is never shut for good: one trade
  * is let through every PROBATION_HOURS as a test, and the newest results decide, so it comes back as soon as it
  * wins again. The same probation lets a losing session (floodSessionOff) test itself. Pure.
+ *
+ * Losing money while winning often counts too (the Boss, 2026-12-20: "I just had 7 losses in a row. Learn from it").
+ * The grid won about half its trades but its losses were twice its wins, so the win-rate test never benched it. Now
+ * a record losing money is benched when it wins under BENCH_WIN of its trades OR its wins pay under BENCH_PF of its
+ * losses (profit factor). Replayed on the account's last 21 days of HFT trades (983, -$858): the old rule held back
+ * 110 trades worth -$146, this one 500 worth -$300; every trade it newly holds back was a net loser.
  */
 export const BENCH_MIN = 8;
 export const BENCH_LAST = 20;
 export const BENCH_WIN = 0.4;
+export const BENCH_PF = 0.9;
 export const PROBATION_HOURS = 4;
 export function marketBenched(rows: FloodResult[], market: string): boolean {
   const mine = rows
@@ -173,7 +198,26 @@ export function marketBenched(rows: FloodResult[], market: string): boolean {
   if (mine.length < BENCH_MIN) return false;
   const pnl = mine.reduce((a, r) => a + Number(r.profit), 0);
   const wins = mine.filter((r) => Number(r.profit) > 0).length / mine.length;
-  return pnl < 0 && wins < BENCH_WIN;
+  const won = mine.reduce((a, r) => a + Math.max(0, Number(r.profit)), 0);
+  const lost = mine.reduce((a, r) => a + Math.max(0, -Number(r.profit)), 0);
+  return pnl < 0 && (wins < BENCH_WIN || (lost > 0 && won / lost < BENCH_PF));
+}
+
+/**
+ * A losing streak pauses (the Boss, 2026-12-20, after 7 losses in a row): when the last STREAK_LOSSES trades all
+ * lost and the newest closed under STREAK_PAUSE_MIN minutes ago, no new trade of that record for now. Replayed on
+ * 21 days of every strategy's trades: it held back 11 trades, all losers (-$12.73). Pure.
+ */
+export const STREAK_LOSSES = 4;
+export const STREAK_PAUSE_MIN = 120;
+export function streakPaused(rows: FloodResult[], market: string, now = Date.now()): boolean {
+  const mine = rows
+    .filter((r) => r.market === market && r.opened_at && Number.isFinite(Number(r.profit)))
+    .sort((a, b) => Date.parse(b.opened_at as string) - Date.parse(a.opened_at as string))
+    .slice(0, STREAK_LOSSES);
+  if (mine.length < STREAK_LOSSES || mine.some((r) => Number(r.profit) >= 0)) return false;
+  const last = Math.max(...mine.map((r) => Date.parse(r.closed_at ?? "") || 0));
+  return last > 0 && now - last < STREAK_PAUSE_MIN * 60_000;
 }
 /**
  * The bench by hour (the Boss, 2026-12-10: "All", for "bench by hour, not just by session"). The account's 14 days
@@ -278,7 +322,13 @@ export function floodLevels<T extends Plan>(plan: T, dp: number, price?: number)
   const btc = plan.market?.startsWith("BTC") ?? false;
   let entry = plan.entry;
   // Bitcoin's limit waits closer to the price: only a limit on the right side (a buy below, a sell above) moves.
-  if (btc && plan.entryType === "limit" && price !== undefined && Number.isFinite(price) && sign * (price - entry) > 0) {
+  if (
+    btc &&
+    plan.entryType === "limit" &&
+    price !== undefined &&
+    Number.isFinite(price) &&
+    sign * (price - entry) > 0
+  ) {
     entry = Number((price + (entry - price) * BTC_FLOOD.entryShare).toFixed(dp));
   }
   const dist = Math.abs(plan.entry - plan.stop);
@@ -486,7 +536,8 @@ export function mirrorLimit<
 export const FLOOD_NEWS_BEFORE = 15;
 export const FLOOD_NEWS_AFTER = 60;
 export const FLOOD_NEWS_AFTER_BIG = 90;
-const BIG_NEWS = /rate decision|interest rate|fomc|fed chair|cpi|non-?farm|payroll|employment change|monetary policy/i;
+const BIG_NEWS =
+  /rate decision|interest rate|fomc|fed chair|cpi|non-?farm|payroll|employment change|monetary policy/i;
 export type NewsEvent = { title: string; currency: string; at: number; impact: string };
 export function floodNewsCurrencies(market: string): string[] {
   const m = market.toUpperCase();
@@ -495,7 +546,11 @@ export function floodNewsCurrencies(market: string): string[] {
     out.add(m.slice(0, 3));
     out.add(m.slice(3, 6));
   }
-  if (/^(XAU|XAG|BTC|ETH|SOL|XRP|BNB|ADA|DOT|LTC|TRX|DOGE)/.test(m) || /^(US30|NAS100|US500|SPX|USTEC)/.test(m)) out.add("USD");
+  if (
+    /^(XAU|XAG|BTC|ETH|SOL|XRP|BNB|ADA|DOT|LTC|TRX|DOGE)/.test(m) ||
+    /^(US30|NAS100|US500|SPX|USTEC)/.test(m)
+  )
+    out.add("USD");
   if (/^(GER40|DE40)/.test(m)) out.add("EUR");
   if (/^UK100/.test(m)) out.add("GBP");
   return [...out];
@@ -517,7 +572,11 @@ export function floodNewsPause(market: string, news: NewsEvent[], now = Date.now
  * Whether a waiting order's fill window is over (its expiry, or a day after it was made when it has none), with
  * two minutes' grace. Found 2026-12-20: waiting orders kept "waiting" long past their window. Pure.
  */
-export function pendingPastWindow(expiresAt: string | null | undefined, createdAt: string, now = Date.now()): boolean {
+export function pendingPastWindow(
+  expiresAt: string | null | undefined,
+  createdAt: string,
+  now = Date.now(),
+): boolean {
   const set = Date.parse(expiresAt ?? "");
   const end = Number.isFinite(set) ? set : Date.parse(createdAt) + 24 * 3_600_000;
   return Number.isFinite(end) && now > end + 2 * 60_000;
