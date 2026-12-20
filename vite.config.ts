@@ -40,6 +40,9 @@ function subAppPackages() {
 // every build so the PC always gets what's deployed (served by /api/public/signal-engine). Never fails the build:
 // on any error the engine module is empty and the PC keeps running its current version.
 let engineCode: Promise<string> | null = null;
+// Why the last build failed, served (with the version) at ?file=engine-status so a stuck PC can be explained
+// (2026-12-20: the PC sat on one version for a week and nothing said why).
+let engineError = "";
 function signalEngine() {
   const id = "\0virtual:signal-engine";
   return {
@@ -49,11 +52,16 @@ function signalEngine() {
       if (s !== id) return null;
       engineCode ??= import("./tools/signal-engine/build.mjs")
         .then((m) => m.buildEngine())
-        .catch((e: Error) => {
-          console.warn(`[signal-engine] not built: ${e.message}`);
+        .catch((e: Error & { errors?: { text?: string; location?: { file?: string; line?: number } }[] }) => {
+          const first = e.errors?.[0];
+          engineError = (
+            first ? `${first.text ?? ""} (${first.location?.file ?? "?"}:${first.location?.line ?? "?"})` : e.message
+          ).slice(0, 400);
+          console.warn(`[signal-engine] not built: ${engineError}`);
           return "";
         });
-      return `export default ${JSON.stringify(await engineCode)};`;
+      const code = await engineCode;
+      return `export default ${JSON.stringify(code)};\nexport const buildError = ${JSON.stringify(engineError)};`;
     },
   };
 }
