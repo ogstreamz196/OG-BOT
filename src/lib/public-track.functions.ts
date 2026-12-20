@@ -71,8 +71,12 @@ export const listPublicCommunityTracks = createServerFn({ method: "GET" }).handl
       .neq("revealed", false)
       .not("audio_path", "is", null)
       .order("completed_at", { ascending: false })
-      .limit(30);
-    const rows = (songs ?? []).filter((s) => s.audio_path);
+      .limit(60);
+    // One card per song (each prompt makes two versions with the same title), and a short style label.
+    const { oncePerTitle, shortStyle } = await import("@/lib/track-style");
+    const rows = oncePerTitle(
+      (songs ?? []).filter((s) => s.audio_path).map((s) => ({ ...s, title: s.title || "OG B0T track" })),
+    );
     if (rows.length === 0) return [];
     const { fullSongUrls } = await import("@/lib/song-audio.server");
     const urlBy = await fullSongUrls(supabaseAdmin, rows, 60 * 60);
@@ -80,7 +84,7 @@ export const listPublicCommunityTracks = createServerFn({ method: "GET" }).handl
       .map((r) => ({
         id: r.id,
         title: r.title || "OG B0T track",
-        style: r.style,
+        style: shortStyle(r.style),
         coverUrl: r.cover_url,
         audioUrl: urlBy.get(r.id) ?? "",
       }))

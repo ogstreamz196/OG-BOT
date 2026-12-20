@@ -382,7 +382,7 @@ function DashboardHome() {
                 live
                 badge="Real time"
                 title="OG Signals"
-                description="Bitcoin setups, entry, SL and targets, live."
+                description="Gold, forex and Bitcoin signals, live."
                 cta="Open Signals"
                 onClick={() => navigate({ to: "/signals" })}
               />

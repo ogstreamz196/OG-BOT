@@ -892,6 +892,17 @@ function AuthModal() {
       }
     };
     document.addEventListener("click", onClick);
+    // Arriving with "#sign-in" (old links from other pages): open the form straight away (2026-12-20).
+    try {
+      const u = new URL(window.location.href);
+      if (u.hash === "#sign-in") {
+        setOpen(true);
+        u.hash = "";
+        window.history.replaceState(window.history.state, "", u.pathname + u.search + u.hash);
+      }
+    } catch {
+      // nothing to open
+    }
     return () => {
       window.removeEventListener(OPEN_AUTH, on);
       document.removeEventListener("click", onClick);
@@ -1220,7 +1231,7 @@ function Hero() {
               imageAlt="OG Signals badge"
               eyebrow="Members only"
               title="OG Signals"
-              description="Bitcoin setups, entry, SL and targets, live."
+              description="Gold, forex and Bitcoin signals, live."
               cta="Open Signals"
               onClick={openSignals}
             />
@@ -1332,12 +1343,13 @@ function Footer() {
           >
             AI rap generator
           </Link>
-          <Link
-            to="/auth"
+          {/* Opens the sign-in form on this page (a link to /auth only bounced back here, found 2026-12-20). */}
+          <a
+            href="#sign-in"
             className="inline-flex min-h-11 items-center rounded-md px-3 transition hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
           >
             Sign in
-          </Link>
+          </a>
         </nav>
         <p className="inline-flex items-center gap-2 sm:order-1">
           <OgBotLogo className="h-5 w-5" />© {new Date().getFullYear()} OG Studio · Powered by OG
