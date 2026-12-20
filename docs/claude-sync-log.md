@@ -398,6 +398,10 @@ merged work, not open work.
 
 ## Log
 
+### 2026-12-20 · Boss's Claude · #PRNUM PC update reports and an "Update engine now" button
+The site builds the engine fine (7eb976dd2830) but the PC stays on 3a8b449fdb45. The starter now reports how each update
+goes to `signals.engine.update` (with its log tail), and the PC engine panel can order an engine update.
+
 ### 2026-12-20 · Boss's Claude · #625 Engine update check
 The PC has run engine 3a8b449fdb45 since 13 Dec. New public `?file=engine-status` says what the site offers or why the
 engine build failed, so the cause can be read without the PC.

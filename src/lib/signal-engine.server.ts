@@ -170,6 +170,30 @@ export async function engineBundle(): Promise<{ code: string; version: string } 
   }
 }
 
+/** The PC starter's last update report (site_content signals.engine.update). Short text only. Never throws. */
+export async function engineReport(admin: Admin, body: unknown, keyOk: boolean): Promise<{ ok: boolean }> {
+  try {
+    const b = (body ?? {}) as Record<string, unknown>;
+    const txt = (v: unknown, n: number) => (typeof v === "string" ? v.slice(0, n) : undefined);
+    const row = {
+      at: new Date().toISOString(),
+      keyOk,
+      note: txt(b.note, 300) ?? "",
+      version: txt(b.version, 20),
+      want: txt(b.want, 20),
+      bad: txt(b.bad, 20),
+      from: txt(b.from, 20),
+      to: txt(b.to, 20),
+      prev: txt(b.prev, 20),
+      log: txt(b.log, 1500),
+    };
+    await writeValue(admin, "signals.engine.update", row);
+    return { ok: true };
+  } catch {
+    return { ok: false };
+  }
+}
+
 /** What the website offers the PC right now: its version, or why it couldn't be built (public, no secrets). */
 export async function engineBuildStatus(): Promise<{ version: string | null; error: string | null }> {
   try {

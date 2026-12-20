@@ -60,6 +60,16 @@ export const Route = createFileRoute("/api/public/signal-engine")({
             return json(await eng.pollLink(supabaseAdmin, body.code, body.poll));
           // The Boss's laptop says it's online (helper-beat.ts; its own random token, no engine key).
           if (body?.action === "helper-beat") return json(await eng.helperBeat(supabaseAdmin, body));
+          // The PC starter's update report (signal-engine-files.ts `report`): kept with whether its key is good,
+          // since a bad key is one of the things it reports.
+          if (body?.action === "engine-report")
+            return json(
+              await eng.engineReport(
+                supabaseAdmin,
+                body,
+                await eng.engineKeyOk(supabaseAdmin, request.headers.get("x-og-engine-key")),
+              ),
+            );
           const key = request.headers.get("x-og-engine-key");
           if (!(await eng.engineKeyOk(supabaseAdmin, key)))
             return json({ ok: false, reason: "not_paired" }, 401);
