@@ -11,6 +11,11 @@ export const Route = createFileRoute("/api/public/signal-engine")({
     handlers: {
       GET: async ({ request }) => {
         const file = new URL(request.url).searchParams.get("file");
+        // Which engine version the website offers the PC, or why it couldn't be built (no secrets in it).
+        if (file === "engine-status") {
+          const { engineBuildStatus } = await import("@/lib/signal-engine.server");
+          return Response.json(await engineBuildStatus(), { headers: { "cache-control": "no-store" } });
+        }
         const f = await import("@/lib/signal-engine-files");
         const text =
           file === "bootstrap"
