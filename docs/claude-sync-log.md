@@ -398,7 +398,7 @@ merged work, not open work.
 
 ## Log
 
-### 2026-12-20 · Boss's Claude · (#PRNUM) HFT and flood: each side benched on its own, judged on the last 10
+### 2026-12-20 · Boss's Claude · #628 HFT and flood: each side benched on its own, judged on the last 10
 "Tweak the hft n flood so they counter balance the losses." Wins were small (a quarter to a third of the target) while losses took nearly the whole stop. Replays on 21 days: benching each side (buy/sell) on its own last 10 trades cut −$596 to −$375. Bigger lots on winners and a fixed-dollar early loss cut both made things worse, so they weren't built. Also fixed the shared `flood-record` cache reading different columns in the trade gate and flood fill. HFT/flood still loses money after this; the newest 10 days didn't improve in the replay.
 
 ### 2026-12-20 · Boss's Claude · #627 Learning from 7 losses in a row: the profit-factor bench and the 4-loss pause
