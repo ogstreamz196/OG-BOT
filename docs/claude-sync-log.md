@@ -398,7 +398,7 @@ merged work, not open work.
 
 ## Log
 
-### 2026-12-20 · Boss's Claude · (#PRNUM) Bank profit before it turns back, and re-enter
+### 2026-12-20 · Boss's Claude · #629 Bank profit before it turns back, and re-enter
 The Boss turned aim low off and asked to "realise profits before they go back into loss ... re enter again if need be". The flood trail now locks 80% of the gain (was 50%) from 2 spreads up (was 2.4), and trades closed in profit no longer block re-entry under the stacking limit. Bitcoin candle replay: an earlier start lost more, keeping more won in both halves. A 24-hour check is scheduled for 2026-12-21 16:44 UTC.
 
 ### 2026-12-20 · Boss's Claude · #628 HFT and flood: each side benched on its own, judged on the last 10
