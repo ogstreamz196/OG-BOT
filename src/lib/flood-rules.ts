@@ -512,3 +512,13 @@ export function floodNewsPause(market: string, news: NewsEvent[], now = Date.now
   const mins = Math.round((hit.at - now) / 60_000);
   return `${hit.currency} ${hit.title} ${mins > 0 ? `in ${mins} min` : mins === 0 ? "now" : `${-mins} min ago`}`;
 }
+
+/**
+ * Whether a waiting order's fill window is over (its expiry, or a day after it was made when it has none), with
+ * two minutes' grace. Found 2026-12-20: waiting orders kept "waiting" long past their window. Pure.
+ */
+export function pendingPastWindow(expiresAt: string | null | undefined, createdAt: string, now = Date.now()): boolean {
+  const set = Date.parse(expiresAt ?? "");
+  const end = Number.isFinite(set) ? set : Date.parse(createdAt) + 24 * 3_600_000;
+  return Number.isFinite(end) && now > end + 2 * 60_000;
+}
