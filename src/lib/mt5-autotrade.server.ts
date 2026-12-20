@@ -1170,13 +1170,19 @@ export async function placeAutoTrade(admin: Admin, plan: SignalPlan): Promise<st
       const { sessionOf } = await import("./market-record");
       // At most 2 entries the same way per market in 10 minutes (stop-learning.ts stackFull, 2026-12-10).
       const sl = await import("./stop-learning");
-      const { count: sameWay } = await admin
+      // A trade already closed in profit doesn't count, so a banked trade can re-enter (the Boss, 2026-12-20:
+      // "Even if we make pennies just re enter again if need be").
+      const { data: recentWay } = await admin
         .from(MT5_TABLE)
-        .select("id", { count: "exact", head: true })
+        .select("status, profit")
         .eq("market", plan.market)
         .eq("direction", plan.direction)
         .in("status", ["open", "closed", "pending"])
-        .gte("created_at", new Date(Date.now() - sl.STACK_MINUTES * 60_000).toISOString());
+        .gte("created_at", new Date(Date.now() - sl.STACK_MINUTES * 60_000).toISOString())
+        .limit(50);
+      const sameWay = ((recentWay ?? []) as { status: string; profit: number | null }[]).filter(
+        (r) => !(r.status === "closed" && Number(r.profit) > 0),
+      ).length;
       // Range grid layers are exempt: the Boss asked for loads at the range's top and bottom (2026-12-07).
       if (!(plan.feeds as { grid?: boolean } | undefined)?.grid && sl.stackFull(sameWay ?? 0))
         return "skipped: already 2 trades this way on this market in the last 10 minutes";
