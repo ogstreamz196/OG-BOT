@@ -1163,8 +1163,8 @@ export async function placeAutoTrade(admin: Admin, plan: SignalPlan): Promise<st
             .eq("status", "closed")
             .gte("closed_at", new Date(Date.now() - fq.FLOOD_REC_DAYS * 86_400_000).toISOString())
             .limit(2000);
-        let { data, error } = await read("market, opened_at, closed_at, profit, strategy");
-        if (error) ({ data } = await read("market, opened_at, closed_at, profit"));
+        let { data, error } = await read(fq.FLOOD_RECORD_COLS);
+        if (error) ({ data } = await read(fq.FLOOD_RECORD_COLS_OLD));
         return (data ?? []) as import("./flood-rules").FloodResult[];
       }).catch(() => [] as import("./flood-rules").FloodResult[]);
       const { sessionOf } = await import("./market-record");
@@ -1184,7 +1184,7 @@ export async function placeAutoTrade(admin: Admin, plan: SignalPlan): Promise<st
       const sr = await import("./strategy-records");
       const benched =
         fq.floodSessionOff(rows, plan.market, sessionOf) ||
-        fq.marketBenched(rows, plan.market) ||
+        fq.sideBenched(rows, plan.market, plan.direction) ||
         fq.hourBenched(rows, plan.market) ||
         sr.strategyBenched(
           rows as import("./strategy-records").StrategyResult[],

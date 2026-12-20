@@ -398,6 +398,9 @@ merged work, not open work.
 
 ## Log
 
+### 2026-12-20 · Boss's Claude · #628 HFT and flood: each side benched on its own, judged on the last 10
+"Tweak the hft n flood so they counter balance the losses." Wins were small (a quarter to a third of the target) while losses took nearly the whole stop. Replays on 21 days: benching each side (buy/sell) on its own last 10 trades cut −$596 to −$375. Bigger lots on winners and a fixed-dollar early loss cut both made things worse, so they weren't built. Also fixed the shared `flood-record` cache reading different columns in the trade gate and flood fill. HFT/flood still loses money after this; the newest 10 days didn't improve in the replay.
+
 ### 2026-12-20 · Boss's Claude · #627 Learning from 7 losses in a row: the profit-factor bench and the 4-loss pause
 
 The 7 losses were all grid BTC sells, layers stacked in one range that stopped out together as BTC broke upwards (06:00 and 13:09 UTC). New: the bench also catches a record that wins often but loses more (`BENCH_PF` 0.9), and a strategy that just lost 4 in a row on a market sits out there for 2 hours (`streakPaused`). In the 21-day replay the PF bench skips −$300 of flood/HFT trades (the old rule skipped −$146), and every trade the pause would have skipped was a loser. A grid backtest on BTC 1-minute candles found no setting that makes money (every variant had PF under 0.85 on the unseen Nov–Dec data), so the grid constants weren't changed. Flood/HFT overall: 983 trades, −$857.63 in 21 days.

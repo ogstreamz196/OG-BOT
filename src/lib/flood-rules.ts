@@ -153,7 +153,11 @@ export type FloodResult = {
   opened_at: string | null;
   profit: number | null;
   closed_at?: string | null;
+  direction?: string | null;
 };
+/** The columns every flood-record read selects (the trade gate and flood fill share one cache key). */
+export const FLOOD_RECORD_COLS = "market, direction, opened_at, closed_at, profit, strategy";
+export const FLOOD_RECORD_COLS_OLD = "market, direction, opened_at, closed_at, profit";
 export function floodSessionOff(
   rows: FloodResult[],
   market: string,
@@ -190,17 +194,46 @@ export const BENCH_LAST = 20;
 export const BENCH_WIN = 0.4;
 export const BENCH_PF = 0.9;
 export const PROBATION_HOURS = 4;
-export function marketBenched(rows: FloodResult[], market: string): boolean {
+export function marketBenched(
+  rows: FloodResult[],
+  market: string,
+  last = BENCH_LAST,
+  min = BENCH_MIN,
+): boolean {
   const mine = rows
     .filter((r) => r.market === market && r.opened_at && Number.isFinite(Number(r.profit)))
     .sort((a, b) => Date.parse(b.opened_at as string) - Date.parse(a.opened_at as string))
-    .slice(0, BENCH_LAST);
-  if (mine.length < BENCH_MIN) return false;
+    .slice(0, last);
+  if (mine.length < min) return false;
   const pnl = mine.reduce((a, r) => a + Number(r.profit), 0);
   const wins = mine.filter((r) => Number(r.profit) > 0).length / mine.length;
   const won = mine.reduce((a, r) => a + Math.max(0, Number(r.profit)), 0);
   const lost = mine.reduce((a, r) => a + Math.max(0, -Number(r.profit)), 0);
   return pnl < 0 && (wins < BENCH_WIN || (lost > 0 && won / lost < BENCH_PF));
+}
+
+/**
+ * Each side judged on its own, and quicker (the Boss, 2026-12-20: "Tweak the hft n flood so they counter balance the
+ * losses"). Gold buys lost $371 in 21 days while gold sells nearly broke even, but the market's record mixed both,
+ * so the losing side kept trading. A market is benched on its last QUICK_LAST trades (at least QUICK_MIN), and a
+ * side (buy or sell) on that side's own last QUICK_LAST, by marketBenched's rule, with the usual test trade.
+ * Replayed on the 21 days of HFT/flood trades with the hour and strategy benches beside it: -$596 became -$375
+ * (the first 10 days -$263 to -$41; the newest 10 about the same, -$333 to -$334). Making lots bigger on what's
+ * winning was tried too and lost more (winning runs didn't last), and so did closing losers early at a fixed
+ * dollar loss (bitcoin's 1-minute candles: a $15 cut per 0.05 lot turned -$4 into -$191). Pure.
+ */
+export const QUICK_LAST = 10;
+export const QUICK_MIN = 5;
+export function sideBenched(rows: FloodResult[], market: string, direction: string): boolean {
+  return (
+    marketBenched(rows, market, QUICK_LAST, QUICK_MIN) ||
+    marketBenched(
+      rows.filter((r) => r.direction === direction),
+      market,
+      QUICK_LAST,
+      QUICK_MIN,
+    )
+  );
 }
 
 /**
