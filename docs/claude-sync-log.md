@@ -398,7 +398,7 @@ merged work, not open work.
 
 ## Log
 
-### 2026-12-20 · Boss's Claude · #PRNUM Engine update check
+### 2026-12-20 · Boss's Claude · #625 Engine update check
 The PC has run engine 3a8b449fdb45 since 13 Dec. New public `?file=engine-status` says what the site offers or why the
 engine build failed, so the cause can be read without the PC.
 
