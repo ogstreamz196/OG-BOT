@@ -3,7 +3,7 @@
 // (mt5_trades.strategy, migration 20261210140000), so each strategy is judged on its own trades per market and goes on
 // the bench by itself (the same rule as flood-rules.ts marketBenched, with probationDue's test trade), while the other
 // strategies carry on. Pure.
-import { marketBenched, type FloodResult } from "./flood-rules";
+import { marketBenched, streakPaused, type FloodResult } from "./flood-rules";
 
 export type Strategy =
   | "ea"
@@ -45,9 +45,21 @@ export function strategyBenched(
   market: string,
   strategy: Strategy,
 ): boolean {
-  return marketBenched(
+  const mine = rows.filter((r) => r.strategy === strategy);
+  return marketBenched(mine, market);
+}
+
+/** A strategy on a market that just lost STREAK_LOSSES in a row sits out for a while (flood-rules streakPaused). */
+export function strategyStreakPaused(
+  rows: StrategyResult[],
+  market: string,
+  strategy: Strategy,
+  now = Date.now(),
+): boolean {
+  return streakPaused(
     rows.filter((r) => r.strategy === strategy),
     market,
+    now,
   );
 }
 

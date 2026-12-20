@@ -1163,8 +1163,8 @@ export async function placeAutoTrade(admin: Admin, plan: SignalPlan): Promise<st
             .eq("status", "closed")
             .gte("closed_at", new Date(Date.now() - fq.FLOOD_REC_DAYS * 86_400_000).toISOString())
             .limit(2000);
-        let { data, error } = await read("market, opened_at, profit, strategy");
-        if (error) ({ data } = await read("market, opened_at, profit"));
+        let { data, error } = await read("market, opened_at, closed_at, profit, strategy");
+        if (error) ({ data } = await read("market, opened_at, closed_at, profit"));
         return (data ?? []) as import("./flood-rules").FloodResult[];
       }).catch(() => [] as import("./flood-rules").FloodResult[]);
       const { sessionOf } = await import("./market-record");
@@ -1191,6 +1191,16 @@ export async function placeAutoTrade(admin: Admin, plan: SignalPlan): Promise<st
           plan.market,
           sr.strategyOf(plan.feeds as Record<string, unknown>),
         );
+      // A strategy that just lost 4 in a row sits out 2 hours, with no test trade (flood-rules streakPaused).
+      const strat = sr.strategyOf(plan.feeds as Record<string, unknown>);
+      if (
+        sr.strategyStreakPaused(
+          rows as import("./strategy-records").StrategyResult[],
+          plan.market,
+          strat,
+        )
+      )
+        return "skipped: this strategy just lost 4 in a row here (sitting out 2 hours)";
       if (benched) {
         const { data: last } = await admin
           .from(MT5_TABLE)
@@ -2195,7 +2205,11 @@ export async function followAutoTrades(admin: Admin, now = Date.now()): Promise<
             !keep.has(t.id) &&
             pendingPastWindow(t.expires_at, t.created_at, now)
           ) {
-            extra.push({ ...t, confidence: Number(t.confidence_pct ?? 0), createdAt: t.created_at });
+            extra.push({
+              ...t,
+              confidence: Number(t.confidence_pct ?? 0),
+              createdAt: t.created_at,
+            });
             lateCut.add(t.id);
           }
       }
@@ -2318,7 +2332,12 @@ export async function followAutoTrades(admin: Admin, now = Date.now()): Promise<
           const iso = new Date(now).toISOString();
           await admin
             .from(MT5_TABLE)
-            .update({ status: "failed", closed_at: iso, updated_at: iso, error: "never reached Vantage" })
+            .update({
+              status: "failed",
+              closed_at: iso,
+              updated_at: iso,
+              error: "never reached Vantage",
+            })
             .eq("id", t.id);
           changed++;
         }
