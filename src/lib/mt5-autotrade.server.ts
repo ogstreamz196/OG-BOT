@@ -1023,6 +1023,8 @@ export async function openRiskUsd(admin: Admin, spreads: Record<string, number>)
 }
 
 export async function placeAutoTrade(admin: Admin, plan: SignalPlan): Promise<string> {
+  // Where this trade opens against the previous high and low (fib-zone.ts), saved with the order.
+  let fibZoneNow: string | null = null;
   try {
     await loadLinkedAccount(admin);
     if (!metaApiConfigured()) return "skipped: MetaApi not set up";
@@ -1164,6 +1166,7 @@ export async function placeAutoTrade(admin: Admin, plan: SignalPlan): Promise<st
             .gte("closed_at", new Date(Date.now() - fq.FLOOD_REC_DAYS * 86_400_000).toISOString())
             .limit(2000);
         let { data, error } = await read(fq.FLOOD_RECORD_COLS);
+        if (error) ({ data, error } = await read(fq.FLOOD_RECORD_COLS_NO_FIB));
         if (error) ({ data } = await read(fq.FLOOD_RECORD_COLS_OLD));
         return (data ?? []) as import("./flood-rules").FloodResult[];
       }).catch(() => [] as import("./flood-rules").FloodResult[]);
@@ -1197,6 +1200,22 @@ export async function placeAutoTrade(admin: Admin, plan: SignalPlan): Promise<st
           plan.market,
           sr.strategyOf(plan.feeds as Record<string, unknown>),
         );
+      // Fib zones (fib-zone.ts, the Boss 2026-12-20): where this trade opens against the previous high and low of the
+      // last 120 five-minute candles; a zone that keeps losing on this market goes on the bench like the rest.
+      const fz = await import("./fib-zone");
+      const { brokerCandles } = await import("./broker-candles.server");
+      const fibBars = await cached(`fib-bars:${plan.market}`, 60_000, () =>
+        brokerCandles(brokerSymbol(plan.market), "5m", fz.FIB_WINDOW + 5),
+      ).catch(() => []);
+      fibZoneNow =
+        fz.fibZone(
+          fibBars.filter((c) => c.t + 5 * 60_000 <= Date.now()),
+          plan.direction,
+          Number(plan.entry),
+        )?.zone ?? null;
+      const zoneBenched =
+        fibZoneNow != null &&
+        fz.fibZoneBenched(rows as import("./fib-zone").FibResult[], plan.market, fibZoneNow);
       // A strategy that just lost 4 in a row sits out 2 hours, with no test trade (flood-rules streakPaused).
       const strat = sr.strategyOf(plan.feeds as Record<string, unknown>);
       if (
@@ -1207,7 +1226,7 @@ export async function placeAutoTrade(admin: Admin, plan: SignalPlan): Promise<st
         )
       )
         return "skipped: this strategy just lost 4 in a row here (sitting out 2 hours)";
-      if (benched) {
+      if (benched || zoneBenched) {
         const { data: last } = await admin
           .from(MT5_TABLE)
           .select("opened_at, created_at")
@@ -1524,6 +1543,14 @@ export async function placeAutoTrade(admin: Admin, plan: SignalPlan): Promise<st
         .eq("id", row.id);
     } catch {
       // column not there yet: the trade still goes ahead
+    }
+    if (fibZoneNow) {
+      // Where it opened against the previous high and low (fib-zone.ts), so each zone is judged on its own trades.
+      try {
+        await admin.from(MT5_TABLE).update({ fib_zone: fibZoneNow }).eq("id", row.id);
+      } catch {
+        // column not there yet (migration 20261221090000): the trade still goes ahead
+      }
     }
     const res = await metaApi<TradeReply>("/trade", { method: "POST", body: request });
     const code = res.data?.stringCode ?? "";

@@ -398,6 +398,9 @@ merged work, not open work.
 
 ## Log
 
+### 2026-12-21 · Boss's Claude · #631 Fib zones: every HFT order saved and benched by where it opened against the previous high/low
+New `fib-zone.ts`: shallow, fib 0.382/0.5/0.618/0.786, between, at the previous high/low, or past it, from the last 120 five-minute candles. Saved on each order (`mt5_trades.fib_zone`, migration 20261221090000, applied live) and a losing zone per market goes on the bench. The bitcoin backtest found no zone that wins by itself, so it's a learning record, not a filter.
+
 ### 2026-12-21 · Boss's Claude (CoDUB session) · #630 CoDUB alerts bot joins OG B0T's workers
 The Boss: "Add this bot under the roof of ogbot. Its now one of og bots workers" (chose alerts only). @C_o_D_U_B_bot stays run by the hub's codub-api / codub-telegram (CoDUB-Launchpad) and only sends CoDUB's team alerts; OG B0T lists it under "Workers in other apps" (telegram-external-workers.ts) and answers POST /api/public/gaffer-check (x-hub-key = OG_HUB_SERVICE_KEY) so it stays in a group only while OG B0T and the Boss are both there. Not in telegram_worker_bots, so the webhook keeper leaves it alone.
 
