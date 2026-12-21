@@ -1227,14 +1227,17 @@ export async function placeAutoTrade(admin: Admin, plan: SignalPlan): Promise<st
       )
         return "skipped: this strategy just lost 4 in a row here (sitting out 2 hours)";
       if (benched || zoneBenched) {
+        // Only a trade that really opened starts the test clock: cancelled waiting orders and refused attempts
+        // used to reset it, so a benched market could go many hours without its test trade (2026-12-21).
         const { data: last } = await admin
           .from(MT5_TABLE)
-          .select("opened_at, created_at")
+          .select("opened_at")
           .eq("market", plan.market)
-          .order("created_at", { ascending: false })
+          .not("opened_at", "is", null)
+          .order("opened_at", { ascending: false })
           .limit(1)
           .maybeSingle();
-        const at = Date.parse((last?.opened_at ?? last?.created_at ?? "") as string);
+        const at = Date.parse((last?.opened_at ?? "") as string);
         if (!fq.probationDue(Number.isFinite(at) ? at : null))
           return "skipped: this market is losing lately (on the bench, a test trade every few hours)";
       }

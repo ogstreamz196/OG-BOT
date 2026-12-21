@@ -398,6 +398,10 @@ merged work, not open work.
 
 ## Log
 
+### 2026-12-21: bench test-trade clock fix (#PRNUM)
+
+- The Boss: "Ok start trading. Been quite for a while". Bitcoin was on the bench and its 4-hourly test trade kept being pushed back, because the trade gate in `placeAutoTrade` timed it from the market's newest row of any kind (cancelled waiting orders at 01:26, a refused MetaApi attempt at 02:41). It now counts only trades that really opened (`opened_at` set). Gold was outside its London hours (07:00-16:00 UTC). MetaApi refused some calls from 16:00 Dec 20 to 03:43 with "undeployed account" 429s; the hub function can't redeploy, so watch for it.
+
 ### 2026-12-21 · Boss's Claude · #633 Battle Zone: message counter, guest sign-in prompt, low-cusses hint
 Reviewed the Battle Zone end to end (Arena, member room, guest room, scoring/award/streak backend, mode wiring) — in good shape, so just real fixes. The member room's "new messages ↓" counter read the member id captured when the realtime channel first subscribed (before auth may resolve), so a member's own lines could inflate it; now read through a ref. Guests who spent their last free cuss were nudged to sign up twice (submit + the remaining<=0 effect); the effect is the sole trigger now. The guest header shows "N free cusses left" once down to the last two so the wall isn't a surprise. Corrected the stale messenger-mode docstring (pre-choice fallback is the Battle Zone; first-timers pick via the greet dialog). tsc/vitest/build all clean.
 
