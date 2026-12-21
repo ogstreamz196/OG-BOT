@@ -398,6 +398,9 @@ merged work, not open work.
 
 ## Log
 
+### 2026-12-21 · Boss's Claude (CoDUB session) · #630 CoDUB alerts bot joins OG B0T's workers
+The Boss: "Add this bot under the roof of ogbot. Its now one of og bots workers" (chose alerts only). @C_o_D_U_B_bot stays run by the hub's codub-api / codub-telegram (CoDUB-Launchpad) and only sends CoDUB's team alerts; OG B0T lists it under "Workers in other apps" (telegram-external-workers.ts) and answers POST /api/public/gaffer-check (x-hub-key = OG_HUB_SERVICE_KEY) so it stays in a group only while OG B0T and the Boss are both there. Not in telegram_worker_bots, so the webhook keeper leaves it alone.
+
 ### 2026-12-20 · Boss's Claude · #629 Bank profit before it turns back, and re-enter
 The Boss turned aim low off and asked to "realise profits before they go back into loss ... re enter again if need be". The flood trail now locks 80% of the gain (was 50%) from 2 spreads up (was 2.4), and trades closed in profit no longer block re-entry under the stacking limit. Bitcoin candle replay: an earlier start lost more, keeping more won in both halves. A 24-hour check is scheduled for 2026-12-21 16:44 UTC.
 
