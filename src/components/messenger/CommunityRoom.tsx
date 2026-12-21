@@ -67,6 +67,11 @@ type BattleTally = {
 export function CommunityRoom() {
   const { user } = useAuth();
   const myId = user?.id ?? null;
+  // The realtime subscription below is set up once, so read the id through a
+  // ref: auth can still be resolving when it mounts, and the member may be
+  // posting from another tab or device.
+  const myIdRef = useRef(myId);
+  myIdRef.current = myId;
   const qc = useQueryClient();
   const listFn = useServerFn(listCommunityMessages);
   const olderFn = useServerFn(listOlderCommunityMessages);
@@ -214,7 +219,7 @@ export function CommunityRoom() {
               return { messages: [...existing, withBadge] };
             },
           );
-          if (!stickToBottomRef.current && row.user_id !== myId) {
+          if (!stickToBottomRef.current && row.user_id !== myIdRef.current) {
             setNewCount((n) => n + 1);
           }
         },
