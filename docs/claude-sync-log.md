@@ -398,6 +398,9 @@ merged work, not open work.
 
 ## Log
 
+### 2026-12-21 · Boss's Claude · #633 Battle Zone: message counter, guest sign-in prompt, low-cusses hint
+Reviewed the Battle Zone end to end (Arena, member room, guest room, scoring/award/streak backend, mode wiring) — in good shape, so just real fixes. The member room's "new messages ↓" counter read the member id captured when the realtime channel first subscribed (before auth may resolve), so a member's own lines could inflate it; now read through a ref. Guests who spent their last free cuss were nudged to sign up twice (submit + the remaining<=0 effect); the effect is the sole trigger now. The guest header shows "N free cusses left" once down to the last two so the wall isn't a surprise. Corrected the stale messenger-mode docstring (pre-choice fallback is the Battle Zone; first-timers pick via the greet dialog). tsc/vitest/build all clean.
+
 ### 2026-12-21 · Boss's Claude · #631 Fib zones: every HFT order saved and benched by where it opened against the previous high/low
 New `fib-zone.ts`: shallow, fib 0.382/0.5/0.618/0.786, between, at the previous high/low, or past it, from the last 120 five-minute candles. Saved on each order (`mt5_trades.fib_zone`, migration 20261221090000, applied live) and a losing zone per market goes on the bench. The bitcoin backtest found no zone that wins by itself, so it's a learning record, not a filter.
 
