@@ -15,6 +15,7 @@ import {
   type GroupRow,
 } from "@/lib/telegram-groups.functions";
 import { listFleet } from "@/lib/telegram-fleet.functions";
+import { EXTERNAL_WORKERS } from "@/lib/telegram-external-workers";
 import { AdminSection } from "./AdminSection";
 
 const KEY = ["telegram-managed-groups"];
@@ -124,6 +125,23 @@ export function TelegramGroupsPanel() {
         {data?.tradeBotConfigured === false && (
           <span className="text-xs text-amber-400">Add the SIGNALS_BOT_TOKEN secret first.</span>
         )}
+      </div>
+
+      <div className="mb-4 rounded-xl border border-border/60 p-3 text-sm">
+        <p className="mb-2 font-semibold text-foreground">Workers in other apps</p>
+        <ul className="space-y-2">
+          {EXTERNAL_WORKERS.map((w) => (
+            <li key={w.username} className="text-muted-foreground">
+              <span className="flex items-center gap-2 text-foreground">
+                <Bot className="h-4 w-4" />
+                {w.name} · {w.username}
+              </span>
+              <span className="block">{w.job}</span>
+              <span className="block">{w.groupRule}</span>
+              <span className="block text-xs">Runs in: {w.home}</span>
+            </li>
+          ))}
+        </ul>
       </div>
 
       <form
