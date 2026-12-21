@@ -398,7 +398,7 @@ merged work, not open work.
 
 ## Log
 
-### 2026-12-21: 24-hour check, fast fills get their opened time (#PRNUM)
+### 2026-12-21: 24-hour check, fast fills get their opened time (#636)
 
 - The 24-hour check after aim low went off: only 7 flood trades closed (the bench and MetaApi "undeployed" refusals kept it quiet), net about -$15: mirror +$2.53, flood -$7.45, signal -$11.70. The 24 hours before were -$34 (bitcoin grid PF 0.73), the 6 days before that -$242. Too few trades to change a strategy on.
 - Two of the 7 had no `opened_at`: a waiting order that filled and closed between two follow runs went straight to closed without it, so the results checks and benches (which read `opened_at`) never saw them, and they were mostly losers (about 1 a day for 10 days). `followTrades` now takes the time from the entry deal (`openedFromDeals`). Older rows weren't backfilled.
