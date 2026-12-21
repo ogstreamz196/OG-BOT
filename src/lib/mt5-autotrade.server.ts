@@ -2116,7 +2116,17 @@ type Deal = {
   swap?: number;
   commission?: number;
   entryType?: string;
+  time?: string;
 };
+
+/** When the position opened, from its first entry deal (or its earliest deal); null when the broker gave no time. */
+export function openedFromDeals(deals: Deal[]): string | null {
+  const times = deals
+    .filter((d) => !d.entryType || d.entryType === "DEAL_ENTRY_IN")
+    .map((d) => Date.parse(d.time ?? ""))
+    .filter(Number.isFinite);
+  return times.length ? new Date(Math.min(...times)).toISOString() : null;
+}
 
 /** The trade's realised result from its deals (profit, swap and commission). */
 export function dealResult(deals: Deal[]): number {
@@ -2423,10 +2433,13 @@ export async function followAutoTrades(admin: Admin, now = Date.now()): Promise<
         continue;
       }
       const profit = dealResult(deals.data);
-      const closed: Mt5Trade = { ...t, status: "closed", profit, closed_at: iso };
+      // A waiting order that filled and closed between two checks never got its opened time, so the results
+      // checks and benches (which read opened_at) didn't see it, and those were mostly fast losers (2026-12-21).
+      const opened_at = t.opened_at ?? openedFromDeals(deals.data) ?? iso;
+      const closed: Mt5Trade = { ...t, status: "closed", profit, closed_at: iso, opened_at };
       await admin
         .from(MT5_TABLE)
-        .update({ status: "closed", profit, closed_at: iso, updated_at: iso })
+        .update({ status: "closed", profit, closed_at: iso, updated_at: iso, opened_at })
         .eq("id", t.id);
       // Closed trades don't stay in the group (the Boss, 2026-12-03: "don't keep closed trades displayed
       // in group"): its "I have placed…" message goes, no close message is posted, and the score post (the
