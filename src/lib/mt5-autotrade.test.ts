@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   announceText,
   dealResult,
+  openedFromDeals,
   followAutoTrades,
   guardHiddenStops,
   hiddenStopHit,
@@ -294,6 +295,15 @@ describe("copy bot posts", () => {
   });
   it("adds up profit, swap and commission", () => {
     expect(dealResult([{ profit: 10 }, { swap: -1.255, commission: -0.5 }])).toBe(8.25);
+  });
+  it("takes the opened time from the entry deal", () => {
+    expect(
+      openedFromDeals([
+        { entryType: "DEAL_ENTRY_OUT", time: "2026-12-21T07:04:00Z" },
+        { entryType: "DEAL_ENTRY_IN", time: "2026-12-21T07:03:00Z" },
+      ]),
+    ).toBe("2026-12-21T07:03:00.000Z");
+    expect(openedFromDeals([{ profit: 1 }])).toBeNull();
   });
 });
 
