@@ -156,7 +156,10 @@ export type FloodResult = {
   direction?: string | null;
 };
 /** The columns every flood-record read selects (the trade gate and flood fill share one cache key). */
-export const FLOOD_RECORD_COLS = "market, direction, opened_at, closed_at, profit, strategy";
+export const FLOOD_RECORD_COLS =
+  "market, direction, opened_at, closed_at, profit, strategy, fib_zone";
+/** Before the fib_zone column (migration 20261221090000) exists. */
+export const FLOOD_RECORD_COLS_NO_FIB = "market, direction, opened_at, closed_at, profit, strategy";
 export const FLOOD_RECORD_COLS_OLD = "market, direction, opened_at, closed_at, profit";
 export function floodSessionOff(
   rows: FloodResult[],

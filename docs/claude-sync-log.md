@@ -398,6 +398,9 @@ merged work, not open work.
 
 ## Log
 
+### 2026-12-21 · Boss's Claude · (#PRNUM) Fib zones: every HFT order saved and benched by where it opened against the previous high/low
+New `fib-zone.ts`: shallow, fib 0.382/0.5/0.618/0.786, between, at the previous high/low, or past it, from the last 120 five-minute candles. Saved on each order (`mt5_trades.fib_zone`, migration 20261221090000, applied live) and a losing zone per market goes on the bench. The bitcoin backtest found no zone that wins by itself, so it's a learning record, not a filter.
+
 ### 2026-12-20 · Boss's Claude · #629 Bank profit before it turns back, and re-enter
 The Boss turned aim low off and asked to "realise profits before they go back into loss ... re enter again if need be". The flood trail now locks 80% of the gain (was 50%) from 2 spreads up (was 2.4), and trades closed in profit no longer block re-entry under the stacking limit. Bitcoin candle replay: an earlier start lost more, keeping more won in both halves. A 24-hour check is scheduled for 2026-12-21 16:44 UTC.
 

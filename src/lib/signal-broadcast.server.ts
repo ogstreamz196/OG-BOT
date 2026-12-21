@@ -900,6 +900,7 @@ export async function maybeFloodFill(admin: Admin, deps: ScanDeps): Promise<stri
           .gte("closed_at", new Date(Date.now() - rules.FLOOD_REC_DAYS * 86_400_000).toISOString())
           .limit(2000);
       let { data, error } = await read(rules.FLOOD_RECORD_COLS);
+      if (error) ({ data, error } = await read(rules.FLOOD_RECORD_COLS_NO_FIB));
       if (error) ({ data } = await read(rules.FLOOD_RECORD_COLS_OLD));
       return (data ?? []) as unknown as import("./flood-rules").FloodResult[];
     }).catch(() => [] as import("./flood-rules").FloodResult[]);

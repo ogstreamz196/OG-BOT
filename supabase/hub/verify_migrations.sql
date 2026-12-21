@@ -11,6 +11,7 @@ expected(kind, name, tbl, from_file) as (values
   ('column', 'streak_days', 'battle_tallies', '20260929040146_4f640da8-c95e-4646-a019-bc110f7f3b4c.sql'),
   ('column', 'guest_id', 'community_messages', 'hub/01_drift_from_live.sql'),
   ('column', 'score_tenths', 'community_messages', '20260929040146_4f640da8-c95e-4646-a019-bc110f7f3b4c.sql'),
+  ('column', 'fib_zone', 'mt5_trades', '20261221090000_mt5_trades_fib_zone.sql'),
   ('column', 'flood', 'mt5_trades', '20261130010000_mt5_flood_and_spread.sql'),
   ('column', 'spread_at_entry', 'mt5_trades', '20261130010000_mt5_flood_and_spread.sql'),
   ('column', 'strategy', 'mt5_trades', '20261210140000_mt5_trades_strategy.sql'),
