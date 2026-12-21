@@ -398,7 +398,7 @@ merged work, not open work.
 
 ## Log
 
-### 2026-12-21: bench test-trade clock fix (#PRNUM)
+### 2026-12-21: bench test-trade clock fix (#634)
 
 - The Boss: "Ok start trading. Been quite for a while". Bitcoin was on the bench and its 4-hourly test trade kept being pushed back, because the trade gate in `placeAutoTrade` timed it from the market's newest row of any kind (cancelled waiting orders at 01:26, a refused MetaApi attempt at 02:41). It now counts only trades that really opened (`opened_at` set). Gold was outside its London hours (07:00-16:00 UTC). MetaApi refused some calls from 16:00 Dec 20 to 03:43 with "undeployed account" 429s; the hub function can't redeploy, so watch for it.
 
