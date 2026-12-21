@@ -81,13 +81,14 @@ async function withVipBadges<T extends { user_id: string | null }>(
 /**
  * Judge how hard a user's roast landed. Returns a quality score (0–10),
  * i.e. a maximum of 1.00 coin per message. The cap is deliberately never
- * surfaced to the user.
+ * surfaced to the user. Null means the judge never answered, which is not the
+ * same as judging the line worth nothing (0).
  */
 async function scoreRoast(
   _apiKey: string,
   content: string,
   botReply: string | null,
-): Promise<number> {
+): Promise<number | null> {
   try {
     const { fetchAiChat } = await import("@/lib/ai-endpoint.server");
     const { response: res } = await fetchAiChat(
@@ -121,22 +122,34 @@ async function scoreRoast(
       content,
       { feature: "battle_judge" },
     );
-    if (!res.ok) return 0;
+    if (!res.ok) return null;
     const json = (await res.json().catch(() => ({}))) as {
       choices?: { message?: { content?: string } }[];
     };
     const raw = (json.choices?.[0]?.message?.content ?? "").match(/\d+/)?.[0];
-    const n = Number(raw);
-    if (!Number.isFinite(n)) return 0;
-    return Math.max(0, Math.min(10, Math.round(n)));
+    if (raw === undefined) return null;
+    return Math.max(0, Math.min(10, Math.round(Number(raw))));
   } catch {
-    return 0;
+    return null;
   }
 }
 
 /**
- * Keep Battle Zone rewards working when the external judge times out, is
- * unavailable, or underrates an obvious roast. This deliberately only detects
+ * The score a line is paid on: the judge's own verdict whenever it gave one,
+ * zero included. The keyword floor only stands in when the judge never answered.
+ */
+export function settleScore(judged: number | null, content: string): number {
+  return judged ?? estimateRoastFloor(content);
+}
+
+/** The streak bonus tops up a winning line; it never pays for one that won nothing. */
+export function awardWithStreak(earned: number, bonus: number, dailySoFar: number): number {
+  return earned > 0 ? shapeDailyReward(Math.min(10, earned + bonus), dailySoFar) : 0;
+}
+
+/**
+ * Keep Battle Zone rewards working when the external judge times out or is
+ * unavailable. This deliberately only detects
  * messages aimed at somebody: profanity on its own and ordinary chat stay at
  * zero. The AI judge can still lift an original line into the higher bands.
  */
@@ -356,9 +369,9 @@ export const postCommunityMessage = createServerFn({ method: "POST" })
     const apiKey = ai ? "configured" : "";
     // The judge runs alongside the clapback instead of after it, so the
     // reply isn't held up waiting for two AI calls back to back.
-    const judgePromise: Promise<number> = apiKey
+    const judgePromise: Promise<number | null> = apiKey
       ? scoreRoast(apiKey, data.content, null)
-      : Promise.resolve(0);
+      : Promise.resolve(null);
     // Today's banked scores (for the hidden daily ceiling) load meanwhile too.
     const todayRowsPromise = Promise.resolve(
       supabaseAdmin
@@ -514,11 +527,7 @@ export const postCommunityMessage = createServerFn({ method: "POST" })
         .filter((m) => m.role === "user" && m.display_name === displayName)
         .slice(-3, -1)
         .some((m) => m.content.trim().toLowerCase() === data.content.trim().toLowerCase());
-      const judgedScore = await judgePromise;
-      // Trust the judge when it actually scored the line: a generic insult it
-      // rates 1-2 earns nothing. The keyword floor is only a safety net for
-      // when no judge ran (no AI, or it timed out and came back 0).
-      const raw = judgedScore > 0 ? judgedScore : estimateRoastFloor(data.content);
+      const raw = settleScore(await judgePromise, data.content);
       earnedTenths = calibrateAward(raw, data.content, avgTenths, isRepeat);
 
       // Daily streak: showing up on consecutive days pays a small bonus,
@@ -533,10 +542,7 @@ export const postCommunityMessage = createServerFn({ method: "POST" })
         (s, r) => s + Number(r.score_tenths ?? 0),
         0,
       );
-      const requestTenths = shapeDailyReward(
-        Math.min(10, earnedTenths + streakBonusTenths),
-        dailySoFar,
-      );
+      const requestTenths = awardWithStreak(earnedTenths, streakBonusTenths, dailySoFar);
 
       const { data: rewardResult, error: rewardError } =
         requestTenths > 0
@@ -924,9 +930,7 @@ export const postGuestBattleMessage = createServerFn({ method: "POST" })
       const isRepeat =
         !!last && String(last.content).trim().toLowerCase() === data.content.toLowerCase();
       const judged = await scoreRoast("configured", data.content, botReply);
-      // Same rule as the member room: trust the judge when it scored the line
-      // (generic abuse rated 1-2 earns nothing), floor only as a fallback.
-      const raw = judged > 0 ? judged : estimateRoastFloor(data.content);
+      const raw = settleScore(judged, data.content);
       earnedTenths = shapeDailyReward(
         calibrateAward(raw, data.content, 0, isRepeat),
         await guestPurse(supabaseAdmin, data.guestId),

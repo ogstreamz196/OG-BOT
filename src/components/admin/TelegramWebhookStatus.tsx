@@ -1,3 +1,4 @@
+import { readStored, writeStored } from "@/lib/safe-storage";
 import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -44,7 +45,7 @@ export function TelegramWebhookStatus({ autoRegister = true }: Props = {}) {
   const [registering, setRegistering] = useState(false);
   const [lastSetAt, setLastSetAt] = useState<string | null>(() => {
     if (typeof window === "undefined") return null;
-    return window.localStorage.getItem(LAST_SET_KEY);
+    return readStored(LAST_SET_KEY);
   });
   const autoTriedRef = useRef(false);
 
@@ -61,7 +62,7 @@ export function TelegramWebhookStatus({ autoRegister = true }: Props = {}) {
       const r = await setFn({ data: {} } as never);
       const stamp = new Date().toISOString();
       try {
-        window.localStorage.setItem(LAST_SET_KEY, stamp);
+        writeStored(LAST_SET_KEY, stamp);
       } catch {
         // ignore quota errors
       }
@@ -95,7 +96,7 @@ export function TelegramWebhookStatus({ autoRegister = true }: Props = {}) {
     if (!(isMissing || wrongUrl || recentErr)) return;
     // Throttle: don't auto-retry more than once per 10 minutes across reloads.
     try {
-      const last = Number(window.localStorage.getItem(AUTO_ATTEMPT_KEY) ?? 0);
+      const last = Number(readStored(AUTO_ATTEMPT_KEY) ?? 0);
       if (Date.now() - last < 10 * 60 * 1000) return;
       window.localStorage.setItem(AUTO_ATTEMPT_KEY, String(Date.now()));
     } catch {

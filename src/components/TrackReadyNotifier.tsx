@@ -1,3 +1,4 @@
+import { readStored, writeStored } from "@/lib/safe-storage";
 import { useUserSongsRealtime } from "@/hooks/user-songs-realtime";
 import { useRef, useState } from "react";
 import { Bell, X } from "lucide-react";
@@ -53,7 +54,7 @@ export function TrackReadyNotifier() {
     if (!row?.id || row.is_variation) return;
     if (row.status === "pending" || row.status === "processing") {
       pending.current.add(row.id);
-      if (Notification.permission === "default" && !localStorage.getItem(DISMISS_KEY)) setAsk(true);
+      if (Notification.permission === "default" && !readStored(DISMISS_KEY)) setAsk(true);
     } else if (row.status === "completed" && pending.current.has(row.id)) {
       pending.current.delete(row.id);
       if (Notification.permission === "granted") void showReady(row.title || "Your track", row.id);
@@ -72,7 +73,7 @@ export function TrackReadyNotifier() {
         onClick={async () => {
           setAsk(false);
           const r = await Notification.requestPermission();
-          if (r !== "granted") localStorage.setItem(DISMISS_KEY, "1");
+          if (r !== "granted") writeStored(DISMISS_KEY, "1");
         }}
       >
         Notify me
@@ -82,7 +83,7 @@ export function TrackReadyNotifier() {
         className="text-muted-foreground"
         onClick={() => {
           setAsk(false);
-          localStorage.setItem(DISMISS_KEY, "1");
+          writeStored(DISMISS_KEY, "1");
         }}
       >
         <X className="h-4 w-4" />

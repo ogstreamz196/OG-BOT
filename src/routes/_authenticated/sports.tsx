@@ -125,6 +125,21 @@ function SportsGuidePage() {
     );
   }
 
+  // Couldn't load: never show a member who owns it the locked page.
+  if (hub.isError && !hub.data) {
+    return (
+      <div className="grid min-h-[60vh] place-items-center px-4 text-center">
+        <div>
+          <p className="font-display text-lg font-black uppercase">The guide didn't load</p>
+          <p className="mt-1 text-sm text-muted-foreground">Check your connection and try again.</p>
+          <Button className="mt-4" onClick={() => void hub.refetch()} disabled={hub.isFetching}>
+            Try again
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
   if (!owned) {
     const price = hub.data?.coinPrice;
     const balance = hub.data?.balance ?? 0;

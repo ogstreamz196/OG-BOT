@@ -36,7 +36,7 @@ const schema = z
     current: z.string().min(1, "Enter your current password"),
     next: z
       .string()
-      .min(5, "New password must be at least 5 characters")
+      .min(6, "New password must be at least 6 characters")
       .max(72, "New password must be 72 characters or fewer"),
     confirm: z.string(),
   })
@@ -180,12 +180,12 @@ function ChangePasswordPage() {
                 autoComplete="new-password"
                 value={next}
                 onChange={(e) => setNext(e.target.value)}
-                minLength={8}
+                minLength={6}
                 maxLength={72}
                 required
                 disabled={busy}
               />
-              <p className="text-xs text-muted-foreground">At least 5 characters.</p>
+              <p className="text-xs text-muted-foreground">At least 6 characters.</p>
             </div>
 
             <div className="space-y-1.5">

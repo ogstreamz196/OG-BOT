@@ -38,6 +38,12 @@ describe("song-url edge function guards", () => {
     );
   });
 
+  it("keeps private tracks to the owner, past buyers and staff", () => {
+    expect(SRC).toMatch(/song\.is_public === false/);
+    expect(SRC).toMatch(/if \(!bought\?\.length && !staff\?\.length\)[\s\S]{0,400}?404/);
+    expect(SRC.indexOf("song.is_public === false")).toBeLessThan(SRC.indexOf("createSignedUrl"));
+  });
+
   it("places the unlock check before signing the URL", () => {
     const unlockIdx = SRC.indexOf("unlocked_songs");
     const signIdx = SRC.indexOf("createSignedUrl");

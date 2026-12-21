@@ -25,7 +25,7 @@ Deno.serve(async (req) => {
     const { data: song } = await admin
       .from("songs")
       .select(
-        "id, user_id, status, unlocked, audio_path, revealed, title, suno_task_id, is_variation",
+        "id, user_id, status, unlocked, audio_path, revealed, is_public, title, suno_task_id, is_variation",
       )
       .eq("id", song_id)
       .maybeSingle();
@@ -38,6 +38,18 @@ Deno.serve(async (req) => {
     if (!isOwner) {
       if (song.revealed === false) {
         return jsonResponse({ error: "Song not available", code: "not_revealed" }, 404);
+      }
+      // A private track isn't for sale; someone who already bought it keeps it.
+      if (song.is_public === false) {
+        const { data: bought } = await admin
+          .from("unlocked_songs")
+          .select("id")
+          .eq("user_id", user.id)
+          .eq("song_id", song_id)
+          .limit(1);
+        if (!bought?.length) {
+          return jsonResponse({ error: "Song not available", code: "private" }, 404);
+        }
       }
       // One atomic purchase: claim, charge and royalty succeed or fail together,
       // so a double tap cannot charge twice and royalties are never lost.

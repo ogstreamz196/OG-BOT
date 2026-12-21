@@ -1174,8 +1174,10 @@ export function SongWorkspace({ song, onSaved, onRefresh }: Props) {
                         <div className="min-w-0 flex-1">
                           <p className="font-semibold">Generation failed</p>
                           <p className="mt-0.5 text-xs opacity-90">
-                            {song.error_message || "Something went wrong on OG B0T's side."} Your
-                            O.G CA$H were refunded automatically.
+                            {song.error_message || "Something went wrong on OG B0T's side."}{" "}
+                            {/^Retrying automatically/i.test(song.error_message ?? "")
+                              ? "There's nothing more to pay."
+                              : "Any O.G CA$H it cost goes back to your balance."}
                           </p>
                         </div>
                       </div>
@@ -1288,8 +1290,7 @@ export function SongWorkspace({ song, onSaved, onRefresh }: Props) {
                       <Coins className="mt-0.5 h-4 w-4 shrink-0 text-amber-500" />
                       <div className="flex-1">
                         <p className="font-semibold text-amber-100">
-                          You need {unlockCost - balance} more O.G CA$H
-                          {unlockCost - balance === 1 ? "" : "s"} to unlock
+                          You need {unlockCost - balance} more O.G CA$H to unlock
                         </p>
                         <p className="text-xs text-amber-200/80">
                           Balance: {balance} · Cost: {unlockCost}
@@ -1495,7 +1496,7 @@ function LyricsSkeleton({ songId }: { songId?: string }) {
 }
 
 function CostBadge({ cost }: { cost: number }) {
-  return <CoinPill>{cost} coins</CoinPill>;
+  return <CoinPill>{cost} O.G CA$H</CoinPill>;
 }
 
 type GenerationStep = {

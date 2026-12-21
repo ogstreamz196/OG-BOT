@@ -10,6 +10,7 @@
 //      uploads it as `<user>/<song>.mp3`, and updates audio_path + duration. All uploaded
 //      objects carry user_id / song_id custom metadata so files are traceable to the owner.
 
+import { refundFailedRun } from "../_shared/run-refund.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { isModerationRejection, MODERATION_MESSAGE } from "../_shared/moderation-safe.ts";
 import { hostAllowed, materialiseClips } from "../_shared/suno-materialise.ts";
@@ -184,10 +185,10 @@ Deno.serve(async (req) => {
       console.log("Skipping refund — song already terminal:", parentSong.status);
       return new Response("ok", { status: 200 });
     }
-    const refundAmt = 0;
     const rawReason = payload?.msg || payload?.message || "Suno reported failure";
     const terminal = isModerationRejection(rawReason);
-    await admin
+    // Only one of two duplicate callbacks may settle the song.
+    const { data: claimed } = await admin
       .from("songs")
       .update({
         status: "failed",
@@ -197,24 +198,12 @@ Deno.serve(async (req) => {
         failure_class: terminal ? "terminal" : "retryable",
         next_retry_at: terminal ? null : new Date(Date.now() + 60_000).toISOString(),
       })
-      .eq("id", songId);
-    if (refundAmt > 0) {
-      await admin.from("coin_transactions").insert({
-        user_id: parentSong.user_id,
-        amount: refundAmt,
-        type: "refund",
-        reference: songId,
-      });
-      const { data: prof } = await admin
-        .from("profiles")
-        .select("coin_balance")
-        .eq("id", parentSong.user_id)
-        .single();
-      await admin
-        .from("profiles")
-        .update({ coin_balance: (prof?.coin_balance ?? 0) + refundAmt })
-        .eq("id", parentSong.user_id);
-    }
+      .eq("id", songId)
+      .in("status", ["pending", "processing"])
+      .select("id")
+      .maybeSingle();
+    // Retries are free, so a paid edit is only given back once it's over.
+    if (terminal && claimed) await refundFailedRun(admin, parentSong.user_id, songId);
     return new Response("ok", { status: 200 });
   }
 

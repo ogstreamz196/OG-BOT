@@ -15,6 +15,7 @@ type Outcome =
   | "missing_song_id"
   | "song_not_found"
   | "not_revealed"
+  | "private"
   | "not_completed"
   | "locked_non_owner"
   | "locked_no_unlock_row"
@@ -49,7 +50,7 @@ Deno.serve(async (req) => {
   const admin = adminClient();
   const { data: song, error: songErr } = await admin
     .from("songs")
-    .select("user_id, audio_path, drive_audio_id, sample_path, status, unlocked, revealed")
+    .select("user_id, audio_path, drive_audio_id, sample_path, status, unlocked, revealed, is_public")
     .eq("id", song_id)
     .maybeSingle();
 
@@ -95,6 +96,35 @@ Deno.serve(async (req) => {
         },
         404,
       );
+    }
+    // Private means private: only someone who already bought it, or the
+    // Boss/admins, can still play a track its owner took out of the community.
+    if (song.is_public === false) {
+      const [{ data: bought }, { data: staff }] = await Promise.all([
+        admin
+          .from("unlocked_songs")
+          .select("id")
+          .eq("user_id", user.id)
+          .eq("song_id", song_id)
+          .limit(1),
+        admin
+          .from("user_roles")
+          .select("role")
+          .eq("user_id", user.id)
+          .in("role", ["boss", "admin"])
+          .limit(1),
+      ]);
+      if (!bought?.length && !staff?.length) {
+        log("private", { user_id: user.id, song_id });
+        return jsonResponse(
+          {
+            error: "Song not available",
+            code: "private",
+            reason: "The owner keeps this song private.",
+          },
+          404,
+        );
+      }
     }
   }
 

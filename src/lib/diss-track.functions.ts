@@ -33,7 +33,7 @@ export const chargeDissTrack = createServerFn({ method: "POST" })
     if (error)
       throw new Error(
         /insufficient/i.test(error.message)
-          ? "Not enough coins."
+          ? "Not enough O.G CA$H."
           : "Couldn't take the O.G CA$H, try again.",
       );
     return { ok: true };

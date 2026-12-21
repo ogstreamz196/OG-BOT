@@ -195,11 +195,7 @@ export function useSongAudio({
       if (playlistTitle && playlist) {
         playlist.playId(songId);
       } else {
-        const url = await ensureUrl();
-        if (!url) return;
-        if (el.src !== url) el.src = url;
-        await el.play();
-        setPlaying(true);
+        await start().catch(() => setPlaying(false));
       }
     }
   }

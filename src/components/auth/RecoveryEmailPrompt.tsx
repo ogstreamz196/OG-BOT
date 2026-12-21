@@ -1,3 +1,4 @@
+import { readStored, writeStored } from "@/lib/safe-storage";
 import { useEffect, useState, type FormEvent } from "react";
 import { MailPlus, Loader2 } from "lucide-react";
 import { toast } from "sonner";
@@ -34,14 +35,14 @@ export function RecoveryEmailPrompt() {
   useEffect(() => {
     // An email waiting to be confirmed (e.g. just after sign-up): the header reminder covers it.
     if (!needsEmail || pending || !key) return;
-    if (sessionStorage.getItem(key)) return;
+    if (readStored(key, "session")) return;
     const t = setTimeout(() => setOpen(true), 1200);
     return () => clearTimeout(t);
   }, [needsEmail, pending, key]);
 
   const close = (v: boolean) => {
     setOpen(v);
-    if (!v && key) sessionStorage.setItem(key, "1");
+    if (!v && key) writeStored(key, "1", "session");
   };
 
   const submit = async (e: FormEvent) => {

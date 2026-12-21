@@ -100,6 +100,8 @@ export function GuestStudio({
   const freeTracks = baseCoins > 0 ? Math.floor(welcomeCoins / baseCoins) : 0;
   const [active, setActive] = useState<GuestActiveTrack | null>(null);
   const [open, setOpen] = useState(false);
+  const openRef = useRef(open);
+  openRef.current = open;
   const [clientSecret, setClientSecret] = useState<string | null>(null);
   const [paying, setPaying] = useState(false);
   const [confirming, setConfirming] = useState(false);
@@ -142,16 +144,21 @@ export function GuestStudio({
     const sessionId = params.get("session_id");
     if (returnHandled || params.get("guest_track") !== "1" || !sessionId) return;
     returnHandled = true;
-    const clean = new URL(window.location.href);
-    clean.searchParams.delete("guest_track");
-    clean.searchParams.delete("session_id");
-    window.history.replaceState(null, "", clean.toString());
+    // Dropped only once the song has started (or there's none to start), so
+    // refreshing the page checks a slow payment again.
+    const cleanAddress = () => {
+      const clean = new URL(window.location.href);
+      clean.searchParams.delete("guest_track");
+      clean.searchParams.delete("session_id");
+      window.history.replaceState(null, "", clean.toString());
+    };
     const track = readGuestActive();
-    if (!track) return;
+    if (!track) return cleanAddress();
     setActive(track);
     setOpen(true);
     setConfirming(true);
     void (async () => {
+      let started = false;
       for (let attempt = 0; attempt < 8; attempt++) {
         try {
           const r = await reconcileTrackUnlock({
@@ -162,16 +169,22 @@ export function GuestStudio({
               const next = { ...track, stage: "cooking" as const };
               writeGuestActive(next);
               setActive(next);
+              started = true;
+              cleanAddress();
             }
             break;
           }
           if ("error" in r) throw new Error(r.error);
         } catch (e) {
-          if (attempt === 7) toast.error(e instanceof Error ? e.message : "Payment check failed");
+          console.warn("payment check failed", e);
         }
         await new Promise((res) => setTimeout(res, 2500));
       }
       setConfirming(false);
+      if (!started)
+        toast.error("Your payment is still being confirmed. Refresh this page in a minute.", {
+          duration: 15_000,
+        });
     })();
   }, []);
 
@@ -179,6 +192,7 @@ export function GuestStudio({
   useEffect(() => {
     if (!active || active.stage !== "cooking") return;
     let cancelled = false;
+    let announced = false;
     const check = async () => {
       const { data } = await supabase
         .from("songs")
@@ -193,14 +207,18 @@ export function GuestStudio({
         return;
       }
       setSong(data as GuestSong);
-      if ((data as GuestSong).status === "completed" && !open) {
+      if (data.status !== "completed") return;
+      // The full file lands a moment after the sample: stop looking once it has.
+      if (data.audio_path) clearInterval(t);
+      if (!announced && !openRef.current) {
+        announced = true;
         toast.success(`"${data.title || active.title}" is ready 🔥`, {
           action: { label: "Play", onClick: () => setOpen(true) },
         });
       }
     };
-    void check();
     const t = setInterval(check, 5000);
+    void check();
     return () => {
       cancelled = true;
       clearInterval(t);

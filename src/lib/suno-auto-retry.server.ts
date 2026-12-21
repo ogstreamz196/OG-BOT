@@ -5,6 +5,7 @@ import {
   fetchTask,
   materialiseClips,
 } from "./suno-recover.server";
+import { refundFailedRun } from "./run-refund";
 
 const BACKOFF_MINUTES = [1, 3, 10, 30, 60];
 const GENERATE_URL = "https://apibox.erweima.ai/api/v1/generate";
@@ -166,15 +167,54 @@ export async function retryDueSongs(retryToken = "") {
       await resubmit(song, apiKey, serviceRole, backendUrl);
       results.push({ id: song.id, outcome: "resubmitted" });
     } catch (error) {
-      await (supabaseAdmin as any)
-        .from("songs")
-        .update(scheduledFailure(song, (error as Error).message))
-        .eq("id", song.id);
+      const failure = scheduledFailure(song, (error as Error).message);
+      await (supabaseAdmin as any).from("songs").update(failure).eq("id", song.id);
+      if (failure.failure_class === "terminal")
+        await refundFailedRun(supabaseAdmin, String(song.user_id), song.id);
       results.push({ id: song.id, outcome: "rescheduled" });
     }
   }
+  await settleOutOfRetries(apiKey).catch((e) => console.error("out-of-retries sweep failed", e));
   const backfilled = await backfillMissingFullTracks();
   return { processed: results.length, backfilled, resumed, alerts };
+}
+
+/**
+ * Songs that used up their automatic retries but still have one booked: the
+ * claim skips them, so they sat on "Retrying automatically" (or cooking) for
+ * good. Check the engine one last time, then say it failed and give back what
+ * the run cost, so the member can tap retry.
+ */
+async function settleOutOfRetries(apiKey: string) {
+  const db = supabaseAdmin as any;
+  const { data } = await db
+    .from("songs")
+    .select("*")
+    .in("status", ["failed", "processing"])
+    .gte("retry_count", BACKOFF_MINUTES.length)
+    .lte("next_retry_at", new Date().toISOString())
+    .neq("failure_class", "terminal")
+    .order("next_retry_at", { ascending: true })
+    .limit(5);
+  const anHourAgo = Date.now() - 60 * 60_000;
+  for (const song of (data ?? []) as RetrySong[]) {
+    try {
+      // Still rendering is fine for an hour; after that it isn't coming.
+      const started = Date.parse(String(song.generation_started_at ?? ""));
+      if ((await recoverExistingTask(song, apiKey)) && started > anHourAgo) continue;
+    } catch {
+      // Couldn't recover it: settle it below.
+    }
+    const { data: settled } = await db
+      .from("songs")
+      .update(scheduledFailure(song, "out of retries"))
+      .eq("id", song.id)
+      .in("status", ["failed", "processing"])
+      .or("failure_class.is.null,failure_class.neq.terminal")
+      .select("id")
+      .maybeSingle();
+    if (settled) await refundFailedRun(supabaseAdmin, String(song.user_id), song.id);
+  }
 }
 
 /**
