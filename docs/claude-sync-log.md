@@ -398,6 +398,12 @@ merged work, not open work.
 
 ## Log
 
+### 2026-12-21: 24-hour check, fast fills get their opened time (#PRNUM)
+
+- The 24-hour check after aim low went off: only 7 flood trades closed (the bench and MetaApi "undeployed" refusals kept it quiet), net about -$15: mirror +$2.53, flood -$7.45, signal -$11.70. The 24 hours before were -$34 (bitcoin grid PF 0.73), the 6 days before that -$242. Too few trades to change a strategy on.
+- Two of the 7 had no `opened_at`: a waiting order that filled and closed between two follow runs went straight to closed without it, so the results checks and benches (which read `opened_at`) never saw them, and they were mostly losers (about 1 a day for 10 days). `followTrades` now takes the time from the entry deal (`openedFromDeals`). Older rows weren't backfilled.
+- Gold limit orders on the wrong side of the price get MetaApi's "Invalid price" now and then (3 at 07:11-07:15); no trade is lost, it just retries.
+
 ### 2026-12-21 · Boss's Claude · #635 Battle Zone: generic insults earn zero, score shows instantly
 The Boss: "make generic insults earn zero and show the score instantly." `calibrateAward` now pays nothing below a judge score of 3 (was 2), and both clapback paths (`postCommunityMessage`, `postGuestBattleMessage`) trust the judge when it scored the line (`judged > 0 ? judged : estimateRoastFloor(...)`) instead of max-ing it with the keyword floor — the floor had been lifting any target-word-plus-swear line into the paying range. The floor is now only a fallback for when no judge ran (no AI / timeout 0). The member room writes `score_tenths` onto the member's own line in the cache on send success (adding the line if its realtime echo is late; realtime dedups on id), so the score shows the instant OG B0T replies rather than after the 10 s refetch. tsc/vitest/build clean.
 
