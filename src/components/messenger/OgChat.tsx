@@ -45,6 +45,7 @@ import { useRole } from "@/hooks/use-role";
 import { useFoulMouth, useSetFoulMouth } from "@/hooks/use-foul-mouth";
 // useShareLive intentionally removed — Loner/Community is page-level now.
 import { cn } from "@/lib/utils";
+import { writeStored } from "@/lib/safe-storage";
 import { supabase } from "@/integrations/supabase/client";
 import type { RealtimePostgresInsertPayload } from "@supabase/supabase-js";
 
@@ -216,6 +217,20 @@ export function OgChat({
   const [transcribing, setTranscribing] = useState(false);
   const recorderRef = useRef<MediaRecorder | null>(null);
   const recordChunksRef = useRef<Blob[]>([]);
+  // Leaving the chat mid-recording switches the microphone off.
+  const goneRef = useRef(false);
+  useEffect(() => {
+    goneRef.current = false;
+    return () => {
+      goneRef.current = true;
+      const rec = recorderRef.current;
+      recorderRef.current = null;
+      if (!rec) return;
+      rec.onstop = null;
+      if (rec.state !== "inactive") rec.stop();
+      rec.stream.getTracks().forEach((t) => t.stop());
+    };
+  }, []);
 
   useLayoutEffect(() => {
     const composer = inputRef.current;
@@ -232,8 +247,7 @@ export function OgChat({
   }, [userId]);
 
   useEffect(() => {
-    if (typeof window === "undefined") return;
-    window.localStorage.setItem(storageKey(userId), JSON.stringify(messages.slice(-MAX_PERSISTED)));
+    writeStored(storageKey(userId), JSON.stringify(messages.slice(-MAX_PERSISTED)));
   }, [messages, userId]);
 
   useEffect(() => {
@@ -553,6 +567,10 @@ export function OgChat({
     if (!user) return toast.error("Sign in to use voice.");
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      if (goneRef.current) {
+        stream.getTracks().forEach((t) => t.stop());
+        return;
+      }
       const mimeType =
         ["audio/webm", "audio/mp4"].find((t) => MediaRecorder.isTypeSupported(t)) ?? "";
       const rec = new MediaRecorder(stream, mimeType ? { mimeType } : undefined);
@@ -1005,7 +1023,7 @@ export function OgChat({
           }
           className="mx-3 mb-1 flex items-center justify-center gap-1.5 rounded-full border border-destructive/50 bg-destructive/10 px-3 py-1.5 text-xs font-bold text-foreground transition hover:bg-destructive/20"
         >
-          ⚡ OG B0T is taking notes — turn this chat into a diss track (5 coins)
+          ⚡ OG B0T is taking notes — turn this chat into a diss track (5 O.G CA$H)
         </button>
       )}
       <form
@@ -1089,7 +1107,7 @@ export function OgChat({
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={(e) => {
-              if (e.key === "Enter" && !e.shiftKey) {
+              if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
                 e.preventDefault();
                 sendText(input);
               }
@@ -1145,8 +1163,7 @@ export function OgChat({
             ·
           </span>
           <span>
-            <span className="font-bold text-foreground/90">{balance}</span> O.G CA$H
-            {balance === 1 ? "" : "s"} left
+            <span className="font-bold text-foreground/90">{balance}</span> O.G CA$H left
           </span>
         </p>
       </form>

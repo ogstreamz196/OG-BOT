@@ -21,6 +21,7 @@ import {
   type BattleLeaderboardRow,
   type CommunityMessage,
 } from "@/lib/community.functions";
+import { insertInOrder, keepOlderPages } from "@/lib/battle-feed";
 import { supabase } from "@/integrations/supabase/client";
 import { BattleCapDialog } from "@/components/battle/BattleCapDialog";
 import { Capacitor } from "@capacitor/core";
@@ -137,7 +138,11 @@ export function CommunityRoom() {
 
   const { data, isLoading } = useQuery({
     queryKey: ["community-messages"],
-    queryFn: () => listFn(),
+    queryFn: async () => {
+      const fresh = await listFn();
+      const cached = qc.getQueryData<{ messages: CommunityMessage[] }>(["community-messages"]);
+      return { messages: keepOlderPages(fresh.messages, cached?.messages) };
+    },
     staleTime: 10_000,
   });
   const { data: tally } = useQuery<BattleTally>({
@@ -216,7 +221,7 @@ export function CommunityRoom() {
               const withBadge = known
                 ? { ...row, vip: known.vip, vip_id: known.vip_id, real_og: known.real_og }
                 : row;
-              return { messages: [...existing, withBadge] };
+              return { messages: insertInOrder(existing, withBadge) };
             },
           );
           if (!stickToBottomRef.current && row.user_id !== myIdRef.current) {
@@ -321,7 +326,8 @@ export function CommunityRoom() {
 
     if (el.scrollTop > 40 || loadingOlder || !hasMore || messages.length === 0) return;
 
-    const oldest = messages[0];
+    // The oldest line loaded, even one hidden from view, so paging never stalls.
+    const oldest = data?.messages[0];
     if (!oldest) return;
     setLoadingOlder(true);
     const prevHeight = el.scrollHeight;
@@ -354,7 +360,7 @@ export function CommunityRoom() {
     } finally {
       setLoadingOlder(false);
     }
-  }, [hasMore, loadingOlder, messages, olderFn, qc]);
+  }, [data?.messages, hasMore, loadingOlder, messages.length, olderFn, qc]);
 
   const jumpToBottom = useCallback(
     (quiet = false) => {
@@ -388,8 +394,9 @@ export function CommunityRoom() {
 
   const send = useMutation({
     mutationFn: (content: string) => postFn({ data: { content, foulMouth } }),
-    onSuccess: (res) => {
-      setText("");
+    onSuccess: (res, content) => {
+      // Keep whatever they started typing while OG B0T was answering.
+      setText((cur) => (cur.trim() === content ? "" : cur));
       stickToBottomRef.current = true;
       const award = (
         res as {
@@ -435,7 +442,10 @@ export function CommunityRoom() {
                   return { messages: next };
                 }
                 return {
-                  messages: [...existing, { ...sent, score_tenths: award.earnedTenths }],
+                  messages: insertInOrder(existing, {
+                    ...sent,
+                    score_tenths: award.earnedTenths,
+                  }),
                 };
               },
             );

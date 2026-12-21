@@ -287,8 +287,16 @@ function PlayerCard({ song, onRefresh }: { song: FullSong; onRefresh: () => void
       setPlaying(false);
     } else {
       if (el.src !== previewUrl) el.src = previewUrl;
-      await el.play();
-      setPlaying(true);
+      try {
+        await el.play();
+      } catch (e) {
+        setPlaying(false);
+        // A quick second tap interrupts play() (AbortError): not a fault.
+        if ((e as Error)?.name === "AbortError") return;
+        // The link is short-lived: once it has run out, fetch a fresh one.
+        toast.message("Refreshing the track — tap play again in a second");
+        setPreviewUrl(null);
+      }
     }
   }
 
@@ -553,6 +561,8 @@ function PlayerCard({ song, onRefresh }: { song: FullSong; onRefresh: () => void
       <audio
         ref={audioRef}
         preload="auto"
+        onPlay={() => setPlaying(true)}
+        onPause={() => setPlaying(false)}
         onEnded={() => setPlaying(false)}
         className="hidden"
         data-og-track={song.id}

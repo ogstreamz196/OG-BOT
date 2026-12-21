@@ -59,7 +59,7 @@ export function TrackReadyListener({ userId }: { userId: string }) {
               className="rounded-md bg-primary px-3 py-1 text-xs font-bold text-primary-foreground"
               onClick={() => {
                 claimAudio(el);
-                void el.play();
+                void el.play().catch(() => {});
               }}
             >
               ▶ Play

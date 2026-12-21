@@ -169,7 +169,7 @@ export function StoreItemCard({
 
       {/* meta pills */}
       <div className="mt-3 flex flex-wrap gap-1.5">
-        {item.coin_reward ? <CoinPill size="sm">+{item.coin_reward} coins</CoinPill> : null}
+        {item.coin_reward ? <CoinPill size="sm">+{item.coin_reward} O.G CA$H</CoinPill> : null}
         {item.perk_slug && !isSportsGuide && (
           <span className="inline-flex items-center gap-1 rounded-full border border-primary/30 bg-primary/10 px-1.5 py-0.5 text-[0.7rem] font-bold uppercase text-primary">
             <Sparkles className="h-3 w-3" />{" "}

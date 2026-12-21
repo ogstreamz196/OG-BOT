@@ -135,25 +135,30 @@ export function GuestBattle({ onNeedAccount }: { onNeedAccount: () => void }) {
 
   // Automatically prompt sign-in once the guest limit is reached,
   // after a short beat so the bot's last comeback is seen.
+  // Depends on the count alone: the room polls, and every poll or parent
+  // re-render used to restart the timer.
+  const needAccountRef = useRef(onNeedAccount);
+  needAccountRef.current = onNeedAccount;
+  const spent = !!data && data.remaining <= 0;
   useEffect(() => {
-    if (data && data.remaining <= 0) {
-      const t = setTimeout(onNeedAccount, 2500);
-      return () => clearTimeout(t);
-    }
-  }, [data, onNeedAccount]);
+    if (!spent) return;
+    const t = setTimeout(() => needAccountRef.current(), 2500);
+    return () => clearTimeout(t);
+  }, [spent]);
 
   async function submit(e: FormEvent) {
     e.preventDefault();
     if (!guestId || !text.trim() || sending) return;
     if (remaining <= 0) return onNeedAccount();
+    const content = text.trim();
     setSending(true);
     try {
-      const res = await postFn({ data: { guestId, content: text.trim() } });
+      const res = await postFn({ data: { guestId, content } });
       if (!res.ok) {
         if (res.reason === "limit") onNeedAccount();
         else toast("OG B0T's swamped — try again in a minute.");
       } else {
-        setText("");
+        setText((cur) => (cur.trim() === content ? "" : cur));
         const earned = res.award?.earnedTenths ?? 0;
         if (earned > 0) {
           setLastEarned(earned);
