@@ -28,10 +28,10 @@ describe("calibrateAward", () => {
     expect(calibrateAward(0, "how is everyone doing today?", 0, false, () => 0)).toBe(0);
   });
 
-  it("makes small Battle wins easier", () => {
+  it("pays nothing for generic insults the judge rates 1-2", () => {
     expect(calibrateAward(1, "you are rubbish", 0, false, () => 0.9)).toBe(0);
-    expect(calibrateAward(2, "you are rubbish", 0, false, () => 0)).toBe(1);
-    expect(calibrateAward(2, "you are rubbish", 0, false, () => 0.99)).toBe(1);
+    expect(calibrateAward(2, "you are rubbish", 0, false, () => 0)).toBe(0);
+    expect(calibrateAward(2, "you are rubbish", 0, false, () => 0.99)).toBe(0);
   });
 
   it("keeps one-word grunts at zero", () => {
