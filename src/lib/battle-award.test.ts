@@ -1,8 +1,38 @@
 import { describe, expect, it } from "vitest";
-import { calibrateAward, estimateRoastFloor, nextStreak, streakBonus } from "./community.functions";
+import {
+  awardWithStreak,
+  calibrateAward,
+  estimateRoastFloor,
+  nextStreak,
+  settleScore,
+  streakBonus,
+} from "./community.functions";
+
+describe("settleScore", () => {
+  const generic = "Ok go fuck ur mum";
+  it("keeps the judge's zero instead of paying the keyword floor", () => {
+    expect(estimateRoastFloor(generic)).toBeGreaterThanOrEqual(3);
+    expect(settleScore(0, generic)).toBe(0);
+    expect(settleScore(1, generic)).toBe(1);
+    expect(settleScore(7, "whatever")).toBe(7);
+  });
+  it("falls back to the floor only when the judge never answered", () => {
+    expect(settleScore(null, generic)).toBe(estimateRoastFloor(generic));
+  });
+});
+
+describe("awardWithStreak", () => {
+  it("never pays the streak bonus for a line that won nothing", () => {
+    expect(awardWithStreak(0, 3, 0)).toBe(0);
+    expect(awardWithStreak(0, 3, 5)).toBe(0);
+  });
+  it("adds the bonus to a winning line", () => {
+    expect(awardWithStreak(5, 2, 0)).toBe(7);
+  });
+});
 
 describe("estimateRoastFloor", () => {
-  it("recognises clear insults even if the external judge returns zero", () => {
+  it("recognises clear insults when the judge is out", () => {
     expect(estimateRoastFloor("Ok go fuck ur mum")).toBeGreaterThanOrEqual(3);
     expect(estimateRoastFloor("Suck her left testical")).toBeGreaterThanOrEqual(3);
     expect(estimateRoastFloor("Dese nuts on ur mums chin")).toBeGreaterThanOrEqual(3);

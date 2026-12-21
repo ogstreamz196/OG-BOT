@@ -11,6 +11,7 @@ import { watchKeyFailures } from "../_shared/key-failures.ts";
 
 watchKeyFailures();
 import { injectSignature, withSignatureHint } from "../_shared/track-signature.ts";
+import { failedRunRef } from "../_shared/run-refund.ts";
 import { sanitizeLyrics } from "../_shared/lyrics-sanitize.ts";
 import { languageVoiceHint } from "../_shared/language-guide.ts";
 import {
@@ -253,6 +254,8 @@ Deno.serve(async (req) => {
     // Creation is free. Editing a finished track costs EDIT_COST (charged below).
     const EDIT_COST = 2;
     let coinCost = 0;
+    // The charge this run carries, so a refund can name exactly that charge.
+    let chargeRef: string | null = null;
 
     // If this generation came from a portal, force the hardcoded language into the Suno prompt
     let portalLanguage: string | null = null;
@@ -352,6 +355,7 @@ Deno.serve(async (req) => {
           );
         }
         coinCost = EDIT_COST;
+        chargeRef = `edit:${row.id}:${generationStartedAt}`;
       }
     }
 
@@ -388,12 +392,17 @@ Deno.serve(async (req) => {
           sample_path: null,
           stream_audio_url: null,
           error_message: null,
+          // A new run gets its own automatic retries: the count used to last
+          // the song's whole life, so an older song stopped being retried.
+          retry_count: 0,
+          next_retry_at: null,
+          failure_class: null,
         })
         .eq("id", existing.id)
         .select("id")
         .single();
       if (updErr) {
-        await refund(admin, user.id, existing.id, "Failed to reuse draft", coinCost);
+        await refund(admin, user.id, existing.id, "Failed to reuse draft", coinCost, chargeRef);
         return json({ error: updErr.message }, 500);
       }
       song = upd;
@@ -413,12 +422,7 @@ Deno.serve(async (req) => {
         .select("id")
         .single();
       if (songErr) {
-        // Refund against a synthetic reference since we have no song id yet.
-        await admin.rpc("refund_generation_charge", {
-          p_user: user.id,
-          p_amount: coinCost,
-          p_reference: crypto.randomUUID(),
-        });
+        // Nothing has been charged yet for a brand-new song.
         return json({ error: songErr.message }, 500);
       }
       song = inserted;
@@ -470,7 +474,10 @@ Deno.serve(async (req) => {
         );
       }
       sampleTerms = t;
-      if ((t.charged ?? 0) > 0) coinCost = t.charged!;
+      if ((t.charged ?? 0) > 0) {
+        coinCost = t.charged!;
+        chargeRef = `sample:${songId}:${generationStartedAt}`;
+      }
     }
 
     const encoder = new TextEncoder();
@@ -491,14 +498,14 @@ Deno.serve(async (req) => {
     let beatUrl: string | null = null;
     if (vocalsOnly && beatPath) {
       if (!beatPath.startsWith(`${user.id}/`)) {
-        await refund(admin, user.id, songId, "Beat does not belong to this user", coinCost);
+        await refund(admin, user.id, songId, "Beat does not belong to this user", coinCost, chargeRef);
         return json({ error: "Beat not found" }, 404);
       }
       const { data: signed, error: signErr } = await admin.storage
         .from("beats")
         .createSignedUrl(beatPath, 60 * 60);
       if (signErr || !signed?.signedUrl) {
-        await refund(admin, user.id, songId, "Could not read the uploaded beat", coinCost);
+        await refund(admin, user.id, songId, "Could not read the uploaded beat", coinCost, chargeRef);
         return json({ error: "Could not read the uploaded beat" }, 400);
       }
       beatUrl = signed.signedUrl;
@@ -594,7 +601,7 @@ Deno.serve(async (req) => {
       try {
         sunoRes = await submit(signedLyrics, signedPrompt, style);
       } catch (_e) {
-        await refund(admin, user.id, songId, "Suno API unreachable", coinCost);
+        await refund(admin, user.id, songId, "Suno API unreachable", coinCost, chargeRef);
         return json({
           accepted: false,
           error: "The music engine is unreachable right now. Try again in a moment.",
@@ -619,12 +626,12 @@ Deno.serve(async (req) => {
       console.error("Suno rejected task", codeNum, reason);
 
       const friendly = isModerationRejection(reason) ? MODERATION_MESSAGE : reason;
-      await refund(admin, user.id, songId, friendly, coinCost);
+      await refund(admin, user.id, songId, friendly, coinCost, chargeRef);
       return json({ accepted: false, error: friendly, code: codeNum });
     }
 
     if (!taskId) {
-      await refund(admin, user.id, songId, "Suno did not return a task ID", coinCost);
+      await refund(admin, user.id, songId, "Suno did not return a task ID", coinCost, chargeRef);
       return json({
         accepted: false,
         error: "The music engine didn't accept the job. Your O.G CA$H were refunded.",
@@ -657,7 +664,7 @@ Deno.serve(async (req) => {
   }
 });
 
-async function refund(admin: any, userId: string, songId: string, reason: string, amount: number) {
+async function refund(admin: any, userId: string, songId: string, reason: string, amount: number, chargeRef: string | null) {
   const terminal = isModerationRejection(reason);
   await admin
     .from("songs")
@@ -669,10 +676,12 @@ async function refund(admin: any, userId: string, songId: string, reason: string
       next_retry_at: terminal ? null : new Date(Date.now() + 60_000).toISOString(),
     })
     .eq("id", songId);
+  // Most runs are free: there's nothing to give back, and the RPC refuses 0.
+  if (!(amount > 0)) return;
   const { error } = await admin.rpc("refund_generation_charge", {
     p_user: userId,
     p_amount: amount,
-    p_reference: songId,
+    p_reference: chargeRef ? failedRunRef(chargeRef) : songId,
   });
   if (error) console.error("Refund failed", error.message);
 }

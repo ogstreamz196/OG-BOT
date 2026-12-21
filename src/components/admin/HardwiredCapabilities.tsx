@@ -13,7 +13,7 @@ const CAPABILITIES = [
   "Execute Tools & Function Calls",
   "Long-Term Memory Recall",
   "Vector Semantic Search",
-  "Supabase Read / Write Bridge",
+  "Database Read / Write Bridge",
   "File Upload Ingestion (PDF, DOCX, CSV)",
   "Audio Transcription",
   "Speech Synthesis (TTS)",

@@ -24,7 +24,7 @@ export async function adjustCoinsAsBoss(
       .maybeSingle();
     if (error) throw new Error(error.message);
     const current = Math.max(0, Math.floor(Number(data?.coin_balance) || 0));
-    if (current === 0) throw new Error("They already have 0 coins.");
+    if (current === 0) throw new Error("They already have 0 O.G CA$H.");
     applied = Math.max(applied, -current);
   }
   const { data, error } = await supabase.rpc("mint_coins_admin", {

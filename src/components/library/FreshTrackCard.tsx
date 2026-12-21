@@ -124,7 +124,7 @@ export function FreshTrackCard({
     };
     el.addEventListener("timeupdate", onTime);
     return () => el.removeEventListener("timeupdate", onTime);
-  }, [cap]);
+  }, [cap, playFull]);
 
   async function toggle() {
     const el = audioRef.current;
@@ -134,8 +134,8 @@ export function FreshTrackCard({
       setPlaying(false);
     } else {
       claimAudio(el);
+      // onPlay flips the button; a refused play leaves it as it was.
       await el.play().catch(() => {});
-      setPlaying(true);
     }
   }
 

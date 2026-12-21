@@ -1,3 +1,4 @@
+import { readStored, writeStored } from "@/lib/safe-storage";
 import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { CheckCircle2, AlertTriangle, XCircle, Loader2 } from "lucide-react";
@@ -40,7 +41,7 @@ export function TransferReadiness() {
 
   useEffect(() => {
     try {
-      setDone(JSON.parse(localStorage.getItem(STORE) || "{}"));
+      setDone(JSON.parse(readStored(STORE) || "{}"));
     } catch {
       /* ignore */
     }
@@ -49,7 +50,7 @@ export function TransferReadiness() {
   const toggle = (k: string) => {
     const next = { ...done, [k]: !done[k] };
     setDone(next);
-    localStorage.setItem(STORE, JSON.stringify(next));
+    writeStored(STORE, JSON.stringify(next));
   };
 
   const check = async () => {

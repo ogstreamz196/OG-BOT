@@ -1605,8 +1605,8 @@ function CustomPackCard({ onBuy }: { onBuy: (units: number) => void }) {
     if (next === units) {
       setBumpError(
         delta < 0
-          ? `Minimum top-up is ${minCoins} coins.`
-          : `Maximum custom top-up is ${maxCoins} coins.`,
+          ? `Minimum top-up is ${minCoins} O.G CA$H.`
+          : `Maximum custom top-up is ${maxCoins} O.G CA$H.`,
       );
       return;
     }
@@ -1644,7 +1644,7 @@ function CustomPackCard({ onBuy }: { onBuy: (units: number) => void }) {
             </span>
           </div>
           <p className="mt-1 text-xs leading-snug text-muted-foreground sm:text-sm">
-            Tap + or − to size your crate. Min {minCoins} · max {maxCoins} coins.
+            Tap + or − to size your crate. Min {minCoins} · max {maxCoins} O.G CA$H.
           </p>
         </div>
       </div>

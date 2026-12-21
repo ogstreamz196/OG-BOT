@@ -288,7 +288,7 @@ export function StoreItemsSection({
                 className="og-store-btn og-store-btn--gold"
                 onClick={confirmCoinPurchase}
               >
-                Unlock · {confirming.price} coins
+                Unlock · {confirming.price} O.G CA$H
               </button>
             ) : (
               <button type="button" className="og-store-btn og-store-btn--gold" onClick={goTopUp}>

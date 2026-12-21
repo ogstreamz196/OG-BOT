@@ -3,7 +3,7 @@ import { runQueuedSong } from "@/lib/song-queue.functions";
 import { prepayTrack } from "@/lib/track-unlock.functions";
 import { startAttempt, updateAttempt, describeError } from "@/lib/generation-attempts";
 import { createLazyFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useQuery, useInfiniteQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery, useInfiniteQuery } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 
 const WIZARD_DRAFT_KEY = "ogbot.wizardDraft.v1";
@@ -151,6 +151,8 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { useSubApp } from "@/sub-apps/current";
 
 const MIN_TRACK_MINUTES = 3;
+/** How many of your own songs load at a time. */
+const LIBRARY_PAGE = 60;
 
 export const Route = createLazyFileRoute("/_authenticated/library/")({
   component: LibraryRoute,
@@ -562,7 +564,7 @@ function LibraryPage() {
     if (
       typeof window !== "undefined" &&
       !window.confirm(
-        `Cook this track for 5 O.G CA$H? You get the full track + a free Take 2.\nBalance after: ${balance - 5} coins.`,
+        `Cook this track for 5 O.G CA$H? You get the full track + a free Take 2.\nBalance after: ${balance - 5} O.G CA$H.`,
       )
     )
       return;
@@ -731,13 +733,10 @@ function LibraryPage() {
     setPipelineNow(0);
   }
 
-  /** Cancel an in-progress generation and clear the realtime status UI. */
-  function cancelGeneration() {
-    pipelineRunRef.current += 1;
-    pipelineLockRef.current = false;
-    setTrackedSongId(null);
+  /** Hide the progress panel. The song is already paid for and finishes on the server. */
+  function hideProgress() {
     resetPipeline();
-    toast.info("Generation cancelled — the status panel is cleared");
+    toast.info("Hidden. Your track keeps cooking and lands in your library when it's done.");
   }
 
   /* Watchdog: if a stage hangs (provider outage, lost callback) we surface a
@@ -1091,9 +1090,12 @@ function LibraryPage() {
     rendering: "Rendering audio",
   };
 
+  // Newest first, a page at a time; "Show older songs" adds the next page.
+  const [libraryLimit, setLibraryLimit] = useState(LIBRARY_PAGE);
   const library = useQuery({
-    queryKey: ["library", user?.id],
+    queryKey: ["library", user?.id, libraryLimit],
     enabled: !!user,
+    placeholderData: keepPreviousData,
     queryFn: async (): Promise<Song[]> => {
       // Filter by owner explicitly: admin RLS can read every song, which put
       // other users' tracks into the Boss's own library list.
@@ -1102,7 +1104,7 @@ function LibraryPage() {
         .select("*")
         .eq("user_id", user!.id)
         .order("created_at", { ascending: false })
-        .limit(12);
+        .limit(libraryLimit);
       if (error) throw error;
       return (data ?? []) as Song[];
     },
@@ -1309,7 +1311,7 @@ function LibraryPage() {
         const ly = (row as unknown as { lyrics?: string | null }).lyrics;
         if (ly) setLyrics(ly);
         const st = orch?.stage;
-        if (st === "submitting") advanceStage("submitting");
+        if (st === "submitting" && pipelineStageRef.current !== "idle") advanceStage("submitting");
         return;
       }
       if (row.status === "processing" || row.status === "pending") {
@@ -1512,10 +1514,14 @@ function LibraryPage() {
     const sessionId = params.get("session_id");
     if (params.get("paid_track") !== "1" || !sessionId) return;
     cardReturnRef.current = true;
-    const clean = new URL(window.location.href);
-    clean.searchParams.delete("paid_track");
-    clean.searchParams.delete("session_id");
-    window.history.replaceState(null, "", clean.toString());
+    // Dropped only once the song has started (or there's none to start), so
+    // refreshing the page checks a slow payment again.
+    const cleanAddress = () => {
+      const clean = new URL(window.location.href);
+      clean.searchParams.delete("paid_track");
+      clean.searchParams.delete("session_id");
+      window.history.replaceState(null, "", clean.toString());
+    };
     let pending: { songId: string; title: string; plan: GuestActiveTrack["plan"] } | null = null;
     try {
       const raw = window.localStorage.getItem(PAID_TRACK_PENDING_KEY);
@@ -1523,7 +1529,7 @@ function LibraryPage() {
     } catch {
       pending = null;
     }
-    if (!pending) return;
+    if (!pending) return cleanAddress();
     const track = pending;
     setCooking({ open: true, title: track.title });
     void (async () => {
@@ -1537,20 +1543,25 @@ function LibraryPage() {
               setTrackedSongId(track.songId);
               void library.refetch();
               toast.success("Paid — OG B0T is cooking your track 🔥");
+              cleanAddress();
+              try {
+                window.localStorage.removeItem(PAID_TRACK_PENDING_KEY);
+              } catch {
+                /* ignore */
+              }
+              return;
             }
-            try {
-              window.localStorage.removeItem(PAID_TRACK_PENDING_KEY);
-            } catch {
-              /* ignore */
-            }
-            return;
+            break;
           }
           if ("error" in r) throw new Error(r.error);
         } catch (e) {
-          if (attempt === 7) toast.error(e instanceof Error ? e.message : "Payment check failed");
+          console.warn("payment check failed", e);
         }
         await new Promise((res) => setTimeout(res, 2500));
       }
+      // Never leave "it's cooking" up for a song that hasn't started.
+      setCooking((c) => ({ ...c, open: false }));
+      toast.error("Your payment is still being confirmed. Refresh this page in a minute.");
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user]);
@@ -1591,7 +1602,7 @@ function LibraryPage() {
     // step), so a remount during sign-in doesn't lose the song.
     const draft = { ...EMPTY_DRAFT, ...pending.draft };
     if (balance >= totalCost) {
-      toast.success(`Welcome! Cooking "${pending.result.title}" now 🔥`);
+      toast.success(`Welcome! "${pending.result.title}" is ready to cook 🔥`);
       startFromWizard(pending.result, draft);
     } else {
       setWizardDraft(draft);
@@ -1966,12 +1977,12 @@ function LibraryPage() {
           {pipelineActive && (
             <Button
               type="button"
-              onClick={cancelGeneration}
+              onClick={hideProgress}
               size="sm"
               variant="outline"
               className="gap-2 border-destructive/50 text-destructive hover:bg-destructive/10"
             >
-              <X className="h-3.5 w-3.5" /> Cancel generation
+              <X className="h-3.5 w-3.5" /> Hide progress
             </Button>
           )}
         </section>
@@ -2209,6 +2220,21 @@ function LibraryPage() {
                   </Button>
                 )}
               </div>
+            )}
+            {(library.data?.length ?? 0) >= libraryLimit && (
+              <Button
+                type="button"
+                variant="outline"
+                disabled={library.isFetching}
+                onClick={() => setLibraryLimit((n) => n + LIBRARY_PAGE)}
+                className="h-11 w-full rounded-xl"
+              >
+                {library.isFetching ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  "Show older songs"
+                )}
+              </Button>
             )}
           </TabsContent>
 

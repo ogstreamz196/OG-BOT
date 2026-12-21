@@ -1,3 +1,4 @@
+import { readStored, writeStored } from "@/lib/safe-storage";
 import { useCallback, useEffect, useState } from "react";
 
 /**
@@ -11,7 +12,7 @@ const VALID: AuraLevel[] = ["off", "low", "medium", "high"];
 
 function read(): AuraLevel {
   if (typeof window === "undefined") return "medium";
-  const v = window.localStorage.getItem(KEY) as AuraLevel | null;
+  const v = readStored(KEY) as AuraLevel | null;
   return v && VALID.includes(v) ? v : "medium";
 }
 
@@ -29,7 +30,7 @@ export function useAura() {
 
   const setLevel = useCallback((next: AuraLevel) => {
     try {
-      window.localStorage.setItem(KEY, next);
+      writeStored(KEY, next);
     } catch {
       /* ignore */
     }
