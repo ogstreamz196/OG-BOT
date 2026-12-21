@@ -398,6 +398,9 @@ merged work, not open work.
 
 ## Log
 
+### 2026-12-21 · Boss's Claude · #635 Battle Zone: generic insults earn zero, score shows instantly
+The Boss: "make generic insults earn zero and show the score instantly." `calibrateAward` now pays nothing below a judge score of 3 (was 2), and both clapback paths (`postCommunityMessage`, `postGuestBattleMessage`) trust the judge when it scored the line (`judged > 0 ? judged : estimateRoastFloor(...)`) instead of max-ing it with the keyword floor — the floor had been lifting any target-word-plus-swear line into the paying range. The floor is now only a fallback for when no judge ran (no AI / timeout 0). The member room writes `score_tenths` onto the member's own line in the cache on send success (adding the line if its realtime echo is late; realtime dedups on id), so the score shows the instant OG B0T replies rather than after the 10 s refetch. tsc/vitest/build clean.
+
 ### 2026-12-21 · Boss's Claude · #633 Battle Zone: message counter, guest sign-in prompt, low-cusses hint
 Reviewed the Battle Zone end to end (Arena, member room, guest room, scoring/award/streak backend, mode wiring) — in good shape, so just real fixes. The member room's "new messages ↓" counter read the member id captured when the realtime channel first subscribed (before auth may resolve), so a member's own lines could inflate it; now read through a ref. Guests who spent their last free cuss were nudged to sign up twice (submit + the remaining<=0 effect); the effect is the sole trigger now. The guest header shows "N free cusses left" once down to the last two so the wall isn't a surprise. Corrected the stale messenger-mode docstring (pre-choice fallback is the Battle Zone; first-timers pick via the greet dialog). tsc/vitest/build all clean.
 
