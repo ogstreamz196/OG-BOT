@@ -105,7 +105,7 @@ export function DissAmbushCard({
       </div>
       <p className="mt-1 text-xs text-foreground/80">
         A diss track made from what you told me. Balance:{" "}
-        <span className="font-bold text-coin">{balance} coins</span>
+        <span className="font-bold text-coin">{balance} O.G CA$H</span>
       </p>
       <div className="mt-2 flex flex-wrap gap-1.5" role="radiogroup" aria-label="Diss style">
         {DISS_STYLES.map((s) => (

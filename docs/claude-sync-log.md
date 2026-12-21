@@ -151,6 +151,8 @@ not built yet; the newest hand-over goes first. Formerly "Planned". -->
 
 <!-- Whoever finishes a session updates this so the other Claude can pick up. -->
 
+- **Boss's Claude (2026-12-21, site bug scan):** #PRNUM. Still to do: Publish → Update, and make sure the six changed
+  edge functions are deployed (song-url, unlock-full-song, suno-generate, suno-callback, generate-lyrics, lyric-video).
 - **Boss's Claude (2026-12-17, engine + OFFLINE FORGE):** #622. The engine on the Intel PC shares the Forge's AI when
   the Forge has the model, and writes `status.json` for the Forge. Nothing else changed in the engine.
 - **Boss's Claude (2026-12-11, EA MODE v2):** #604. EA MODE runs beside every strategy with only the balance floor
@@ -397,6 +399,16 @@ merged work, not open work.
   progress).
 
 ## Log
+
+### 2026-12-21 · Boss's Claude · #PRNUM Site bug scan: private tracks, stuck songs, refunds, lyrics, Battle Zone
+The Boss: "Scan site for bugs and fix it." Biggest first:
+- **Private tracks weren't private**: any signed-in member with a track's id could stream it (`song-url`) or buy it (`unlock-full-song`). Now owner, past buyers and the Boss only.
+- **Songs stuck on "Retrying automatically"**: the retry count lasted the song's whole life and was never reset. New runs reset it and songs that ran out are settled.
+- **"Your O.G CA$H were refunded" when it wasn't**: a paid edit that failed after the engine accepted it kept the 2. `refundFailedRun` gives it back once. A failed lyric video no longer makes the next one free.
+- **Lyrics**: after the keys were renamed FREE_…, the short-thinking setting was never sent, which can bring back blank lyrics and use up the free tiers.
+- **Battle Zone**: two holes in #635. A judged 0 still used the keyword floor, and a streak could pay on a line worth nothing. Also line order, older pages lost on refresh, and typed text lost while a reply was coming.
+- Slow card payments no longer lose the song on refresh; My Songs shows more than the newest 12; `/track/<not an id>` no longer gives a 500; passwords need 6 characters everywhere (a reset allowed 5, then username sign-in refused it); sports guide load failure has "Try again"; browser storage and audio playback failures are handled; leftover "coins" wording.
+- No migration. **The edge functions changed and need deploying**: song-url, unlock-full-song, suno-generate, suno-callback, generate-lyrics, lyric-video. tsc, vitest and build pass.
 
 ### 2026-12-21: 24-hour check, fast fills get their opened time (#636)
 

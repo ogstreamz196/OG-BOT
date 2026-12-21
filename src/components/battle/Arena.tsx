@@ -353,7 +353,8 @@ export const ArenaComposer = forwardRef<
   const onKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
     // Desktop: Enter sends, Shift+Enter newline. Touch: Enter is a newline; tap Send.
     const isTouch = typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches;
-    if (e.key === "Enter" && !e.shiftKey && !isTouch) {
+    // Enter also picks a word in Japanese, Chinese or Korean typing: never send then.
+    if (e.key === "Enter" && !e.shiftKey && !isTouch && !e.nativeEvent.isComposing) {
       e.preventDefault();
       onSubmit(e as unknown as FormEvent);
     }

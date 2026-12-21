@@ -1,3 +1,4 @@
+import { readStored, writeStored } from "@/lib/safe-storage";
 import { useEffect } from "react";
 import { recordSignIn } from "@/lib/sign-in-tracking.functions";
 
@@ -10,8 +11,8 @@ export function SignInTracker({ userId }: { userId: string }) {
   useEffect(() => {
     if (typeof window === "undefined") return;
     const key = `og:signin:recorded:${userId}`;
-    if (sessionStorage.getItem(key)) return;
-    sessionStorage.setItem(key, "1");
+    if (readStored(key, "session")) return;
+    writeStored(key, "1", "session");
 
     void recordSignIn({ data: {} }).catch(() => {});
   }, [userId]);

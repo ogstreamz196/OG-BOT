@@ -13,8 +13,10 @@ export type PublicSharedTrack = {
 };
 
 export const getPublicSharedTrack = createServerFn({ method: "GET" })
-  .validator((data) => z.object({ songId: z.string().uuid() }).parse(data))
+  .validator((data) => z.object({ songId: z.string().max(200) }).parse(data))
   .handler(async ({ data }): Promise<PublicSharedTrack | null> => {
+    // A mistyped or cut-off link is a track we can't find, not a server error.
+    if (!z.string().uuid().safeParse(data.songId).success) return null;
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: song, error } = await supabaseAdmin
       .from("songs")

@@ -492,8 +492,10 @@ function JobDetailsDrawer({
       setPlaying(false);
     } else {
       if (el.src !== previewUrl) el.src = previewUrl;
-      await el.play();
-      setPlaying(true);
+      await el
+        .play()
+        .then(() => setPlaying(true))
+        .catch(() => setPlaying(false));
     }
   }
 

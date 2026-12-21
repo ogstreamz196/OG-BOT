@@ -146,6 +146,12 @@ Deno.serve(async (req) => {
               p_amount: cost,
               p_reference: `refund:lyric_video:${song_id}`,
             });
+            // Take the marker away too, or the next try would be free.
+            await admin
+              .from("coin_transactions")
+              .delete()
+              .eq("reference", reference)
+              .eq("type", "lyric_video_unlock");
             await admin.from("songs").update({ lyric_video_unlocked: false }).eq("id", song_id);
           }
           return jsonResponse({ error: out.error, code: "render_failed", refunded: charged }, 500);

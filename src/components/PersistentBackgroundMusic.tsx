@@ -1,3 +1,4 @@
+import { readStored, writeStored } from "@/lib/safe-storage";
 import { Pause, Play, SkipForward } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 
@@ -136,12 +137,12 @@ export function PersistentBackgroundMusic() {
 
   const advanceToRandomTrack = useCallback(() => {
     advancedRef.current = true;
-    window.localStorage.setItem(POSITION_KEY, "0");
+    writeStored(POSITION_KEY, "0");
     setTrackIndex((currentIndex) => {
       if (PLAYLIST.length < 2) return currentIndex;
       const choices = PLAYLIST.map((_, index) => index).filter((index) => index !== currentIndex);
       const nextIndex = choices[Math.floor(Math.random() * choices.length)] ?? currentIndex;
-      window.localStorage.setItem(TRACK_KEY, String(nextIndex));
+      writeStored(TRACK_KEY, String(nextIndex));
       return nextIndex;
     });
   }, []);
@@ -151,7 +152,7 @@ export function PersistentBackgroundMusic() {
     if (!audio) return;
     audio.volume = 0;
 
-    const storedEnabled = window.localStorage.getItem(ENABLED_KEY);
+    const storedEnabled = readStored(ENABLED_KEY);
     // Native Android/iOS apps never auto-play on launch; the header Play button
     // still works. The website no longer auto-plays either — the soundtrack
     // starts when the visitor steps into the OG Battle Zone or taps Play.
@@ -161,12 +162,12 @@ export function PersistentBackgroundMusic() {
     );
     enabledRef.current = isNativeApp ? false : storedEnabled !== "0";
 
-    const storedTrack = Number(window.localStorage.getItem(TRACK_KEY));
+    const storedTrack = Number(readStored(TRACK_KEY));
     if (Number.isInteger(storedTrack) && storedTrack > 0 && storedTrack < PLAYLIST.length) {
       setTrackIndex(storedTrack);
     }
 
-    const storedPosition = Number(window.localStorage.getItem(POSITION_KEY));
+    const storedPosition = Number(readStored(POSITION_KEY));
     if (Number.isFinite(storedPosition) && storedPosition > 0) {
       audio.currentTime = storedPosition;
     }
@@ -181,7 +182,7 @@ export function PersistentBackgroundMusic() {
     };
     const savePosition = () => {
       if (Number.isFinite(audio.currentTime)) {
-        window.localStorage.setItem(POSITION_KEY, String(audio.currentTime));
+        writeStored(POSITION_KEY, String(audio.currentTime));
       }
     };
 
@@ -267,20 +268,20 @@ export function PersistentBackgroundMusic() {
 
     if (!audio.paused) {
       enabledRef.current = false;
-      window.localStorage.setItem(ENABLED_KEY, "0");
+      writeStored(ENABLED_KEY, "0");
       stopFade();
       audio.pause();
       return;
     }
 
     enabledRef.current = true;
-    window.localStorage.setItem(ENABLED_KEY, "1");
+    writeStored(ENABLED_KEY, "1");
     await start();
   };
 
   const playNext = useCallback(() => {
     enabledRef.current = true;
-    window.localStorage.setItem(ENABLED_KEY, "1");
+    writeStored(ENABLED_KEY, "1");
     advanceToRandomTrack();
   }, [advanceToRandomTrack]);
 

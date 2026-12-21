@@ -67,8 +67,10 @@ export function CashAppsPanel() {
               size="sm"
               variant="outline"
               onClick={() => {
-                void navigator.clipboard.writeText(shown.key);
-                toast.success("Key copied");
+                navigator.clipboard
+                  .writeText(shown.key)
+                  .then(() => toast.success("Key copied"))
+                  .catch(() => toast.error("Couldn't copy it: select the key and copy it by hand"));
               }}
             >
               <Copy className="h-4 w-4" />

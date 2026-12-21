@@ -1,3 +1,4 @@
+import { readStored, writeStored } from "@/lib/safe-storage";
 import { useCallback, useEffect, useState } from "react";
 
 /**
@@ -31,7 +32,7 @@ export const DEFAULTS: AppPreferences = {
 function read(): AppPreferences {
   if (typeof window === "undefined") return DEFAULTS;
   try {
-    const raw = window.localStorage.getItem(KEY);
+    const raw = readStored(KEY);
     if (!raw) return DEFAULTS;
     return { ...DEFAULTS, ...(JSON.parse(raw) as Partial<AppPreferences>) };
   } catch {
@@ -54,7 +55,7 @@ export function useAppPreferences() {
 
   const update = useCallback(<K extends keyof AppPreferences>(key: K, value: AppPreferences[K]) => {
     const next = { ...read(), [key]: value };
-    window.localStorage.setItem(KEY, JSON.stringify(next));
+    writeStored(KEY, JSON.stringify(next));
     window.dispatchEvent(new Event(EVENT));
     setPrefs(next);
   }, []);
