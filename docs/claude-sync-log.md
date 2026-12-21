@@ -151,7 +151,7 @@ not built yet; the newest hand-over goes first. Formerly "Planned". -->
 
 <!-- Whoever finishes a session updates this so the other Claude can pick up. -->
 
-- **Boss's Claude (2026-12-21, site bug scan):** #PRNUM. Still to do: Publish → Update, and make sure the six changed
+- **Boss's Claude (2026-12-21, site bug scan):** #637. Still to do: Publish → Update, and make sure the six changed
   edge functions are deployed (song-url, unlock-full-song, suno-generate, suno-callback, generate-lyrics, lyric-video).
 - **Boss's Claude (2026-12-17, engine + OFFLINE FORGE):** #622. The engine on the Intel PC shares the Forge's AI when
   the Forge has the model, and writes `status.json` for the Forge. Nothing else changed in the engine.
@@ -400,7 +400,7 @@ merged work, not open work.
 
 ## Log
 
-### 2026-12-21 · Boss's Claude · #PRNUM Site bug scan: private tracks, stuck songs, refunds, lyrics, Battle Zone
+### 2026-12-21 · Boss's Claude · #637 Site bug scan: private tracks, stuck songs, refunds, lyrics, Battle Zone
 The Boss: "Scan site for bugs and fix it." Biggest first:
 - **Private tracks weren't private**: any signed-in member with a track's id could stream it (`song-url`) or buy it (`unlock-full-song`). Now owner, past buyers and the Boss only.
 - **Songs stuck on "Retrying automatically"**: the retry count lasted the song's whole life and was never reset. New runs reset it and songs that ran out are settled.
