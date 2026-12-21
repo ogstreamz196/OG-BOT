@@ -92,6 +92,7 @@ import { Route as ApiPublicCopierLoginRouteImport } from './routes/api/public/co
 import { Route as ApiPublicCopierRfsRouteImport } from './routes/api/public/copier-rfs'
 import { Route as ApiPublicCopierStatusRouteImport } from './routes/api/public/copier-status'
 import { Route as ApiPublicCopyFeedRouteImport } from './routes/api/public/copy-feed'
+import { Route as ApiPublicGafferCheckRouteImport } from './routes/api/public/gaffer-check'
 import { Route as ApiPublicLiveBoardRouteImport } from './routes/api/public/live-board'
 import { Route as ApiPublicNewUserAlertRouteImport } from './routes/api/public/new-user-alert'
 import { Route as ApiPublicOgcashRouteImport } from './routes/api/public/ogcash'
@@ -554,6 +555,11 @@ const ApiPublicCopyFeedRoute = ApiPublicCopyFeedRouteImport.update({
   path: '/api/public/copy-feed',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicGafferCheckRoute = ApiPublicGafferCheckRouteImport.update({
+  id: '/api/public/gaffer-check',
+  path: '/api/public/gaffer-check',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicLiveBoardRoute = ApiPublicLiveBoardRouteImport.update({
   id: '/api/public/live-board',
   path: '/api/public/live-board',
@@ -764,6 +770,7 @@ export interface FileRoutesByFullPath {
   '/api/public/copier-rfs': typeof ApiPublicCopierRfsRoute
   '/api/public/copier-status': typeof ApiPublicCopierStatusRoute
   '/api/public/copy-feed': typeof ApiPublicCopyFeedRoute
+  '/api/public/gaffer-check': typeof ApiPublicGafferCheckRoute
   '/api/public/live-board': typeof ApiPublicLiveBoardRoute
   '/api/public/new-user-alert': typeof ApiPublicNewUserAlertRoute
   '/api/public/ogcash': typeof ApiPublicOgcashRoute
@@ -871,6 +878,7 @@ export interface FileRoutesByTo {
   '/api/public/copier-rfs': typeof ApiPublicCopierRfsRoute
   '/api/public/copier-status': typeof ApiPublicCopierStatusRoute
   '/api/public/copy-feed': typeof ApiPublicCopyFeedRoute
+  '/api/public/gaffer-check': typeof ApiPublicGafferCheckRoute
   '/api/public/live-board': typeof ApiPublicLiveBoardRoute
   '/api/public/new-user-alert': typeof ApiPublicNewUserAlertRoute
   '/api/public/ogcash': typeof ApiPublicOgcashRoute
@@ -980,6 +988,7 @@ export interface FileRoutesById {
   '/api/public/copier-rfs': typeof ApiPublicCopierRfsRoute
   '/api/public/copier-status': typeof ApiPublicCopierStatusRoute
   '/api/public/copy-feed': typeof ApiPublicCopyFeedRoute
+  '/api/public/gaffer-check': typeof ApiPublicGafferCheckRoute
   '/api/public/live-board': typeof ApiPublicLiveBoardRoute
   '/api/public/new-user-alert': typeof ApiPublicNewUserAlertRoute
   '/api/public/ogcash': typeof ApiPublicOgcashRoute
@@ -1089,6 +1098,7 @@ export interface FileRouteTypes {
     | '/api/public/copier-rfs'
     | '/api/public/copier-status'
     | '/api/public/copy-feed'
+    | '/api/public/gaffer-check'
     | '/api/public/live-board'
     | '/api/public/new-user-alert'
     | '/api/public/ogcash'
@@ -1196,6 +1206,7 @@ export interface FileRouteTypes {
     | '/api/public/copier-rfs'
     | '/api/public/copier-status'
     | '/api/public/copy-feed'
+    | '/api/public/gaffer-check'
     | '/api/public/live-board'
     | '/api/public/new-user-alert'
     | '/api/public/ogcash'
@@ -1304,6 +1315,7 @@ export interface FileRouteTypes {
     | '/api/public/copier-rfs'
     | '/api/public/copier-status'
     | '/api/public/copy-feed'
+    | '/api/public/gaffer-check'
     | '/api/public/live-board'
     | '/api/public/new-user-alert'
     | '/api/public/ogcash'
@@ -1376,6 +1388,7 @@ export interface RootRouteChildren {
   ApiPublicCopierRfsRoute: typeof ApiPublicCopierRfsRoute
   ApiPublicCopierStatusRoute: typeof ApiPublicCopierStatusRoute
   ApiPublicCopyFeedRoute: typeof ApiPublicCopyFeedRoute
+  ApiPublicGafferCheckRoute: typeof ApiPublicGafferCheckRoute
   ApiPublicLiveBoardRoute: typeof ApiPublicLiveBoardRoute
   ApiPublicNewUserAlertRoute: typeof ApiPublicNewUserAlertRoute
   ApiPublicOgcashRoute: typeof ApiPublicOgcashRoute
@@ -1976,6 +1989,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicCopyFeedRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/gaffer-check': {
+      id: '/api/public/gaffer-check'
+      path: '/api/public/gaffer-check'
+      fullPath: '/api/public/gaffer-check'
+      preLoaderRoute: typeof ApiPublicGafferCheckRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/live-board': {
       id: '/api/public/live-board'
       path: '/api/public/live-board'
@@ -2296,6 +2316,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicCopierRfsRoute: ApiPublicCopierRfsRoute,
   ApiPublicCopierStatusRoute: ApiPublicCopierStatusRoute,
   ApiPublicCopyFeedRoute: ApiPublicCopyFeedRoute,
+  ApiPublicGafferCheckRoute: ApiPublicGafferCheckRoute,
   ApiPublicLiveBoardRoute: ApiPublicLiveBoardRoute,
   ApiPublicNewUserAlertRoute: ApiPublicNewUserAlertRoute,
   ApiPublicOgcashRoute: ApiPublicOgcashRoute,
