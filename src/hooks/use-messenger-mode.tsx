@@ -8,7 +8,8 @@ import { toast } from "sonner";
 /**
  * Single source of truth for the per-user OG Bot messenger mode.
  * Reads/writes `user_preferences.messenger_mode` ('loner' | 'community').
- * Everyone defaults to loner until they explicitly switch.
+ * Until a member has picked (the messenger shows a one-time greet dialog for
+ * that), the fallback is the Battle Zone ('community').
  * Realtime-subscribed so the toggle stays in sync across tabs/devices.
  */
 export type MessengerMode = "loner" | "community";
