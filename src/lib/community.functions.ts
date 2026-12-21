@@ -179,17 +179,17 @@ export function calibrateAward(
   const trimmed = content.trim();
   if (!trimmed || isRepeat) return 0;
   const score = Math.max(0, Math.min(10, Math.round(rawScore)));
-  if (score < 2) return 0;
+  // Generic abuse the judge rates 1-2 wins nothing; only a line with some
+  // actual bite (3+) starts earning.
+  if (score < 3) return 0;
   const drops =
-    score <= 2
-      ? [1]
-      : score <= 4
-        ? [1, 2]
-        : score <= 6
-          ? [2, 3, 4]
-          : score <= 8
-            ? [4, 5, 6, 7]
-            : [7, 8, 9, 10];
+    score <= 4
+      ? [1, 2]
+      : score <= 6
+        ? [2, 3, 4]
+        : score <= 8
+          ? [4, 5, 6, 7]
+          : [7, 8, 9, 10];
   const index = Math.min(drops.length - 1, Math.floor(random() * drops.length));
   return drops[index] ?? 0;
 }
@@ -515,7 +515,10 @@ export const postCommunityMessage = createServerFn({ method: "POST" })
         .slice(-3, -1)
         .some((m) => m.content.trim().toLowerCase() === data.content.trim().toLowerCase());
       const judgedScore = await judgePromise;
-      const raw = Math.max(judgedScore, estimateRoastFloor(data.content));
+      // Trust the judge when it actually scored the line: a generic insult it
+      // rates 1-2 earns nothing. The keyword floor is only a safety net for
+      // when no judge ran (no AI, or it timed out and came back 0).
+      const raw = judgedScore > 0 ? judgedScore : estimateRoastFloor(data.content);
       earnedTenths = calibrateAward(raw, data.content, avgTenths, isRepeat);
 
       // Daily streak: showing up on consecutive days pays a small bonus,
@@ -921,7 +924,9 @@ export const postGuestBattleMessage = createServerFn({ method: "POST" })
       const isRepeat =
         !!last && String(last.content).trim().toLowerCase() === data.content.toLowerCase();
       const judged = await scoreRoast("configured", data.content, botReply);
-      const raw = Math.max(judged, estimateRoastFloor(data.content));
+      // Same rule as the member room: trust the judge when it scored the line
+      // (generic abuse rated 1-2 earns nothing), floor only as a fallback.
+      const raw = judged > 0 ? judged : estimateRoastFloor(data.content);
       earnedTenths = shapeDailyReward(
         calibrateAward(raw, data.content, 0, isRepeat),
         await guestPurse(supabaseAdmin, data.guestId),

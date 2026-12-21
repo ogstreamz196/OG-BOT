@@ -418,17 +418,26 @@ export function CommunityRoom() {
           setLastEarned(award.earnedTenths);
           setCoinBurst((k) => k + 1);
           window.setTimeout(() => setLastEarned(null), 2500);
-          // Show the round's score on OG Bot's reply straight away.
-          const sentId = (res as { message?: { id?: string } }).message?.id;
-          if (sentId) {
+          // Attach the round's score to the member's own line so it shows on
+          // OG B0T's reply the instant it lands — even if the realtime echo of
+          // that line hasn't arrived yet. Realtime dedups on id, so adding it
+          // here is safe.
+          const sent = (res as { message?: CommunityMessage }).message;
+          if (sent?.id) {
             qc.setQueryData<{ messages: CommunityMessage[] } | undefined>(
               ["community-messages"],
-              (prev) =>
-                prev && {
-                  messages: prev.messages.map((m) =>
-                    m.id === sentId ? { ...m, score_tenths: award.earnedTenths } : m,
-                  ),
-                },
+              (prev) => {
+                const existing = prev?.messages ?? [];
+                const idx = existing.findIndex((m) => m.id === sent.id);
+                if (idx >= 0) {
+                  const next = existing.slice();
+                  next[idx] = { ...next[idx], score_tenths: award.earnedTenths };
+                  return { messages: next };
+                }
+                return {
+                  messages: [...existing, { ...sent, score_tenths: award.earnedTenths }],
+                };
+              },
             );
           }
         }
