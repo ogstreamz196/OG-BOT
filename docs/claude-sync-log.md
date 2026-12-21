@@ -398,7 +398,7 @@ merged work, not open work.
 
 ## Log
 
-### 2026-12-21 · Boss's Claude · (#PRNUM) Fib zones: every HFT order saved and benched by where it opened against the previous high/low
+### 2026-12-21 · Boss's Claude · #631 Fib zones: every HFT order saved and benched by where it opened against the previous high/low
 New `fib-zone.ts`: shallow, fib 0.382/0.5/0.618/0.786, between, at the previous high/low, or past it, from the last 120 five-minute candles. Saved on each order (`mt5_trades.fib_zone`, migration 20261221090000, applied live) and a losing zone per market goes on the bench. The bitcoin backtest found no zone that wins by itself, so it's a learning record, not a filter.
 
 ### 2026-12-21 · Boss's Claude (CoDUB session) · #630 CoDUB alerts bot joins OG B0T's workers
