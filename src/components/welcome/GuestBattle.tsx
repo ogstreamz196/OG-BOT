@@ -110,6 +110,12 @@ export function GuestBattle({ onNeedAccount }: { onNeedAccount: () => void }) {
 
   const remaining = data?.remaining ?? 1;
   const myName = data?.myName ?? "";
+  // Give guests a heads-up as they near the free limit, so the sign-up wall
+  // isn't a surprise. Only once they're actually running low.
+  const lowHint =
+    remaining > 0 && remaining <= 2
+      ? `${remaining} free cuss${remaining === 1 ? "" : "es"} left`
+      : "";
   const pendingCoins = ((data?.pendingTenths ?? 0) / 10).toFixed(2);
   const messages = useMemo(
     () =>
@@ -154,7 +160,8 @@ export function GuestBattle({ onNeedAccount }: { onNeedAccount: () => void }) {
           setCoinBurst((k) => k + 1);
           window.setTimeout(() => setLastEarned(null), 2500);
         }
-        if (res.remaining === 0) setTimeout(onNeedAccount, 2500);
+        // The sign-in prompt is driven solely by the remaining<=0 effect below,
+        // so a spent guest isn't nudged to sign up twice.
       }
       await qc.invalidateQueries({ queryKey: ["guest-battle", guestId] });
     } catch (err) {
@@ -211,7 +218,10 @@ export function GuestBattle({ onNeedAccount }: { onNeedAccount: () => void }) {
       <ArenaFrame>
         <ArenaHeader
           className="pr-10"
-          subtitle={myName ? `Live battle · you're ${myName}` : "Live battle · everyone can see"}
+          subtitle={
+            (myName ? `Live battle · you're ${myName}` : "Live battle · everyone can see") +
+            (lowHint ? ` · ${lowHint}` : "")
+          }
           thinking={sending}
           purse={`${pendingCoins} OG`}
           earned={lastEarned}

@@ -398,6 +398,9 @@ merged work, not open work.
 
 ## Log
 
+### 2026-12-21 · Boss's Claude · #633 Battle Zone: message counter, guest sign-in prompt, low-cusses hint
+Reviewed the Battle Zone end to end (Arena, member room, guest room, scoring/award/streak backend, mode wiring) — in good shape, so just real fixes. The member room's "new messages ↓" counter read the member id captured when the realtime channel first subscribed (before auth may resolve), so a member's own lines could inflate it; now read through a ref. Guests who spent their last free cuss were nudged to sign up twice (submit + the remaining<=0 effect); the effect is the sole trigger now. The guest header shows "N free cusses left" once down to the last two so the wall isn't a surprise. Corrected the stale messenger-mode docstring (pre-choice fallback is the Battle Zone; first-timers pick via the greet dialog). tsc/vitest/build all clean.
+
 ### 2026-12-21 · Boss's Claude (CoDUB session) · #632 Gaffer check accepts the hub functions' key
 The CoDUB alerts bot's Gaffer check got 401: the hub's functions hold the service-role key, not the sb_secret_ key in OG_HUB_SERVICE_KEY. /api/public/gaffer-check now also accepts any key the hub accepts as an admin key (isHubAdminKey, hub-key-check.server.ts, remembered an hour by hash).
 
