@@ -151,7 +151,7 @@ not built yet; the newest hand-over goes first. Formerly "Planned". -->
 
 <!-- Whoever finishes a session updates this so the other Claude can pick up. -->
 
-- **Boss's Claude (2026-12-22, 3D Printing card):** #PRNUM. Done here; the rest of PRINTME3D is in its own repo.
+- **Boss's Claude (2026-12-22, 3D Printing card):** #639. Done here; the rest of PRINTME3D is in its own repo.
 - **Boss's Claude (2026-12-21, site bug scan):** #637. Still to do: Publish → Update, and make sure the six changed
   edge functions are deployed (song-url, unlock-full-song, suno-generate, suno-callback, generate-lyrics, lyric-video).
 - **Boss's Claude (2026-12-17, engine + OFFLINE FORGE):** #622. The engine on the Intel PC shares the Forge's AI when
@@ -401,7 +401,7 @@ merged work, not open work.
 
 ## Log
 
-### 2026-12-22 · Boss's Claude · 3D Printing card on both home pages (#PRNUM)
+### 2026-12-22 · Boss's Claude · 3D Printing card on both home pages (#639)
 The Boss: "add it as a module inside ogbot.co.uk on home page next to the others".
 - `PrintingCard` (`src/components/home/PrintingCard.tsx`) sits after OG Carrom on `/welcome` and the members' home, and opens https://print.ogbot.co.uk in a new tab.
 - PRINTME3D is its own app (repo PRINTME3D: Cloudflare Worker `printme3d`, hub schema `printme3d`, hub function `printme3d-api`). Nothing else on this site changed. Its handover is `HANDOVER.md` in that repo.
