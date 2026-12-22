@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cleanHelperBeat, helperOnline } from "./helper-beat";
+import { cleanHelperBeat, helperOnline, isHelperPc } from "./helper-beat";
 
 describe("the laptop's online check (the Boss, 2026-12-13)", () => {
   it("takes a check-in only with a proper token, and cleans what it says", () => {
@@ -9,6 +9,12 @@ describe("the laptop's online check (the Boss, 2026-12-13)", () => {
     expect(ok?.gpu).toBeNull();
     expect(ok?.ai).toBe(true);
     expect(ok?.tailscale).toBe(false);
+  });
+  it("knows the graphics-card PC, where the engine only stands by", () => {
+    const row = JSON.stringify({ host: "GPD-POCKET4", at: "x" });
+    expect(isHelperPc(row, "gpd-pocket4")).toBe(true);
+    expect(isHelperPc(row, "INTEL-PC")).toBe(false);
+    for (const bad of [null, undefined, "", "{", "[]", '{"host":""}', '{"host":"laptop"}']) expect(isHelperPc(bad, "laptop")).toBe(false);
   });
   it("counts the laptop online for 3 minutes after a check-in", () => {
     const now = Date.parse("2026-12-13T21:00:00Z");

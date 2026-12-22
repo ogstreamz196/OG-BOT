@@ -98,7 +98,7 @@ export function StatusBoard() {
           label: "RTX 5080",
           tone: "good",
           status: "Working",
-          detail: `AI answers in ${((gpu.ms ?? 0) / 1000).toFixed(1)}s · takes desk work first`,
+          detail: `AI answers in ${((gpu.ms ?? 0) / 1000).toFixed(1)}s · takes every analyst while it's free`,
         }
       : laptop?.online && laptop.gpu
         ? { label: "RTX 5080", tone: "careful", status: "Plugged in", detail: gpu?.note ?? "waiting for its AI" }
