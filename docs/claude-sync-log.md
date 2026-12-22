@@ -400,6 +400,13 @@ merged work, not open work.
 
 ## Log
 
+### 2026-12-22 · Boss's Claude · All AI desk analysts on the RTX 5080 while it's free
+The Boss: "Yes use the 5080 for all analysts when free". The card took 14 of about 335 desk answers in a day: one question at a time, and an engine running on the GPD Pocket itself never found its own card (it only looked at other PCs).
+- `leaseLocalAi` gives the card up to `GPU_SEATS` (4) questions at once; the chief and the backup stay online. The card gets the chart first and the job last (`localMessages`), so the second analyst reuses what it has read.
+- `gpu-seat.ts` looks at this PC first, forgives two slow answers, and times a working seat every 5 minutes, not every 30 seconds.
+- "Free" comes from the OFFLINE FORGE (kit 1.9.20) in `%ProgramData%\OG-BOT\gpu.json`: while the Boss renders, chats or games, the card gets no questions and no tests. No file (older kit): used as before.
+- **The engine lives on the Intel** (the Boss, the same day: "Signal engine lives on Intel, but powered by beast mode ai"). It was running on the Pocket as well, with nothing to stop both (no doubled trades in 10 days of records). On the PC named in `signals.helper` it now stands by before anything starts (`isHelperPc`): no scans, heartbeat, orders or saved state. Intel off: the cloud runs the signals, as always. No migration.
+
 ### 2026-12-21 · Boss's Claude · #637 Site bug scan: private tracks, stuck songs, refunds, lyrics, Battle Zone
 The Boss: "Scan site for bugs and fix it." Biggest first:
 - **Private tracks weren't private**: any signed-in member with a track's id could stream it (`song-url`) or buy it (`unlock-full-song`). Now owner, past buyers and the Boss only.
