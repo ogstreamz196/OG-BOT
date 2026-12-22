@@ -35,6 +35,7 @@ import { toast } from "sonner";
 import { ogBotLogo } from "@/assets/ogbot-logo";
 import { modeArt } from "@/assets/mode-art";
 import { FamilyAppCards } from "@/components/home/FamilyAppCards";
+import { PrintingCard } from "@/components/home/PrintingCard";
 import masterLogo from "@/assets/og-bot-master-logo-900.webp";
 import { ModeCard } from "@/components/welcome/ModeCard";
 import { OgPowers } from "@/components/welcome/OgPowers";
@@ -1249,6 +1250,7 @@ function Hero() {
             cta="Play OG Carrom"
             onClick={() => void carrom.open()}
           />
+          <PrintingCard delay={signalsPortal.enabled ? 0.5 : 0.4} />
           <FamilyAppCards delay={signalsPortal.enabled ? 0.5 : 0.4} />
           {/* Teaser: OG KEYS, the coming password and API key vault. */}
           <ModeCard
