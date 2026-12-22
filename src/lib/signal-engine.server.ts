@@ -10,10 +10,13 @@ import {
   ENGINE_LINK_PREFIX,
   ENGINE_STOP_KEY,
   LINK_TTL_MS,
+  cleanHost,
   cleanLinkCode,
   engineHolds,
   linkCode,
   parseBeat,
+  parseEngineKeys,
+  withEngineKey,
   type EngineBeat,
   type EngineCmd,
   type EngineOrder,
@@ -70,15 +73,16 @@ export async function setEngineStopped(admin: Admin, stop: boolean) {
 
 /* ── Pairing ─────────────────────────────────────────────────────────────── */
 
-type LinkRow = { poll: string; at: number; approved?: boolean; delivered?: boolean };
+type LinkRow = { poll: string; at: number; host?: string; approved?: boolean; delivered?: boolean };
 
 /** The PC asks to pair: a code for the Boss to approve and a secret only the PC keeps for polling. */
-export async function startLink(admin: Admin): Promise<{ code: string; poll: string }> {
+export async function startLink(admin: Admin, host?: unknown): Promise<{ code: string; poll: string }> {
   const code = linkCode(randomBytes(8));
   const poll = randomBytes(24).toString("base64url");
   await writeValue(admin, ENGINE_LINK_PREFIX + sha(code), {
     poll: sha(poll),
     at: Date.now(),
+    host: cleanHost(host),
   } satisfies LinkRow);
   return { code, poll };
 }
@@ -130,7 +134,13 @@ export async function pollLink(
   // Mark delivered first: a second poll gets nothing.
   await writeValue(admin, ENGINE_LINK_PREFIX + sha(code), { ...row, delivered: true });
   const engineKey = `oge_${randomBytes(32).toString("base64url")}`;
-  await writeValue(admin, ENGINE_AUTH_KEY, { hash: sha(engineKey), at: new Date().toISOString() });
+  // Every PC keeps its own key: pairing one never locks another out.
+  const keys = withEngineKey(parseEngineKeys(await readValue(admin, ENGINE_AUTH_KEY)), {
+    hash: sha(engineKey),
+    at: new Date().toISOString(),
+    host: row.host,
+  });
+  await writeValue(admin, ENGINE_AUTH_KEY, { keys });
   return { status: "ok", engineKey, env: engineEnv() };
 }
 
@@ -138,10 +148,8 @@ export async function pollLink(
 export async function engineKeyOk(admin: Admin, key: string | null): Promise<boolean> {
   if (!key || !key.startsWith("oge_")) return false;
   try {
-    const row = JSON.parse((await readValue(admin, ENGINE_AUTH_KEY)) ?? "null") as {
-      hash?: string;
-    } | null;
-    return !!row?.hash && row.hash === sha(key);
+    const mine = sha(key);
+    return parseEngineKeys(await readValue(admin, ENGINE_AUTH_KEY)).some((k) => k.hash === mine);
   } catch {
     return false;
   }
@@ -153,7 +161,7 @@ export async function unpairEngine(admin: Admin) {
 
 export async function enginePaired(admin: Admin): Promise<boolean> {
   try {
-    return !!JSON.parse((await readValue(admin, ENGINE_AUTH_KEY)) ?? "null")?.hash;
+    return parseEngineKeys(await readValue(admin, ENGINE_AUTH_KEY)).length > 0;
   } catch {
     return false;
   }
@@ -178,6 +186,7 @@ export async function engineReport(admin: Admin, body: unknown, keyOk: boolean):
     const row = {
       at: new Date().toISOString(),
       keyOk,
+      host: cleanHost(b.host),
       note: txt(b.note, 300) ?? "",
       version: txt(b.version, 20),
       want: txt(b.want, 20),
@@ -191,6 +200,16 @@ export async function engineReport(admin: Admin, body: unknown, keyOk: boolean):
     return { ok: true };
   } catch {
     return { ok: false };
+  }
+}
+
+/** Whether the engine PC's last update check was turned away for its key: it runs, but gets no updates. */
+export function engineKeyRefused(report: string | null, host?: string): boolean {
+  try {
+    const r = JSON.parse(report ?? "null") as { keyOk?: boolean; host?: string } | null;
+    return r?.keyOk === false && (!r.host || !host || r.host === host);
+  } catch {
+    return false;
   }
 }
 
@@ -232,12 +251,13 @@ export async function readEngineOrder(admin: Admin): Promise<EngineOrder | null>
 
 /** Everything the website, Telegram and the desktop app show about the PC. */
 export async function engineState(admin: Admin) {
-  const [beat, stopped, paired, order, helper] = await Promise.all([
+  const [beat, stopped, paired, order, helper, report] = await Promise.all([
     readBeat(admin),
     engineStopped(admin),
     enginePaired(admin),
     readEngineOrder(admin),
     readHelper(admin).catch(() => null),
+    readValue(admin, "signals.engine.update").catch(() => null),
   ]);
   const { helperOnline } = await import("./helper-beat");
   const laptop = helper
@@ -250,7 +270,15 @@ export async function engineState(admin: Admin) {
         online: helperOnline(helper),
       }
     : null;
-  return { beat, running: engineHolds(beat), stopped, paired, order, laptop };
+  return {
+    beat,
+    running: engineHolds(beat),
+    stopped,
+    paired,
+    order,
+    laptop,
+    keyRefused: engineKeyRefused(report, beat?.host),
+  };
 }
 
 async function readHelper(admin: Admin): Promise<import("./helper-beat").HelperBeat | null> {
