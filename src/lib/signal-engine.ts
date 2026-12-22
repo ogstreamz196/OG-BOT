@@ -11,6 +11,31 @@ export const ENGINE_STOP_KEY = "signals.engine.stop";
 export const ENGINE_AUTH_KEY = "signals.engine.auth";
 /** site_content prefix: pairing requests (by the code's hash). */
 export const ENGINE_LINK_PREFIX = "signals.engine.link.";
+
+/** One paired PC's key (only its hash is kept). */
+export type EngineKey = { hash: string; at: string; host?: string };
+/** At most this many PCs stay paired; the oldest goes first. */
+export const ENGINE_MAX_PCS = 4;
+
+/** The paired PCs. Reads the old one-key row too, so a PC paired before this keeps its key. Pure. */
+export function parseEngineKeys(raw: string | null): EngineKey[] {
+  try {
+    const j = JSON.parse(raw ?? "null") as { hash?: unknown; keys?: unknown } | null;
+    const list = Array.isArray(j?.keys) ? j.keys : j?.hash ? [j] : [];
+    return (list as EngineKey[]).filter((k) => typeof k?.hash === "string" && k.hash.length === 64);
+  } catch {
+    return [];
+  }
+}
+
+/** Adds a PC's new key. It replaces only that PC's own old key, never another PC's (2026-12-22). Pure. */
+export function withEngineKey(keys: EngineKey[], add: EngineKey): EngineKey[] {
+  return [...keys.filter((k) => !add.host || k.host !== add.host), add].slice(-ENGINE_MAX_PCS);
+}
+
+/** A PC's name as it gives it, made safe to show. Pure. */
+export const cleanHost = (v: unknown): string | undefined =>
+  (typeof v === "string" ? v.replace(/[^\w.-]/g, "").slice(0, 40) : "") || undefined;
 /** The cloud waits this long after the last heartbeat before it runs again. */
 export const ENGINE_STALE_MS = 150_000;
 /** A pairing code lasts this long. */

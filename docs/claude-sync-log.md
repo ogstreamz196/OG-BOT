@@ -401,6 +401,13 @@ merged work, not open work.
 
 ## Log
 
+### 2026-12-22 · Boss's Claude · The engine PC can update again: a key per PC, and a reconnect file
+The PC sat on 3a8b449fdb45 since 13 Dec because OG B0T refused its key (`signals.engine.update`: 401, `keyOk` false). There
+was one key for all PCs, so a later pairing (13 Dec 20:16) replaced it. Now `signals.engine.auth` holds `{ keys: [...] }`,
+one per PC by name (the old row still reads). `RECONNECT-OG-SIGNAL-ENGINE.bat` gives a refused PC a new key after the Boss
+approves its code; the engine only stops once that's done. The installer checks the key instead of trusting config.json,
+and the PC engine panel says when the PC isn't getting updates. The Boss still has to run the file on the Intel once.
+
 ### 2026-12-22 · Boss's Claude · 3D Printing card on both home pages (#639)
 The Boss: "add it as a module inside ogbot.co.uk on home page next to the others".
 - `PrintingCard` (`src/components/home/PrintingCard.tsx`) sits after OG Carrom on `/welcome` and the members' home, and opens https://print.ogbot.co.uk in a new tab.
