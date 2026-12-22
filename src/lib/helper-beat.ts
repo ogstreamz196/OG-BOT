@@ -46,3 +46,18 @@ export function helperMayWrite(stored: Pick<HelperBeat, "at" | "tokenHash"> | nu
   const t = Date.parse(stored.at);
   return !Number.isFinite(t) || now - t > 10 * 60_000;
 }
+
+/**
+ * Whether this PC is the graphics-card helper (the Boss, 2026-12-22: "Signal engine lives on Intel, but powered by
+ * beast mode ai"). The engine is installed on the helper too and used to run there as well, a second engine beside the
+ * real one. On the helper it stands by: it lends its AI and never runs the signals. Pure.
+ */
+export function isHelperPc(raw: string | null | undefined, hostname: string): boolean {
+  try {
+    const helper = (JSON.parse(raw ?? "null") as { host?: unknown } | null)?.host;
+    const clean = (v: string) => v.replace(/[^\w .()\-]/g, "").slice(0, 40).toLowerCase();
+    return typeof helper === "string" && !!helper && helper !== "laptop" && clean(helper) === clean(hostname);
+  } catch {
+    return false;
+  }
+}

@@ -167,6 +167,22 @@ async function askAny(
 }
 
 /**
+ * The graphics card gets the chart first and the analyst's job last: every analyst then starts with the same words,
+ * which the card has already read, so the second answer takes about half the time. Pure.
+ */
+export function localMessages(system: string, user: string, gpu: boolean) {
+  return gpu
+    ? [
+        { role: "system", content: user },
+        { role: "user", content: system },
+      ]
+    : [
+        { role: "system", content: system },
+        { role: "user", content: user },
+      ];
+}
+
+/**
  * One answer from the PC's free AI (local-ai.ts), if it's there and not busy, within its own time limit.
  * Null means "ask online" (also on the website, where there is no local AI). Never throws.
  */
@@ -194,10 +210,7 @@ async function askLocal(
         model: lease.ai.model,
         temperature: 0.3,
         max_tokens: 120,
-        messages: [
-          { role: "system", content: system },
-          { role: "user", content: trimForLocal(user, lease.ai.chars) },
-        ],
+        messages: localMessages(system, trimForLocal(user, lease.ai.chars), lease.ai.name === "gpu"),
       }),
       signal,
     });
