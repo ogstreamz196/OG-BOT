@@ -13,11 +13,15 @@ export type LocalAi = {
   name?: "pc" | "gpu";
   /** How much chart data it reads (the graphics card reads far more, far faster). */
   chars?: number;
+  /** Whether the card is free right now (not rendering, chatting or in game mode); missing means yes. */
+  free?: () => boolean;
 };
 
 // Two seats (the Boss, 2026-12-13: "Can I use my gpu and and pc and my free online ai all in synch, when ever turned
 // on they join in to help?"): the graphics-card PC first when it's on, then the engine PC's own model; each answers
 // one question at a time, and anything they can't take goes to the online keys as before.
+// All analysts on the graphics card (the Boss, 2026-12-22: "use the 5080 for all analysts when free"): it takes up to
+// GPU_SEATS questions at once (they queue on the card, a few seconds each), but only while the Boss isn't using it.
 const KEY = "__ogLocalAi";
 const BUSY = "__ogLocalAiBusy";
 const GKEY = "__ogGpuAi";
@@ -26,7 +30,7 @@ type G = {
   [KEY]?: LocalAi | null;
   [BUSY]?: boolean;
   [GKEY]?: LocalAi | null;
-  [GBUSY]?: boolean;
+  [GBUSY]?: number;
 };
 
 export function setLocalAi(ai: LocalAi | null): void {
@@ -42,22 +46,48 @@ export function gpuAi(): LocalAi | null {
   return (globalThis as G)[GKEY] ?? null;
 }
 
+/** Both analysts of a wave, for two markets read together. */
+export const GPU_SEATS = 4;
+
 /** A free local AI for one answer: the graphics-card PC if it's on and free, else the engine PC's model. */
 export function leaseLocalAi(): { ai: LocalAi; release: () => void } | null {
   const g = globalThis as G;
-  const pick = (ai: LocalAi | null | undefined, busy: typeof BUSY | typeof GBUSY) => {
-    if (!ai || g[busy]) return null;
-    g[busy] = true;
+  const once = (fn: () => void) => {
     let done = false;
-    return {
-      ai,
-      release: () => {
-        if (!done) g[busy] = false;
-        done = true;
-      },
+    return () => {
+      if (!done) fn();
+      done = true;
     };
   };
-  return pick(g[GKEY], GBUSY) ?? pick(g[KEY], BUSY);
+  const gpu = g[GKEY];
+  const n = g[GBUSY] ?? 0;
+  if (gpu && n < GPU_SEATS && (gpu.free?.() ?? true)) {
+    g[GBUSY] = n + 1;
+    return { ai: gpu, release: once(() => (g[GBUSY] = Math.max(0, (g[GBUSY] ?? 1) - 1))) };
+  }
+  const pc = g[KEY];
+  if (!pc || g[BUSY]) return null;
+  g[BUSY] = true;
+  return { ai: pc, release: once(() => (g[BUSY] = false)) };
+}
+
+/** What the OFFLINE FORGE on this PC says about the graphics cards it knows (its own and the home network's). */
+export type ForgeCard = { ip: string; free: boolean; why: string };
+/** Older than this and the Forge isn't running: nothing is known. */
+export const FORGE_CARDS_STALE_MS = 90_000;
+
+/** Reads the Forge's card file. Only this PC or a home-network address is ever used. Pure. */
+export function parseForgeCards(raw: string | null, now = Date.now()): ForgeCard[] {
+  try {
+    const j = JSON.parse(raw ?? "null") as { at?: number; cards?: { ip?: unknown; free?: unknown; why?: unknown }[] } | null;
+    if (!j || typeof j.at !== "number" || Math.abs(now - j.at * 1000) > FORGE_CARDS_STALE_MS) return [];
+    return (Array.isArray(j.cards) ? j.cards : [])
+      .map((c) => ({ ip: String(c?.ip ?? ""), free: c?.free === true, why: String(c?.why ?? "").slice(0, 40) }))
+      .filter((c) => c.ip === "127.0.0.1" || lanNeighbours(c.ip).length > 0)
+      .slice(0, 8);
+  } catch {
+    return [];
+  }
 }
 
 /** The desk's chart data cut down for the local model (it reads slowly on a processor). Pure. */
