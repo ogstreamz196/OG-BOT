@@ -18,6 +18,11 @@ import codub480 from "./og-codub-480.webp";
 import squishyCity from "./og-squishy-city.webp";
 import squishyCity480 from "./og-squishy-city-480.webp";
 
+// PRINTME3D (2026-12-22): the Boss's "3D Printing" badge with one of our own sample models in OG B0T's hand
+// (made by scripts/make-art.py in the PRINTME3D repo).
+import printing3d from "./og-3d-printing.webp";
+import printing3d480 from "./og-3d-printing-480.webp";
+
 export type ModeArt = { src: string; srcSet: string };
 
 const art = (small: string, full: string): ModeArt => ({
@@ -36,4 +41,5 @@ export const modeArt = {
   ogKeys: art(ogKeys480, ogKeys),
   codub: art(codub480, codub),
   squishyCity: art(squishyCity480, squishyCity),
+  printing3d: art(printing3d480, printing3d),
 };
