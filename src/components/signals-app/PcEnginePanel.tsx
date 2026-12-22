@@ -49,7 +49,7 @@ export function PcEnginePanel() {
     onSuccess: (r) => {
       const msg = r.ok
         ? "Approved. The PC finishes setting up in a few seconds."
-        : "That code isn't waiting (codes last 15 minutes). Run the installer again for a new one.";
+        : "That code isn't waiting (codes last 15 minutes). Run the file again for a new one.";
       setSaid({ good: r.ok, text: msg });
       if (r.ok) {
         toast.success(msg);
@@ -234,6 +234,27 @@ export function PcEnginePanel() {
         )}
       </div>
 
+      {d?.keyRefused && (
+        <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-4 text-sm">
+          <p className="font-semibold text-amber-400">
+            {b?.host ?? "The engine PC"} isn't getting updates
+          </p>
+          <p className="mt-1 text-muted-foreground">
+            It still runs the signals, but it needs a new key. On that PC, download this file,
+            double-click it and say Yes. It shows a code: put it in the box below and tap Approve.
+            Your data and settings stay as they are.
+          </p>
+          <Button className="mt-3" asChild>
+            <a
+              href="/api/public/signal-engine?file=reconnect"
+              download="RECONNECT-OG-SIGNAL-ENGINE.bat"
+            >
+              <Download className="mr-2 h-4 w-4" /> Reconnect this PC
+            </a>
+          </Button>
+        </div>
+      )}
+
       {d?.paired && (
         <div className="rounded-xl border border-border bg-card/60 p-4 text-sm">
           <p className="font-semibold">Turn the PC on (Wake-on-LAN)</p>
@@ -314,10 +335,10 @@ export function PcEnginePanel() {
             type="button"
             className="mt-2 text-xs text-rose-400 underline"
             onClick={() =>
-              confirm("Forget the paired PC? It stops getting updates.") && forget.mutate()
+              confirm("Forget every paired PC? They stop getting updates.") && forget.mutate()
             }
           >
-            Forget the paired PC
+            Forget the paired PCs
           </button>
         )}
       </div>

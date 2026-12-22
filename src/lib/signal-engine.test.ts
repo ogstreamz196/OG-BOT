@@ -7,10 +7,19 @@ import {
   engineSummary,
   linkCode,
   orderToRun,
+  parseEngineKeys,
+  withEngineKey,
 } from "./signal-engine";
 import { isPcAsk, pairCodeIn } from "./pc-engine-bot.server";
 import { isSecretKey, toCsv } from "../../tools/signal-engine/explorer";
-import { BOOTSTRAP_JS, INSTALL_BAT, RUN_BAT, SETUP_PS1 } from "./signal-engine-files";
+import {
+  BOOTSTRAP_JS,
+  INSTALL_BAT,
+  RECONNECT_BAT,
+  RECONNECT_PS1,
+  RUN_BAT,
+  SETUP_PS1,
+} from "./signal-engine-files";
 
 describe("OG SIGNAL ENGINE on the Boss's PC", () => {
   const now = Date.parse("2026-12-09T12:00:00Z");
@@ -28,8 +37,112 @@ describe("OG SIGNAL ENGINE on the Boss's PC", () => {
     expect(cleanLinkCode("ABCD-123")).toBeNull();
   });
   it("ships no secrets in the PC's files", () => {
-    for (const f of [BOOTSTRAP_JS, INSTALL_BAT, RUN_BAT, SETUP_PS1])
+    for (const f of [BOOTSTRAP_JS, INSTALL_BAT, RUN_BAT, SETUP_PS1, RECONNECT_BAT, RECONNECT_PS1])
       expect(f).not.toMatch(/eyJ|sk_live|service_role|bot\d+:/i);
+  });
+
+  // Pairing the laptop on 13 Dec 2026 locked the engine PC out of updates for nine days: one key for all PCs.
+  it("keeps every PC's key when another PC is paired", async () => {
+    const h = (c: string) => c.repeat(64);
+    const old = parseEngineKeys(JSON.stringify({ hash: h("a"), at: "x" }));
+    expect(old.map((k) => k.hash)).toEqual([h("a")]);
+    const two = withEngineKey(old, { hash: h("b"), at: "x", host: "MINI-INTEL" });
+    expect(two).toHaveLength(2);
+    const again = withEngineKey(two, { hash: h("c"), at: "x", host: "MINI-INTEL" });
+    expect(again.map((k) => k.hash)).toEqual([h("a"), h("c")]);
+    expect(parseEngineKeys("null")).toEqual([]);
+    expect(parseEngineKeys('{"keys":[{"hash":""}]}')).toEqual([]);
+
+    const eng = await import("./signal-engine.server");
+    const rows = new Map<string, string>();
+    const admin = {
+      from: () => ({
+        select: () => ({
+          eq: (_: string, k: string) => ({
+            maybeSingle: async () => ({ data: rows.has(k) ? { value: rows.get(k) } : null }),
+          }),
+        }),
+        upsert: async (r: { key: string; value: string }) => void rows.set(r.key, r.value),
+      }),
+    };
+    const pair = async (host: string) => {
+      const { code, poll } = await eng.startLink(admin, host);
+      expect((await eng.pollLink(admin, code, poll)).status).toBe("waiting");
+      expect(await eng.approveLink(admin, code)).toBe(true);
+      const r = await eng.pollLink(admin, code, poll);
+      if (r.status !== "ok") throw new Error(r.status);
+      expect((await eng.pollLink(admin, code, poll)).status).toBe("expired");
+      return r.engineKey;
+    };
+    const intel = await pair("MINI-INTEL");
+    const pocket = await pair("GPD4");
+    expect(await eng.engineKeyOk(admin, intel)).toBe(true);
+    expect(await eng.engineKeyOk(admin, pocket)).toBe(true);
+    expect(await eng.engineKeyOk(admin, "oge_wrong")).toBe(false);
+    const intel2 = await pair("MINI-INTEL");
+    expect(await eng.engineKeyOk(admin, intel)).toBe(false);
+    expect(await eng.engineKeyOk(admin, intel2)).toBe(true);
+    expect([...rows.values()].join()).not.toContain(intel2);
+    await eng.unpairEngine(admin);
+    expect(await eng.engineKeyOk(admin, pocket)).toBe(false);
+    expect(await eng.enginePaired(admin)).toBe(false);
+  });
+  it("says when the engine PC's key is refused, not another PC's", async () => {
+    const { engineKeyRefused } = await import("./signal-engine.server");
+    expect(engineKeyRefused('{"keyOk":false}', "MINI-INTEL")).toBe(true);
+    expect(engineKeyRefused('{"keyOk":false,"host":"GPD4"}', "MINI-INTEL")).toBe(false);
+    expect(engineKeyRefused('{"keyOk":true}', "MINI-INTEL")).toBe(false);
+    expect(engineKeyRefused(null)).toBe(false);
+  });
+  it("reconnects a PC whose key is refused, keeping its old settings until approved", async () => {
+    const { createServer } = await import("node:http");
+    const { mkdtempSync, writeFileSync, readFileSync } = await import("node:fs");
+    const { tmpdir } = await import("node:os");
+    const { join } = await import("node:path");
+    const { spawn } = await import("node:child_process");
+    let approved = false;
+    const srv = createServer((req, res) => {
+      let b = "";
+      req.on("data", (c) => (b += c));
+      req.on("end", () => {
+        const { action } = JSON.parse(b);
+        const say = (s: number, j: unknown) => res.writeHead(s).end(JSON.stringify(j));
+        if (action === "link-start") return say(200, { code: "ABCD-2345", poll: "p" });
+        if (action === "link-poll")
+          return say(200, approved ? { status: "ok", engineKey: "new", env: {} } : { status: "expired" });
+        say(req.headers["x-og-engine-key"] === "new" ? 200 : 401, { version: "v" });
+      });
+    });
+    await new Promise<void>((r) => srv.listen(0, "127.0.0.1", r));
+    const site = `http://127.0.0.1:${(srv.address() as { port: number }).port}`;
+    const dir = mkdtempSync(join(tmpdir(), "og-pair-"));
+    const cfg = join(dir, "config.json");
+    writeFileSync(
+      join(dir, "bootstrap.mjs"),
+      BOOTSTRAP_JS.replace("https://ogbot.co.uk", site).replace("sleep(5000)", "sleep(10)"),
+    );
+    writeFileSync(cfg, '{"engineKey":"old"}');
+    const run = (arg: string) =>
+      new Promise<number | null>((r) =>
+        spawn(process.execPath, [join(dir, "bootstrap.mjs"), arg], { stdio: "ignore" }).on("exit", r),
+      );
+    expect(await run("--check")).toBe(2);
+    expect(await run("--pair")).not.toBe(0);
+    expect(readFileSync(cfg, "utf8")).toContain("old");
+    approved = true;
+    expect(await run("--pair")).toBe(0);
+    expect(await run("--check")).toBe(0);
+    srv.close();
+    srv.closeAllConnections();
+    expect(await run("--check")).toBe(3);
+  }, 30_000);
+  it("the reconnect file fetches its own setup and only fits the engine PC", () => {
+    expect(RECONNECT_BAT).toContain("?file=reconnect-setup");
+    expect(RECONNECT_BAT).not.toContain("?file=setup");
+    expect([...(RECONNECT_BAT + RECONNECT_PS1)].every((c) => c.charCodeAt(0) < 127)).toBe(true);
+    expect(RECONNECT_PS1).toContain("Run this file on the Intel PC");
+    // The engine is only stopped once the PC has its new key.
+    expect(RECONNECT_PS1.indexOf("--pair")).toBeLessThan(RECONNECT_PS1.indexOf("Stop-ScheduledTask"));
   });
 
   it("runs each order once, and never an old one", () => {

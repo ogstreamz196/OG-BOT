@@ -11,7 +11,8 @@ export const BOOTSTRAP_JS = `// OG SIGNAL ENGINE starter. Pairs this PC with OG 
 import { existsSync, readFileSync, writeFileSync, renameSync, copyFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { spawn } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
+import { hostname } from "node:os";
 
 const DIR = path.dirname(fileURLToPath(import.meta.url));
 const SITE = "https://ogbot.co.uk";
@@ -39,19 +40,22 @@ const report = async (key, note, extra = {}) => {
     await fetch(SITE + "/api/public/signal-engine", {
       method: "POST",
       headers: { "content-type": "application/json", ...(key ? { "x-og-engine-key": key } : {}) },
-      body: JSON.stringify({ action: "engine-report", note, log, ...extra }),
+      body: JSON.stringify({ action: "engine-report", host: hostname(), note, log, ...extra }),
       signal: AbortSignal.timeout(8000),
     });
   } catch {}
 };
 
 async function pair() {
-  const { code, poll } = await (await api({ action: "link-start" })).json();
+  const { code, poll } = await (await api({ action: "link-start", host: hostname() })).json();
+  // Ready to paste on ogbot.co.uk.
+  let copied = false;
+  try { copied = process.platform === "win32" && spawnSync("clip", { input: code }).status === 0; } catch {}
   console.log("");
   console.log("  Your pairing code:   " + code);
   console.log("");
   console.log("  On ogbot.co.uk open Boss > Signals control room > PC engine,");
-  console.log("  type this code and tap Approve. Waiting...");
+  console.log("  " + (copied ? "paste this code (it is already copied)" : "type this code") + " and tap Approve. Waiting...");
   for (let i = 0; i < 180; i++) {
     await sleep(5000);
     const j = await (await api({ action: "link-poll", code, poll })).json();
@@ -76,6 +80,7 @@ async function update(key) {
 
 if (process.argv.includes("--pair")) {
   await pair();
+  await sleep(200);
   process.exit(0);
 }
 if (!existsSync(CONFIG)) {
@@ -83,6 +88,15 @@ if (!existsSync(CONFIG)) {
   process.exit(1);
 }
 const { engineKey } = JSON.parse(readFileSync(CONFIG, "utf8"));
+// --check: does OG B0T still take this PC's key? 0 yes, 2 refused, 3 couldn't ask.
+if (process.argv.includes("--check")) {
+  const code = await api({ action: "version" }, engineKey).then(
+    () => 0,
+    (e) => (String(e.message).endsWith(" 401") ? 2 : 3),
+  );
+  await sleep(200); // Windows: let the connection close before leaving, or the exit code can be lost.
+  process.exit(code);
+}
 const read = (f) => (existsSync(f) ? readFileSync(f, "utf8").trim() : "");
 const VER = path.join(DIR, "version.txt");
 const PREV = path.join(DIR, "engine.prev.mjs");
@@ -309,7 +323,13 @@ New-Item -ItemType Directory -Force -Path (Split-Path $marker) | Out-Null
 Say '     Up to date.' 'Green'
 
 Step 6 'Pair this PC with OG B0T'
-if (Test-Path (Join-Path $prog 'config.json')) { Say '     Already paired.' 'Green' }
+# A key OG B0T no longer takes counts as not paired (2026-12-22).
+$paired = Test-Path (Join-Path $prog 'config.json')
+if ($paired) {
+  & $node (Join-Path $prog 'bootstrap.mjs') --check
+  if ($LASTEXITCODE -eq 2) { $paired = $false; Say '     This PC needs a new key.' 'Yellow' }
+}
+if ($paired) { Say '     Already paired.' 'Green' }
 else {
   Push-Location $prog
   & $node 'bootstrap.mjs' --pair
@@ -361,6 +381,60 @@ if errorlevel 1 (
   exit /b 1
 )
 powershell -NoProfile -ExecutionPolicy Bypass -File "%SETUP%"
+`;
+
+/**
+ * RECONNECT-OG-SIGNAL-ENGINE.bat: a new key for a PC whose key is refused (the Boss, 2026-12-22). Nothing else on the
+ * PC changes: the program, data and settings stay where they are, and the engine keeps running until the Boss has
+ * approved the code. Then the engine restarts, which fetches the latest version.
+ */
+export const RECONNECT_BAT = INSTALL_BAT.replace("OG SIGNAL ENGINE setup", "Reconnect OG SIGNAL ENGINE")
+  .replace("og-signal-engine-setup.ps1", "og-signal-engine-reconnect.ps1")
+  .replace("file=setup", "file=reconnect-setup");
+
+export const RECONNECT_PS1 = `# Reconnects the OG SIGNAL ENGINE on this PC to OG B0T. Run by RECONNECT-OG-SIGNAL-ENGINE.bat.
+$ErrorActionPreference = 'Stop'
+$Api = 'https://ogbot.co.uk/api/public/signal-engine'
+$Task = 'OG SIGNAL ENGINE'
+function Say($t, $c = 'Gray') { Write-Host $t -ForegroundColor $c }
+function Fail($t) { Say ''; Say ('  ' + $t) 'Red'; Read-Host '  Press Enter to close' | Out-Null; exit 1 }
+trap { Fail ('It stopped: ' + $_.Exception.Message + ' Nothing was removed. Run this file again.') }
+
+Say ''
+Say '  RECONNECT THE OG SIGNAL ENGINE' 'White'
+$prog = '${ENGINE_DIR}'
+$marker = Join-Path $env:ProgramData 'OG-SIGNAL-ENGINE\\install.json'
+if (Test-Path $marker) { $prog = (Get-Content $marker -Raw | ConvertFrom-Json).program }
+$node = Join-Path $env:ProgramFiles 'nodejs\\node.exe'
+$boot = Join-Path $prog 'bootstrap.mjs'
+if (-not (Test-Path (Join-Path $prog 'RUN.bat')) -or -not (Test-Path $node) -or -not (Get-ScheduledTask -TaskName $Task -ErrorAction SilentlyContinue)) {
+  Fail ('The signal engine is not on this PC (' + $env:COMPUTERNAME + '). Run this file on the Intel PC.')
+}
+Invoke-WebRequest ($Api + '?file=bootstrap') -OutFile $boot -UseBasicParsing
+
+$check = 2
+if (Test-Path (Join-Path $prog 'config.json')) {
+  & $node $boot --check
+  $check = $LASTEXITCODE
+}
+if ($check -eq 3) { Fail 'Could not reach ogbot.co.uk. Check the internet connection and run this again.' }
+if ($check -eq 0) { Say '  This PC is already connected. Restarting the engine to update it.' 'Green' }
+else {
+  & $node $boot --pair
+  if ($LASTEXITCODE -ne 0) { Fail 'Not approved in time. Run this file again to get a new code.' }
+  & $node $boot --check
+  if ($LASTEXITCODE -ne 0) { Fail 'ogbot.co.uk did not confirm the new key. Run this file again.' }
+}
+
+Say '  Restarting the engine...'
+Stop-ScheduledTask -TaskName $Task -ErrorAction SilentlyContinue
+Get-CimInstance Win32_Process -Filter "Name='node.exe'" | Where-Object { $_.CommandLine -match 'bootstrap\\.mjs|engine\\.mjs' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+Start-Sleep -Seconds 2
+Start-ScheduledTask -TaskName $Task
+
+Say ''
+Say '  Done. The engine is connected and updates itself from now on.' 'Green'
+Read-Host '  Press Enter to close' | Out-Null
 `;
 
 /**
