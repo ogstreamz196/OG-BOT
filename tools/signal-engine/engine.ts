@@ -137,6 +137,26 @@ async function flushHeldNow() {
   const n = await held.flushHeld(heldStore, heldCloud as () => never).catch(() => 0);
   if (n) log(`held state: ${n} keys written to the cloud`);
 }
+// The engine lives on the Intel PC; the graphics-card PC only lends its AI (the Boss, 2026-12-22, isHelperPc). Here,
+// before anything starts: no scans, heartbeat, orders or saved state from the helper. It keeps itself up to date and
+// starts working if another PC becomes the helper.
+{
+  const { HELPER_KEY, isHelperPc } = await import("../../src/lib/helper-beat");
+  let said = false;
+  for (;;) {
+    const { data, error } = await supabaseAdmin
+      .from("site_content")
+      .select("value")
+      .eq("key", HELPER_KEY)
+      .maybeSingle()
+      .then((r) => r, (e: Error) => ({ data: null, error: e }));
+    if (!error && !isHelperPc((data as { value?: string } | null)?.value, hostname())) break;
+    if (!error && !said) log(`OG SIGNAL ENGINE ${VERSION}: standing by. This PC lends its graphics card; the engine PC runs the signals`);
+    said ||= !error;
+    await new Promise((r) => setTimeout(r, error ? 30_000 : UPDATE_EVERY_MS));
+    await checkUpdate();
+  }
+}
 /** The last fix this PC made by itself (self-fix.ts), sent in the heartbeat. */
 let lastFix: { at: string; issue: string; action: string; ok: boolean; note?: string } | undefined;
 let practice: { markets: number; round: number; read: number; setups: number; at?: string } = {

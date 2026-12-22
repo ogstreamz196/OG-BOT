@@ -165,7 +165,7 @@ export function PcEnginePanel() {
                   <p className="text-xs text-muted-foreground">
                     Graphics-card PC:{" "}
                     {b.gpu.ok
-                      ? `helping, answers in ${((b.gpu.ms ?? 0) / 1000).toFixed(1)}s (takes desk seats first)`
+                      ? `helping, answers in ${((b.gpu.ms ?? 0) / 1000).toFixed(1)}s (takes every analyst while it's free)`
                       : b.gpu.note}
                   </p>
                 )}
