@@ -83,6 +83,10 @@ export const Route = createFileRoute("/api/public/signal-engine")({
           const key = request.headers.get("x-og-engine-key");
           if (!(await eng.engineKeyOk(supabaseAdmin, key)))
             return json({ ok: false, reason: "not_paired" }, 401);
+          // The hub key for the PC's CoDUB worker (codub-worker.ts), for engines paired before it joined
+          // ENGINE_ENV: the same value pairing hands over today, to a paired engine only.
+          if (body?.action === "hub-key")
+            return json({ ok: true, key: process.env.OG_HUB_SERVICE_KEY || null });
           const bundle = await eng.engineBundle();
           if (!bundle) return json({ ok: false, reason: "no_bundle" }, 503);
           if (body?.action === "version") return json({ ok: true, version: bundle.version });
