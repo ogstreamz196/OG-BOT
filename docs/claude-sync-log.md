@@ -403,7 +403,7 @@ merged work, not open work.
 
 ## Log
 
-### 2026-12-23 · Boss's Claude · #PRNUM CoDUB worker on the Intel: Claude builds ideas sent from Telegram
+### 2026-12-23 · Boss's Claude · #642 CoDUB worker on the Intel: Claude builds ideas sent from Telegram
 The Boss: "switch over to my Intel ... If its powered off then the send to claude button on telegram responds with status message asking me to do it manually or turn on Intel", then "Yes to both, build it all". New `tools/signal-engine/codub-worker.ts` in the engine (AGENTS.md has how it works), `CoDUB-Claude-setup.bat` for the one-time setup on the Intel, `hub-key` action on `/api/public/signal-engine` for engines paired before the hub key was in `ENGINE_ENV`, beat field `codub`. Tests `src/lib/codub-worker.test.ts`. No migration (the queue is `codub.claude_jobs` in the hub, applied from the CoDUB repo). The engine picks it up by itself within 5 minutes of publishing.
 
 ### 2026-12-23 · Boss's Claude · #641 A failed new version no longer loses the finished song; no double refunds
