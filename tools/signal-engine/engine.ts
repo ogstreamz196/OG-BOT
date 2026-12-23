@@ -124,6 +124,7 @@ let mt5Bridge: ReturnType<typeof import("./mt5-bridge").startMt5Bridge> | null =
 /** The free AI on this PC (local-ai.ts): takes one AI desk seat per wave when it's quick enough. */
 let localAiRunner: ReturnType<typeof import("./local-ai").startLocalAi> | null = null;
 let gpuSeat: ReturnType<typeof import("./gpu-seat").startGpuSeat> | null = null;
+let codubWorker: ReturnType<typeof import("./codub-worker").startCodubWorker> | null = null;
 /** Practice (signal plan step 3): every other Vantage market, read nonstop for its record, never posted. */
 /** Step 5: how many market-sessions are proven / held back (market-record.ts), refreshed every 15 minutes. */
 let records: { good: number; bad: number; learning: number; at: string } | undefined;
@@ -165,6 +166,7 @@ async function beat() {
       mt5: mt5Bridge?.state(),
       ai: localAiRunner?.state(),
       gpu: gpuSeat?.state(),
+      codub: codubWorker?.state(),
       practice: practice.markets ? practice : undefined,
       records,
       fix: lastFix,
@@ -407,6 +409,34 @@ try {
   gpuSeat = startGpuSeat({ log, lanIp: () => nic().lanIp });
 } catch (e) {
   log(`gpu seat: ${(e as Error).message}`);
+}
+let hubKeyAskedAt = 0;
+// CoDUB ideas the Boss sends from Telegram, built by Claude Code on this PC (the Boss, 2026-12-23, codub-worker.ts).
+try {
+  const { startCodubWorker } = await import("./codub-worker");
+  codubWorker = startCodubWorker({
+    log,
+    dir: DIR,
+    logs: PATHS.logs,
+    version: VERSION,
+    // From pairing, or (paired before the hub key was in ENGINE_ENV) asked once from the website.
+    hubKey: async () => {
+      if (process.env.OG_HUB_SERVICE_KEY) return process.env.OG_HUB_SERVICE_KEY;
+      if (Date.now() - hubKeyAskedAt < 10 * 60_000) return "";
+      hubKeyAskedAt = Date.now();
+      const r = await fetch(`${SITE}/api/public/signal-engine`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-og-engine-key": config.engineKey },
+        body: JSON.stringify({ action: "hub-key" }),
+        signal: AbortSignal.timeout(15_000),
+      }).catch(() => null);
+      const j = r?.ok ? ((await r.json().catch(() => null)) as { key?: string | null } | null) : null;
+      if (j?.key) process.env.OG_HUB_SERVICE_KEY = j.key;
+      return j?.key ?? "";
+    },
+  });
+} catch (e) {
+  log(`codub worker: ${(e as Error).message}`);
 }
 await beat();
 setInterval(() => void beat(), BEAT_EVERY_MS);
