@@ -403,6 +403,9 @@ merged work, not open work.
 
 ## Log
 
+### 2026-12-23 · Boss's Claude · #642 CoDUB worker on the Intel: Claude builds ideas sent from Telegram
+The Boss: "switch over to my Intel ... If its powered off then the send to claude button on telegram responds with status message asking me to do it manually or turn on Intel", then "Yes to both, build it all". New `tools/signal-engine/codub-worker.ts` in the engine (AGENTS.md has how it works), `CoDUB-Claude-setup.bat` for the one-time setup on the Intel, `hub-key` action on `/api/public/signal-engine` for engines paired before the hub key was in `ENGINE_ENV`, beat field `codub`. Tests `src/lib/codub-worker.test.ts`. No migration (the queue is `codub.claude_jobs` in the hub, applied from the CoDUB repo). The engine picks it up by itself within 5 minutes of publishing.
+
 ### 2026-12-23 · Boss's Claude · #641 A failed new version no longer loses the finished song; no double refunds
 The Boss: "Yes fix the lost song and double refund bugs". "Cook now" on a finished song cleared its audio before the new version existed, so a failure or Stop lost it, even when it was paid for. The finished version is now kept in `retry_payload.previous` and put back when the run ends with no result (`last-version.ts`). Songs already lost this way get a "Bring back my last version" button that looks for their files. A Stop pressed while a song is being sent is respected, and late results for a stopped run are ignored. Failed-run refunds now share the Stop refund's reference, so a refused then stopped edit pays back once.
 No migration. **Edge functions to deploy**: suno-generate, suno-callback, suno-cancel, admin-reprocess (plus the ones from #637).
