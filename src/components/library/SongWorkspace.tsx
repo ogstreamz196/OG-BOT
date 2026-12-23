@@ -9,6 +9,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import {
   Loader2,
   FileText,
+  Undo2,
   ChevronDown,
   Coins,
   Check,
@@ -41,6 +42,7 @@ import { useFoulIntensity, useSetFoulIntensity } from "@/hooks/use-foul-mouth";
 import { useProfile } from "@/hooks/use-profile";
 import { useVariations } from "@/hooks/use-variations";
 import { readInvokeError } from "@/lib/invoke-error";
+import { wasRestored } from "@/lib/last-version";
 import { announceSampleCharge, confirmGenerationAllowed } from "@/lib/generation-terms";
 import { cn } from "@/lib/utils";
 import { CoinPill } from "@/components/ui/coin-pill";
@@ -351,9 +353,9 @@ export function SongWorkspace({ song, onSaved, onRefresh }: Props) {
     if (sawPendingRef.current && (isReady || isFailed)) {
       setSawPending(false);
       setCooking(false);
-      if (isReady) setFreshReady(true);
+      if (isReady && !wasRestored(song)) setFreshReady(true);
     }
-  }, [cooking, isPending, isReady, isFailed, setSawPending, setCooking, setFreshReady]);
+  }, [cooking, isPending, isReady, isFailed, song, setSawPending, setCooking, setFreshReady]);
 
   function startCooking() {
     setSawPending(false);
@@ -368,7 +370,8 @@ export function SongWorkspace({ song, onSaved, onRefresh }: Props) {
   useEffect(() => {
     if (!isPending) {
       if (lastStatus.current === "pending" || lastStatus.current === "processing") {
-        if (isReady) toast.success("Sample ready — full track unlocked");
+        if (wasRestored(song)) toast.info(song.error_message);
+        else if (isReady) toast.success("Sample ready — full track unlocked");
         else if (isFailed)
           toast.error(song.error_message || "Generation failed — O.G CA$H refunded");
         // Refresh coin balance after generation settles (unlock cost or refund).
@@ -565,6 +568,28 @@ export function SongWorkspace({ song, onSaved, onRefresh }: Props) {
         ?.scrollIntoView({ behavior: "smooth", block: "start" }),
     );
     await generatePreview();
+  }
+
+  // A failed new version may still be waiting for its next automatic retry:
+  // the member can have the finished one back now instead.
+  const [bringingBack, setBringingBack] = useState(false);
+  async function bringBackLastVersion() {
+    setBringingBack(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("suno-cancel", {
+        body: { song_id: song.id },
+      });
+      if (error) throw new Error(await readInvokeError(error, "Could not bring it back"));
+      if ((data as { restored?: boolean } | null)?.restored)
+        toast.success("Your last version is back");
+      else toast.info("The last version couldn't be found. Tap Try again to make it once more.");
+      refreshCoinBalance();
+      onSaved?.();
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Could not bring it back");
+    } finally {
+      setBringingBack(false);
+    }
   }
 
   const submitLockRef = useRef(false);
@@ -1216,6 +1241,22 @@ export function SongWorkspace({ song, onSaved, onRefresh }: Props) {
                         >
                           <FileText className="h-3.5 w-3.5" /> Tweak lyrics
                         </Button>
+                        {isOwner && song.completed_at && (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => void bringBackLastVersion()}
+                            disabled={bringingBack || genPreview}
+                            className="gap-1.5"
+                          >
+                            {bringingBack ? (
+                              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                            ) : (
+                              <Undo2 className="h-3.5 w-3.5" />
+                            )}
+                            Bring back my last version
+                          </Button>
+                        )}
                         {balance < previewCost && (
                           <Button asChild size="sm" variant="secondary" className="gap-1.5">
                             <Link to="/buy-coins">
@@ -1622,11 +1663,16 @@ function GeneratingProgress({
         toast.error(await readInvokeError(error, "Could not cancel"));
         return;
       }
-      const refunded = Number((data as { refunded?: number } | null)?.refunded ?? 0);
+      const done = data as { refunded?: number; restored?: boolean } | null;
+      const refunded = Number(done?.refunded ?? 0);
       toast.success(
-        refunded > 0
-          ? `Generation cancelled — ${refunded} O.G CA$H refunded`
-          : "Generation cancelled",
+        [
+          "Generation cancelled",
+          refunded > 0 ? `${refunded} O.G CA$H refunded` : "",
+          done?.restored ? "your last version is back" : "",
+        ]
+          .filter(Boolean)
+          .join(" · "),
       );
       onCancelled?.();
     } catch (e) {

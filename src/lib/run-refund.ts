@@ -12,8 +12,12 @@
 
 type Row = { reference: string | null; amount: number; created_at: string };
 
-/** The refund's reference for a charge. */
-export const failedRunRef = (chargeRef: string) => `failed:${chargeRef}`;
+/**
+ * The refund's reference for a charge. The same one the Stop button's refund
+ * uses (cancel_song_generation), which skips a charge that already has it, so
+ * failing and then stopping can't pay twice.
+ */
+export const failedRunRef = (chargeRef: string) => `cancel:${chargeRef}`;
 
 /** What is still owed for the newest charge, or null when there's nothing to give back. Pure. */
 export function owedForRun(
@@ -34,7 +38,8 @@ export function owedForRun(
     (r) =>
       Number(r.amount) > 0 &&
       (r.reference === failedRunRef(ref) ||
-        r.reference === `cancel:${ref}` ||
+        // The reference used at first (#637).
+        r.reference === `failed:${ref}` ||
         // Refunds made at submit time used the bare song id.
         (r.reference === songId && Date.parse(r.created_at) >= Date.parse(charge.created_at))),
   );
