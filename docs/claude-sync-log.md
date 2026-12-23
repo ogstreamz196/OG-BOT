@@ -151,7 +151,7 @@ not built yet; the newest hand-over goes first. Formerly "Planned". -->
 
 <!-- Whoever finishes a session updates this so the other Claude can pick up. -->
 
-- **Boss's Claude (2026-12-23, lost songs + double refunds):** #PRNUM. Needs Publish → Update and these edge functions
+- **Boss's Claude (2026-12-23, lost songs + double refunds):** #641. Needs Publish → Update and these edge functions
   deployed: suno-generate, suno-callback, suno-cancel, admin-reprocess.
 - **Boss's Claude (2026-12-22, 3D Printing card):** #639. Done here; the rest of PRINTME3D is in its own repo.
 - **Boss's Claude (2026-12-21, site bug scan):** #637. Still to do: Publish → Update, and make sure the six changed
@@ -403,7 +403,7 @@ merged work, not open work.
 
 ## Log
 
-### 2026-12-23 · Boss's Claude · #PRNUM A failed new version no longer loses the finished song; no double refunds
+### 2026-12-23 · Boss's Claude · #641 A failed new version no longer loses the finished song; no double refunds
 The Boss: "Yes fix the lost song and double refund bugs". "Cook now" on a finished song cleared its audio before the new version existed, so a failure or Stop lost it, even when it was paid for. The finished version is now kept in `retry_payload.previous` and put back when the run ends with no result (`last-version.ts`). Songs already lost this way get a "Bring back my last version" button that looks for their files. A Stop pressed while a song is being sent is respected, and late results for a stopped run are ignored. Failed-run refunds now share the Stop refund's reference, so a refused then stopped edit pays back once.
 No migration. **Edge functions to deploy**: suno-generate, suno-callback, suno-cancel, admin-reprocess (plus the ones from #637).
 
