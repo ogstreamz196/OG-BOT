@@ -77,6 +77,8 @@ export type EngineBeat = {
   ai?: { ok: boolean; note: string; model?: string; ms?: number; at: string };
   /** The Boss's graphics-card PC as an extra AI seat while it's on (gpu-seat.ts). */
   gpu?: { ok: boolean; note: string; host?: string; model?: string; ms?: number; at: string };
+  /** Claude Code building CoDUB ideas sent from Telegram (codub-worker.ts). */
+  codub?: { state: string; busy: string | null; last: { at: string; ok: boolean; note: string } | null };
   /** The last fix the PC made by itself (tools/signal-engine/self-fix.ts); the cloud tells the Boss once each. */
   fix?: { at: string; issue: string; action: string; ok: boolean; note?: string };
 };
