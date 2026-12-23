@@ -6,6 +6,7 @@ import {
   materialiseClips,
 } from "./suno-recover.server";
 import { refundFailedRun } from "./run-refund";
+import { engineRequest, restoreLastVersion } from "./last-version";
 
 const BACKOFF_MINUTES = [1, 3, 10, 30, 60];
 const GENERATE_URL = "https://apibox.erweima.ai/api/v1/generate";
@@ -84,7 +85,7 @@ async function recoverExistingTask(song: RetrySong, apiKey: string): Promise<boo
 }
 
 async function resubmit(song: RetrySong, apiKey: string, serviceRole: string, backendUrl: string) {
-  const saved = (song.retry_payload ?? {}) as Record<string, any>;
+  const saved = engineRequest(song.retry_payload);
   let endpoint = GENERATE_URL;
   const payload: Record<string, any> = Object.keys(saved).length
     ? { ...saved }
@@ -134,7 +135,9 @@ async function resubmit(song: RetrySong, apiKey: string, serviceRole: string, ba
       next_retry_at: new Date(Date.now() + 8 * 60_000).toISOString(),
       error_message: null,
     })
-    .eq("id", song.id);
+    .eq("id", song.id)
+    // Not if the member pressed Stop while it was being sent.
+    .in("status", ["pending", "processing"]);
 }
 
 export async function retryDueSongs(retryToken = "") {
@@ -169,8 +172,10 @@ export async function retryDueSongs(retryToken = "") {
     } catch (error) {
       const failure = scheduledFailure(song, (error as Error).message);
       await (supabaseAdmin as any).from("songs").update(failure).eq("id", song.id);
-      if (failure.failure_class === "terminal")
+      if (failure.failure_class === "terminal") {
         await refundFailedRun(supabaseAdmin, String(song.user_id), song.id);
+        await restoreLastVersion(supabaseAdmin, song.id);
+      }
       results.push({ id: song.id, outcome: "rescheduled" });
     }
   }
@@ -213,7 +218,10 @@ async function settleOutOfRetries(apiKey: string) {
       .or("failure_class.is.null,failure_class.neq.terminal")
       .select("id")
       .maybeSingle();
-    if (settled) await refundFailedRun(supabaseAdmin, String(song.user_id), song.id);
+    if (settled) {
+      await refundFailedRun(supabaseAdmin, String(song.user_id), song.id);
+      await restoreLastVersion(supabaseAdmin, song.id);
+    }
   }
 }
 

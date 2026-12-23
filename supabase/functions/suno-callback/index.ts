@@ -11,6 +11,7 @@
 //      objects carry user_id / song_id custom metadata so files are traceable to the owner.
 
 import { refundFailedRun } from "../_shared/run-refund.ts";
+import { restoreLastVersion } from "../_shared/last-version.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { isModerationRejection, MODERATION_MESSAGE } from "../_shared/moderation-safe.ts";
 import { hostAllowed, materialiseClips } from "../_shared/suno-materialise.ts";
@@ -100,7 +101,8 @@ async function handleStems(admin: any, song: any, payload: any): Promise<Respons
     return new Response("stale", { status: 200 });
   }
   const vocalClipId = `${song.stem_source_clip_id ?? song.id}:vocals`;
-  if (song.status === "completed" && song.suno_clip_id === vocalClipId) {
+  // Finished with these vocals, or its last version was put back meanwhile.
+  if (song.status === "completed") {
     return new Response("already", { status: 200 });
   }
   if (vocalRemovalFailed(payload)) {
@@ -203,7 +205,10 @@ Deno.serve(async (req) => {
       .select("id")
       .maybeSingle();
     // Retries are free, so a paid edit is only given back once it's over.
-    if (terminal && claimed) await refundFailedRun(admin, parentSong.user_id, songId);
+    if (terminal && claimed) {
+      await refundFailedRun(admin, parentSong.user_id, songId);
+      await restoreLastVersion(admin, songId);
+    }
     return new Response("ok", { status: 200 });
   }
 
@@ -227,6 +232,16 @@ Deno.serve(async (req) => {
 
   const callbackTaskId =
     payload?.data?.task_id || payload?.data?.taskId || payload?.task_id || payload?.taskId || null;
+  // A run that was stopped or given up on can still report back. The song has
+  // its last version again by then, so a late result must not touch it.
+  if (
+    parentSong.status === "completed" &&
+    callbackTaskId &&
+    String(callbackTaskId) !== String(parentSong.suno_task_id ?? "")
+  ) {
+    console.log("Ignoring a late callback for a settled song:", songId);
+    return new Response("stale", { status: 200 });
+  }
   if (callbackTaskId && !parentSong.suno_task_id) {
     await admin.from("songs").update({ suno_task_id: callbackTaskId }).eq("id", songId);
   }

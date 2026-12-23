@@ -1,3 +1,4 @@
+import { wasRestored } from "@/lib/last-version";
 import { readStored, writeStored } from "@/lib/safe-storage";
 import { useUserSongsRealtime } from "@/hooks/user-songs-realtime";
 import { useRef, useState } from "react";
@@ -50,14 +51,21 @@ export function TrackReadyNotifier() {
   const pending = useRef(new Set<string>());
 
   useUserSongsRealtime(user && supported() ? user.id : null, (p) => {
-    const row = p.new as { id?: string; status?: string; title?: string; is_variation?: boolean };
+    const row = p.new as {
+      id?: string;
+      status?: string;
+      title?: string;
+      is_variation?: boolean;
+      error_message?: string | null;
+    };
     if (!row?.id || row.is_variation) return;
     if (row.status === "pending" || row.status === "processing") {
       pending.current.add(row.id);
       if (Notification.permission === "default" && !readStored(DISMISS_KEY)) setAsk(true);
     } else if (row.status === "completed" && pending.current.has(row.id)) {
       pending.current.delete(row.id);
-      if (Notification.permission === "granted") void showReady(row.title || "Your track", row.id);
+      if (Notification.permission === "granted" && !wasRestored(row))
+        void showReady(row.title || "Your track", row.id);
     }
   });
 
