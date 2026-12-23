@@ -12,6 +12,7 @@ import { watchKeyFailures } from "../_shared/key-failures.ts";
 watchKeyFailures();
 import { injectSignature, withSignatureHint } from "../_shared/track-signature.ts";
 import { failedRunRef } from "../_shared/run-refund.ts";
+import { type LastVersion, restoreLastVersion, versionToKeep } from "../_shared/last-version.ts";
 import { sanitizeLyrics } from "../_shared/lyrics-sanitize.ts";
 import { languageVoiceHint } from "../_shared/language-guide.ts";
 import {
@@ -290,10 +291,14 @@ Deno.serve(async (req) => {
     // retries) all target the same row — only one UPDATE affects a row, the
     // rest see zero rows and short-circuit with 409 without charging.
     let existing: { id: string; user_id: string; status: string } | null = null;
+    // The finished version this run replaces, put back if the run fails.
+    let previous: LastVersion | null = null;
     if (existingSongId) {
       const { data: row, error: exErr } = await admin
         .from("songs")
-        .select("id, user_id, status")
+        .select(
+          "id, user_id, status, audio_path, sample_path, stream_audio_url, cover_url, suno_task_id, retry_payload",
+        )
         .eq("id", existingSongId)
         .maybeSingle();
       if (exErr) return json({ error: exErr.message }, 500);
@@ -329,6 +334,7 @@ Deno.serve(async (req) => {
         );
       }
       existing = row;
+      previous = versionToKeep(row);
       // Editing a finished track (re-cook) costs 2 coins, taken once at submit.
       // Retries of failed jobs and first-time creation stay free.
       if (row.status === "completed") {
@@ -391,6 +397,10 @@ Deno.serve(async (req) => {
           audio_path: null,
           sample_path: null,
           stream_audio_url: null,
+          // Kept safe until the new version is ready (last-version.ts).
+          retry_payload: previous ? { previous } : null,
+          // The old job's id: left here, a retry would fetch the old song.
+          suno_task_id: null,
           error_message: null,
           // A new run gets its own automatic retries: the count used to last
           // the song's whole life, so an older song stopped being retried.
@@ -568,6 +578,7 @@ Deno.serve(async (req) => {
         customMode,
         instrumental: vocalsOnly ? false : instrumental,
         usesUploadedBeat: !!beatUrl,
+        ...(previous ? { previous } : {}),
         ...(vocalGender ? { vocalGender } : {}),
         model: "V5",
         negativeTags: acappella
@@ -577,7 +588,7 @@ Deno.serve(async (req) => {
       // Keep the exact provider request for service-only retries. This contains
       // generated lyrics/settings, never credentials or user account details.
       await admin.from("songs").update({ retry_payload: retryPayload }).eq("id", songId);
-      const { usesUploadedBeat: _usesUploadedBeat, ...providerPayload } = retryPayload;
+      const { usesUploadedBeat: _usesUploadedBeat, previous: _previous, ...providerPayload } = retryPayload;
       return await fetch(beatUrl ? SUNO_UPLOAD_COVER_URL : SUNO_API_URL, {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${SUNO_API_KEY}` },
@@ -638,7 +649,7 @@ Deno.serve(async (req) => {
       });
     }
 
-    await admin
+    const { data: started } = await admin
       .from("songs")
       .update({
         status: "processing",
@@ -646,7 +657,13 @@ Deno.serve(async (req) => {
         failure_class: "retryable",
         next_retry_at: new Date(Date.now() + 8 * 60_000).toISOString(),
       })
-      .eq("id", songId);
+      .eq("id", songId)
+      // Not if the member pressed Stop while it was being sent.
+      .in("status", ["pending", "processing"])
+      .select("id");
+    if (started && started.length === 0) {
+      return json({ accepted: false, error: "Stopped before it started.", code: "cancelled" });
+    }
 
     return json({
       accepted: true,
@@ -677,13 +694,17 @@ async function refund(admin: any, userId: string, songId: string, reason: string
     })
     .eq("id", songId);
   // Most runs are free: there's nothing to give back, and the RPC refuses 0.
-  if (!(amount > 0)) return;
+  if (!(amount > 0)) {
+    await restoreLastVersion(admin, songId);
+    return;
+  }
   const { error } = await admin.rpc("refund_generation_charge", {
     p_user: userId,
     p_amount: amount,
     p_reference: chargeRef ? failedRunRef(chargeRef) : songId,
   });
   if (error) console.error("Refund failed", error.message);
+  await restoreLastVersion(admin, songId);
 }
 
 function json(body: unknown, status = 200) {

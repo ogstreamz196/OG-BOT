@@ -4,6 +4,8 @@ export type WorkspaceSong = Song & {
   user_id?: string | null;
   lyrics?: string | null;
   unlocked?: boolean | null;
+  /** Set once the song has been finished at least once. */
+  completed_at?: string | null;
   /** Stable timestamp for when the current generation began — used to resume the generating timer after a refresh. */
   generation_started_at?: string | null;
   /** Bumped whenever the row changes; fallback only when older rows do not have generation_started_at. */

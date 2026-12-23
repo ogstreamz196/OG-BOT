@@ -1,5 +1,6 @@
 // Admin-only: re-runs Suno generation for a song without deducting coins.
 import { handlePreflight, jsonResponse } from "../_shared/cors.ts";
+import { engineRequest, restoreLastVersion, versionToKeep } from "../_shared/last-version.ts";
 import { requireAdmin } from "../_shared/admin-guard.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
@@ -43,10 +44,12 @@ Deno.serve(async (req) => {
         status: "processing",
         generation_started_at: new Date().toISOString(),
         error_message: null,
+        // The finished version comes back if this run fails.
+        retry_payload: { ...engineRequest(s.retry_payload as any), previous: versionToKeep(s) },
+        suno_task_id: null,
         audio_path: null,
         sample_path: null,
         stream_audio_url: null,
-        completed_at: null,
       })
       .eq("id", song_id);
 
@@ -73,6 +76,7 @@ Deno.serve(async (req) => {
           error_message: `Suno ${sunoRes.status}: ${text.slice(0, 200)}`,
         })
         .eq("id", song_id);
+      await restoreLastVersion(admin, String(song_id));
       return jsonResponse({ error: "Suno rejected", details: text.slice(0, 300) }, 502);
     }
     let body: { data?: { taskId?: string }; taskId?: string } = {};
