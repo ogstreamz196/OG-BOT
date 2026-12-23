@@ -1,5 +1,7 @@
 // Cancels an in-flight Suno generation: marks the song failed (never auto-retried)
 // and refunds the edit fee if this run was a paid edit.
+import { restoreLastVersion } from "../_shared/last-version.ts";
+import { refundFailedRun } from "../_shared/run-refund.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
@@ -50,9 +52,15 @@ Deno.serve(async (req) => {
     const result = (data ?? {}) as { ok?: boolean; reason?: string; already?: boolean; refunded?: number };
     if (result.reason === "not_found") return json({ error: "Song not found" }, 404);
     if (result.reason === "forbidden") return json({ error: "Forbidden" }, 403);
-    if (result.already) return json({ ok: true, already: true });
+    // The run is over: a song that was finished before gets its last version back.
+    const restored = await restoreLastVersion(admin, String(song_id));
+    if (result.already) {
+      // It had already failed and was waiting for a retry the member doesn't want.
+      const refunded = restored ? await refundFailedRun(admin, user.id, String(song_id)) : 0;
+      return json({ ok: true, already: true, restored, refunded });
+    }
 
-    return json({ ok: true, refunded: result.refunded ?? 0 });
+    return json({ ok: true, refunded: result.refunded ?? 0, restored });
   } catch (e) {
     console.error("suno-cancel error", e);
     return json({ error: (e as Error).message }, 500);

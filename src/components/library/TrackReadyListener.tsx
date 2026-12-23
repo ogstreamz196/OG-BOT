@@ -1,3 +1,4 @@
+import { wasRestored } from "@/lib/last-version";
 import { useUserSongsRealtime } from "@/hooks/user-songs-realtime";
 import { useRef } from "react";
 import { toast } from "sonner";
@@ -19,10 +20,11 @@ export function TrackReadyListener({ userId }: { userId: string }) {
       audio_path: string | null;
       title: string | null;
       is_variation?: boolean;
+      error_message?: string | null;
     };
     const old = payload.old as { status?: string };
     if (row.status !== "completed" || !row.audio_path || old.status === "completed") return;
-    if (seen.current.has(row.id) || row.is_variation) return;
+    if (seen.current.has(row.id) || row.is_variation || wasRestored(row)) return;
     seen.current.add(row.id);
     const title = row.title || "Your track";
     // The library opens its own finished-track player; don't start a
