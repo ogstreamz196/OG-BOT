@@ -141,6 +141,8 @@ jobs:
               await page.keyboard.press("Enter");
               const popover=page.getByRole("dialog");
               await popover.waitFor();
+              // Radix positions and animates its portal after mount; assert the settled geometry.
+              await page.waitForFunction(()=>{const p=document.querySelector("[role=dialog]");if(!p)return false;const b=p.getBoundingClientRect();return b.y>=0&&b.bottom<=innerHeight+1&&p.getAnimations({subtree:true}).every(a=>a.playState!=="running");});
               const pop=await getGeometry(popover);
               checkGeometry(pop,width);
               assert(pop.bounds.y>=-1&&pop.bounds.bottom<=height+1,JSON.stringify(pop));
