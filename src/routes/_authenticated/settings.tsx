@@ -13,7 +13,6 @@ import {
   Receipt,
   Copy,
   LogOut,
-  CalendarDays,
   Gift,
   Lock,
   Mail,
@@ -45,6 +44,7 @@ import { PreferencesPanel } from "@/components/settings/PreferencesPanel";
 import { BossControls } from "@/components/settings/BossControls";
 import { MemoryCard } from "@/components/settings/MemoryCard";
 import { SettingRow, SettingsCard } from "@/components/settings/SettingsCard";
+import { SettingsOverview, SettingsSectionNav } from "@/components/settings/SettingsOverview";
 import { TelegramConnectCard } from "@/components/profile/TelegramConnectCard";
 import { DeleteMyAccount } from "@/components/DeleteMyAccount";
 import { copyText } from "@/lib/copy-text";
@@ -268,72 +268,37 @@ function SettingsPage() {
     <DashboardShell title="Settings">
       <div className="mx-auto max-w-2xl space-y-6 pb-10">
         {/* Who you are, at a glance */}
-        <section className="relative overflow-hidden rounded-3xl border border-border bg-card p-5 shadow-card">
-          <div className="pointer-events-none absolute inset-0 bg-gradient-brand opacity-10" />
-          <div className="relative flex items-center gap-4">
-            <div
-              className={`grid h-16 w-16 shrink-0 place-items-center rounded-2xl bg-gradient-brand text-2xl font-black text-primary-foreground ${
-                hasVipRole ? "ring-2 ring-amber-400" : ""
-              }`}
-            >
-              {initial}
-            </div>
-            <div className="min-w-0 flex-1">
-              <h1 className="flex items-center gap-1.5 truncate font-display text-xl font-bold">
-                <span className="truncate">{profile?.display_name || "OG Member"}</span>
-                {hasVipRole && (
-                  <Crown className="h-4 w-4 shrink-0 fill-current text-coin" aria-label="PRO" />
-                )}
-                {badge === "REAL OG" && (
-                  <span className="shrink-0 rounded-full border border-amber-300/60 bg-amber-400/15 px-2 py-0.5 text-[0.65rem] font-black uppercase tracking-wider text-amber-300">
-                    REAL OG
-                  </span>
-                )}
-              </h1>
-              {extras.data?.created_at && (
-                <p className="mt-0.5 inline-flex items-center gap-1 text-xs text-muted-foreground">
-                  <CalendarDays className="h-3 w-3" /> Member since{" "}
-                  {new Date(extras.data.created_at).toLocaleDateString(undefined, {
-                    month: "short",
-                    year: "numeric",
-                  })}
-                </p>
-              )}
-            </div>
-          </div>
-          <div className="relative mt-4 flex items-center justify-between gap-3 rounded-2xl border border-coin/30 bg-background/50 px-4 py-2.5">
-            <span className="inline-flex items-center gap-2 font-bold">
-              <Coins className="h-5 w-5 text-coin" />
-              <span className="text-lg tabular-nums">{profile?.coin_balance ?? 0}</span>
-              <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                O.G CA$H
-              </span>
-            </span>
+        <SettingsOverview
+          initial={initial}
+          displayName={profile?.display_name || "OG Member"}
+          hasPro={hasVipRole}
+          realOg={badge === "REAL OG"}
+          memberSince={
+            extras.data?.created_at
+              ? new Date(extras.data.created_at).toLocaleDateString(undefined, {
+                  month: "short",
+                  year: "numeric",
+                })
+              : undefined
+          }
+          balance={profile?.coin_balance ?? 0}
+          topUp={
             <Button asChild size="sm">
               <Link to="/store">Top up</Link>
             </Button>
-          </div>
-        </section>
+          }
+        />
 
         {/* The copy bot code, in the signals app's menu (the Boss, 2026-12-06). */}
         {subApp?.id === "og-signals" ? <ConnectCodeCard /> : null}
 
         {/* Quick jump to each section — wrapped so every item is visible (the Boss, 2026-12-06). */}
-        <nav aria-label="Settings sections" className="-mx-1 flex flex-wrap gap-2 px-1 pb-1">
-          {SECTIONS.filter(
+        <SettingsSectionNav
+          sections={SECTIONS.filter(
             (x) =>
               (x.id !== "boss" || isAdmin) && (x.id !== "remote" || subApp?.id === "og-signals"),
-          ).map((x) => (
-            <a
-              key={x.id}
-              href={`#${x.id}`}
-              className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-bold text-foreground transition hover:brightness-125 ${x.chip}`}
-            >
-              {x.icon}
-              {x.short}
-            </a>
-          ))}
-        </nav>
+          )}
+        />
 
         {/* 1. Profile & identity */}
         <Group section="profile">
