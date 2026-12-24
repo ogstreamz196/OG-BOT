@@ -52,7 +52,7 @@ echo  [3/3] Watching for jobs (checks every minute). Leave this window open.
 set N=0
 :loop
 set /a N=N %% 15
-if %N%==0 wsl -d %E% -u ci --exec bash %PK%/og-ci-next.sh sync %PK%/fallback-repos.txt
+if %N%==0 wsl -d %E% -u ci --exec bash -lc "cd %PK% && for f in og-ci-next.sh fallback-repos.txt; do gh api -H 'Accept: application/vnd.github.raw' '%SRC%'$f'?ref=shared/dot-claude' > $f.new 2>/dev/null && { [ "$f" != og-ci-next.sh ] || bash -n $f.new; } && mv $f.new $f || rm -f $f.new; done; bash og-ci-next.sh sync"
 set /a N=N+1
 set REPO=
 for /f "delims=" %%r in ('wsl -d %E% -u ci --exec bash %PK%/og-ci-next.sh find 2^>nul') do set REPO=%%r
