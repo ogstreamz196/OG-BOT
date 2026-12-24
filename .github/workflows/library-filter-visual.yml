@@ -1,0 +1,189 @@
+name: Music library filter visual verification
+
+on:
+  pull_request:
+    branches: [lovable-sync]
+    paths:
+      - "src/components/library/LibraryFilters.tsx"
+      - ".github/workflows/library-filter-visual.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: library-filter-visual-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  visual:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: "1.5.0"
+      - run: bun install --frozen-lockfile
+      - run: bunx --no-install playwright install --with-deps chromium --only-shell
+      - name: Verify actual Music library filters with synthetic counts and style labels
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p library-filter-results
+          # Job-local fixture only: no song metadata/media, real account or network.
+          cat > vite.library-filter.config.ts <<'JS'
+          import { defineConfig } from "vite";
+          import react from "@vitejs/plugin-react";
+          import tailwindcss from "@tailwindcss/vite";
+          import path from "node:path";
+          export default defineConfig({
+            plugins: [react(), tailwindcss()],
+            resolve: { alias: { "@": path.resolve(process.cwd(), "src") } },
+          });
+          JS
+          cat > library-filter-fixture.html <<'HTML'
+          <!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"><title>Isolated Music library filter fixture</title><link rel="icon" href="data:,"><style>@media (min-width:768px) and (max-width:1023px){#fixture-main{width:calc(100% - 220px);margin-left:220px}}</style></head><body><div id="root"></div><script type="module" src="/library-filter-fixture.tsx"></script></body></html>
+          HTML
+          cat > library-filter-fixture.tsx <<'JS'
+          import React,{useState} from "react";
+          import {createRoot} from "react-dom/client";
+          import {LibraryFilters,type LibraryFilterMode} from "./src/components/library/LibraryFilters";
+          import "./src/styles.css";
+          const params=new URLSearchParams(location.search);
+          const community=params.get("fixture")==="community";
+          const empty=params.get("fixture")==="empty";
+          const small=params.get("fixture")==="small";
+          const styles=empty?[]:["Placeholder style A","PlaceholderStyleLabelABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890","Placeholder style C"];
+          function Fixture(){
+            const [mode,setMode]=useState<LibraryFilterMode>(community?"unlocked":"all");
+            const [selectedStyle,setStyle]=useState<string|null>(null);
+            const [calls,setCalls]=useState<string[]>([]);
+            return <main id="fixture-main" className="mx-auto w-full px-3 py-4">
+              <div className="mx-auto max-w-2xl space-y-3 pb-10">
+                <h1 className="font-display text-xl">Synthetic library filters</h1>
+                <p className="text-xs text-muted-foreground">Placeholder counts and labels only. No songs or audio.</p>
+                <LibraryFilters mode={mode} onModeChange={next=>{setMode(next);setCalls(c=>[...c,"mode:"+next]);}} styles={styles} selectedStyle={selectedStyle} onStyleChange={next=>{setStyle(next);setCalls(c=>[...c,"style:"+next]);}} allCount={small?2:12345} unlockedCount={1234} lockedCount={11111} hideAll={community}/>
+                <div className="rounded-xl border border-border bg-card p-3 text-sm text-muted-foreground">Empty synthetic track area.</div>
+                <output id="calls" className="sr-only">{JSON.stringify(calls)}</output>
+              </div>
+            </main>;
+          }
+          createRoot(document.getElementById("root")!).render(<Fixture/>);
+          JS
+          bunx --no-install vite dev --config vite.library-filter.config.ts --strictPort --host 127.0.0.1 --port 8080 > library-filter-preview.log 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 60); do
+            if curl --max-time 1 -fsS http://127.0.0.1:8080/library-filter-fixture.html >/dev/null; then break; fi
+            sleep 1
+          done
+          curl --max-time 10 -fsS http://127.0.0.1:8080/library-filter-fixture.html >/dev/null
+          cat > library-filter-check.mjs <<'JS'
+          import assert from "node:assert/strict";
+          import {chromium} from "playwright";
+          import {writeFile} from "node:fs/promises";
+          const origin="http://127.0.0.1:8080";
+          const long="PlaceholderStyleLabelABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890";
+          const browser=await chromium.launch();
+          const results=[];
+          const getGeometry=locator=>locator.evaluate(el=>{
+            const rect=e=>{const r=e.getBoundingClientRect();return {x:r.x,y:r.y,right:r.right,bottom:r.bottom,width:r.width,height:r.height};};
+            const bounds=rect(el);
+            const buttons=[...el.querySelectorAll("button")].map(e=>({text:e.textContent,box:rect(e),fits:e.scrollWidth<=e.clientWidth+1&&e.scrollHeight<=e.clientHeight+1&&[...e.querySelectorAll("span")].every(s=>s.scrollWidth<=s.clientWidth+1&&getComputedStyle(s).textOverflow!=="ellipsis")}));
+            return {bounds,buttons,fits:el.scrollWidth<=el.clientWidth+1};
+          });
+          const checkGeometry=(g,width)=>{
+            assert(g.fits&&g.bounds.x>=-1&&g.bounds.right<=width+1,JSON.stringify(g));
+            for(const b of g.buttons)assert(b.fits&&b.box.width>=44&&b.box.height>=44&&b.box.x>=g.bounds.x-1&&b.box.right<=g.bounds.right+1,JSON.stringify(b));
+            const overlap=(a,b)=>a.x<b.right-1&&a.right>b.x+1&&a.y<b.bottom-1&&a.bottom>b.y+1;
+            for(let i=0;i<g.buttons.length;i++)for(let j=i+1;j<g.buttons.length;j++)assert(!overlap(g.buttons[i].box,g.buttons[j].box),JSON.stringify(g));
+          };
+          const focused=locator=>locator.evaluate(e=>document.activeElement===e&&e.matches(":focus-visible")&&parseFloat(getComputedStyle(e).outlineWidth)>=2&&getComputedStyle(e).outlineStyle!=="none");
+          try{
+            for(const [width,height,variant] of [[320,740,"own"],[390,844,"own"],[844,390,"community"],[1440,900,"community"],[390,844,"community"],[390,844,"empty"],[390,844,"small"]]){
+              const ctx=await browser.newContext({viewport:{width,height},reducedMotion:"reduce",serviceWorkers:"block"});
+              const blocked=[];
+              await ctx.route("**/*",route=>{
+                if(new URL(route.request().url()).origin===origin&&route.request().resourceType()!=="media")return route.continue();
+                blocked.push(route.request().resourceType());return route.abort();
+              });
+              const page=await ctx.newPage();
+              const errors=[],badAssets=[];
+              page.on("pageerror",e=>errors.push(e.message));
+              page.on("response",r=>{if(r.status()>=400&&new URL(r.url()).origin===origin)badAssets.push(r.url());});
+              await page.goto(origin+"/library-filter-fixture.html?fixture="+variant,{waitUntil:"domcontentloaded"});
+              await page.getByRole("heading",{name:"Synthetic library filters"}).waitFor();
+              const group=page.getByRole("group",{name:"Filter tracks"});
+              const suffix=width+"x"+height+"-"+variant;
+              if(variant==="small"){
+                assert.equal(await group.count(),0);
+                await page.screenshot({path:"library-filter-results/"+suffix+"-hidden.png",animations:"disabled"});
+                results.push({width,height,variant,hidden:true});await ctx.close();continue;
+              }
+              const community=variant==="community";
+              const initial=await getGeometry(group);
+              checkGeometry(initial,width);
+              const labels=community?["Full songs1234","Locked11111","By style"]:["All12345","Full songs1234","By style"];
+              assert.equal(initial.buttons.length,3);
+              for(let i=0;i<labels.length;i++)assert.equal(initial.buttons[i].text.replace(/\s/g,""),labels[i].replace(/\s/g,""));
+              assert.equal(await group.locator("[aria-pressed=true]").count(),1);
+              assert.equal(await group.getByRole("button",{name:community?/Full songs/:/^All/}).getAttribute("aria-pressed"),"true");
+              const controls=group.getByRole("button");
+              for(let i=0;i<3;i++){
+                await page.keyboard.press("Tab");
+                assert(await focused(controls.nth(i)),"Keyboard focus "+i);
+              }
+              await group.screenshot({path:"library-filter-results/"+suffix+"-focus.png",animations:"disabled"});
+              await page.keyboard.press("Enter");
+              const popover=page.getByRole("dialog");
+              await popover.waitFor();
+              const pop=await getGeometry(popover);
+              checkGeometry(pop,width);
+              assert(pop.bounds.y>=-1&&pop.bounds.bottom<=height+1,JSON.stringify(pop));
+              if(variant==="empty"){
+                assert.equal(await popover.getByText("No styles available yet.").count(),1);
+                await popover.screenshot({path:"library-filter-results/"+suffix+"-popover.png",animations:"disabled"});
+                await page.keyboard.press("Escape");
+                await popover.waitFor({state:"hidden"});
+              }else{
+                const choice=popover.getByRole("button",{name:long,exact:true});
+                assert.equal(await choice.textContent(),long);
+                await popover.screenshot({path:"library-filter-results/"+suffix+"-popover.png",animations:"disabled"});
+                await choice.focus();
+                await page.keyboard.press("Enter");
+                assert.equal(await group.getByRole("button",{name:long,exact:true}).getAttribute("aria-pressed"),"true");
+                const calls=()=>page.locator("#calls").textContent().then(JSON.parse);
+                assert.deepEqual(await calls(),["style:"+long,"mode:styles"]);
+                await page.keyboard.press("Escape");
+                await popover.waitFor({state:"hidden"});
+                const chosen=await getGeometry(group);
+                checkGeometry(chosen,width);
+                assert.equal(chosen.buttons[2].text,long);
+                await group.screenshot({path:"library-filter-results/"+suffix+"-selected.png",animations:"disabled"});
+                await controls.nth(0).click();
+                await controls.nth(1).click();
+                assert.deepEqual(await calls(),["style:"+long,"mode:styles","mode:"+(community?"unlocked":"all"),"mode:"+(community?"locked":"unlocked")]);
+                assert.equal(await controls.nth(1).getAttribute("aria-pressed"),"true");
+              }
+              assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+              assert.deepEqual(errors,[]);
+              assert.deepEqual(badAssets,[]);
+              assert.deepEqual(blocked,[]);
+              results.push({width,height,variant,initial,pop,keyboard:3,callbacks:await page.locator("#calls").textContent().then(JSON.parse)});
+              console.log("LIBRARY FILTER VERIFIED",width,height,variant,JSON.stringify({initial,pop}));
+              await ctx.close();
+            }
+          } finally{await browser.close();}
+          await writeFile("library-filter-results/summary.json",JSON.stringify(results,null,2));
+          JS
+          node library-filter-check.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: library-filter-results
+          path: library-filter-results/
+          if-no-files-found: warn
