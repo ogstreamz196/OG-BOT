@@ -33,3 +33,12 @@ It then fetches this pack, runs `bash -n` and the **read-only dry run**. It does
 
 ## Simplest free fix
 In GitHub Settings → Billing and plans, fix the failed payment or the spending-limit notice. The free private-repo Actions minutes then run again, with no fallback needed.
+
+## Step 2: just-in-time runners, one throwaway box per job (24 Dec 2026)
+The owner's GitHub Actions allowance is used up, so the fallback is being set up for all 13 private repos. This replaces the dormant pre-registered runners in README §1 (`--apply` is not used):
+- `CLICK-ME-2-OG-CI-Helper.bat` is a foreground window the owner leaves open. Closing it stops everything; there are no services.
+- Once a minute, `og-ci-next.sh find` runs in the enroll box. It looks for a queued job with the `og-ci-fallback` label, in owned private repos whose Actions variable `OG_CI_RUNNER` is `fallback`, started by the owner from the repo itself (no forks, no bots).
+- For each such job, the helper imports a fresh job box from a template made by `job-box-setup.sh`. The box has a pinned runner 2.339.1 (SHA-256 checked) and the browser libraries preinstalled. Its user `runner` has no sudo, and Windows drives and programs are off. The template build was tested on Ubuntu 24.04 in a Claude container.
+- The enroll box then asks GitHub for a single-use just-in-time runner config (`generate-jitconfig`) and pipes it into the job box. There, `run.sh --jitconfig` runs exactly one job (90-minute cap), and the box is then deleted. No runner credentials are kept, and the job box never holds the gh login.
+- Workflow change per repo: `runs-on` picks `["self-hosted","og-ci-fallback"]` only when `vars.OG_CI_RUNNER == 'fallback'`; otherwise it uses the original hosted label. `playwright install --with-deps` drops `--with-deps` only on self-hosted (the deps are preinstalled). Nothing else changes.
+- Weaker than README §2, by design: WSL boxes share one utility VM and the home network, and a queued job is not reviewed by hand before it runs. The owner-only and no-fork filters stand in for that.
