@@ -774,6 +774,19 @@ const openAuthFromBattle = () =>
 const openSongAuth = (title: string) =>
   window.dispatchEvent(new CustomEvent(OPEN_AUTH, { detail: { songTitle: title } }));
 const openWizard = () => window.dispatchEvent(new Event(OPEN_WIZARD));
+// A guest arriving from a public search landing can open the existing dialog.
+// Consume only its own fragment; preserve attribution, return paths and router history.
+function consumeGuestEntry(hash: "#create-track" | "#battle-zone"): boolean {
+  const url = new URL(window.location.href);
+  if (url.hash !== hash) return false;
+  url.hash = "";
+  try {
+    window.history.replaceState(window.history.state, "", url.pathname + url.search);
+  } catch {
+    // History may be blocked by the browser; opening the selected dialog still works.
+  }
+  return true;
+}
 /** Guest made a track: sign up / in to keep it, then land in the library. */
 const openSaveTrackAuth = (title: string) => {
   const url = new URL(window.location.href);
@@ -816,6 +829,7 @@ function GuestWizard() {
       setOpen(true);
     };
     window.addEventListener(OPEN_WIZARD, on);
+    if (consumeGuestEntry("#create-track")) on();
     return () => window.removeEventListener(OPEN_WIZARD, on);
   }, []);
   // Fetch the wizard in idle time so it opens instantly when tapped.
@@ -1141,6 +1155,7 @@ function BattleModal() {
   useEffect(() => {
     const on = () => setOpen(true);
     window.addEventListener(OPEN_BATTLE, on);
+    if (consumeGuestEntry("#battle-zone")) on();
     return () => window.removeEventListener(OPEN_BATTLE, on);
   }, []);
   return (
@@ -1211,6 +1226,13 @@ function Hero() {
             cta="Create a Track"
             onClick={openWizard}
           />
+          <Link
+            to="/styles/rap"
+            className="col-span-2 inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-border/70 bg-card/80 px-3 text-center text-sm font-medium text-foreground transition hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          >
+            <Music2 className="h-4 w-4 shrink-0" aria-hidden />
+            Explore the AI rap generator
+          </Link>
           <ModeCard
             tone="silver"
             className="og-rise"
