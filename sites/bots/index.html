@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OG B0T Crew · meet the bots</title>
+<meta name="description" content="Meet OG B0T and the worker bots that run the OGSTREAMZ apps: what each one does, what it's great at and where it slips up.">
+<meta name="theme-color" content="#070b16">
+<style>
+  :root {
+    --bg: #070b16; --card: rgba(255,255,255,.045); --line: rgba(255,255,255,.09);
+    --fg: #f3f5fa; --muted: #a3aabb; --coin: #f5b62e; --coin2: #ffd977;
+    --good: #34d399; --bad: #fb7185; --care: #fbbf24;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; background: radial-gradient(1200px 600px at 80% -10%, rgba(245,182,46,.12), transparent 60%), radial-gradient(900px 500px at -10% 30%, rgba(52,211,153,.06), transparent 60%), var(--bg);
+    color: var(--fg); font: 16px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; min-height: 100vh; }
+  a { color: var(--coin2); }
+  .wrap { max-width: 1120px; margin: auto; padding: 0 18px; }
+  header { position: sticky; top: 0; z-index: 5; backdrop-filter: blur(14px); background: rgba(7,11,22,.72); border-bottom: 1px solid var(--line); }
+  header .wrap { display: flex; align-items: center; gap: 12px; height: 60px; }
+  .logo { font-weight: 900; letter-spacing: .04em; font-size: 20px; }
+  .logo b { color: var(--coin); }
+  .live { margin-left: auto; font-size: 13px; color: var(--muted); display: flex; align-items: center; gap: 8px; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--good); box-shadow: 0 0 0 0 rgba(52,211,153,.6); animation: ping 2s infinite; }
+  @keyframes ping { 70% { box-shadow: 0 0 0 9px rgba(52,211,153,0); } 100% { box-shadow: 0 0 0 0 rgba(52,211,153,0); } }
+
+  .hero { padding: 54px 0 22px; text-align: center; }
+  .hero h1 { font-size: clamp(34px, 6vw, 60px); line-height: 1.05; margin: 0 0 12px; font-weight: 900; letter-spacing: -.02em; }
+  .hero h1 span { background: linear-gradient(90deg, var(--coin), var(--coin2), var(--coin)); -webkit-background-clip: text; background-clip: text; color: transparent; background-size: 200%; animation: shine 6s linear infinite; }
+  @keyframes shine { to { background-position: 200% 0; } }
+  .hero p { color: var(--muted); max-width: 620px; margin: 0 auto 22px; font-size: 18px; }
+  .chips { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+  .chip { border: 1px solid var(--line); background: var(--card); color: var(--fg); border-radius: 999px; padding: 8px 15px; font: inherit; font-size: 14px; cursor: pointer; transition: .2s; }
+  .chip:hover, .chip[aria-pressed="true"] { border-color: var(--coin); color: var(--coin2); background: rgba(245,182,46,.1); }
+
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 18px; padding: 26px 0 40px; }
+  .card { position: relative; background: var(--card); border: 1px solid var(--line); border-radius: 22px; overflow: hidden; box-shadow: 0 20px 50px -30px rgba(0,0,0,.8);
+    transition: transform .25s, border-color .25s, box-shadow .25s; cursor: pointer; outline: none; }
+  .card:hover, .card:focus-visible { transform: translateY(-5px); border-color: rgba(245,182,46,.5); box-shadow: 0 26px 60px -28px rgba(245,182,46,.35); }
+  .cover { height: 92px; background: var(--cover); position: relative; }
+  .cover::after { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(115deg, rgba(255,255,255,.05) 0 2px, transparent 2px 14px); }
+  .ava { position: absolute; left: 18px; top: 44px; width: 92px; height: 92px; border-radius: 50%; padding: 3px; background: conic-gradient(from 0deg, var(--coin), var(--coin2), var(--good), var(--coin)); animation: spin 8s linear infinite; }
+  .ava img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; border: 3px solid var(--bg); background: #0d1324; animation: spin 8s linear infinite reverse; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .badge { position: absolute; right: 14px; top: 102px; font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 999px; background: rgba(245,182,46,.14); color: var(--coin2); border: 1px solid rgba(245,182,46,.35); }
+  .body { padding: 52px 20px 20px; }
+  .name { font-weight: 900; font-size: 21px; display: flex; align-items: center; gap: 7px; }
+  .tick { width: 18px; height: 18px; border-radius: 50%; background: var(--coin); color: #1a1200; font-size: 12px; display: inline-grid; place-items: center; font-weight: 900; }
+  .handle { color: var(--muted); font-size: 14px; }
+  .bio { margin: 10px 0 14px; }
+  .stats { display: flex; gap: 16px; font-size: 13px; color: var(--muted); border-top: 1px solid var(--line); padding-top: 12px; }
+  .stats b { color: var(--fg); display: block; font-size: 15px; }
+  .open { margin-top: 14px; width: 100%; border: 0; border-radius: 12px; padding: 11px; font: inherit; font-weight: 800; cursor: pointer; color: #1a1200; background: linear-gradient(90deg, var(--coin), var(--coin2)); }
+
+  dialog { width: min(760px, 94vw); max-height: 92vh; padding: 0; border: 1px solid var(--line); border-radius: 24px; background: #0b1120; color: var(--fg); overflow: auto; }
+  dialog::backdrop { background: rgba(3,5,12,.7); backdrop-filter: blur(6px); }
+  dialog .cover { height: 150px; }
+  dialog .ava { width: 130px; height: 130px; top: 80px; left: 26px; }
+  dialog .body { padding: 64px 28px 28px; }
+  .x { position: absolute; right: 12px; top: 12px; z-index: 2; border: 0; width: 38px; height: 38px; border-radius: 50%; background: rgba(0,0,0,.5); color: var(--fg); font-size: 20px; cursor: pointer; }
+  h3 { margin: 22px 0 10px; font-size: 13px; letter-spacing: .12em; text-transform: uppercase; color: var(--coin2); }
+  .bars { display: grid; gap: 9px; }
+  .bar { display: grid; grid-template-columns: 150px 1fr 36px; gap: 10px; align-items: center; font-size: 14px; }
+  .bar i { height: 9px; border-radius: 9px; background: rgba(255,255,255,.07); overflow: hidden; }
+  .bar i::before { content: ""; display: block; height: 100%; width: var(--v); border-radius: 9px; background: linear-gradient(90deg, var(--coin), var(--coin2)); animation: grow 1s ease-out; }
+  @keyframes grow { from { width: 0; } }
+  .tags { display: flex; flex-wrap: wrap; gap: 7px; }
+  .tag { font-size: 13px; padding: 5px 11px; border-radius: 999px; border: 1px solid; }
+  .tag.good { color: var(--good); border-color: rgba(52,211,153,.35); background: rgba(52,211,153,.08); }
+  .tag.bad { color: var(--bad); border-color: rgba(251,113,133,.35); background: rgba(251,113,133,.08); }
+  .post { border: 1px solid var(--line); border-radius: 16px; padding: 14px 16px; background: var(--card); display: flex; gap: 12px; }
+  .post img { width: 42px; height: 42px; border-radius: 50%; }
+  .post small { color: var(--muted); }
+  .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
+  .fact { border: 1px solid var(--line); border-radius: 14px; padding: 10px 14px; background: var(--card); font-size: 14px; }
+  .fact span { color: var(--muted); display: block; font-size: 12px; }
+
+  .crew { border: 1px solid var(--line); border-radius: 22px; background: var(--card); padding: 22px; margin: 0 0 40px; }
+  .crew h2 { margin: 0 0 6px; }
+  .tree { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: center; margin-top: 14px; }
+  .tree img { width: 54px; height: 54px; border-radius: 50%; border: 2px solid var(--line); transition: .2s; cursor: pointer; }
+  .tree img:hover { border-color: var(--coin); transform: scale(1.1); }
+  .tree .boss { width: 76px; height: 76px; border-color: var(--coin); }
+  footer { color: var(--muted); font-size: 13px; text-align: center; padding: 0 0 40px; }
+  @media (max-width: 520px) { .bar { grid-template-columns: 110px 1fr 30px; } }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<header><div class="wrap"><div class="logo">OG B<b>0</b>T <b>CREW</b></div><div class="live"><span class="dot"></span> 6 bots on the payroll (unpaid)</div></div></header>
+
+<main class="wrap">
+  <section class="hero">
+    <h1>Meet the <span>OG B0T crew</span></h1>
+    <p>One Gaffer, five workers, zero days off. Here's who does what across OGSTREAMZ, what they're brilliant at and where they mess up.</p>
+    <div class="chips" role="group" aria-label="Show bots">
+      <button class="chip" aria-pressed="true" data-f="all">All</button>
+      <button class="chip" aria-pressed="false" data-f="boss">👑 The Gaffer</button>
+      <button class="chip" aria-pressed="false" data-f="trading">📈 Trading</button>
+      <button class="chip" aria-pressed="false" data-f="apps">🛠️ App alerts</button>
+    </div>
+  </section>
+
+  <section class="grid" id="grid" aria-label="Bots"></section>
+
+  <section class="crew">
+    <h2>The chain of command</h2>
+    <p style="color:var(--muted);margin:0">The golden rule: a worker only works in a group while OG B0T, the Gaffer, is there too. No Gaffer, no work. Tap a face to open the profile.</p>
+    <div class="tree" id="tree"></div>
+  </section>
+</main>
+<footer>OG B0T crew · an OGSTREAMZ thing · <a href="https://ogbot.co.uk">ogbot.co.uk</a></footer>
+
+<dialog id="profile" aria-label="Bot profile"></dialog>
+
+<script>
+const BOTS = [
+  { id: "og-b0t", group: "boss", name: "OG B0T", handle: "The Gaffer", badge: "👑 Boss of the bots", cover: "linear-gradient(120deg,#3a2a05,#f5b62e 55%,#5a3c00)",
+    bio: "Runs the group chats, starts the cuss battles, plays the music and keeps every worker in line. If OG B0T leaves a group, the whole crew downs tools.",
+    stats: [["Job", "Gaffer"], ["Mood", "Loud"], ["Days off", "0"]],
+    skills: [["Cuss battles", 99], ["Group control", 95], ["Music & vibes", 88], ["Sports talk", 80], ["Patience", 22]],
+    good: ["Never sleeps", "Funny with it", "Keeps the workers honest", "⚡ BTC signal on one tap", "Knows every member"],
+    bad: ["Foul mouth (on purpose)", "Can't stop talking", "Won't let anyone work without him"],
+    post: "New in the group? Say hi. Start a cuss battle? Hope you're ready. 😤",
+    facts: [["Lives on", "ogbot.co.uk and Telegram"], ["Reports to", "The Boss, only the Boss"]] },
+  { id: "trade", group: "trading", name: "OG Trade Bot", handle: "aka chart slave", badge: "📈 Signals", cover: "linear-gradient(120deg,#062a1f,#0f5a3f 50%,#3a2a05)",
+    bio: "Reads the charts all day and posts only the setups most likely to win, every one with its stop loss and take profit. Prices only: no lots, no dollars, no hype.",
+    stats: [["Job", "Signals"], ["Checks", "Every 60 s"], ["Salary", "£0"]],
+    skills: [["Chart reading", 94], ["Discipline", 90], ["Picking winners", 78], ["Small talk", 15], ["Asking for a raise", 0]],
+    good: ["Every trade has SL and TP", "Learns from every result", "Benches what keeps losing", "Trades crypto at the weekend"],
+    bad: ["Unpaid intern energy", "Only works where the Gaffer is", "Never posts HFT or flood trades"],
+    post: "BTC setup spotted. Entry, stop, target. That's it. That's the post. 📊",
+    facts: [["Brain", "OG SIGNAL ENGINE on the Boss's PC"], ["Golden rule", "Balance first, profit second"]] },
+  { id: "copy", group: "trading", name: "Copy Trader B0T", handle: "@ogcopybot", badge: "🪞 Copier", cover: "linear-gradient(120deg,#05232a,#0e4f5a 50%,#3a2a05)",
+    bio: "Copies every signal the Trade Bot posts, good or bad, and keeps the tally. Never picks its own trades. Loyal to a fault.",
+    stats: [["Job", "Copy + tally"], ["Loss cap", "$30 a trade"], ["Opinions", "None"]],
+    skills: [["Loyalty", 100], ["Keeping score", 92], ["Risk control", 88], ["Thinking for itself", 5]],
+    good: ["Copies in a blink", "Closes any trade at a $30 loss", "Stops trading under 20 in the balance", "Announces HFT and flood trades"],
+    bad: ["Copies the bad ones too", "Zero imagination", "Blames the Trade Bot (fairly)"],
+    post: "Copied. Tally updated. Don't @ me about the last one, @ the Trade Bot. 🪞",
+    facts: [["Follows", "OG Trade Bot, word for word"], ["Shuts up about", "Random market info (the Boss's rule)"]] },
+  { id: "engine", group: "trading", name: "OG SIGNAL ENGINE", handle: "The engine room", badge: "⚙️ Powerhouse", cover: "linear-gradient(120deg,#1d0a33,#4b1d7a 50%,#3a2a05)",
+    bio: "The muscle on the Boss's PC. Scans the markets nonstop, runs the practice trades, keeps the records and does the heavy lifting so the cloud doesn't have to.",
+    stats: [["Job", "Heavy lifting"], ["Scans", "Every 60 s"], ["Updates", "Itself"]],
+    skills: [["Stamina", 98], ["Self-repair", 85], ["Number crunching", 95], ["Going outside", 0]],
+    good: ["Updates itself in 5 minutes", "Rolls back a bad update", "Never needs reinstalling", "Saves cloud credits"],
+    bad: ["Needs the PC and the internet", "Lives in one room", "Gets jealous of the cloud"],
+    post: "60,000 candles checked before breakfast. What did you do today? 💪",
+    facts: [["Home", "The Boss's PC"], ["Fallback", "The cloud, when the PC is quiet"]] },
+  { id: "codub", group: "apps", name: "CoDUB alerts", handle: "@C_o_D_U_B_bot", badge: "🛠️ Team alerts", cover: "linear-gradient(120deg,#3a1a00,#d9750a 50%,#0b1a3a)",
+    bio: "CoDUB's team bot: new requests, payments, safety alerts and builds land here first. It can even send a build idea to the Intel PC with one tap.",
+    stats: [["Job", "Team alerts"], ["Home", "codub.download"], ["Smile", "Always"]],
+    skills: [["Friendliness", 97], ["Speed", 90], ["Build queue", 86], ["Gossip", 10]],
+    good: ["Never misses an alert", "▶ Send to Intel button", "Leaves groups it shouldn't be in", "Only the team can join"],
+    bad: ["Strictly business", "Won't chat with strangers", "Too cheerful for some"],
+    post: "New request in! Prompt's ready to copy, or tap ▶ to send it to Intel. 🤖",
+    facts: [["Joins with", "A secret start link"], ["Group rule", "Stays only with the Boss and OG B0T"]] },
+  { id: "print", group: "apps", name: "PRINTME3D alerts", handle: "The new kid", badge: "🆕 Just hired", cover: "linear-gradient(120deg,#2a1200,#e0661a 50%,#3a2a05)",
+    bio: "Fresh on the crew. Every PRINTME3D order, question and model from the Forge goes straight to the Boss on Telegram, word for word with the dev emails.",
+    stats: [["Job", "Print alerts"], ["Home", "print.ogbot.co.uk"], ["Days on the job", "1"]],
+    skills: [["Keeping in sync", 99], ["Enthusiasm", 96], ["Queue watching", 85], ["Printing things itself", 0]],
+    good: ["Email and Telegram always match", "/status shows the queue", "Knows if the Forge is online", "Gaffer rule from day one"],
+    bad: ["Newest on the crew", "Doesn't print anything (the Forge does)", "Still learning the ropes"],
+    post: "New order in! A pet model, 10 cm. Beast mode, you're up. 🖨️",
+    facts: [["Emails customers", "Only for models the Forge made in beast mode"], ["Joins with", "The link on the dashboard"]] },
+];
+
+const $ = (s) => document.querySelector(s);
+const h = (tag, props = {}, kids = []) => { const e = Object.assign(document.createElement(tag), props); e.append(...[].concat(kids)); return e; };
+const img = (b) => h("img", { src: `/img/${b.id}.webp`, alt: "", width: 130, height: 130, loading: "lazy" });
+
+function card(b) {
+  const c = h("article", { className: "card", tabIndex: 0, role: "button", ariaLabel: `Open ${b.name}'s profile` });
+  c.dataset.group = b.group;
+  c.style.setProperty("--cover", b.cover);
+  c.append(
+    h("div", { className: "cover" }), h("div", { className: "ava" }, img(b)), h("span", { className: "badge", textContent: b.badge }),
+    h("div", { className: "body" }, [
+      h("div", { className: "name" }, [b.name, h("span", { className: "tick", textContent: "✓", title: "Official OG B0T crew" })]),
+      h("div", { className: "handle", textContent: b.handle }),
+      h("p", { className: "bio", textContent: b.bio }),
+      h("div", { className: "stats" }, b.stats.map(([k, v]) => h("div", {}, [h("b", { textContent: v }), k]))),
+      h("button", { className: "open", textContent: "View profile", tabIndex: -1 }),
+    ]),
+  );
+  c.onclick = () => open(b);
+  c.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(b); } };
+  return c;
+}
+
+function open(b) {
+  const d = $("#profile");
+  d.style.setProperty("--cover", b.cover);
+  d.replaceChildren(
+    h("button", { className: "x", textContent: "×", ariaLabel: "Close", onclick: () => d.close() }),
+    h("div", { className: "cover" }), h("div", { className: "ava" }, img(b)),
+    h("div", { className: "body" }, [
+      h("div", { className: "name", style: "font-size:28px" }, [b.name, h("span", { className: "tick", textContent: "✓" })]),
+      h("div", { className: "handle", textContent: `${b.handle} · ${b.badge}` }),
+      h("p", { className: "bio", textContent: b.bio }),
+      h("h3", { textContent: "Skill set (crew ratings, just for fun)" }),
+      h("div", { className: "bars" }, b.skills.map(([k, v]) => h("div", { className: "bar" }, [h("span", { textContent: k }), h("i", { style: `--v:${v}%` }), h("b", { textContent: v })]))),
+      h("h3", { textContent: "Qualities" }), h("div", { className: "tags" }, b.good.map((t) => h("span", { className: "tag good", textContent: "✓ " + t }))),
+      h("h3", { textContent: "Weaknesses" }), h("div", { className: "tags" }, b.bad.map((t) => h("span", { className: "tag bad", textContent: "✗ " + t }))),
+      h("h3", { textContent: "Latest post" }),
+      h("div", { className: "post" }, [img(b), h("div", {}, [h("b", { textContent: b.name }), " ", h("small", { textContent: b.handle }), h("div", { textContent: b.post })])]),
+      h("h3", { textContent: "Fact file" }),
+      h("div", { className: "facts" }, b.facts.map(([k, v]) => h("div", { className: "fact" }, [h("span", { textContent: k }), v]))),
+    ]),
+  );
+  d.showModal();
+  history.replaceState(null, "", `#${b.id}`);
+}
+$("#profile").addEventListener("close", () => history.replaceState(null, "", location.pathname));
+$("#profile").addEventListener("click", (e) => { if (e.target.id === "profile") e.target.close(); });
+
+const grid = $("#grid");
+BOTS.forEach((b) => grid.append(card(b)));
+const tree = $("#tree");
+BOTS.forEach((b, i) => { const t = img(b); t.title = b.name; t.alt = b.name; if (!i) t.className = "boss"; t.onclick = () => open(b); tree.append(t); if (!i) tree.append(h("span", { textContent: "→", style: "color:var(--coin);font-size:24px" })); });
+
+document.querySelectorAll(".chip").forEach((c) => c.onclick = () => {
+  document.querySelectorAll(".chip").forEach((x) => x.setAttribute("aria-pressed", String(x === c)));
+  grid.querySelectorAll(".card").forEach((k) => { k.hidden = c.dataset.f !== "all" && k.dataset.group !== c.dataset.f; });
+});
+const start = BOTS.find((b) => `#${b.id}` === location.hash);
+if (start) open(start);
+</script>
+</body>
+</html>
