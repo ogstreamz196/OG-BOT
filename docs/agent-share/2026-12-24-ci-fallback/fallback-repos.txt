@@ -1,0 +1,3 @@
+# Private repos whose checks run on the owner's PC (OG_CI_RUNNER=fallback). One per line.
+# Claude adds a repo here only after its workflows have the fallback routing merged.
+squishy-game-no-ads

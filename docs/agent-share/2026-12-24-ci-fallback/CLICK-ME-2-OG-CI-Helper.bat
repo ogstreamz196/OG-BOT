@@ -28,7 +28,7 @@ if errorlevel 1 (
 )
 
 echo  [1/3] Getting the latest helper scripts...
-wsl -d %E% -u ci --exec bash -lc "set -e; umask 077; mkdir -p %PK%; cd %PK%; for f in og-ci-next.sh job-box-setup.sh; do gh api -H 'Accept: application/vnd.github.raw' '%SRC%'$f'?ref=shared/dot-claude' > $f.new; mv $f.new $f; done; bash -n og-ci-next.sh; bash -n job-box-setup.sh; echo '     scripts OK'"
+wsl -d %E% -u ci --exec bash -lc "set -e; umask 077; mkdir -p %PK%; cd %PK%; for f in og-ci-next.sh job-box-setup.sh fallback-repos.txt; do gh api -H 'Accept: application/vnd.github.raw' '%SRC%'$f'?ref=shared/dot-claude' > $f.new; mv $f.new $f; done; bash -n og-ci-next.sh; bash -n job-box-setup.sh; echo '     scripts OK'"
 if errorlevel 1 goto fail
 
 if exist "%TPL%" goto ready
@@ -49,7 +49,11 @@ wsl --unregister og-ci-template >nul
 
 :ready
 echo  [3/3] Watching for jobs (checks every minute). Leave this window open.
+set N=0
 :loop
+set /a N=N %% 15
+if %N%==0 wsl -d %E% -u ci --exec bash %PK%/og-ci-next.sh sync %PK%/fallback-repos.txt
+set /a N=N+1
 set REPO=
 for /f "delims=" %%r in ('wsl -d %E% -u ci --exec bash %PK%/og-ci-next.sh find 2^>nul') do set REPO=%%r
 if not defined REPO (
