@@ -15,6 +15,9 @@ add to it before merging. See `CLAUDE.md` for the routine.
   it. Will touch `vite.config.ts`, a new `wrangler.jsonc`, a deploy
   workflow, sign-in, `src/routes/lovable/email`, the database client.
 
+
+- Visual review · `visual/og-powers-responsive` · Unleash your OG powers responsive art/text/cards and accessible CTA presentation only · `src/components/welcome/OgPowers.tsx`, scoped `.og-powers` CSS in `src/styles.css`, dedicated visual-only browser verification and this handover. No route, action, native-policy, backend or deploy change.
+
 ## To-do list (handover)
 
 - **music.ogbot.co.uk: try Google sign-in there** (live 2026-12-16; the auth redirect list may need the address).
