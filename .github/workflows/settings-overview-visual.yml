@@ -1,0 +1,182 @@
+name: Settings overview visual verification
+
+on:
+  pull_request:
+    branches: [lovable-sync]
+    paths:
+      - "src/routes/_authenticated/settings.tsx"
+      - "src/components/settings/SettingsOverview.tsx"
+      - ".github/workflows/settings-overview-visual.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: settings-overview-visual-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  visual:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: "1.5.0"
+      - run: bun install --frozen-lockfile
+      - run: bunx --no-install playwright install --with-deps chromium --only-shell
+      - name: Verify actual Settings presentation with synthetic profile and section lists
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p settings-overview-results
+          # Job-local fixture: no auth, customer records, payment or account logic.
+          cat > vite.settings-overview.config.ts <<'JS'
+          import { defineConfig } from "vite";
+          import react from "@vitejs/plugin-react";
+          import tailwindcss from "@tailwindcss/vite";
+          import path from "node:path";
+          export default defineConfig({
+            plugins: [react(), tailwindcss()],
+            resolve: { alias: { "@": path.resolve(process.cwd(), "src") } },
+          });
+          JS
+          cat > settings-overview-fixture.html <<'HTML'
+          <!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"><title>Isolated Settings overview fixture</title><link rel="icon" href="data:,"><style>@media (min-width:768px) and (max-width:1023px){#fixture-main{width:calc(100% - 220px);margin-left:220px}}</style></head><body><div id="root"></div><script type="module" src="/settings-overview-fixture.tsx"></script></body></html>
+          HTML
+          cat > settings-overview-fixture.tsx <<'JS'
+          import React from "react";
+          import {createRoot} from "react-dom/client";
+          import {UserRound,Crown,SlidersHorizontal,HardDrive,ShieldCheck,Sparkles} from "lucide-react";
+          import {SettingsOverview,SettingsSectionNav} from "./src/components/settings/SettingsOverview";
+          import {Button} from "./src/components/ui/button";
+          import "./src/styles.css";
+          // These are supplied fixture lists, not application visibility rules.
+          const sections=[
+            {id:"profile",short:"Profile",icon:<UserRound className="h-3.5 w-3.5"/>,chip:"border-violet-400/40 bg-violet-500/15"},
+            {id:"membership",short:"PRO & O.G CA$H",icon:<Crown className="h-3.5 w-3.5"/>,chip:"border-rose-400/40 bg-rose-500/15"},
+            {id:"preferences",short:"Preferences",icon:<SlidersHorizontal className="h-3.5 w-3.5"/>,chip:"border-orange-400/40 bg-orange-500/15"},
+            {id:"remote",short:"Remote files",icon:<HardDrive className="h-3.5 w-3.5"/>,chip:"border-sky-400/40 bg-sky-500/15"},
+            {id:"security",short:"Security",icon:<ShieldCheck className="h-3.5 w-3.5"/>,chip:"border-zinc-300/40 bg-zinc-400/15"},
+            {id:"boss",short:"Boss",icon:<Sparkles className="h-3.5 w-3.5"/>,chip:"border-violet-400/40 bg-violet-500/15"},
+          ];
+          const regular=new URLSearchParams(location.search).get("fixture")==="member";
+          const supplied=regular ? [sections[0],sections[1],sections[2],sections[4]] : sections;
+          function Fixture() {
+            return <main id="fixture-main" className="mx-auto w-full px-4 py-5">
+              <div className="mx-auto max-w-2xl space-y-6 pb-10">
+                <p className="text-xs text-muted-foreground">Synthetic Settings overview fixture · non-live values</p>
+                <SettingsOverview initial={regular?"O":"A"} displayName={regular?"OG Member":"ABCDEFGHIJKLMNOPQRSTUVWXYZ1234"} hasPro={!regular} realOg={!regular} memberSince={regular?undefined:"Dec 2026"} balance={regular?0:123456789} topUp={<Button asChild size="sm"><a href="#fixture-top-up">Top up</a></Button>}/>
+                <SettingsSectionNav sections={supplied}/>
+                {supplied.map(s=><section key={s.id} id={s.id} className="rounded-xl border border-border bg-card p-4"><h2 className="font-display">{s.short}</h2><p className="text-muted-foreground text-sm">Synthetic section target.</p></section>)}
+                <section id="fixture-top-up" className="rounded-xl border border-border bg-card p-4">Synthetic top up destination only.</section>
+              </div>
+            </main>;
+          }
+          createRoot(document.getElementById("root")!).render(<Fixture/>);
+          JS
+          bunx --no-install vite dev --config vite.settings-overview.config.ts --strictPort --host 127.0.0.1 --port 8080 > settings-overview-preview.log 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 60); do
+            if curl --max-time 1 -fsS http://127.0.0.1:8080/settings-overview-fixture.html >/dev/null; then break; fi
+            sleep 1
+          done
+          curl --max-time 10 -fsS http://127.0.0.1:8080/settings-overview-fixture.html >/dev/null
+          cat > settings-overview-check.mjs <<'JS'
+          import assert from "node:assert/strict";
+          import { chromium } from "playwright";
+          import { writeFile } from "node:fs/promises";
+          const origin="http://127.0.0.1:8080";
+          const browser=await chromium.launch();
+          const results=[];
+          const expected=[["profile","Profile"],["membership","PRO & O.G CA$H"],["preferences","Preferences"],["remote","Remote files"],["security","Security"],["boss","Boss"]];
+          try {
+            for(const [width,height,regular] of [[320,740,false],[390,844,false],[844,390,false],[1440,900,false],[390,844,true]]) {
+              const context=await browser.newContext({viewport:{width,height},reducedMotion:"reduce",serviceWorkers:"block"});
+              await context.route("**/*",route=>new URL(route.request().url()).origin===origin && route.request().resourceType()!=="media" ? route.continue():route.abort());
+              const page=await context.newPage();
+              const errors=[];
+              const badAssets=[];
+              page.on("pageerror",e=>errors.push(e.message));
+              page.on("response",r=>{if(r.status()>=400 && new URL(r.url()).origin===origin)badAssets.push(r.url());});
+              await page.goto(origin+"/settings-overview-fixture.html"+(regular?"?fixture=member":""),{waitUntil:"domcontentloaded"});
+              const displayName=regular?"OG Member":"ABCDEFGHIJKLMNOPQRSTUVWXYZ1234";
+              const balance=regular?"0":"123456789";
+              const title=page.getByRole("heading",{name:displayName,exact:true});
+              await title.waitFor({state:"visible"});
+              const overview=page.locator("section").first();
+              const nav=page.getByRole("navigation",{name:"Settings sections"});
+              assert.equal(await overview.locator("svg[aria-label='PRO']").count(),regular?0:1);
+              assert.equal(await overview.getByText("REAL OG",{exact:true}).count(),regular?0:1);
+              assert.equal(await overview.getByText("Member since Dec 2026",{exact:true}).count(),regular?0:1);
+              assert.equal(await title.textContent(),displayName);
+              assert.equal(await overview.getByText(balance,{exact:true}).textContent(),balance);
+              assert.equal(await overview.getByText("O.G CA$H",{exact:true}).count(),1);
+              const geometry=await overview.evaluate((el,{displayName,balance})=>{
+                const rect=e=>{const r=e.getBoundingClientRect();return {x:r.x,y:r.y,width:r.width,height:r.height,right:r.right,bottom:r.bottom};};
+                const find=t=>[...el.querySelectorAll("h1,p,span,a")].find(x=>x.textContent.trim()===t);
+                const figure=find(balance);
+                const range=document.createRange();range.selectNodeContents(figure);
+                const parts=[find(displayName),figure,find("O.G CA$H"),find("Top up")].map(e=>({text:e.textContent.trim(),box:rect(e),fits:e.scrollWidth<=e.clientWidth+1 && e.scrollHeight<=e.clientHeight+1,notEllipsis:getComputedStyle(e).textOverflow!=="ellipsis"}));
+                const status=find("REAL OG");
+                if(status)parts.push({text:status.textContent,box:rect(status),fits:status.scrollWidth<=status.clientWidth+1,notEllipsis:getComputedStyle(status).textOverflow!=="ellipsis"});
+                return {overview:rect(el),parts,balanceLines:new Set([...range.getClientRects()].filter(r=>r.width>0).map(r=>Math.round(r.y))).size};
+              },{displayName,balance});
+              assert(geometry.parts.every(p=>p.fits&&p.notEllipsis&&p.box.x>=geometry.overview.x-1&&p.box.right<=geometry.overview.right+1));
+              assert.equal(geometry.balanceLines,1,"Balance digits must stay coherent on one line");
+              const overlaps=(a,b)=>a.x<b.right-1&&a.right>b.x+1&&a.y<b.bottom-1&&a.bottom>b.y+1;
+              assert(!overlaps(geometry.parts[1].box,geometry.parts[2].box) && !overlaps(geometry.parts[1].box,geometry.parts[3].box));
+              if(!regular)assert(!overlaps(geometry.parts[0].box,geometry.parts[4].box));
+              const supplied=regular?expected.filter(([id])=>id!=="remote"&&id!=="boss"):expected;
+              const links=nav.getByRole("link");
+              assert.equal(await links.count(),supplied.length);
+              const linkBoxes=[];
+              for(let i=0;i<supplied.length;i++){
+                const [id,label]=supplied[i];
+                const link=nav.getByRole("link",{name:label,exact:true});
+                assert.equal(await link.getAttribute("href"),"#"+id);
+                const box=await link.evaluate(e=>{const b=e.getBoundingClientRect(),s=e.querySelector("span:last-child"),c=s.getBoundingClientRect();return {x:b.x,y:b.y,width:b.width,height:b.height,right:b.right,bottom:b.bottom,captionFits:s.scrollWidth<=s.clientWidth+1&&c.right<=b.right+1&&c.bottom<=b.bottom+1};});
+                assert(box.height>=44&&box.width>=44&&box.captionFits&&box.x>=-1&&box.right<=width+1);
+                linkBoxes.push(box);
+              }
+              const top=overview.getByRole("link",{name:"Top up",exact:true});
+              const topBox=await top.boundingBox();
+              assert(topBox&&topBox.height>=44&&topBox.width>=44);
+              assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+              // Real Tab sequence in the isolated fixture; no production links.
+              await page.keyboard.press("Tab");
+              assert(await top.evaluate(e=>document.activeElement===e&&e.matches(":focus-visible")&&parseFloat(getComputedStyle(e).outlineWidth)>=2));
+              for(const [,label] of supplied){
+                await page.keyboard.press("Tab");
+                const link=nav.getByRole("link",{name:label,exact:true});
+                assert(await link.evaluate(e=>document.activeElement===e&&e.matches(":focus-visible")&&parseFloat(getComputedStyle(e).outlineWidth)>=2));
+              }
+              const suffix=regular?"member":"pro";
+              await nav.screenshot({path:`settings-overview-results/${width}x${height}-${suffix}-focus.png`,animations:"disabled"});
+              await overview.screenshot({path:`settings-overview-results/${width}x${height}-${suffix}-overview.png`,animations:"disabled"});
+              // Anchor navigation hits only the matching supplied fixture target.
+              const first=nav.getByRole("link",{name:supplied[0][1],exact:true});
+              await first.click();
+              await page.waitForFunction(id=>location.hash==="#"+id,supplied[0][0]);
+              assert.deepEqual(errors,[]);
+              assert.deepEqual(badAssets,[]);
+              results.push({width,height,regular,geometry,linkBoxes,topBox,keyboard:supplied.length+1,anchor:true});
+              console.log("SETTINGS OVERVIEW VERIFIED",width,height,suffix,JSON.stringify({balanceLines:geometry.balanceLines,topBox,linkBoxes}));
+              await context.close();
+            }
+          } finally {await browser.close();}
+          await writeFile("settings-overview-results/summary.json",JSON.stringify(results,null,2));
+          JS
+          node settings-overview-check.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: settings-overview-results
+          path: settings-overview-results/
+          if-no-files-found: warn
