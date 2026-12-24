@@ -1,0 +1,169 @@
+name: Mobile navigation visual verification
+
+on:
+  pull_request:
+    branches: [lovable-sync]
+    paths:
+      - "src/components/layout/MobileBottomNav.tsx"
+      - ".github/workflows/mobile-nav-visual.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mobile-nav-visual-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  visual:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: "1.5.0"
+      - run: bun install --frozen-lockfile
+      - run: bunx --no-install playwright install --with-deps chromium --only-shell
+      - name: Verify the production nav component with a synthetic memory router
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p mobile-nav-results
+          # This fixture is generated only for the job. It imports the actual
+          # component and styles without creating an account or production route.
+          cat > vite.mobile-nav-fixture.config.ts <<'JS'
+          import { defineConfig } from "vite";
+          import react from "@vitejs/plugin-react";
+          import tailwindcss from "@tailwindcss/vite";
+          import path from "node:path";
+          export default defineConfig({
+            plugins: [react(), tailwindcss()],
+            resolve: { alias: { "@": path.resolve(process.cwd(), "src") } },
+          });
+          JS
+          cat > mobile-nav-fixture.html <<'HTML'
+          <!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"><title>Isolated navigation fixture</title></head><body><div id="root"></div><script type="module" src="/mobile-nav-fixture.tsx"></script></body></html>
+          HTML
+          cat > mobile-nav-fixture.tsx <<'JS'
+          import React from "react";
+          import { createRoot } from "react-dom/client";
+          import { createMemoryHistory, createRootRoute, createRoute, createRouter, Outlet, RouterProvider, useRouterState } from "@tanstack/react-router";
+          import { MobileBottomNav } from "./src/components/layout/MobileBottomNav";
+          import "./src/styles.css";
+          function Shell() {
+            const pathname = useRouterState({ select: state => state.location.pathname });
+            return <><main style={{padding:"24px",minHeight:"80vh"}}><h1>Navigation test fixture</h1><p data-testid="fixture-path">{pathname}</p><label>Test typing field <input aria-label="Test typing field" /></label><Outlet /></main><MobileBottomNav /></>;
+          }
+          const root = createRootRoute({component: Shell});
+          const children = ["/", "/library", "/messenger", "/store", "/referrals", "/buy-coins"].map(path => createRoute({
+            getParentRoute: () => root, path, component: () => <p>Synthetic screen</p>,
+          }));
+          const requested = new URLSearchParams(location.search).get("start");
+          const start = requested === "/buy-coins" ? requested : "/";
+          const router = createRouter({ routeTree: root.addChildren(children), history: createMemoryHistory({initialEntries:[start]}) });
+          createRoot(document.getElementById("root")!).render(<RouterProvider router={router}/>);
+          JS
+          bunx --no-install vite dev --config vite.mobile-nav-fixture.config.ts --strictPort --host 127.0.0.1 --port 8080 > mobile-nav-preview.log 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 60); do
+            if curl --max-time 1 -fsS http://127.0.0.1:8080/mobile-nav-fixture.html >/dev/null; then break; fi
+            sleep 1
+          done
+          curl --max-time 10 -fsS http://127.0.0.1:8080/mobile-nav-fixture.html >/dev/null
+          cat > mobile-nav-check.mjs <<'JS'
+          import assert from "node:assert/strict";
+          import { chromium } from "playwright";
+          import { writeFile } from "node:fs/promises";
+          const origin = "http://127.0.0.1:8080";
+          const labels = ["Home", "Music", "OG B0T", "OG Store", "Earn"];
+          const paths = ["/", "/library", "/messenger", "/store", "/referrals"];
+          const browser = await chromium.launch();
+          const results = [];
+          try {
+            for (const [width,height] of [[320,740],[390,844],[844,390],[1440,900]]) {
+              const mobile = width < 768;
+              const context = await browser.newContext({viewport:{width,height},hasTouch:mobile,reducedMotion:"reduce", serviceWorkers:"block"});
+              await context.route("**/*", route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
+              const page = await context.newPage();
+              const errors = [];
+              page.on("pageerror", e => errors.push(e.message));
+              await page.goto(origin + "/mobile-nav-fixture.html", {waitUntil:"domcontentloaded"});
+              await page.getByTestId("fixture-path").waitFor({state:"visible"});
+              const nav = page.getByRole("navigation",{name:"Primary"});
+              if (!mobile) {
+                await nav.waitFor({state:"hidden"});
+                results.push({width,height,hiddenAtExistingBreakpoint:true});
+                await page.screenshot({path:`mobile-nav-results/${width}x${height}-breakpoint.png`});
+                await context.close();
+                continue;
+              }
+              await nav.waitFor({state:"visible"});
+              const links = nav.getByRole("link");
+              assert.equal(await links.count(),5);
+              assert.equal(await nav.locator('[aria-current="page"]').count(),1);
+              const geometry = await nav.evaluate(el => {
+                const rect = e => {const r=e.getBoundingClientRect(); return {x:r.x,y:r.y,width:r.width,height:r.height,right:r.right,bottom:r.bottom};};
+                return {nav:rect(el),links:[...el.querySelectorAll("a")].map(a=>{
+                  const caption=a.querySelector("span:not([aria-hidden])");
+                  return {target:rect(a),caption:rect(caption),captionFits:caption.scrollWidth<=caption.clientWidth+1};
+                })};
+              });
+              assert(geometry.nav.x >= -1 && geometry.nav.right <= width+1 && geometry.nav.height<=72);
+              for (const g of geometry.links) {
+                assert(g.target.width >= 44 && g.target.height >= 56);
+                assert(g.captionFits && g.caption.x >= g.target.x-1 && g.caption.right <= g.target.right+1);
+                assert(g.caption.bottom <= g.target.bottom+1);
+              }
+              assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+              // Actual keyboard traversal, with no account or real transaction.
+              await nav.getByRole("link",{name:labels[0],exact:true}).focus();
+              await page.keyboard.press("Shift+Tab");
+              for (const label of labels) {
+                await page.keyboard.press("Tab");
+                const link=nav.getByRole("link",{name:label,exact:true});
+                assert(await link.evaluate(el=>document.activeElement===el && el.matches(":focus-visible")));
+                assert(await link.evaluate(el=>getComputedStyle(el).boxShadow!=="none"));
+              }
+              await nav.screenshot({path:`mobile-nav-results/${width}x${height}-focus.png`,animations:"disabled"});
+              // Route links navigate only in the synthetic memory router.
+              for(let i=0;i<labels.length;i++){
+                const link=nav.getByRole("link",{name:labels[i],exact:true});
+                await link.click();
+                await page.getByTestId("fixture-path").getByText(paths[i],{exact:true}).waitFor();
+                assert.equal(await link.getAttribute("aria-current"),"page");
+                assert.equal(await nav.locator('[aria-current="page"]').count(),1);
+              }
+              await nav.screenshot({path:`mobile-nav-results/${width}x${height}-active.png`,animations:"disabled"});
+              // The existing touch keyboard hide/show remains intact.
+              assert(await page.evaluate(()=>matchMedia("(pointer: coarse)").matches));
+              const input=page.getByRole("textbox",{name:"Test typing field"});
+              await input.focus();
+              await nav.waitFor({state:"hidden"});
+              await input.blur();
+              await nav.waitFor({state:"visible"});
+              await page.goto(origin + "/mobile-nav-fixture.html?start=/buy-coins");
+              await nav.getByRole("link",{name:"OG Store",exact:true}).waitFor();
+              assert.equal(await nav.getByRole("link",{name:"OG Store",exact:true}).getAttribute("aria-current"),"page");
+              assert.deepEqual(errors,[]);
+              results.push({width,height,geometry,keyboardTargets:5,syntheticRoutes:5,typingHideShow:true});
+              console.log("MOBILE NAV VERIFIED",width,height,JSON.stringify(geometry));
+              await context.close();
+            }
+          } finally {
+            await browser.close();
+          }
+          await writeFile("mobile-nav-results/summary.json",JSON.stringify(results,null,2));
+          JS
+          node mobile-nav-check.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mobile-nav-results
+          path: mobile-nav-results/
+          if-no-files-found: warn
