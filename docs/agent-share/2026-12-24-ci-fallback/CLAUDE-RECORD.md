@@ -42,12 +42,21 @@ The owner's GitHub Actions allowance is used up, so the fallback is being set up
 - The enroll box then asks GitHub for a single-use just-in-time runner config (`generate-jitconfig`) and pipes it into the job box. There, `run.sh --jitconfig` runs exactly one job (90-minute cap), and the box is then deleted. No runner credentials are kept, and the job box never holds the gh login.
 - Workflow change per repo: `runs-on` picks `["self-hosted","og-ci-fallback"]` only when `vars.OG_CI_RUNNER == 'fallback'`; otherwise it uses the original hosted label. `playwright install --with-deps` drops `--with-deps` only on self-hosted (the deps are preinstalled). Nothing else changes.
 - Weaker than README §2, by design: WSL boxes share one utility VM and the home network, and a queued job is not reviewed by hand before it runs. The owner-only and no-fork filters stand in for that.
-- Repo switches: this cloud session can't change Actions settings, so the helper sets `OG_CI_RUNNER=fallback` itself (`og-ci-next.sh sync`) for the repos listed in `fallback-repos.txt`, at start and every 15 minutes. Claude adds a repo there only after its workflow routing is merged (pilot: Squishy City). The finder, jit and sync paths were tested against a fake GitHub.
+- Repo switches: this cloud session can't change Actions settings, so the helper sets `OG_CI_RUNNER=fallback` itself (`og-ci-next.sh sync`) for the repos listed in `fallback-repos.txt`, at start and every 15 minutes. Claude adds a repo there only after its workflow routing is merged (the pilot repo). The finder, jit and sync paths were tested against a fake GitHub.
 - Change (same day): setting the repo variable from the PC returned 404, so the variable is no longer needed. Routed workflows use the PC by default (`vars.OG_CI_RUNNER != 'hosted'`), setting `OG_CI_RUNNER=hosted` puts a repo back on GitHub's runner, and the helper serves exactly the repos in `fallback-repos.txt`. The helper re-downloads `og-ci-next.sh` and the list every 15 minutes, so adding repos needs no restart.
 
 ## All private repos (24 Dec 2026)
-Of the 13 private repos, only 4 have GitHub workflows: Squishy City, CoDUB, STAYZ-BOOKING and carromboard. The other 9 have none, so there is nothing to route.
-- Routed: Squishy's 6 checks, CoDUB `visual-verify`, carromboard `board-view-verify`, and STAYZ `web`. STAYZ `database` gets a PC twin, `database-pc`: the PC box has no Docker, so it starts a private Postgres 16 instead. This was tested here as a non-root user with the real migrations, RLS tests and seed.
-- Not routed: CoDUB `deploy-cloudflare` (holds the Cloudflare key; deploy workflows unchanged) and carromboard `mobile-apps` (manual, signing secrets, macOS). Both stay on GitHub's runner until the owner decides.
-- **Rule for every agent:** any new workflow in a private repo must use `runs-on: ${{ vars.OG_CI_RUNNER != 'hosted' && fromJSON('["self-hosted","og-ci-fallback"]') || '<hosted label>' }}`. On self-hosted, drop `--with-deps` (the job box has no sudo or Docker). Then add the repo to `fallback-repos.txt`.
-- The helper now rebuilds the job-box template by itself whenever `job-box-setup.sh` changes (hash in `template.sha`), and it refreshes that script with the list every 15 minutes.
+Every private repo that has GitHub workflows is now routed. The others have no workflows, so there's nothing to route. Repo names, PR numbers and job names are kept out of this public branch.
+- Routed: verification and browser checks. One repo's database job gets a PC twin, because the PC box has no Docker: the twin starts a private Postgres 16 instead (tested as a non-root user with the real migrations, RLS tests and seed).
+- One deploy job runs on the PC, by the owner's direct decision. GitHub passes its one secret to that single job, and the box is deleted afterwards.
+- Still on GitHub's runners: release builds that need signing keys or macOS.
+- **Rule for every agent:** any new workflow in a private repo must use `runs-on: ${{ vars.OG_CI_RUNNER != 'hosted' && fromJSON('["self-hosted","og-ci-fallback"]') || '<hosted label>' }}`. On self-hosted, drop `--with-deps` (the job box has no sudo or Docker).
+- Repo selection: the helper serves every owned, private, active repo the owner administers. `fallback-repos.txt` is no longer used. Opting in is per workflow, via the `runs-on` label above. Jobs still run only if the owner started them from the repo itself (no forks, no bots).
+- The helper rebuilds the job-box template by itself whenever `job-box-setup.sh` changes (hash in `template.sha`).
+- Results: every routed check passed on the PC, and the routing changes were merged.
+
+## Open points from Dot's readiness review (for the owner to decide)
+- The helper re-downloads `og-ci-next.sh` and `job-box-setup.sh` from this branch every 15 minutes. That's convenient, but whoever can push here can change what the PC runs. The option is to pin those scripts to a fixed commit and update them only by hand.
+- WSL boxes share one utility VM and the home network. That's weaker than one VM per job.
+- There's no CPU or memory cap beyond WSL's defaults. Each job is capped at 90 minutes.
+- Rollback: close the helper window, or set `OG_CI_RUNNER=hosted` on a repo.

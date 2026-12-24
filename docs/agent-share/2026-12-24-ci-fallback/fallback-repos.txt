@@ -1,6 +1,2 @@
-# Private repos whose checks run on the owner's PC. One per line, exact GitHub name.
-# Claude adds a repo here once its workflows have the og-ci-fallback routing.
-squishy-game-no-ads
-CoDUB-Launchpad
-STAYZ-BOOKING
-carromboard
+# No longer used: the helper serves every owned private repo, and routing is opted into per workflow (runs-on label).
+# Kept empty so older helpers that still download this file keep working. Never list private repo names here: this branch is public.
