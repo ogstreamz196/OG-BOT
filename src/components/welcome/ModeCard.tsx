@@ -87,15 +87,15 @@ export function ModeCard({
       ref={ref}
       style={style}
       className={cn(
-        "group relative flex h-full min-w-0 flex-col overflow-hidden lg:flex-row rounded-2xl border border-white/12 bg-card/90 text-left shadow-card backdrop-blur-xl transition duration-300 focus-within:ring-2 focus-within:ring-offset-2 focus-within:ring-offset-background motion-safe:hover:-translate-y-1 sm:rounded-3xl",
+        "group relative flex h-full min-w-0 flex-col overflow-hidden md:flex-row rounded-2xl border border-white/12 bg-card/90 text-left shadow-card backdrop-blur-xl transition duration-300 focus-within:ring-2 focus-within:ring-offset-2 focus-within:ring-offset-background motion-safe:hover:-translate-y-1 sm:rounded-3xl",
         t.ring,
         className,
       )}
     >
       <div
         className={cn(
-          "relative w-full shrink-0 overflow-hidden bg-card lg:m-3 lg:w-40 lg:self-center lg:rounded-2xl",
-          compact ? "aspect-[16/11] lg:aspect-square" : "aspect-square",
+          "relative w-full shrink-0 overflow-hidden bg-card md:m-2 md:w-24 md:self-center md:rounded-xl lg:m-3 lg:w-36 lg:rounded-2xl xl:w-40",
+          compact ? "aspect-[16/11] md:aspect-square" : "aspect-square",
         )}
       >
         {badge ? (
@@ -106,31 +106,31 @@ export function ModeCard({
         <img
           src={typeof image === "string" ? image : image.src}
           srcSet={typeof image === "string" ? undefined : image.srcSet}
-          // Two columns on phones, a fixed 160px tile on large screens.
-          sizes="(min-width: 1024px) 160px, (min-width: 640px) 33vw, 50vw"
+          // Stack on phones; use a progressively sized art tile in the row layout.
+          sizes="(min-width: 1280px) 160px, (min-width: 1024px) 144px, (min-width: 768px) 96px, (min-width: 640px) 33vw, 50vw"
           alt={imageAlt}
           width={960}
           height={960}
           decoding="async"
           className={cn(
             "h-full w-full object-cover transition-transform duration-500 motion-safe:group-hover:scale-[1.04]",
-            compact && "object-[center_62%] lg:object-center",
+            compact && "object-[center_62%] md:object-center",
           )}
         />
         <span
           aria-hidden
           className={cn(
-            "pointer-events-none absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t to-transparent opacity-80 lg:hidden",
+            "pointer-events-none absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t to-transparent opacity-80 md:hidden",
             t.glow,
           )}
         />
       </div>
       <div
-        className={cn("flex min-w-0 flex-1 flex-col sm:p-5 lg:pl-1", compact ? "p-2.5" : "p-3.5")}
+        className={cn("flex min-w-0 flex-1 flex-col sm:p-5 md:py-3 md:pl-1 md:pr-3 lg:py-4 lg:pr-4", compact ? "p-2.5" : "p-3.5")}
       >
         <p
           className={cn(
-            "flex items-center gap-1.5 text-[0.68rem] font-black uppercase tracking-[0.16em] sm:text-xs sm:tracking-[0.2em]",
+            "flex items-center gap-1.5 text-[0.68rem] font-black uppercase tracking-[0.16em] sm:text-xs sm:tracking-[0.2em] md:tracking-[0.12em] lg:tracking-[0.18em]",
             t.eyebrow,
           )}
         >
@@ -144,7 +144,7 @@ export function ModeCard({
         </p>
         <h3
           className={cn(
-            "font-display font-black uppercase leading-none tracking-tight sm:mt-1.5 sm:text-2xl",
+            "font-display break-words font-black uppercase leading-none tracking-tight sm:mt-1.5 sm:text-xl xl:text-2xl",
             compact ? "mt-1 text-[1.15rem]" : "mt-1.5 text-[1.35rem]",
           )}
         >
@@ -153,7 +153,7 @@ export function ModeCard({
         <p
           className={cn(
             "leading-snug text-foreground/85 sm:mt-1.5 sm:mb-3.5 sm:text-sm sm:leading-relaxed",
-            compact ? "mt-1 mb-2.5 line-clamp-2 text-[0.74rem]" : "mt-1.5 mb-3.5 text-[0.8rem]",
+            compact ? "mt-1 mb-2.5 text-[0.74rem]" : "mt-1.5 mb-3.5 text-[0.8rem]",
           )}
         >
           {description}
@@ -162,12 +162,11 @@ export function ModeCard({
           type="button"
           onClick={onClick}
           className={cn(
-            compact ? "min-h-10" : "min-h-11",
-            "mt-auto inline-flex w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-1 pt-0.5 text-center text-[0.7rem] leading-none font-black uppercase tracking-normal sm:px-3 sm:tracking-wide transition after:absolute after:inset-0 after:z-10 after:content-[''] active:transform-none focus-visible:outline-none group-hover:ring-2 group-hover:ring-white/25 sm:text-sm",
+            "mt-auto inline-flex min-h-11 w-full min-w-0 items-center justify-center gap-1.5 whitespace-normal rounded-xl px-2 py-2 text-center text-[0.7rem] font-black uppercase leading-tight tracking-normal transition sm:px-3 sm:text-sm sm:tracking-wide md:px-2 md:text-xs md:tracking-normal xl:px-3 xl:text-sm xl:tracking-wide after:absolute after:inset-0 after:z-10 after:content-[''] active:transform-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground/60 group-hover:ring-2 group-hover:ring-white/25",
             t.cta,
           )}
         >
-          <span>{cta}</span>
+          <span className="min-w-0 break-words">{cta}</span>
           <ArrowRight
             aria-hidden
             className="hidden h-4 w-4 shrink-0 transition-transform group-hover:translate-x-0.5 sm:inline"
