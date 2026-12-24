@@ -405,6 +405,8 @@ merged work, not open work.
 
 ## Log
 
+- 2026-12-24 · Boss's Claude · #646 · **Crew film on bots.ogstreamz.co.uk.** Meshy group shot of the six bots, animated with LTX (6 s, ~620 KB), plays at the top of the page. `sites/bots/` only; deployed to the `ogstreamz-bots` Worker and checked live (page 200, video plays, byte ranges 206).
+
 - 2026-12-24 · Boss's Claude · #645 · **PRINTME3D alerts joins OG B0T's workers, and bots.ogstreamz.co.uk is live.** `EXTERNAL_WORKERS` lists the PRINTME3D bot (Gaffer rule, start-link join; it lives in the PRINTME3D repo and the hub). New `sites/bots/` Worker serves the crew page (see AGENTS.md). Still to do: the Boss saves `PRINTME3D_TELEGRAM_BOT_TOKEN` on the hub, then links it from print.ogbot.co.uk/dashboard (📲 Telegram).
 
 ### 2026-12-24 · SEO review · #643 Authenticated application routes opt out of indexing
