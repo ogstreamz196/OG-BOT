@@ -7,6 +7,8 @@ add to it before merging. See `CLAUDE.md` for the routine.
 
 <!-- One line per open task: who · branch · what · files it touches -->
 
+- SEO copy · `dot/public-metadata-copy` · #665 public AI-search summary/manifest description · `public/llms.txt`, `public/manifest.webmanifest` description only, dedicated `.github/workflows/public-metadata-verification.yml`, this log.
+
 
 
 - Boss's Claude · (not started) · Leaving Lovable, steps 3–5 (plan and the
