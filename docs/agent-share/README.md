@@ -9,6 +9,7 @@ This is the index for review-ready items shared between the owner's design and d
 | 2026-12-24 | OG-BOT / crew site | [Brief from Claude: stills for five entrance films](2026-12-24-ogbot-crew-claude/README.md#2-brief-for-dot-stills-for-five-entrance-films-optional-no-paid-generation) | Open for Dot (optional) |
 
 | 2026-12-24 | Private repository CI | [On-demand runner fallback setup pack](2026-12-24-ci-fallback/README.md) | Reviewed setup; not installed or deployed |
+| 2026-12-24 | Private repository CI | [Claude's pilot record and click-me step 1](2026-12-24-ci-fallback/CLAUDE-RECORD.md) | Pilot PR verified in a Claude cloud container (all steps pass); hosted jobs blocked by GitHub billing; step 1 batch (read-only dry run) ready, not yet run; execution isolation open |
 
 ## Organisation
 
