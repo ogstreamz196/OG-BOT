@@ -157,7 +157,7 @@ jobs:
                   assert(observed.parts.every(p=>p.fits&&p.notEllipsis&&p.box.right<=observed.tile.right+1));
                   assert(!overlaps(observed.parts[0].box,observed.parts[1].box));
                   if(hint)assert(!overlaps(observed.parts[1].box,observed.parts[2].box));
-                  if(label==="Account balance") assert.equal(observed.valueLines,1,"Currency must stay readable in a single line");
+                  if(label==="Account balance" || label==="Net pips") assert.equal(observed.valueLines,1,"Displayed numeric figure must stay readable in a single line");
                   tiles.push(observed);
                 }
               }
