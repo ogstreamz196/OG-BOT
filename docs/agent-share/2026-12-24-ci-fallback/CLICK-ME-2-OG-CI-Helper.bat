@@ -19,6 +19,8 @@ set HOME_DIR=%LOCALAPPDATA%\og-ci-fallback
 set UBU=%HOME_DIR%\ubuntu-24.04-wsl.rootfs.tar.gz
 set TPL=%HOME_DIR%\og-ci-job-template.tar
 set PK=/home/ci/og-ci-pack
+REM Scripts are pinned to one reviewed commit; they never update by themselves. New version = new .bat.
+set PIN=5788b221ded8b21af656b5b797fdd3e1681036fb
 set SRC=repos/ogstreamz196/og-bot/contents/docs/agent-share/2026-12-24-ci-fallback/
 
 wsl -l -q | findstr /x /c:"%E%" >nul
@@ -27,8 +29,8 @@ if errorlevel 1 (
   goto fail
 )
 
-echo  [1/3] Getting the latest helper scripts...
-wsl -d %E% -u ci --exec bash -lc "set -e; umask 077; mkdir -p %PK%; cd %PK%; for f in og-ci-next.sh job-box-setup.sh fallback-repos.txt; do gh api -H 'Accept: application/vnd.github.raw' '%SRC%'$f'?ref=shared/dot-claude' > $f.new; mv $f.new $f; done; bash -n og-ci-next.sh; bash -n job-box-setup.sh; echo '     scripts OK'"
+echo  [1/3] Getting the pinned helper scripts...
+wsl -d %E% -u ci --exec bash -lc "set -e; umask 077; mkdir -p %PK%; cd %PK%; for f in og-ci-next.sh job-box-setup.sh fallback-repos.txt; do gh api -H 'Accept: application/vnd.github.raw' '%SRC%'$f'?ref=%PIN%' > $f.new; mv $f.new $f; done; bash -n og-ci-next.sh; bash -n job-box-setup.sh; echo '     scripts OK'"
 if errorlevel 1 goto fail
 
 call :ensure_template
@@ -39,7 +41,7 @@ echo  [3/3] Watching for jobs (checks every minute). Leave this window open.
 set N=0
 :loop
 set /a N=N %% 15
-if %N%==0 wsl -d %E% -u ci --exec bash -lc "cd %PK% && for f in og-ci-next.sh job-box-setup.sh fallback-repos.txt; do gh api -H 'Accept: application/vnd.github.raw' '%SRC%'$f'?ref=shared/dot-claude' > $f.new 2>/dev/null && { [ ${f##*.} != sh ] || bash -n $f.new; } && mv $f.new $f || rm -f $f.new; done; bash og-ci-next.sh sync"
+if %N%==0 wsl -d %E% -u ci --exec bash %PK%/og-ci-next.sh sync
 if %N%==0 call :ensure_template
 set /a N=N+1
 set REPO=

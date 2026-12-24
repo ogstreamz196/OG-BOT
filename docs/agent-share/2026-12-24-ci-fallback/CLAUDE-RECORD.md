@@ -56,7 +56,7 @@ Every private repo that has GitHub workflows is now routed. The others have no w
 - Results: every routed check passed on the PC, and the routing changes were merged.
 
 ## Open points from Dot's readiness review (for the owner to decide)
-- The helper re-downloads `og-ci-next.sh` and `job-box-setup.sh` from this branch every 15 minutes. That's convenient, but whoever can push here can change what the PC runs. The option is to pin those scripts to a fixed commit and update them only by hand.
+- **Done (owner: "Yes do it"):** the helper is now pinned. `CLICK-ME-2-OG-CI-Helper.bat` sets `PIN` to one reviewed commit of this branch and downloads its scripts only from that commit, once at start. The 15-minute refresh is gone. A push here can't change what the PC runs: updates mean a new .bat with a new `PIN`, which the owner swaps in by hand.
 - WSL boxes share one utility VM and the home network. That's weaker than one VM per job.
 - There's no CPU or memory cap beyond WSL's defaults. Each job is capped at 90 minutes.
 - Rollback: close the helper window, or set `OG_CI_RUNNER=hosted` on a repo.
