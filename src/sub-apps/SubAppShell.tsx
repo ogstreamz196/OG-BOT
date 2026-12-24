@@ -34,6 +34,17 @@ export function useSubAppHead(app: SubApp) {
   useEffect(() => {
     document.title = app.name;
     document.querySelector('meta[name="theme-color"]')?.setAttribute("content", "#0a0a0a");
+    const iconFolder = app.id === "og-music" ? "music" : app.id === "og-signals" ? "signals" : null;
+    const iconLinks = iconFolder
+      ? (["icon", "apple-touch-icon"] as const).flatMap((rel) => {
+          const link = document.querySelector(`link[rel="${rel}"]`);
+          if (!link) return [];
+          const previous = link.getAttribute("href");
+          const next = `/icons/${iconFolder}/${rel === "icon" ? "favicon.png" : "apple-touch-icon.png"}`;
+          link.setAttribute("href", next);
+          return [{ link, previous, next }];
+        })
+      : [];
     if (app.manifest) {
       document.querySelector('link[rel="manifest"]')?.setAttribute("href", app.manifest);
       for (const name of ["apple-mobile-web-app-title", "application-name"]) {
@@ -46,6 +57,14 @@ export function useSubAppHead(app: SubApp) {
         m.setAttribute("content", app.shortName);
       }
     }
+    return () => {
+      // Do not leave a sub-app icon behind when returning to the main Hub.
+      for (const { link, previous, next } of iconLinks) {
+        if (link.getAttribute("href") !== next) continue;
+        if (previous === null) link.removeAttribute("href");
+        else link.setAttribute("href", previous);
+      }
+    };
   }, [app]);
 }
 
