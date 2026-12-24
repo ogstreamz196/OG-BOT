@@ -7,6 +7,8 @@ add to it before merging. See `CLAUDE.md` for the routine.
 
 <!-- One line per open task: who · branch · what · files it touches -->
 
+- Visual design · `dot/install-icon-refresh` · #662 web install icon presentation · `public/icons/`, `public/favicon.png`, primary and Music/Signals manifests, root icon metadata if necessary, test-only `.github/workflows/install-icons-visual.yml`, this log.
+
 
 - Boss's Claude · (not started) · Leaving Lovable, steps 3–5 (plan and the
   2026-11-18 notes in `docs/lovable-exit-plan.md`). **Taken over from the
