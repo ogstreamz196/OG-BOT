@@ -7,7 +7,7 @@ add to it before merging. See `CLAUDE.md` for the routine.
 
 <!-- One line per open task: who · branch · what · files it touches -->
 
-- SEO review · `fix/private-route-indexing` · authenticated layout robots metadata; verification pending · `src/routes/_authenticated/route.tsx`, sync log.
+- SEO review · `fix/private-route-indexing` (#643) · authenticated-route robots metadata and SEO regression; verification/publish pending · `src/routes/_authenticated/route.tsx`, `src/routes/_authenticated/change-password.tsx`, `scripts/seo-routes-check.mjs`, `.github/workflows/seo-routes.yml`, AGENTS and sync log.
 
 - Boss's Claude · (not started) · Leaving Lovable, steps 3–5 (plan and the
   2026-11-18 notes in `docs/lovable-exit-plan.md`). **Taken over from the
