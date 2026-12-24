@@ -256,7 +256,8 @@ jobs:
             const rect=e=>{const b=e.getBoundingClientRect();return {x:b.x,y:b.y,right:b.right,bottom:b.bottom,width:b.width,height:b.height};};
             const controls=[...el.querySelectorAll("a,button")].map(e=>({text:e.getAttribute("aria-label")||e.textContent.trim(),rect:rect(e),color:getComputedStyle(e).color,background:getComputedStyle(e).backgroundColor,radius:getComputedStyle(e).borderRadius,overflow:e.scrollWidth>e.clientWidth+1,active:e.getAttribute("aria-current")||e.getAttribute("aria-pressed")}));
             const texts=[...el.querySelectorAll("h1,h2,p,span,div")].filter(e=>e.children.length===0&&e.textContent.trim()&&e.getBoundingClientRect().width>0).map(e=>({text:e.textContent.trim(),font:getComputedStyle(e).fontFamily,fontSize:getComputedStyle(e).fontSize,truncated:e.scrollWidth>e.clientWidth+1&&["block","flex","grid","inline-flex","inline-block"].includes(getComputedStyle(e).display),rect:rect(e)}));
-            return {box:rect(el),controls,texts,display:getComputedStyle(el).display,bg:getComputedStyle(el).backgroundColor,overflow:el.scrollWidth>el.clientWidth+1,showWidth:el.firstElementChild?.textContent.trim()==="Show"?rect(el.firstElementChild).width:0,gap:parseFloat(getComputedStyle(el).columnGap)||0};
+            const box=rect(el),outside=[...el.children].map(e=>({tag:e.tagName,aria:e.getAttribute("aria-label"),box:rect(e),marginLeft:parseFloat(getComputedStyle(e).marginLeft)||0,marginRight:parseFloat(getComputedStyle(e).marginRight)||0})).filter(e=>e.box.x<box.x-1||e.box.right>box.right+1);
+            return {box,controls,texts,display:getComputedStyle(el).display,bg:getComputedStyle(el).backgroundColor,overflow:el.scrollWidth>el.clientWidth+1,clientWidth:el.clientWidth,scrollWidth:el.scrollWidth,outside,pageWidth:innerWidth,pageScrollWidth:document.documentElement.scrollWidth,showWidth:el.firstElementChild?.textContent.trim()==="Show"?rect(el.firstElementChild).width:0,gap:parseFloat(getComputedStyle(el).columnGap)||0};
           });
           try{
             for(const [width,height] of [[320,740],[390,844],[844,390],[1440,900]]){
@@ -295,7 +296,19 @@ jobs:
                     assert(g.controls.every(c=>c.background==="rgba(0, 0, 0, 0)"),"Original flat nav links");
                   }
                   if(module==="signals")assert(g.texts.filter(t=>["$123,456.78","+123456.78"].includes(t.text)).every(t=>t.font.toLowerCase().includes("lilita")||!t.font.toLowerCase().includes("mono")),"Original non-mono display figures");
-                  if(module.startsWith("settings"))assert(g.controls.every(c=>c.rect.height>=44&&c.rect.width>=44));
+                  if(module.startsWith("settings")){
+                    assert(g.controls.every(c=>c.rect.height>=44&&c.rect.width>=44));
+                    assert(g.pageScrollWidth<=g.pageWidth+1,"Actual document overflow");
+                    // The original Settings section nav deliberately uses -mx-1 and px-1.
+                    // Its padded gutter may extend beyond the inner wrapper, never the viewport.
+                    if(g.overflow){
+                      assert(g.outside.length===1&&g.outside[0].tag==="NAV"&&g.outside[0].aria==="Settings sections",JSON.stringify(g.outside));
+                      const nav=g.outside[0];
+                      assert(nav.marginLeft<0&&nav.marginRight<0&&nav.box.x>=-1&&nav.box.right<=width+1);
+                      assert(g.scrollWidth-g.clientWidth<=Math.abs(nav.marginRight)+2,"Only original nav gutter may exceed inner wrapper");
+                    }
+                    console.log("SETTINGS GUTTER",variant,module,width,height,JSON.stringify({box:g.box,clientWidth:g.clientWidth,scrollWidth:g.scrollWidth,pageWidth:g.pageWidth,pageScrollWidth:g.pageScrollWidth,outside:g.outside}));
+                  }
                   if(module.startsWith("library")){
                     assert(g.controls.every(c=>c.rect.height>=44&&c.rect.width>=44&&!c.overflow));
                     assert(g.controls.every(c=>parseFloat(c.radius)>=20),"Original pill radius");
