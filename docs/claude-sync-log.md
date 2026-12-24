@@ -7,7 +7,6 @@ add to it before merging. See `CLAUDE.md` for the routine.
 
 <!-- One line per open task: who · branch · what · files it touches -->
 
-- Visual restoration · `dot/original-install-art` · #667 owner correction: exact original mascot install artwork · `public/favicon.png`, `public/icons/`, our dedicated `.github/workflows/install-icons-visual.yml`, this log. No manifest identity or other UI changes.
 
 
 
@@ -159,6 +158,8 @@ not built yet; the newest hand-over goes first. Formerly "Planned". -->
 ## Where things stand (handover)
 
 <!-- Whoever finishes a session updates this so the other Claude can pick up. -->
+
+- **Owner visual correction (2026-12-24, #668):** original skull-in-TV OG B0T mascot PNGs restored byte-for-byte across primary, Music and Signals install/Apple/favicon asset paths. No substitute art. Original opaque sizes and mask safety confirmed; own prior SVG replacement sources removed, current manifest identity/icon references/head behavior and #666 SEO untouched. [Full CI](https://github.com/ogstreamz196/OG-BOT/actions/runs/51642653572), [dedicated checks](https://github.com/ogstreamz196/OG-BOT/actions/runs/51642653527), [eight comparison screenshots](https://github.com/ogstreamz196/OG-BOT/actions/runs/51642653527/artifacts/17791307804) passed plus independent comparison review. Root coordinates publication and actual live verification separately.
 
 - **SEO copy review (2026-12-24):** #666. `llms.txt` and primary web manifest description now correctly explain AI song/rap/diss creator and Battle Zone, current O.G CA$H/OG B0T PRO branding, no stale timed/price/promotional claims. Canonical link destinations, all manifest identity/settings, robots/AI consent and subapp manifests unchanged. [Full CI](https://github.com/ogstreamz196/OG-BOT/actions/runs/51631798792), [metadata](https://github.com/ogstreamz196/OG-BOT/actions/runs/51631798775), [install visual](https://github.com/ogstreamz196/OG-BOT/actions/runs/51631798676) green. Publication and independent production checks separate.
 
@@ -429,6 +430,11 @@ merged work, not open work.
   progress).
 
 ## Log
+
+### 2026-12-24 · Owner visual correction · #668 Original OG B0T mascot installation artwork
+
+- Owner explicitly requested original design, not substitute design concepts. Replaced the prior #663 stylised art with the exact six approved PNG blobs from pre-#663 `1b83557`, reused at all 18 existing OG B0T/Music/Signals public install/Apple/favicon paths. Original detailed mascot, sunglasses, electric halo and OG B0T wordmark preserved. Sizes already correct (64,180,192,512; RGB opaque), both maskable sizes have zero bright pixels outside the 40% safe radius. No cropping, redraw or variants, no changes to identity/start/scope/manifest links/head selection, OS store packages, app/backend/data or #666 SEO. Removed only nine unused own replacement SVGs; earlier artwork remains in Git history.
+- Exact source `4549b0f`, full [51642653572](https://github.com/ogstreamz196/OG-BOT/actions/runs/51642653572) green (TS, Vitest, SEO guard/public browser/build), dedicated [51642653527](https://github.com/ogstreamz196/OG-BOT/actions/runs/51642653527) green: all 18 original Git hashes, dimensions, opaque fill, mask safe zone, actual signed-out app head links and four viewport contact sheets plus four comparisons. [Independent reviewer artifact](https://github.com/ogstreamz196/OG-BOT/actions/runs/51642653527/artifacts/17791307804) eight images confirmed original and restored identical, prior replacement different. Own icon-specific fixture now asserts original hashes rather than distinct art; no behavior guard changes. Root coordinates owner-authorized merge and production release, independently live-verify hashes. No audio or real accounts tested.
 
 ### 2026-12-24 · SEO copy review · #666 Public metadata accuracy
 
