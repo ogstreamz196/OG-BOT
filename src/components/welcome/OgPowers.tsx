@@ -71,7 +71,7 @@ export function OgPowers({
       aria-labelledby="og-powers-title"
       className="og-powers relative scroll-mt-24 border-t border-border/40"
     >
-      <div className="relative mx-auto max-w-6xl px-4 py-12 sm:px-8 sm:py-16">
+      <div className="relative mx-auto max-w-6xl px-4 py-10 sm:px-8 lg:py-16">
         <div className="text-center">
           <h2 id="og-powers-title" className="og-powers__plate">
             <span aria-hidden className="og-powers__bolt">
@@ -84,7 +84,7 @@ export function OgPowers({
           </h2>
         </div>
 
-        <div className="mx-auto mt-8 grid max-w-xl gap-4 sm:gap-5 lg:max-w-none lg:grid-cols-3">
+        <div className="og-powers__grid mx-auto mt-6 grid max-w-xl gap-4 sm:gap-5 lg:mt-9 lg:max-w-none lg:grid-cols-3">
           {powers.map((p, i) => (
             <article
               key={p.key}
@@ -171,7 +171,7 @@ export function OgPowers({
                 />
                 <button type="button" onClick={p.onClick} className="og-power-btn">
                   <span aria-hidden>{p.ctaEmoji}</span>
-                  <span>{p.cta}</span>
+                  <span className="og-power-btn__label">{p.cta}</span>
                   <span aria-hidden>→</span>
                 </button>
               </div>
