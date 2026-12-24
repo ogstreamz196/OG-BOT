@@ -1,29 +1,24 @@
-# OG Streamz (OG B0T)
+# OG B0T by OG Streamz
 
-> Type an idea and OG B0T cooks a full song with real vocals, cover art and foul-mouth diss tracks if you want them. Battle the bot, earn OG Coins, VIP on us.
+> OG B0T is an AI song maker, AI rap and diss track generator, and interactive cuss battle experience. Start with an idea, choose a style and create a personalised track with vocals and cover art.
 
-Official name OG B0T (letter O, with a zero in B0T). Also searched for as OG BOT, OG Bot, OGBot and OG Studio. Website: https://ogbot.co.uk. Also available as an Android and iPhone app. Based in the UK.
+Official website: https://ogbot.co.uk. The canonical public landing page is https://ogbot.co.uk/welcome. The official product name is OG B0T (the zero is in B0T). The website is in UK English.
 
-Turn any idea into a hit in seconds. Drill, afrobeats, pop or savage roasts — your words, real vocals, cover art included.
+## Music and Battle Zone
 
-## What you can do
+- **AI song maker:** enter an idea, story or occasion and choose the musical style and mood. The Music studio supports personalised songs and diss tracks, vocals and cover art.
+- **AI rap generator:** explore UK drill, grime, trap, boom-bap and diss tracks on the dedicated public rap page. Users choose their own subject and style.
+- **Battle Zone:** trade creative disses with OG B0T in cuss battles. Music and Battle Zone are part of the OGSTREAMZ Hub.
+- **Member features:** members can manage their library and profile, claim available daily rewards and use O.G CA$H within the app. OG B0T PRO is the subscription name. Access, offers and unlock terms are shown in the current app; do not assume a fixed offer, price or eligibility from this summary.
 
-- Make a song: type your idea (a name, a roast, a memory), pick the vibe (choose a style and mood), and OG B0T cooks it — your song + cover, ready to play.
-- Foul Mouth Mode: beast bot roasts, raw bars, full foul-mouth diss tracks cooked from your words. Turn the heat from Mild to Demon.
-- 2 tracks for the price of 1: unlock your first take and the second one is yours free.
-- 15 days of free VIP: every style unlocked from signup — drill, bhangra, afrobeats and more.
-- Battle the bot: land your best roasts in Battle Zone and earn OG Coins every round.
-- Lifetime referral commission: share your link — earn coins every time your friends spend, for life.
-- Daily drop: pop in each day and claim your free coin drop.
+## Public pages
 
-Free account in seconds · 15 days of VIP on us · No card needed.
-
-## Pages
-
-- [Home and sign up](https://ogbot.co.uk/welcome): OG Studio — Prompt Songs & Album Covers.
+- [Home and sign up](https://ogbot.co.uk/welcome): AI song maker, diss track maker and Battle Zone.
 - [AI rap generator](https://ogbot.co.uk/styles/rap): UK drill, grime, trap, boom-bap and diss tracks.
 - [Trust & Privacy](https://ogbot.co.uk/trust)
 - [Privacy Policy](https://ogbot.co.uk/policy)
 - [Terms of Use](https://ogbot.co.uk/terms)
 - [Delete your account](https://ogbot.co.uk/delete-account)
 - [Shared tracks sitemap](https://ogbot.co.uk/sitemap-tracks.xml): public tracks people have shared, each at https://ogbot.co.uk/track/<id>.
+
+The library and other authenticated tools are for signed-in members. Refer to the public pages above for product information and to the current app for access details. This text is a public description, not a change to access rules or crawler permissions.
