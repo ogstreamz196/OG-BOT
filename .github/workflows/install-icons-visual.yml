@@ -28,6 +28,8 @@ jobs:
       VITE_STRIPE_PUBLISHABLE_KEY: pk_test_synthetic
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: "24"
@@ -41,17 +43,38 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p install-icon-results
+          # Source comparisons are for CI only; only original artwork ships.
+          original=1b83557a8222feadd310853776d7fdb5d07ef79d
+          replacement=a5844c4e0c199ded19d4d84b39766808e71e765a
+          mkdir -p public/icon-comparison-fixture
+          git show "$original:public/icons/icon-192.png" > public/icon-comparison-fixture/original.png
+          git show "$replacement:public/icons/icon-192.png" > public/icon-comparison-fixture/prior-hub.png
+          git show "$replacement:public/icons/music/icon-192.png" > public/icon-comparison-fixture/prior-music.png
+          git show "$replacement:public/icons/signals/icon-192.png" > public/icon-comparison-fixture/prior-signals.png
           # Local-only contact sheet served beside the actual install assets.
           cat > public/install-icon-fixture.html <<'HTML'
           <!doctype html><html lang="en"><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>Web install icon comparison</title><link rel="icon" href="/favicon.png"><style>
           *{box-sizing:border-box}body{margin:0;background:#0b0e15;color:#e8edf4;font-family:system-ui,sans-serif;padding:16px}h1{font-size:clamp(20px,3vw,28px);margin:0 0 4px}p{color:#a9b5c2;font-size:13px;margin:4px 0 16px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px;max-width:1100px;margin:auto}article{min-width:0;border:1px solid #3a4757;border-radius:16px;padding:12px;background:#151c26}h2{font-size:17px;margin:0 0 12px}.samples{display:flex;flex-wrap:wrap;align-items:end;gap:10px}figure{margin:0;display:grid;gap:4px;justify-items:center}figcaption{font-size:10px;color:#a9b5c2}img{display:block;object-fit:contain}.circle{border-radius:50%}.square{border-radius:22%}.samples+.samples{margin-top:12px;border-top:1px solid #2b3543;padding-top:12px}
-          </style></head><body><h1>OG B0T web install marks</h1><p>Actual shipped PNGs · desktop, phone and platform masks · 192 / 64 / 32 / 16 px</p><main class="grid"></main><script>
+          </style></head><body><h1>OG B0T original mascot install marks</h1><p>Actual shipped PNGs · desktop, phone and platform masks · 192 / 64 / 32 / 16 px</p><main class="grid"></main><script>
           for(const [name,dir,fav] of [["OG B0T","/icons","/favicon.png"],["OG B0T Music","/icons/music","/icons/music/favicon.png"],["OG B0T Signals","/icons/signals","/icons/signals/favicon.png"]]){
             const article=document.createElement("article");article.innerHTML="<h2>"+name+"</h2>";
             for(const row of [[[dir+"/icon-192.png",192,"192",""],[fav,64,"64",""],[fav,32,"32",""],[fav,16,"16",""]],[[dir+"/icon-maskable-192.png",96,"Circle","circle"],[dir+"/icon-maskable-192.png",96,"Squircle","square"],[dir+"/apple-touch-icon.png",64,"Apple","square"]]]){
               const section=document.createElement("div");section.className="samples";
               for(const [src,size,label,cls] of row){const f=document.createElement("figure"),i=document.createElement("img"),c=document.createElement("figcaption");i.src=src;i.width=i.height=size;i.className=cls;i.alt=name+" "+label;c.textContent=label;f.append(i,c);section.append(f)}
               article.append(section);
+            }
+            document.querySelector("main").append(article);
+          }
+          </script></body></html>
+          HTML
+          cat > public/icon-comparison-fixture.html <<'HTML'
+          <!doctype html><html lang="en"><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>Original mascot restoration comparison</title><link rel="icon" href="/favicon.png"><style>
+          *{box-sizing:border-box}body{margin:0;padding:16px;font:15px system-ui,sans-serif;color:#e8edf4;background:#0b0e15}main{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px;max-width:1200px;margin:auto}article{border:1px solid #3a4757;border-radius:12px;padding:12px;background:#151c26}h1{font-size:24px}h2{font-size:17px;margin:0 0 12px}.row{display:flex;gap:8px;flex-wrap:wrap}figure{margin:0;display:grid;gap:4px;justify-items:center}img{width:90px;height:90px;object-fit:contain;display:block}figcaption{font-size:11px;color:#c6d1dc}
+          </style></head><body><h1>Original OG B0T artwork restored</h1><main></main><script>
+          for(const [name,prior,now] of [["OG B0T","hub","/icons/icon-192.png"],["OG B0T Music","music","/icons/music/icon-192.png"],["OG B0T Signals","signals","/icons/signals/icon-192.png"]]){
+            const article=document.createElement("article");article.innerHTML="<h2>"+name+"</h2><div class=row></div>";
+            for(const [label,src] of [["Original","/icon-comparison-fixture/original.png"],["Prior replacement","/icon-comparison-fixture/prior-"+prior+".png"],["Restored",now]]){
+              const fig=document.createElement("figure"),i=document.createElement("img"),c=document.createElement("figcaption");i.src=src;i.alt=name+" "+label;c.textContent=label;fig.append(i,c);article.querySelector(".row").append(fig);
             }
             document.querySelector("main").append(article);
           }
@@ -77,7 +100,8 @@ jobs:
           ];
           const browser=await chromium.launch();
           const results=[];
-          const seen=new Set();
+          // Known original Git blobs, shared intentionally across all three web apps.
+          const originalHashes={"favicon.png":"0ce31a37df45cb2140a5b98610e09e4c0b803184","apple-touch-icon.png":"365642a9b57ba2e861ab61d9f6c0b6190bf4e706","icon-192.png":"ab5642a0bbf06410655d530bd9c43d06a8f32a43","icon-512.png":"fbed10125a154088c042d5e3ecb1c77995e4fcf2","icon-maskable-192.png":"e76c40143e750fa6cd35df7050b1d6309116737c","icon-maskable-512.png":"012fc42128a4326e1dbc46898eacdb25f7c4a4ee"};
           try{
             for(const [width,height] of [[320,740],[390,844],[844,390],[1440,900]]){
               const context=await browser.newContext({viewport:{width,height},reducedMotion:"reduce",serviceWorkers:"block"});
@@ -103,11 +127,16 @@ jobs:
                   assert.equal(data.width,size);assert.equal(data.height,size);assert.equal(data.transparent,0);assert.equal(data.brightOutside,0,src+" maskable core outside safe circle");
                   const response=await context.request.get(origin+src);
                   assert.equal(response.status(),200);assert.match(response.headers()["content-type"],/image\/png/);
-                  const {createHash}=await import("node:crypto");const hash=createHash("sha256").update(await response.body()).digest("hex");if(width===320){assert(!seen.has(hash),src+" duplicate asset");seen.add(hash);}
-                  details.push({name,src,size,mask,...data,hash});
+                  const {createHash}=await import("node:crypto");const bytes=await response.body();const hash=createHash("sha256").update(bytes).digest("hex");const gitHash=createHash("sha1").update(Buffer.from("blob "+bytes.length+"\0")).update(bytes).digest("hex");assert.equal(gitHash,originalHashes[src.split("/").pop()],src+" must be exact original artwork");
+                  details.push({name,src,size,mask,...data,hash,gitHash});
                 }
               }
               await page.screenshot({path:"install-icon-results/"+width+"x"+height+"-contact-sheet.png",fullPage:true,animations:"disabled"});
+              // Compare original, prior replacement and actual restored pixels.
+              await page.goto(origin+"/icon-comparison-fixture.html",{waitUntil:"domcontentloaded"});
+              await page.waitForFunction(()=>document.images.length===9&&[...document.images].every(i=>i.complete&&i.naturalWidth>0));
+              assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+              await page.screenshot({path:"install-icon-results/"+width+"x"+height+"-original-restored-comparison.png",fullPage:true,animations:"disabled"});
               // Actual app signed-out metadata, no customer account/media or remote resource.
               const head=[];
               for(const [name,short,start,manifest,id,dir,fav] of apps){
