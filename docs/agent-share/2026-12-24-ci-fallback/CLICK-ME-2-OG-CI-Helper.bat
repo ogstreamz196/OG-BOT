@@ -69,6 +69,24 @@ if errorlevel 1 (
   timeout /t 60 /nobreak >nul
   goto loop
 )
+set TRIES=0
+:waitbox
+wsl -d %J% -u root --exec true >nul 2>&1
+if not errorlevel 1 goto boxok
+set /a TRIES=TRIES+1
+if %TRIES% GEQ 10 (
+  echo  The job box did not start. Trying again in a minute.
+  wsl --unregister %J% >nul 2>&1
+  timeout /t 60 /nobreak >nul
+  goto loop
+)
+timeout /t 3 /nobreak >nul
+goto waitbox
+:boxok
+REM Set the box clock from Windows: GitHub rejects runners whose clock is off.
+set NOW=
+for /f "delims=" %%t in ('powershell -NoProfile -Command "[DateTime]::UtcNow.ToString('yyyy-MM-dd HH:mm:ss')"') do set NOW=%%t
+if defined NOW wsl -d %J% -u root --exec date -u -s "%NOW%" >nul
 wsl -d %E% -u ci --exec bash %PK%/og-ci-next.sh jit %REPO% | wsl -d %J% -u runner --exec bash /home/runner/run-one.sh
 echo  %date% %time:~0,8%  Job finished in %REPO%. Deleting the box.
 wsl --terminate %J% >nul 2>&1
