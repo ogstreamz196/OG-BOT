@@ -65,16 +65,26 @@ jobs:
               });
               await context.route("**/*", route => {
                 const r = route.request();
-                return new URL(r.url()).origin === origin && r.method() === "GET" && r.resourceType() !== "media"
+                return new URL(r.url()).origin === origin && r.resourceType() !== "media"
                   ? route.continue() : route.abort();
               });
-              await context.routeWebSocket("**/*", ws => ws.close());
+              await context.routeWebSocket("**/*", ws => {
+                if (new URL(ws.url()).host === new URL(origin).host) ws.connectToServer();
+                else ws.close();
+              });
               const page = await context.newPage();
               const errors = [];
               page.on("pageerror", e => errors.push(e.message));
-              await page.goto(origin + "/welcome", { waitUntil: "domcontentloaded" });
-              const section = page.locator("#how-it-works");
-              await section.getByRole("heading", { name: "Unleash your OG powers" }).waitFor({ timeout: 90000 });
+              await page.goto(origin + "/welcome?subapp=off", { waitUntil: "domcontentloaded" });
+              const section = page.locator("#how-it-works.og-powers");
+              try {
+                await section.locator(".og-power-btn").first().waitFor({ state: "visible", timeout: 90000 });
+              } catch (error) {
+                await page.screenshot({path:`og-powers-results/${width}x${height}-diagnostic.png`,fullPage:true});
+                console.log("Render diagnosis", JSON.stringify({url:page.url(),headings:await page.locator("h1,h2").allTextContents(),errors}));
+                throw error;
+              }
+              assert((await section.locator("#og-powers-title").innerText()).includes("Unleash your OG powers"));
               const articles = section.locator("article.og-power-card");
               assert.equal(await articles.count(), 3);
               const labels = ["Enter Battle Zone", "Create a Track", "Start Earning"];
