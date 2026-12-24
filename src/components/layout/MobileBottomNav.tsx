@@ -74,7 +74,7 @@ export function MobileBottomNav() {
                 to={to}
                 aria-current={active ? "page" : undefined}
                 aria-label={label}
-                className={`relative flex min-h-[56px] w-full min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl border px-1 py-1.5 text-[0.7rem] font-semibold uppercase transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-foreground motion-reduce:transition-none ${
+                className={`relative flex h-full min-h-[56px] w-full min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl border px-1 py-1.5 text-[0.7rem] font-semibold uppercase transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-foreground motion-reduce:transition-none ${
                   active
                     ? "border-primary/50 bg-primary/15 text-foreground shadow-card"
                     : "border-transparent text-muted-foreground hover:border-primary/25 hover:bg-muted/30 hover:text-foreground"
