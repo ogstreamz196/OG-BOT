@@ -1,5 +1,6 @@
 // bots.ogstreamz.co.uk: OG B0T's crew, one profile per bot (the Boss, 2026-12-24).
-// A tiny Worker: the page and the pictures are packed into the script, so `npx wrangler deploy` here is all it takes.
+// A tiny Worker: the page and profile pictures are packed into the script; films and their stills are in R2 (ogstreamz-bots).
+// Upload a film: npx wrangler r2 object put ogstreamz-bots/films/<id>.mp4 --file <file> --content-type video/mp4 --remote --config ./wrangler.jsonc
 {
   "name": "ogstreamz-bots",
   "account_id": "e7548b9cfc59c9791ad6bfbbc676961c",
@@ -12,8 +13,9 @@
     { "pattern": "bots.ogbot.co.uk", "custom_domain": true },
     { "pattern": "botz.ogbot.co.uk", "custom_domain": true }
   ],
+  "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "ogstreamz-bots" }],
   "rules": [
-    { "type": "Data", "globs": ["**/*.webp", "**/*.mp4"], "fallthrough": false },
+    { "type": "Data", "globs": ["**/*.webp"], "fallthrough": false },
     { "type": "Text", "globs": ["**/*.html"], "fallthrough": false }
   ]
 }

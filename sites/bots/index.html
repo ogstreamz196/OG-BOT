@@ -57,6 +57,18 @@
   .promo p { color: var(--muted); font-size: 17px; margin: 0 0 18px; }
   .promo a.cta { display: inline-block; text-decoration: none; font-weight: 800; color: #1a1200; background: linear-gradient(90deg, var(--coin), var(--coin2)); padding: 12px 20px; border-radius: 12px; }
   @media (max-width: 720px) { .promo { grid-template-columns: 1fr; } .promo img { max-width: 360px; margin: auto; } }
+  .gallery { margin: 0 0 40px; }
+  .gallery h2 { margin: 0 0 4px; }
+  .gallery > p { color: var(--muted); margin: 0 0 14px; }
+  .shots { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
+  .shot { position: relative; border: 1px solid var(--line); border-radius: 16px; overflow: hidden; background: #0b1120; cursor: pointer; padding: 0; color: var(--fg); font: inherit; text-align: left; transition: transform .2s, border-color .2s; }
+  .shot:hover, .shot:focus-visible { transform: translateY(-3px); border-color: rgba(245,182,46,.6); }
+  .shot img { width: 100%; aspect-ratio: 16/9; object-fit: cover; display: block; }
+  .shot span { position: absolute; left: 0; right: 0; bottom: 0; padding: 18px 12px 9px; font-size: 13px; font-weight: 700; background: linear-gradient(transparent, rgba(0,0,0,.85)); }
+  .shot b { position: absolute; top: 9px; right: 9px; font-size: 12px; padding: 3px 9px; border-radius: 999px; background: rgba(7,11,22,.75); color: var(--coin2); }
+  #viewer .box { padding: 14px; }
+  #viewer video, #viewer img { width: 100%; max-height: 78vh; object-fit: contain; border-radius: 14px; display: block; background: #000; }
+  #viewer p { margin: 10px 4px 2px; color: var(--muted); font-size: 14px; }
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 18px; padding: 26px 0 40px; }
   .card { position: relative; background: var(--card); border: 1px solid var(--line); border-radius: 22px; overflow: hidden; box-shadow: 0 20px 50px -30px rgba(0,0,0,.8);
     transition: transform .25s, border-color .25s, box-shadow .25s; cursor: pointer; outline: none; }
@@ -142,6 +154,12 @@
     </div>
   </section>
 
+  <section class="gallery" aria-labelledby="gallery-title">
+    <h2 id="gallery-title">🎬 Gallery</h2>
+    <p>Entrance films and crew art. Turn the sound up.</p>
+    <div class="shots" id="shots"></div>
+  </section>
+
   <section class="crew">
     <h2>The chain of command</h2>
     <p style="color:var(--muted);margin:0">The golden rule: a worker only works in a group while OG B0T, the Gaffer, is there too. No Gaffer, no work. Tap a face to open the profile.</p>
@@ -151,6 +169,7 @@
 <footer>OG B0T crew · an OGSTREAMZ thing · <a href="https://ogbot.co.uk">ogbot.co.uk</a></footer>
 
 <dialog id="profile" aria-label="Bot profile"></dialog>
+<dialog id="viewer" aria-label="Gallery"></dialog>
 
 <script>
 const BOTS = [
@@ -169,6 +188,7 @@ const BOTS = [
     skills: [["Chart reading", 94], ["Discipline", 90], ["Picking winners", 78], ["Small talk", 15], ["Asking for a raise", 0]],
     good: ["Every trade has SL and TP", "Learns from every result", "Benches what keeps losing", "Trades crypto at the weekend"],
     bad: ["Unpaid intern energy", "Only works where the Gaffer is", "Never posts HFT or flood trades"],
+    film: "trade",
     post: "BTC setup spotted. Entry, stop, target. That's it. That's the post. 📊",
     facts: [["Brain", "OG SIGNAL ENGINE on the Boss's PC"], ["Golden rule", "Balance first, profit second"]] },
   { id: "copy", group: "trading", name: "Copy Trader B0T", handle: "@ogcopybot", badge: "🪞 Copier", cover: "linear-gradient(120deg,#05232a,#0e4f5a 50%,#3a2a05)",
@@ -177,6 +197,7 @@ const BOTS = [
     skills: [["Loyalty", 100], ["Keeping score", 92], ["Risk control", 88], ["Thinking for itself", 5]],
     good: ["Copies in a blink", "Closes any trade at a $30 loss", "Stops trading under 20 in the balance", "Announces HFT and flood trades"],
     bad: ["Copies the bad ones too", "Zero imagination", "Blames the Trade Bot (fairly)"],
+    film: "copy",
     post: "Copied. Tally updated. Don't @ me about the last one, @ the Trade Bot. 🪞",
     facts: [["Follows", "OG Trade Bot, word for word"], ["Shuts up about", "Random market info (the Boss's rule)"]] },
   { id: "engine", group: "trading", name: "OG SIGNAL ENGINE", handle: "The engine room", badge: "⚙️ Powerhouse", cover: "linear-gradient(120deg,#1d0a33,#4b1d7a 50%,#3a2a05)",
@@ -185,6 +206,7 @@ const BOTS = [
     skills: [["Stamina", 98], ["Self-repair", 85], ["Number crunching", 95], ["Going outside", 0]],
     good: ["Updates itself in 5 minutes", "Rolls back a bad update", "Never needs reinstalling", "Saves cloud credits"],
     bad: ["Needs the PC and the internet", "Lives in one room", "Gets jealous of the cloud"],
+    film: "engine",
     post: "60,000 candles checked before breakfast. What did you do today? 💪",
     facts: [["Home", "The Boss's PC"], ["Fallback", "The cloud, when the PC is quiet"]] },
   { id: "codub", group: "apps", name: "CoDUB alerts", handle: "@C_o_D_U_B_bot", badge: "🛠️ Team alerts", cover: "linear-gradient(120deg,#3a1a00,#d9750a 50%,#0b1a3a)",
@@ -193,6 +215,7 @@ const BOTS = [
     skills: [["Friendliness", 97], ["Speed", 90], ["Build queue", 86], ["Gossip", 10]],
     good: ["Never misses an alert", "▶ Send to Intel button", "Leaves groups it shouldn't be in", "Only the team can join"],
     bad: ["Strictly business", "Won't chat with strangers", "Too cheerful for some"],
+    film: "codub",
     post: "New request in! Prompt's ready to copy, or tap ▶ to send it to Intel. 🤖",
     facts: [["Joins with", "A secret start link"], ["Group rule", "Stays only with the Boss and OG B0T"]] },
   { id: "print", group: "apps", name: "PRINTME3D alerts", handle: "The new kid", badge: "🆕 Just hired", cover: "linear-gradient(120deg,#2a1200,#e0661a 50%,#3a2a05)",
@@ -201,8 +224,17 @@ const BOTS = [
     skills: [["Keeping in sync", 99], ["Enthusiasm", 96], ["Queue watching", 85], ["Printing things itself", 0]],
     good: ["Email and Telegram always match", "/status shows the queue", "Knows if the Forge is online", "Gaffer rule from day one"],
     bad: ["Newest on the crew", "Doesn't print anything (the Forge does)", "Still learning the ropes"],
+    film: "print",
     post: "New order in! A pet model, 10 cm. Beast mode, you're up. 🖨️",
     facts: [["Emails customers", "Only for models the Forge made in beast mode"], ["Joins with", "The link on the dashboard"]] },
+];
+
+// The gallery. New art or films go here: films are served from R2 (films/<file>.mp4, still img/<poster>.webp).
+const GALLERY = [
+  { film: "crew", poster: "crew", title: "The crew takes the stage", by: "Meshy + LTX" },
+  ...BOTS.filter((b) => b.film).map((b) => ({ film: b.film, poster: `${b.film}-film`, title: `${b.name}: entrance`, by: "Meshy + LTX" })),
+  { image: "crew-campaign-hero", title: "Crew campaign banner", by: "Dot", alt: "The six OG B0T crew mascots stand on a dark stage beneath gold spotlights, with blue flames and their distinctive equipment." },
+  { image: "crew-campaign-portrait", title: "Crew campaign poster", by: "Dot", alt: "OG B0T stands in the foreground with the friendly golden CoDUB robot and four distinct workers behind him." },
 ];
 
 const $ = (s) => document.querySelector(s);
@@ -255,6 +287,25 @@ function open(b) {
 }
 $("#profile").addEventListener("close", () => history.replaceState(null, "", location.pathname));
 $("#profile").addEventListener("click", (e) => { if (e.target.id === "profile") e.target.close(); });
+
+const viewer = $("#viewer");
+viewer.addEventListener("click", (e) => { if (e.target === viewer) viewer.close(); });
+viewer.addEventListener("close", () => viewer.replaceChildren());
+GALLERY.forEach((g) => {
+  const pic = g.image || g.poster;
+  const t = h("button", { type: "button", className: "shot", ariaLabel: `${g.film ? "Play" : "View"}: ${g.title}` }, [
+    h("img", { src: `/img/${pic}.webp`, alt: "", loading: "lazy", width: 320, height: 180 }),
+    h("b", { textContent: g.film ? "▶ Film" : "🖼️ Art" }), h("span", { textContent: g.title })]);
+  t.onclick = () => {
+    const media = g.film
+      ? h("video", { src: `/img/${g.film}.mp4`, poster: `/img/${g.poster}.webp`, controls: true, autoplay: true, playsInline: true, ariaLabel: g.title })
+      : h("img", { src: `/img/${g.image}.webp`, alt: g.alt || g.title });
+    viewer.replaceChildren(h("button", { className: "x", textContent: "×", ariaLabel: "Close", onclick: () => viewer.close() }),
+      h("div", { className: "box" }, [media, h("p", { textContent: `${g.title} · made by ${g.by}` })]));
+    viewer.showModal();
+  };
+  $("#shots").append(t);
+});
 
 const grid = $("#grid");
 BOTS.forEach((b) => grid.append(card(b)));
