@@ -151,6 +151,8 @@ not built yet; the newest hand-over goes first. Formerly "Planned". -->
 
 <!-- Whoever finishes a session updates this so the other Claude can pick up. -->
 
+- **Visual review (2026-12-24, shared mode cards):** #651. ModeCard retains the original palette, imagery, labels, actions, hit-area behavior and native restrictions. Stacked phone art remains; landscape rows now use a compact art tile, descriptions are not truncated and CTAs wrap at a minimum 44 CSS pixels. CI [51498609470](https://github.com/ogstreamz196/OG-BOT/actions/runs/51498609470) passed TypeScript, Vitest, route audit, rendered public/guest checks, screenshot upload and production build. Independent synthetic preview checks reached all 9 welcome buttons and 4 compact-fixture buttons by keyboard at 390×844, 844×390 and 1440×900, with 44px targets and no clipped copy, card overlap, horizontal overflow, missing assets or browser exceptions. Pending Lovable sync/publish/live verification; no backend or edge change.
+
 - **SEO review (2026-12-24, private route indexing):** #643. Authenticated routes emit `noindex, nofollow` in raw server HTML, public routes retain indexable metadata and their canonicals, and signed-out guests still land on /welcome. CI run [51482469727](https://github.com/ogstreamz196/OG-BOT/actions/runs/51482469727) passed TypeScript, Vitest, route audit, rendered SEO and Chromium checks at 390×844, 844×390 and 1440×900, screenshot upload and production build. Pending release: merge to lovable-sync, Lovable Publish → Update, then verify live HTML; no edge function or database change in #643.
 
 - **Boss's Claude (2026-12-23, lost songs + double refunds):** #641. Needs Publish → Update and these edge functions
@@ -404,6 +406,9 @@ merged work, not open work.
   progress).
 
 ## Log
+
+### 2026-12-24 · Visual review · #651 Responsive shared home mode cards
+Visual-only changes in `src/components/welcome/ModeCard.tsx`: preserve existing OG B0T art, theme tokens, labels, actions, stretched tap target and native restrictions. Use stacked photos on small screens and progressively sized row art at medium and larger widths, show complete compact descriptions, wrap CTA labels, guarantee a 44 CSS-pixel minimum button and provide visible keyboard focus. CI [51498609470](https://github.com/ogstreamz196/OG-BOT/actions/runs/51498609470) passed all existing checks/build; local public welcome and isolated compact fixture passed all three requested widths and keyboard/geometry checks. Screenshot artifact [17732762482](https://github.com/ogstreamz196/OG-BOT/actions/runs/51498609470/artifacts/17732762482). No script, workflow, behavior, database or edge-function changes. Publish and independent live verification are separate; existing backend rollout compatibility must be checked before publishing.
 
 - 2026-12-24 · Boss's Claude · #650 · **Crew page: every bot has an entrance film, plus a gallery.** Films in R2 (`ogstreamz-bots`); live and checked. A scheduled task checks Dot's `shared/dot-claude` for new crew-site art and adds it to the gallery.
 
