@@ -1,0 +1,69 @@
+name: SEO route verification
+
+on:
+  pull_request:
+    branches: [lovable-sync]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: seo-routes-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  seo-routes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      # Deliberately unreachable test backend; no production keys or customer accounts.
+      VITE_SUPABASE_URL: http://127.0.0.1:1
+      SUPABASE_URL: http://127.0.0.1:1
+      VITE_SUPABASE_PUBLISHABLE_KEY: synthetic-test-key
+      SUPABASE_PUBLISHABLE_KEY: synthetic-test-key
+      VITE_PAYMENTS_CLIENT_TOKEN: synthetic-test-key
+      VITE_STRIPE_PUBLISHABLE_KEY: pk_test_synthetic
+      BASE_URL: http://127.0.0.1:8080
+      SEO_SCREENSHOT_DIR: seo-route-screenshots
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: "1.5.0"
+      - name: Install committed dependencies
+        run: bun install --frozen-lockfile
+      - name: TypeScript and route guards
+        run: |
+          bunx --no-install tsc --noEmit -p .
+          node scripts/audit-routes.mjs
+      - name: Test
+        run: bunx --no-install vitest run --maxWorkers=2
+      - name: Install Chromium
+        run: bunx --no-install playwright install --with-deps chromium --only-shell
+      - name: Check server HTML and browser redirects
+        shell: bash
+        run: |
+          set -euo pipefail
+          bunx --no-install vite dev --host 127.0.0.1 --port 8080 --strictPort > seo-preview.log 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 60); do
+            if curl --max-time 1 -fsS "$BASE_URL/robots.txt" >/dev/null 2>&1; then break; fi
+            sleep 1
+          done
+          curl --max-time 10 -fsS "$BASE_URL/robots.txt" >/dev/null
+          node scripts/seo-routes-check.mjs
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: seo-route-screenshots
+          path: seo-route-screenshots/
+          if-no-files-found: ignore
+      - name: Production build
+        run: NODE_OPTIONS=--max-old-space-size=6144 bunx --no-install vite build
+
