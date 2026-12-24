@@ -8,8 +8,11 @@ import codub from "./img/codub.webp";
 import print from "./img/print.webp";
 import crew from "./img/crew.webp";
 import film from "./img/crew.mp4";
+import gafferFilm from "./img/og-b0t.mp4";
+import gafferStill from "./img/og-b0t-film.webp";
 
-const IMAGES = { "og-b0t": gaffer, trade, copy, engine, codub, print, crew };
+const IMAGES = { "og-b0t": gaffer, trade, copy, engine, codub, print, crew, "og-b0t-film": gafferStill };
+const FILMS = { crew: film, "og-b0t": gafferFilm };
 const SAFE = {
   "x-content-type-options": "nosniff",
   "referrer-policy": "strict-origin-when-cross-origin",
@@ -22,9 +25,10 @@ export default {
     if (req.method !== "GET" && req.method !== "HEAD") return new Response("Not allowed", { status: 405 });
     if (pathname === "/" || pathname === "/index.html")
       return new Response(page, { headers: { ...SAFE, "content-type": "text/html; charset=utf-8", "cache-control": "public, max-age=300" } });
-    // The crew film (Meshy still, animated with LTX). Phones and Safari ask for it in byte ranges.
-    if (pathname === "/img/crew.mp4") {
-      const size = film.byteLength, r = /^bytes=(\d*)-(\d*)$/.exec(req.headers.get("range") || "");
+    // The films (Meshy stills, animated with LTX). Phones and Safari ask for it in byte ranges.
+    const f = pathname.match(/^\/img\/([a-z0-9-]+)\.mp4$/);
+    if (f && FILMS[f[1]]) {
+      const film = FILMS[f[1]], size = film.byteLength, r = /^bytes=(\d*)-(\d*)$/.exec(req.headers.get("range") || "");
       const head = { ...SAFE, "content-type": "video/mp4", "accept-ranges": "bytes", "cache-control": "public, max-age=86400" };
       if (!r) return new Response(film, { headers: { ...head, "content-length": String(size) } });
       let a = r[1] === "" ? size - Number(r[2]) : Number(r[1]), b = r[1] === "" || r[2] === "" ? size - 1 : Math.min(Number(r[2]), size - 1);

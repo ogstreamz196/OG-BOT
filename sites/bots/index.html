@@ -132,6 +132,7 @@ const BOTS = [
     skills: [["Cuss battles", 99], ["Group control", 95], ["Music & vibes", 88], ["Sports talk", 80], ["Patience", 22]],
     good: ["Never sleeps", "Funny with it", "Keeps the workers honest", "⚡ BTC signal on one tap", "Knows every member"],
     bad: ["Foul mouth (on purpose)", "Can't stop talking", "Won't let anyone work without him"],
+    film: "og-b0t",
     post: "New in the group? Say hi. Start a cuss battle? Hope you're ready. 😤",
     facts: [["Lives on", "ogbot.co.uk and Telegram"], ["Reports to", "The Boss, only the Boss"]] },
   { id: "trade", group: "trading", name: "OG Trade Bot", handle: "aka chart slave", badge: "📈 Signals", cover: "linear-gradient(120deg,#062a1f,#0f5a3f 50%,#3a2a05)",
@@ -209,6 +210,8 @@ function open(b) {
       h("div", { className: "name", style: "font-size:28px" }, [b.name, h("span", { className: "tick", textContent: "✓" })]),
       h("div", { className: "handle", textContent: `${b.handle} · ${b.badge}` }),
       h("p", { className: "bio", textContent: b.bio }),
+      ...(b.film ? [h("div", { className: "film", style: `background-image:url(/img/${b.film}-film.webp)` }, [
+        h("video", { src: `/img/${b.film}.mp4`, poster: `/img/${b.film}-film.webp`, controls: true, playsInline: true, preload: "none", ariaLabel: `${b.name}'s entrance` })])] : []),
       h("h3", { textContent: "Skill set (crew ratings, just for fun)" }),
       h("div", { className: "bars" }, b.skills.map(([k, v]) => h("div", { className: "bar" }, [h("span", { textContent: k }), h("i", { style: `--v:${v}%` }), h("b", { textContent: v })]))),
       h("h3", { textContent: "Qualities" }), h("div", { className: "tags" }, b.good.map((t) => h("span", { className: "tag good", textContent: "✓ " + t }))),
