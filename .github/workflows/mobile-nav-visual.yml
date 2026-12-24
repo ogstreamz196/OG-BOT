@@ -57,7 +57,7 @@ jobs:
           import "./src/styles.css";
           function Shell() {
             const pathname = useRouterState({ select: state => state.location.pathname });
-            return <><main style={{padding:"24px",minHeight:"80vh"}}><h1>Navigation test fixture</h1><p data-testid="fixture-path">{pathname}</p><label>Test typing field <input aria-label="Test typing field" /></label><Outlet /></main><MobileBottomNav /></>;
+            return <><main style={{padding:"24px",minHeight:"80vh"}}><h1>Navigation test fixture</h1><p data-testid="fixture-path">{pathname}</p><label>Test typing field <input aria-label="Test typing field" /></label><Outlet /><button type="button" data-testid="fixture-before-nav">Before navigation</button></main><MobileBottomNav /></>;
           }
           const root = createRootRoute({component: Shell});
           const children = ["/", "/library", "/messenger", "/store", "/referrals", "/buy-coins"].map(path => createRoute({
@@ -122,8 +122,7 @@ jobs:
               }
               assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
               // Actual keyboard traversal, with no account or real transaction.
-              await nav.getByRole("link",{name:labels[0],exact:true}).focus();
-              await page.keyboard.press("Shift+Tab");
+              await page.getByTestId("fixture-before-nav").focus();
               for (const label of labels) {
                 await page.keyboard.press("Tab");
                 const link=nav.getByRole("link",{name:label,exact:true});
