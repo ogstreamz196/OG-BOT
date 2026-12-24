@@ -1,0 +1,14 @@
+// bots.ogstreamz.co.uk: OG B0T's crew, one profile per bot (the Boss, 2026-12-24).
+// A tiny Worker: the page and the pictures are packed into the script, so `npx wrangler deploy` here is all it takes.
+{
+  "name": "ogstreamz-bots",
+  "account_id": "e7548b9cfc59c9791ad6bfbbc676961c",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": false,
+  "routes": [{ "pattern": "bots.ogstreamz.co.uk", "custom_domain": true }],
+  "rules": [
+    { "type": "Data", "globs": ["**/*.webp"], "fallthrough": false },
+    { "type": "Text", "globs": ["**/*.html"], "fallthrough": false }
+  ]
+}
