@@ -43,7 +43,7 @@ if errorlevel 1 goto fail
 
 :have_distro
 echo  [3/5] Preparing the box: tools, a normal user, Windows drives and programs switched off...
-wsl -d %D% -u root -- bash -c "set -e; export DEBIAN_FRONTEND=noninteractive; apt-get update -qq; apt-get install -y -qq jq curl git ca-certificates util-linux coreutils tar libicu74 libkrb5-3 zlib1g >/dev/null; apt-get install -y -qq gh >/dev/null 2>&1 || { apt-get install -y -qq software-properties-common >/dev/null; add-apt-repository -y universe >/dev/null; apt-get update -qq; apt-get install -y -qq gh >/dev/null; }; id ci >/dev/null 2>&1 || useradd -m -s /bin/bash ci; printf '[automount]\nenabled=false\nmountFsTab=false\n[interop]\nenabled=false\nappendWindowsPath=false\n[user]\ndefault=ci\n' > /etc/wsl.conf; echo '     box ready'"
+wsl -d %D% -u root --exec bash -c "set -e; export DEBIAN_FRONTEND=noninteractive; apt-get update -qq; apt-get install -y -qq jq curl git ca-certificates util-linux coreutils tar libicu74 libkrb5-3 zlib1g >/dev/null; apt-get install -y -qq gh >/dev/null 2>&1 || { apt-get install -y -qq software-properties-common >/dev/null; add-apt-repository -y universe >/dev/null; apt-get update -qq; apt-get install -y -qq gh >/dev/null; }; id ci >/dev/null 2>&1 || useradd -m -s /bin/bash ci; printf '[automount]\nenabled=false\nmountFsTab=false\n[interop]\nenabled=false\nappendWindowsPath=false\n[user]\ndefault=ci\n' > /etc/wsl.conf; echo '     box ready'"
 if errorlevel 1 goto fail
 wsl --terminate %D% >nul 2>&1
 
@@ -51,11 +51,11 @@ echo  [4/5] GitHub sign-in for the box (only the first time).
 echo        If asked: choose GitHub.com, HTTPS, "Login with a web browser".
 echo        It shows a code. Open https://github.com/login/device in your browser,
 echo        type the code and approve. Never paste the code or any token into chat.
-wsl -d %D% -u ci --cd ~ -- bash -lc "gh auth status -h github.com >/dev/null 2>&1 || gh auth login -h github.com -p https -w"
+wsl -d %D% -u ci --cd ~ --exec bash -lc "gh auth status -h github.com >/dev/null 2>&1 || gh auth login -h github.com -p https -w"
 if errorlevel 1 goto fail
 
 echo  [5/5] Read-only dry run (changes nothing)...
-wsl -d %D% -u ci --cd ~ -- bash -lc "set -e; umask 077; mkdir -p ~/og-ci-pack; cd ~/og-ci-pack; for f in README.md register-private-runners.sh; do gh api -H 'Accept: application/vnd.github.raw' 'repos/ogstreamz196/og-bot/contents/docs/agent-share/2026-12-24-ci-fallback/'$f'?ref=shared/dot-claude' > $f; done; bash -n register-private-runners.sh && echo '     script syntax OK'; bash register-private-runners.sh 2>&1 | tee dry-run-private.txt"
+wsl -d %D% -u ci --cd ~ --exec bash -lc "set -e; umask 077; mkdir -p ~/og-ci-pack; cd ~/og-ci-pack; for f in README.md register-private-runners.sh; do gh api -H 'Accept: application/vnd.github.raw' 'repos/ogstreamz196/og-bot/contents/docs/agent-share/2026-12-24-ci-fallback/'$f'?ref=shared/dot-claude' > $f; done; bash -n register-private-runners.sh && echo '     script syntax OK'; bash register-private-runners.sh 2>&1 | tee dry-run-private.txt"
 
 echo.
 echo  ================================================================
