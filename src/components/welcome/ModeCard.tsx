@@ -162,7 +162,8 @@ export function ModeCard({
           type="button"
           onClick={onClick}
           className={cn(
-            "mt-auto inline-flex min-h-[44px] w-full min-w-0 items-center justify-center gap-1.5 whitespace-normal rounded-xl px-1 pt-0.5 text-center text-[0.7rem] leading-none font-black uppercase tracking-normal sm:px-3 sm:tracking-wide transition after:absolute after:inset-0 after:z-10 after:content-[''] active:transform-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground/60 group-hover:ring-2 group-hover:ring-white/25 sm:text-sm",
+            compact ? "min-h-[max(44px,2.5rem)]" : "min-h-[max(44px,2.75rem)]",
+            "mt-auto inline-flex w-full min-w-0 items-center justify-center gap-1.5 whitespace-normal rounded-xl px-1 pt-0.5 text-center text-[0.7rem] leading-none font-black uppercase tracking-normal sm:px-3 sm:tracking-wide transition after:absolute after:inset-0 after:z-10 after:content-[''] active:transform-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground/60 group-hover:ring-2 group-hover:ring-white/25 sm:text-sm",
             t.cta,
           )}
         >
