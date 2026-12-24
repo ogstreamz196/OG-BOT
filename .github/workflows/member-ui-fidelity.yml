@@ -255,7 +255,7 @@ jobs:
             const rect=e=>{const b=e.getBoundingClientRect();return {x:b.x,y:b.y,right:b.right,bottom:b.bottom,width:b.width,height:b.height};};
             const controls=[...el.querySelectorAll("a,button")].map(e=>({text:e.getAttribute("aria-label")||e.textContent.trim(),rect:rect(e),color:getComputedStyle(e).color,background:getComputedStyle(e).backgroundColor,radius:getComputedStyle(e).borderRadius,overflow:e.scrollWidth>e.clientWidth+1,active:e.getAttribute("aria-current")||e.getAttribute("aria-pressed")}));
             const texts=[...el.querySelectorAll("h1,h2,p,span,div")].filter(e=>e.children.length===0&&e.textContent.trim()&&e.getBoundingClientRect().width>0).map(e=>({text:e.textContent.trim(),font:getComputedStyle(e).fontFamily,fontSize:getComputedStyle(e).fontSize,truncated:e.scrollWidth>e.clientWidth+1&&["block","flex","grid","inline-flex","inline-block"].includes(getComputedStyle(e).display),rect:rect(e)}));
-            return {box:rect(el),controls,texts,display:getComputedStyle(el).display,bg:getComputedStyle(el).backgroundColor,overflow:el.scrollWidth>el.clientWidth+1};
+            return {box:rect(el),controls,texts,display:getComputedStyle(el).display,bg:getComputedStyle(el).backgroundColor,overflow:el.scrollWidth>el.clientWidth+1,showWidth:el.firstElementChild?.textContent.trim()==="Show"?rect(el.firstElementChild).width:0,gap:parseFloat(getComputedStyle(el).columnGap)||0};
           });
           try{
             for(const [width,height] of [[320,740],[390,844],[844,390],[1440,900]]){
@@ -298,7 +298,7 @@ jobs:
                     assert(g.controls.every(c=>parseFloat(c.radius)>=20),"Original pill radius");
                     // When the original toolbar fits, keep a single horizontal strip.
                     const rows=new Set(g.controls.map(c=>Math.round(c.rect.y)));
-                    if(width>=390&&g.controls.reduce((n,c)=>n+c.rect.width,0)+32<=g.box.width)assert(rows.size===1,"Controls should stay horizontal when they fit");
+                    if(width>=390&&g.controls.reduce((n,c)=>n+c.rect.width,0)+g.showWidth+g.gap*g.controls.length<=g.box.width+1)assert(rows.size===1,"Controls should stay horizontal when they fit");
                   }
                 }
                 let selected=null;
@@ -349,6 +349,27 @@ jobs:
             trap - EXIT
             port=$((port+1))
           done
+          node --input-type=module <<'JS'
+          import assert from "node:assert/strict";
+          import {readFileSync} from "node:fs";
+          const get=v=>JSON.parse(readFileSync("member-fidelity-results/"+v+"-summary.json","utf8"));
+          const original=get("original"),restored=get("restored");
+          for(let i=0;i<original.length;i++){
+            const a=original[i],b=restored[i];
+            assert.equal(a.module,b.module);assert.equal(a.width,b.width);
+            if(a.hidden){assert(b.hidden);continue;}
+            if(a.module==="nav"){
+              for(let j=0;j<5;j++){assert.equal(a.geometry.controls[j].text,b.geometry.controls[j].text);assert.equal(a.geometry.controls[j].background,b.geometry.controls[j].background);assert.equal(a.geometry.controls[j].color,b.geometry.controls[j].color);}
+            }
+            if(a.module==="signals")for(const value of ["$123,456.78","+123456.78","12 losses"]){
+              const x=a.geometry.texts.find(t=>t.text===value),y=b.geometry.texts.find(t=>t.text===value);assert(x&&y);assert.equal(x.font,y.font,"Original display font");
+            }
+            if(a.module.startsWith("library")){
+              assert.deepEqual(a.geometry.controls.map(c=>c.text),b.geometry.controls.map(c=>c.text));assert.equal(a.geometry.bg,b.geometry.bg,"Original bare toolbar");
+            }
+          }
+          console.log("ORIGINAL MEMBER PALETTE, DISPLAY FONT AND CONTROL LABELS VERIFIED");
+          JS
       - uses: actions/upload-artifact@v4
         if: always()
         with:
