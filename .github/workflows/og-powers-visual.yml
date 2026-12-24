@@ -48,7 +48,7 @@ jobs:
           import assert from "node:assert/strict";
           import { chromium } from "playwright";
           import { writeFile } from "node:fs/promises";
-          const origin = "http://127.0.0.1:8080";
+          const origin = "http://127.0.0.1:"+process.env.POWERS_PORT;
           const sizes = [[390,844],[844,390],[1440,900]];
           const variant = process.env.POWERS_VARIANT;
           assert(["original","previous","restored"].includes(variant));
@@ -159,22 +159,24 @@ jobs:
           original=df5e498e400df4a0f8455977a2638424b4d7bcf0
           previous=d2a7c5dce603d60aeb42a99eb031a59eaad347dc
           restored=$(git rev-parse HEAD)
+          port=8080
           for variant in original previous restored; do
             case "$variant" in original) revision=$original;; previous) revision=$previous;; restored) revision=$restored;; esac
             git show "$revision:src/components/welcome/OgPowers.tsx" > src/components/welcome/OgPowers.tsx
             git show "$revision:src/styles.css" > src/styles.css
-            bunx --no-install vite dev --host 127.0.0.1 --port 8080 --strictPort > "og-powers-$variant-preview.log" 2>&1 &
+            bunx --no-install vite dev --host 127.0.0.1 --port "$port" --strictPort > "og-powers-$variant-preview.log" 2>&1 &
             server=$!
             trap 'kill "$server" 2>/dev/null || true' EXIT
             for attempt in $(seq 1 60); do
-              if curl --max-time 1 -fsS http://127.0.0.1:8080/robots.txt >/dev/null; then break; fi
+              if curl --max-time 1 -fsS "http://127.0.0.1:$port/robots.txt" >/dev/null; then break; fi
               sleep 1
             done
-            curl --max-time 10 -fsS http://127.0.0.1:8080/robots.txt >/dev/null
-            POWERS_VARIANT="$variant" node og-powers-check.mjs
+            curl --max-time 10 -fsS "http://127.0.0.1:$port/robots.txt" >/dev/null
+            POWERS_VARIANT="$variant" POWERS_PORT="$port" node og-powers-check.mjs
             kill "$server" 2>/dev/null || true
             wait "$server" 2>/dev/null || true
             trap - EXIT
+            port=$((port+1))
           done
           node --input-type=module <<'JS'
           import assert from "node:assert/strict";
