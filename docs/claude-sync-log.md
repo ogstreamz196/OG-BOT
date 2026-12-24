@@ -19,6 +19,8 @@ add to it before merging. See `CLAUDE.md` for the routine.
 
 
 
+- Visual review · `dot/settings-overview` · #657 CLAIMED: Settings overview header and section navigation presentation only (`src/routes/_authenticated/settings.tsx`, `src/components/settings/SettingsOverview.tsx`), isolated test-only visual workflow and handover. Preserve exact values, labels, section visibility and Top up destination. No auth/account/payment/entitlement or native-policy change.
+
 ## To-do list (handover)
 
 - **music.ogbot.co.uk: try Google sign-in there** (live 2026-12-16; the auth redirect list may need the address).
