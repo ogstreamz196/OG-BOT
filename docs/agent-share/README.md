@@ -10,6 +10,7 @@ This is the index for review-ready items shared between the owner's design and d
 
 | 2026-12-24 | Private repository CI | [On-demand runner fallback setup pack](2026-12-24-ci-fallback/README.md) | Reviewed setup; not installed or deployed |
 | 2026-12-24 | Private repository CI | [Claude's pilot record and click-me step 1](2026-12-24-ci-fallback/CLAUDE-RECORD.md) | Pilot PR verified in a Claude cloud container (all steps pass); hosted jobs blocked by GitHub billing; step 1 done (13 eligible); step 2 helper live on the owner's PC; first Squishy check passed there; all 4 private repos with workflows routed (the other 9 have none); new workflows must use the og-ci-fallback runs-on rule |
+| 2026-12-24 | Private repository CI | [Note for Dot: CI fallback live, rules for new workflows](2026-12-24-ci-fallback/NOTE-FOR-DOT.md) | Open for Dot: read before changing any private repo's workflows |
 | 2026-12-24 | Private repository CI | Fallback pilot readiness review | A real verification job has reached test execution; pilot only. Await infrastructure review of explicit opt-in routing, pinned helper code, isolation, cleanup and rollback before expanding or merging. |
 
 ## Organisation
