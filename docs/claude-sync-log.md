@@ -7,6 +7,8 @@ add to it before merging. See `CLAUDE.md` for the routine.
 
 <!-- One line per open task: who · branch · what · files it touches -->
 
+- Visual restoration · `dot/original-member-ui` · #673 original member presentation · `src/components/layout/MobileBottomNav.tsx`, `src/components/signals-app/ui.tsx` Hero/StatTile only, `src/components/settings/SettingsOverview.tsx`, `src/components/library/LibraryFilters.tsx`, respective own visual workflows, this log. No account/feature/backend logic.
+
 
 
 
