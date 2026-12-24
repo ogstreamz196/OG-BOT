@@ -10,8 +10,11 @@ import crew from "./img/crew.webp";
 import film from "./img/crew.mp4";
 import gafferFilm from "./img/og-b0t.mp4";
 import gafferStill from "./img/og-b0t-film.webp";
+// Campaign art by Dot (shared pack 2026-12-24, OG-BOT PR #647), copied in unchanged.
+import campaignHero from "./img/crew-campaign-hero.webp";
+import campaignPortrait from "./img/crew-campaign-portrait.webp";
 
-const IMAGES = { "og-b0t": gaffer, trade, copy, engine, codub, print, crew, "og-b0t-film": gafferStill };
+const IMAGES = { "og-b0t": gaffer, trade, copy, engine, codub, print, crew, "og-b0t-film": gafferStill, "crew-campaign-hero": campaignHero, "crew-campaign-portrait": campaignPortrait };
 const FILMS = { crew: film, "og-b0t": gafferFilm };
 const SAFE = {
   "x-content-type-options": "nosniff",
