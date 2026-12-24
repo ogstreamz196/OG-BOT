@@ -71,7 +71,7 @@ export function SettingsOverview({
             </p>
           </div>
         </div>
-        <div className="min-w-0 max-w-full shrink-0 [&_a]:min-h-[44px] [&_a]:min-w-[44px] [&_a]:max-w-full [&_a]:focus-visible:outline-2 [&_a]:focus-visible:outline-offset-2 [&_a]:focus-visible:outline-foreground">
+        <div className="min-w-0 max-w-full shrink-0 [&_a]:min-h-[44px] [&_a]:min-w-[44px] [&_a]:max-w-full [&_a]:focus-visible:outline-2 [&_a]:focus-visible:outline-solid [&_a]:focus-visible:outline-offset-2 [&_a]:focus-visible:outline-foreground">
           {topUp}
         </div>
       </div>
@@ -91,7 +91,7 @@ export function SettingsSectionNav({
         <a
           key={x.id}
           href={`#${x.id}`}
-          className={`inline-flex min-h-[44px] min-w-[44px] max-w-full items-center justify-center gap-1.5 rounded-full border px-3 py-2 text-center text-xs font-bold leading-tight text-foreground transition hover:brightness-125 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground motion-reduce:transition-none ${x.chip}`}
+          className={`inline-flex min-h-[44px] min-w-[44px] max-w-full items-center justify-center gap-1.5 rounded-full border px-3 py-2 text-center text-xs font-bold leading-tight text-foreground transition hover:brightness-125 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-foreground motion-reduce:transition-none ${x.chip}`}
         >
           <span aria-hidden className="shrink-0">{x.icon}</span>
           <span className="min-w-0 break-words">{x.short}</span>
