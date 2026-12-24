@@ -17,6 +17,8 @@ add to it before merging. See `CLAUDE.md` for the routine.
 
 
 
+- Visual review · `visual/mobile-nav-polish` · mobile bottom navigation presentation and keyboard focus only · `src/components/layout/MobileBottomNav.tsx`, isolated visual-only browser workflow and this handover. Preserve all routes, active-state matching, typing-keyboard behavior, native policy and landscape/desktop breakpoint.
+
 ## To-do list (handover)
 
 - **music.ogbot.co.uk: try Google sign-in there** (live 2026-12-16; the auth redirect list may need the address).
