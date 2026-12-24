@@ -7,6 +7,8 @@ add to it before merging. See `CLAUDE.md` for the routine.
 
 <!-- One line per open task: who · branch · what · files it touches -->
 
+- SEO review · `fix/private-route-indexing` · authenticated layout robots metadata; verification pending · `src/routes/_authenticated/route.tsx`, sync log.
+
 - Boss's Claude · (not started) · Leaving Lovable, steps 3–5 (plan and the
   2026-11-18 notes in `docs/lovable-exit-plan.md`). **Taken over from the
   partner's Claude (the Boss, 2026-11-18: "This will be main Claude").**
