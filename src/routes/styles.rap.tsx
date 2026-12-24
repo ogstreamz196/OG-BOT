@@ -60,7 +60,7 @@ function RapLandingPage() {
           OG B0T
         </Link>
         <Button asChild size="sm">
-          <Link to="/welcome">Start free</Link>
+          <Link to="/welcome" hash="create-track">Start free</Link>
         </Button>
       </header>
 
@@ -79,10 +79,10 @@ function RapLandingPage() {
           </p>
           <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
             <Button asChild size="lg" className="w-full sm:w-auto">
-              <Link to="/welcome">Generate a rap track</Link>
+              <Link to="/welcome" hash="create-track">Generate a rap track</Link>
             </Button>
             <Button asChild size="lg" variant="outline" className="w-full sm:w-auto">
-              <Link to="/welcome">
+              <Link to="/welcome" hash="battle-zone">
                 <Swords className="mr-2 h-4 w-4" /> Battle OG B0T first
               </Link>
             </Button>
@@ -125,7 +125,7 @@ function RapLandingPage() {
             your first unlock.
           </p>
           <Button asChild size="lg" className="mt-6">
-            <Link to="/welcome">Cook your first rap</Link>
+            <Link to="/welcome" hash="create-track">Cook your first rap</Link>
           </Button>
         </section>
       </main>

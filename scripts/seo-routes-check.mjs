@@ -56,6 +56,14 @@ for (const path of [...privatePages, ...publicPages]) {
     assert.equal(attr(canonical[0], "href"), `${site}${path}`);
     assert(/<h1[\s>]/i.test(html), `${path}: missing public heading in server HTML`);
   }
+  if (path === "/welcome") {
+    assert.match(html, /href="\/styles\/rap"/, "welcome: crawlable rap link missing");
+    assert(html.includes("Explore the AI rap generator"), "welcome: rap discovery missing");
+  }
+  if (path === "/styles/rap") {
+    assert.match(html, /href="\/welcome#create-track"/, "rap: create link is not in initial HTML");
+    assert.match(html, /href="\/welcome#battle-zone"/, "rap: battle link is not in initial HTML");
+  }
   console.log(`SSR OK ${path}`);
 }
 
@@ -71,6 +79,20 @@ try {
       new URL(route.request().url()).origin === base.origin ? route.continue() : route.abort(),
     );
     const page = await context.newPage();
+    const pageErrors = [];
+    page.on("pageerror", (error) => pageErrors.push(error.message));
+    const wizard = () => page.getByRole("dialog", { name: "Who's it for?", exact: true });
+    const battle = () => page.getByRole("dialog", { name: "Battle Zone — cuss OG B0T", exact: true });
+    const assertGuestDialog = async (dialog, slug) => {
+      await dialog.waitFor({ state: "visible", timeout: 90_000 });
+      await page.waitForURL((url) => url.pathname === "/welcome" && url.hash === "");
+      const box = await dialog.boundingBox();
+      assert(box && box.x >= -1 && box.x + box.width <= width + 1,
+        `${name} ${slug}: dialog clipped horizontally`);
+      if (screenshots) await page.screenshot({
+        path: join(screenshots, `${name}-${slug}.png`), animations: "disabled",
+      });
+    };
     try {
       for (const path of ["/welcome", "/styles/rap"]) {
         await page.goto(href(path), { waitUntil: "domcontentloaded" });
@@ -92,6 +114,31 @@ try {
           `${name} ${path}: horizontal overflow`);
         if (screenshots) await page.screenshot({ path: join(screenshots, `${name}-${path.slice(1).replaceAll("/", "-")}.png`), animations: "disabled" });
       }
+      // The existing guest flows open directly from their respective public CTA.
+      // Only open/inspect the dialogs: never enter a prompt, submit or generate.
+      const createLink = page.getByRole("link", { name: "Generate a rap track" });
+      assert.equal(await createLink.getAttribute("href"), "/welcome#create-track");
+      await createLink.click();
+      await assertGuestDialog(wizard(), "create-track");
+
+      await page.goto(href("/styles/rap"), { waitUntil: "domcontentloaded" });
+      const battleLink = page.getByRole("link", { name: "Battle OG B0T first" });
+      assert.equal(await battleLink.getAttribute("href"), "/welcome#battle-zone");
+      await battleLink.click();
+      await assertGuestDialog(battle(), "battle-zone");
+
+      if (name === "desktop") {
+        // Direct bookmarked URLs also work and keep search attribution intact.
+        await page.goto(href("/welcome?utm_source=seo-check#create-track"), { waitUntil: "domcontentloaded" });
+        await assertGuestDialog(wizard(), "create-direct");
+        assert.equal(new URL(page.url()).searchParams.get("utm_source"), "seo-check");
+        await page.reload({ waitUntil: "domcontentloaded" });
+        await page.getByRole("button", { name: "Create a Track", exact: true }).first().waitFor({
+          state: "visible", timeout: 90_000,
+        });
+        assert.equal(await wizard().count(), 0, "Consumed fragment reopened the modal on reload");
+      }
+
       // A signed-out guest can still enter the public site from a private route.
       await page.goto(href("/settings"), { waitUntil: "domcontentloaded" });
       await page.waitForURL((url) => url.pathname === "/welcome", { timeout: 30_000 });
@@ -101,7 +148,14 @@ try {
       );
       assert.equal(await page.locator('meta[name="robots"]').count(), 1);
       assert.equal(await page.locator('link[rel="canonical"]').getAttribute("href"), `${site}/welcome`);
-      console.log(`Browser OK ${name}: public metadata + guest redirect`);
+      const discovery = page.getByRole("link", { name: "Explore the AI rap generator", exact: true });
+      await discovery.waitFor({ state: "visible", timeout: 90_000 });
+      assert.equal(await discovery.getAttribute("href"), "/styles/rap");
+      await discovery.click();
+      await page.waitForURL((url) => url.pathname === "/styles/rap");
+      await page.getByRole("heading", { name: "AI Rap Generator that actually spits" }).waitFor();
+      assert.deepEqual(pageErrors, [], `${name}: browser exceptions`);
+      console.log(`Browser OK ${name}: metadata, guest redirect, discovery, creation and battle entry`);
     } finally {
       await context.close();
     }

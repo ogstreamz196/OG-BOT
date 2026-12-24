@@ -47,6 +47,9 @@ export function WelcomeSeoFallback() {
           <p className="text-muted-foreground">Cuss OG B0T. Bank O.G CA$H for every hit.</p>
           <h3 className="mt-3 font-semibold">Make a Track</h3>
           <p className="text-muted-foreground">Your idea. Real vocals. Cover art. Done.</p>
+          <a href="/styles/rap" className="inline-flex min-h-11 items-center font-medium underline">
+            Explore the AI rap generator
+          </a>
           <h3 className="mt-3 font-semibold">Sports Guide</h3>
           <p className="text-muted-foreground">Daily fixtures, fight cards and TV listings.</p>
           <h3 className="mt-3 font-semibold">OG Carrom</h3>
