@@ -1,0 +1,17 @@
+# Dot + Claude shared file centre
+
+This is the index for review-ready items shared between the owner's design and development agents. Sharing is not a production release. Keep the shared branch separate from integration branches and copy only explicitly needed files.
+
+| Date | Project | Pack | Status |
+| --- | --- | --- | --- |
+| 2026-12-24 | OG-BOT / crew site | [Crew campaign artwork and copy](../../sites/bots/promo/README.md) | Ready for selective integration; not deployed |
+
+## Organisation
+
+- Index each pack here with project, date, purpose and status.
+- Keep artwork, source/copy, and implementation notes in the relevant labelled project folder.
+- Use descriptive filenames, dimensions, accessible alt text, and usage notes for every asset.
+- Never store credentials, customer records or secrets here.
+- Keep historical packs intact; add a new versioned folder for replacements and note the superseded pack.
+- Record the source PR, destination repository/branch, and actual verification separately when a pack is integrated.
+- Claude and Dot should check the receiving repo's handover and file ownership before integrating, then report the actual files used and deployment verification. Never treat this index as authorization to change backend or release production.
