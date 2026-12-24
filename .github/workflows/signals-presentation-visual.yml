@@ -1,0 +1,195 @@
+name: Signals presentation visual verification
+
+on:
+  pull_request:
+    branches: [lovable-sync]
+    paths:
+      - "src/components/signals-app/ui.tsx"
+      - ".github/workflows/signals-presentation-visual.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: signals-presentation-visual-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  visual:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: "1.5.0"
+      - run: bun install --frozen-lockfile
+      - run: bunx --no-install playwright install --with-deps chromium --only-shell
+      - name: Verify actual Signals hero and statistic presentation using isolated fixtures
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p signals-presentation-results
+          # Job-local fixture, not a production route. All figures and actions
+          # are synthetic and no backend/auth/market connection is configured.
+          cat > vite.signals-presentation.config.ts <<'JS'
+          import { defineConfig } from "vite";
+          import react from "@vitejs/plugin-react";
+          import tailwindcss from "@tailwindcss/vite";
+          import path from "node:path";
+          export default defineConfig({
+            plugins: [react(), tailwindcss()],
+            resolve: { alias: { "@": path.resolve(process.cwd(), "src") } },
+          });
+          JS
+          cat > signals-presentation-fixture.html <<'HTML'
+          <!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"><title>Isolated Signals presentation fixture</title><style>@media (min-width:768px) and (max-width:1023px){#fixture-main{width:calc(100% - 220px);margin-left:220px}}</style></head><body><div id="root"></div><script type="module" src="/signals-presentation-fixture.tsx"></script></body></html>
+          HTML
+          cat > signals-presentation-fixture.tsx <<'JS'
+          import React, {useState} from "react";
+          import {createRoot} from "react-dom/client";
+          import {Radio, Timer, Trophy, Wallet, RefreshCw, Bot, TrendingUp} from "lucide-react";
+          import {SignalsHero, StatTile, LiveBadge, Panel} from "./src/components/signals-app/ui";
+          import {RingGauge} from "./src/components/signals-app/art";
+          import "./src/styles.css";
+          function Fixture() {
+            const [count,setCount]=useState(0);
+            return <main id="fixture-main" className="mx-auto max-w-6xl space-y-4 px-4 py-5">
+              <p className="text-xs text-muted-foreground">Synthetic presentation fixture · non-live values</p>
+              <SignalsHero
+                title="OG" accent="Signals" seed={7}
+                badge={<LiveBadge>Live · Control room</LiveBadge>}
+                icon={<span className="grid h-16 w-16 shrink-0 place-items-center rounded-2xl border border-primary/50 bg-primary/15 sm:h-20 sm:w-20"><Bot className="h-8 w-8 text-foreground"/></span>}
+                line="12 live setups across 24 markets · prices every 5s"
+                side={<div data-testid="fixture-side" className="flex items-center gap-3 rounded-2xl border border-primary/30 bg-background/60 p-3">
+                  <RingGauge value={73} label="win rate" sub="synthetic"/>
+                  <div className="grid gap-1.5 text-sm"><span className="font-black text-emerald-400">73 won</span><span className="font-black text-rose-400">27 lost</span><span className="text-xs text-muted-foreground">4 running</span></div>
+                </div>}>
+                <div data-testid="three-stats" className="grid grid-cols-3 gap-2">
+                  <StatTile icon={<Radio className="h-3 w-3"/>} label="Live setups" value={12} hint="of 24 markets" tone="emerald"/>
+                  <StatTile icon={<Timer className="h-3 w-3"/>} label="Next signal" value="20–55 min" hint="the bot's own estimate" tone="amber"/>
+                  <StatTile icon={<Trophy className="h-3 w-3"/>} label="Results" value="12 losses" hint="in a row · full results" tone="rose"/>
+                </div>
+              </SignalsHero>
+              <Panel>
+                <h2 className="mb-3 font-display text-foreground">Results fixture</h2>
+                <div data-testid="four-stats" className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                  <StatTile label="Signals" value={12345} hint="107 running"/>
+                  <StatTile label="Won" value={9876} hint="123 cancelled orders" tone="emerald"/>
+                  <StatTile label="Lost" value={2469} tone="rose"/>
+                  <StatTile label="Net pips" value="+123456.78" hint="after 1234.56 in spread" tone="emerald"/>
+                </div>
+              </Panel>
+              <Panel>
+                <div data-testid="two-stats" className="grid grid-cols-2 gap-2">
+                  <StatTile icon={<Wallet className="h-3 w-3"/>} label="Account balance" value="$123,456.78" hint={<button type="button" onClick={()=>setCount(n=>n+1)} className="inline-flex items-center gap-1 font-semibold text-emerald-400"><RefreshCw className="h-3 w-3"/> Refresh</button>}/>
+                  <StatTile icon={<TrendingUp className="h-3 w-3"/>} label="Best market" value="XAUUSD" hint="+123456.78 pips after spread" tone="emerald"/>
+                </div>
+                <p data-testid="fixture-count" className="text-xs text-muted-foreground">Synthetic refresh actions: {count}</p>
+              </Panel>
+            </main>;
+          }
+          createRoot(document.getElementById("root")!).render(<Fixture/>);
+          JS
+          bunx --no-install vite dev --config vite.signals-presentation.config.ts --strictPort --host 127.0.0.1 --port 8080 > signals-presentation-preview.log 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 60); do
+            if curl --max-time 1 -fsS http://127.0.0.1:8080/signals-presentation-fixture.html >/dev/null; then break; fi
+            sleep 1
+          done
+          curl --max-time 10 -fsS http://127.0.0.1:8080/signals-presentation-fixture.html >/dev/null
+          cat > signals-presentation-check.mjs <<'JS'
+          import assert from "node:assert/strict";
+          import { chromium } from "playwright";
+          import { writeFile } from "node:fs/promises";
+          const origin="http://127.0.0.1:8080";
+          const browser=await chromium.launch();
+          const results=[];
+          try {
+            for(const [width,height] of [[320,740],[390,844],[844,390],[1440,900]]) {
+              const context=await browser.newContext({viewport:{width,height},reducedMotion:"reduce",serviceWorkers:"block"});
+              await context.route("**/*",route=>new URL(route.request().url()).origin===origin && route.request().resourceType()!=="media" ? route.continue():route.abort());
+              const page=await context.newPage();
+              const errors=[];
+              const badAssets=[];
+              page.on("pageerror",e=>errors.push(e.message));
+              page.on("response",r=>{ if(r.status()>=400 && new URL(r.url()).origin===origin) badAssets.push(r.url()); });
+              await page.goto(origin+"/signals-presentation-fixture.html",{waitUntil:"domcontentloaded"});
+              const heading=page.getByRole("heading",{name:"OG Signals"});
+              await heading.waitFor({state:"visible"});
+              const hero=page.locator("header");
+              const heroBoxes=await hero.evaluate(el=>{
+                const rect=e=>{const r=e.getBoundingClientRect();return {x:r.x,y:r.y,width:r.width,height:r.height,right:r.right,bottom:r.bottom};};
+                return {hero:rect(el),title:rect(el.querySelector("h1")),line:rect(el.querySelector("p")),side:rect(el.querySelector('[data-testid="fixture-side"]'))};
+              });
+              assert(heroBoxes.title.right<=heroBoxes.hero.right+1 && heroBoxes.line.right<=heroBoxes.hero.right+1);
+              assert(heroBoxes.side.right<=heroBoxes.hero.right+1 && heroBoxes.side.x>=heroBoxes.hero.x-1);
+              assert(heroBoxes.title.bottom<=heroBoxes.line.y+1);
+              const overlaps=(a,b)=>a.x<b.right-1&&a.right>b.x+1&&a.y<b.bottom-1&&a.bottom>b.y+1;
+              assert(!overlaps(heroBoxes.title,heroBoxes.side) && !overlaps(heroBoxes.line,heroBoxes.side));
+              const expected=[
+                ["three-stats",[["Live setups","12","of 24 markets"],["Next signal","20–55 min","the bot's own estimate"],["Results","12 losses","in a row · full results"]]],
+                ["four-stats",[["Signals","12345","107 running"],["Won","9876","123 cancelled orders"],["Lost","2469",null],["Net pips","+123456.78","after 1234.56 in spread"]]],
+                ["two-stats",[["Account balance","$123,456.78","Refresh"],["Best market","XAUUSD","+123456.78 pips after spread"]]],
+              ];
+              const tiles=[];
+              for(const [id,items] of expected) {
+                const list=page.getByTestId(id).locator(":scope > div");
+                assert.equal(await list.count(),items.length);
+                for(let i=0;i<items.length;i++){
+                  const tile=list.nth(i);
+                  const observed=await tile.evaluate(el=>{
+                    const rect=e=>{const r=e.getBoundingClientRect();return {x:r.x,y:r.y,width:r.width,height:r.height,right:r.right,bottom:r.bottom};};
+                    const parts=[...el.children].map(e=>({text:e.textContent.trim(),box:rect(e),fits:e.scrollWidth<=e.clientWidth+1 && e.scrollHeight<=e.clientHeight+1,notEllipsis:getComputedStyle(e).textOverflow!=="ellipsis",whiteSpace:getComputedStyle(e).whiteSpace,cls:e.className}));
+                    const value=el.children[1];const range=document.createRange();range.selectNodeContents(value);
+                    return {tile:rect(el),parts,valueLines:new Set([...range.getClientRects()].filter(r=>r.width>0).map(r=>Math.round(r.y))).size};
+                  });
+                  const [label,value,hint]=items[i];
+                  console.log("SIGNALS TILE",width,height,label,JSON.stringify(observed));
+                  assert.equal(observed.parts[0].text,label);
+                  assert.equal(observed.parts[1].text,value);
+                  if(hint)assert.equal(observed.parts[2].text,hint);
+                  assert(observed.parts.every(p=>p.fits&&p.notEllipsis&&p.box.right<=observed.tile.right+1));
+                  assert(!overlaps(observed.parts[0].box,observed.parts[1].box));
+                  if(hint)assert(!overlaps(observed.parts[1].box,observed.parts[2].box));
+                  if(label==="Account balance") assert.equal(observed.valueLines,1,"Currency must stay readable in a single line");
+                  tiles.push(observed);
+                }
+              }
+              // Preserve exact synthetic tone classes: no inference or calculation here.
+              assert(await page.getByTestId("three-stats").locator(":scope > div").nth(0).locator(":scope > div").nth(1).evaluate(e=>e.classList.contains("text-emerald-400")));
+              assert(await page.getByTestId("three-stats").locator(":scope > div").nth(1).locator(":scope > div").nth(1).evaluate(e=>e.classList.contains("text-amber-300")));
+              assert(await page.getByTestId("three-stats").locator(":scope > div").nth(2).locator(":scope > div").nth(1).evaluate(e=>e.classList.contains("text-rose-400")));
+              assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+              const refresh=page.getByRole("button",{name:"Refresh"});
+              const box=await refresh.boundingBox();
+              assert(box && box.height>=44 && box.width>=44);
+              await page.keyboard.press("Tab");
+              assert(await refresh.evaluate(e=>document.activeElement===e && e.matches(":focus-visible")));
+              assert(await refresh.evaluate(e=>parseFloat(getComputedStyle(e).outlineWidth)>=2));
+              await page.keyboard.press("Enter");
+              await page.getByTestId("fixture-count").getByText("Synthetic refresh actions: 1",{exact:true}).waitFor();
+              await page.screenshot({path:`signals-presentation-results/${width}x${height}-full.png`,fullPage:true,animations:"disabled"});
+              await hero.screenshot({path:`signals-presentation-results/${width}x${height}-hero.png`,animations:"disabled"});
+              await page.getByTestId("two-stats").screenshot({path:`signals-presentation-results/${width}x${height}-account.png`,animations:"disabled"});
+              assert.deepEqual(errors,[]);
+              assert.deepEqual(badAssets,[]);
+              results.push({width,height,heroBoxes,tiles,refresh:box,syntheticCallback:true});
+              console.log("SIGNALS PRESENTATION VERIFIED",width,height);
+              await context.close();
+            }
+          } finally {await browser.close();}
+          await writeFile("signals-presentation-results/summary.json",JSON.stringify(results,null,2));
+          JS
+          node signals-presentation-check.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: signals-presentation-results
+          path: signals-presentation-results/
+          if-no-files-found: warn
