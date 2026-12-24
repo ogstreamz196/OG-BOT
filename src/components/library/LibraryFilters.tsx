@@ -10,7 +10,7 @@ function CountBadge({ count, active }: { count: number; active: boolean }) {
   return (
     <span
       className={cn(
-        "ml-1 inline-flex min-w-5 items-center justify-center rounded-full px-1.5 py-0.5 text-[0.7rem] font-black tabular-nums",
+        "ml-0.5 inline-flex min-w-5 shrink-0 items-center justify-center rounded-full px-1.5 py-0.5 font-mono text-[0.7rem] font-black tabular-nums",
         active ? "bg-black/25 text-primary-foreground" : "bg-primary/15 text-primary",
       )}
     >
@@ -56,9 +56,10 @@ export function LibraryFilters({
     <div
       ref={rootRef}
       aria-label="Filter tracks"
-      className="flex scroll-mt-24 items-center gap-2 overflow-x-auto pb-0.5"
+      role="group"
+      className="flex min-w-0 scroll-mt-24 flex-wrap items-center gap-2 rounded-xl border border-primary/20 bg-card/70 p-2 shadow-card"
     >
-      <span className="shrink-0 text-xs font-bold uppercase tracking-wider text-muted-foreground">
+      <span className="w-full text-xs font-bold uppercase tracking-wider text-muted-foreground sm:w-auto sm:px-1">
         Show
       </span>
       {!hideAll && (
@@ -68,7 +69,7 @@ export function LibraryFilters({
           size="sm"
           aria-pressed={mode === "all"}
           onClick={() => changeMode("all")}
-          className="h-8 shrink-0 rounded-full px-3 text-xs"
+          className="h-auto min-h-[44px] min-w-[44px] max-w-full flex-wrap justify-center gap-1 whitespace-normal rounded-lg px-3 py-2 text-xs focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-foreground"
         >
           All
           {typeof allCount === "number" && (
@@ -82,7 +83,7 @@ export function LibraryFilters({
         size="sm"
         aria-pressed={mode === "unlocked"}
         onClick={() => changeMode("unlocked")}
-        className="h-8 shrink-0 rounded-full px-3 text-xs"
+        className="h-auto min-h-[44px] min-w-[44px] max-w-full flex-wrap justify-center gap-1 whitespace-normal rounded-lg px-3 py-2 text-xs focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-foreground"
         title="Full songs you can play right through"
       >
         Full songs
@@ -97,7 +98,7 @@ export function LibraryFilters({
           size="sm"
           aria-pressed={mode === "locked"}
           onClick={() => changeMode("locked")}
-          className="h-8 shrink-0 rounded-full px-3 text-xs"
+          className="h-auto min-h-[44px] min-w-[44px] max-w-full flex-wrap justify-center gap-1 whitespace-normal rounded-lg px-3 py-2 text-xs focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-foreground"
           title="Tracks that still need unlocking"
         >
           Locked
@@ -113,17 +114,17 @@ export function LibraryFilters({
             variant={mode === "styles" ? "default" : "ghost"}
             size="sm"
             aria-pressed={mode === "styles"}
-            className="h-8 shrink-0 rounded-full px-3 text-xs"
+            className="h-auto min-h-[44px] min-w-[44px] max-w-full flex-wrap justify-center gap-1 whitespace-normal rounded-lg px-3 py-2 text-xs focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-foreground"
           >
-            <SlidersHorizontal className="h-3.5 w-3.5" />
-            <span className="max-w-28 truncate">{selectedStyle || "By style"}</span>
+            <SlidersHorizontal aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
+            <span className="min-w-0 break-words [overflow-wrap:anywhere]">{selectedStyle || "By style"}</span>
           </Button>
         </PopoverTrigger>
-        <PopoverContent align="end" className="w-64 p-2">
+        <PopoverContent align="end" className="w-72 max-w-[calc(100vw-1.5rem)] border-primary/30 p-2 shadow-card">
           <p className="px-2 pb-2 text-xs font-bold uppercase text-muted-foreground">
             Choose a style
           </p>
-          <div className="max-h-64 space-y-1 overflow-y-auto">
+          <div className="max-h-[min(16rem,calc(var(--radix-popover-content-available-height)-3rem))] space-y-1 overflow-y-auto p-1">
             {styles.map((style) => (
               <Button
                 key={style}
@@ -134,10 +135,13 @@ export function LibraryFilters({
                   onStyleChange(style);
                   onModeChange("styles");
                 }}
-                className={cn("w-full justify-between", selectedStyle === style && "text-primary")}
+                className={cn(
+                  "h-auto min-h-[44px] w-full min-w-0 justify-between gap-2 whitespace-normal rounded-lg px-2 py-2 text-left focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-foreground",
+                  selectedStyle === style && "bg-primary/10 text-primary",
+                )}
               >
-                <span className="truncate">{style}</span>
-                {selectedStyle === style && <Check className="h-4 w-4" />}
+                <span className="min-w-0 break-words [overflow-wrap:anywhere]">{style}</span>
+                {selectedStyle === style && <Check aria-hidden="true" className="h-4 w-4 shrink-0" />}
               </Button>
             ))}
             {styles.length === 0 && (
