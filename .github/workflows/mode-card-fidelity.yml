@@ -120,6 +120,52 @@ jobs:
                   }
                   geometry.push(g);
                 }
+                // Verify real painted artwork, not merely naturalWidth/decode or later off-screen screenshot.
+                // All public first-row art is square; compare informative visible pixels to the decoded
+                // local source, excluding the intended lower edge gradient and image border.
+                const painted=[];
+                if(type==="public"){
+                  for(let i=0;i<2;i++){
+                    const img=cards.nth(i).locator("img");
+                    await img.scrollIntoViewIfNeeded();
+                    const expectedSrc=await img.evaluate(async e=>{
+                      await e.decode();await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+                      return {src:e.currentSrc,opacity:getComputedStyle(e).opacity,visibility:getComputedStyle(e).visibility};
+                    });
+                    const rendered=await img.screenshot({path:"mode-card-results/"+variant+"-public-"+width+"x"+height+"-painted-art-"+i+".png",animations:"disabled",scale:"css"});
+                    const pixels=await img.evaluate(async (source,png)=>{
+                      const capture=new Image();capture.src="data:image/png;base64,"+png;await capture.decode();
+                      const w=capture.naturalWidth,h=capture.naturalHeight;
+                      const expected=document.createElement("canvas"),actual=document.createElement("canvas");
+                      for(const c of [expected,actual]){c.width=w;c.height=h;}
+                      const x=expected.getContext("2d",{willReadFrequently:true}),y=actual.getContext("2d",{willReadFrequently:true});
+                      // Public art is a square object-cover image. Reproduce object-cover when sizes differ.
+                      const scale=Math.max(w/source.naturalWidth,h/source.naturalHeight),dw=source.naturalWidth*scale,dh=source.naturalHeight*scale;
+                      x.drawImage(source,(w-dw)/2,(h-dh)/2,dw,dh);y.drawImage(capture,0,0);
+                      const a=x.getImageData(0,0,w,h).data,b=y.getImageData(0,0,w,h).data;
+                      let bright=0,near=0;
+                      const step=Math.max(1,Math.floor(Math.min(w,h)/100));
+                      for(let row=Math.ceil(h*.10);row<Math.floor(h*.58);row+=step)for(let col=Math.ceil(w*.08);col<Math.floor(w*.92);col+=step){
+                        const n=(row*w+col)*4,max=Math.max(a[n],a[n+1],a[n+2]),min=Math.min(a[n],a[n+1],a[n+2]);
+                        if(max<100&&max-min<50)continue;
+                        bright++;
+                        if(Math.max(Math.abs(a[n]-b[n]),Math.abs(a[n+1]-b[n+1]),Math.abs(a[n+2]-b[n+2]))<=45)near++;
+                      }
+                      return {w,h,bright,near,ratio:near/Math.max(1,bright)};
+                    },rendered.toString("base64"));
+                    const proof={...expectedSrc,...pixels};
+                    console.log("PAINTED ART",variant,width,height,i,JSON.stringify(proof));
+                    // The original/previous states must also pass, so the pixel check itself is validated.
+                    assert(pixels.bright>=30&&pixels.ratio>=.70&&expectedSrc.opacity==="1"&&expectedSrc.visibility==="visible",JSON.stringify(proof));
+                    painted.push(proof);
+                  }
+                  // Preserve the actual viewport first-row image evidence separately from full
+                  // long-element screenshots, which can defer off-screen compositor layers.
+                  const firstImg=cards.first().locator("img");
+                  await firstImg.evaluate(e=>window.scrollBy(0,e.getBoundingClientRect().top-5));
+                  await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+                  await page.screenshot({path:"mode-card-results/"+variant+"-public-"+width+"x"+height+"-first-row-viewport.png",animations:"disabled"});
+                }
                 const overflow=await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1);
                 if(strict)assert(!overflow&&errors.length===0,JSON.stringify(errors));
                 await section.getByRole("button",{name:expected[0],exact:true}).focus();
@@ -129,13 +175,17 @@ jobs:
                   geometry[i].focus=await button.evaluate(e=>e===document.activeElement&&e.matches(":focus-visible"));
                   if(strict)assert(geometry[i].focus,"Keyboard target "+expected[i]);
                 }
+                // Repaint the first row before long-element capture after keyboard traversal.
+                await cards.first().locator("img").scrollIntoViewIfNeeded();
+                for(let i=0;i<2;i++)await cards.nth(i).locator("img").evaluate(e=>e.decode());
+                await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
                 await section.screenshot({path:"mode-card-results/"+variant+"-"+type+"-"+width+"x"+height+".png",animations:"disabled"});
                 // Activate only local fixture callbacks; never real account/page actions.
                 if(type==="compact"){
                   await cards.nth(0).getByRole("button").click();await cards.nth(1).getByRole("button").click();
                   assert.deepEqual(JSON.parse(await page.locator("#calls").textContent()),expected.slice(0,2));
                 }
-                const summary={variant,type,width,height,initial,geometry,overflow,errors};results.push(summary);
+                const summary={variant,type,width,height,initial,geometry,painted,overflow,errors};results.push(summary);
                 console.log("MODE CARD GEOMETRY",JSON.stringify(summary));await context.close();
               }
             }
