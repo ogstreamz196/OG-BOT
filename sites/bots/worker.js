@@ -6,12 +6,14 @@ import copy from "./img/copy.webp";
 import engine from "./img/engine.webp";
 import codub from "./img/codub.webp";
 import print from "./img/print.webp";
+import crew from "./img/crew.webp";
+import film from "./img/crew.mp4";
 
-const IMAGES = { "og-b0t": gaffer, trade, copy, engine, codub, print };
+const IMAGES = { "og-b0t": gaffer, trade, copy, engine, codub, print, crew };
 const SAFE = {
   "x-content-type-options": "nosniff",
   "referrer-policy": "strict-origin-when-cross-origin",
-  "content-security-policy": "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+  "content-security-policy": "default-src 'none'; img-src 'self'; media-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
 };
 
 export default {
@@ -20,6 +22,15 @@ export default {
     if (req.method !== "GET" && req.method !== "HEAD") return new Response("Not allowed", { status: 405 });
     if (pathname === "/" || pathname === "/index.html")
       return new Response(page, { headers: { ...SAFE, "content-type": "text/html; charset=utf-8", "cache-control": "public, max-age=300" } });
+    // The crew film (Meshy still, animated with LTX). Phones and Safari ask for it in byte ranges.
+    if (pathname === "/img/crew.mp4") {
+      const size = film.byteLength, r = /^bytes=(\d*)-(\d*)$/.exec(req.headers.get("range") || "");
+      const head = { ...SAFE, "content-type": "video/mp4", "accept-ranges": "bytes", "cache-control": "public, max-age=86400" };
+      if (!r) return new Response(film, { headers: { ...head, "content-length": String(size) } });
+      let a = r[1] === "" ? size - Number(r[2]) : Number(r[1]), b = r[1] === "" || r[2] === "" ? size - 1 : Math.min(Number(r[2]), size - 1);
+      if (!(a >= 0 && a <= b)) return new Response(null, { status: 416, headers: { ...head, "content-range": `bytes */${size}` } });
+      return new Response(film.slice(a, b + 1), { status: 206, headers: { ...head, "content-range": `bytes ${a}-${b}/${size}`, "content-length": String(b - a + 1) } });
+    }
     const m = pathname.match(/^\/img\/([a-z0-9-]+)\.webp$/);
     if (m && IMAGES[m[1]])
       return new Response(IMAGES[m[1]], { headers: { ...SAFE, "content-type": "image/webp", "cache-control": "public, max-age=86400" } });

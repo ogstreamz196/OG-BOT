@@ -8,7 +8,7 @@
   "workers_dev": false,
   "routes": [{ "pattern": "bots.ogstreamz.co.uk", "custom_domain": true }],
   "rules": [
-    { "type": "Data", "globs": ["**/*.webp"], "fallthrough": false },
+    { "type": "Data", "globs": ["**/*.webp", "**/*.mp4"], "fallthrough": false },
     { "type": "Text", "globs": ["**/*.html"], "fallthrough": false }
   ]
 }
