@@ -19,6 +19,8 @@ add to it before merging. See `CLAUDE.md` for the routine.
 
 
 
+- Visual review · `dot/signals-readability` · #655 CLAIMED: OG Signals hero and stat tile presentation only (`src/components/signals-app/ui.tsx`), isolated test-only visual workflow and handover. Full value/label readability; no action, calculation, permission, native-policy, data or deployment changes.
+
 ## To-do list (handover)
 
 - **music.ogbot.co.uk: try Google sign-in there** (live 2026-12-16; the auth redirect list may need the address).
