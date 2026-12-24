@@ -31,28 +31,16 @@ echo  [1/3] Getting the latest helper scripts...
 wsl -d %E% -u ci --exec bash -lc "set -e; umask 077; mkdir -p %PK%; cd %PK%; for f in og-ci-next.sh job-box-setup.sh fallback-repos.txt; do gh api -H 'Accept: application/vnd.github.raw' '%SRC%'$f'?ref=shared/dot-claude' > $f.new; mv $f.new $f; done; bash -n og-ci-next.sh; bash -n job-box-setup.sh; echo '     scripts OK'"
 if errorlevel 1 goto fail
 
-if exist "%TPL%" goto ready
-echo  [2/3] Building the job-box template (once, about 5 minutes)...
-if not exist "%UBU%" (
-  echo  Ubuntu download missing: run CLICK ME 1 again first.
-  goto fail
-)
-wsl --unregister og-ci-template >nul 2>&1
-wsl --import og-ci-template "%HOME_DIR%\template" "%UBU%" --version 2
+call :ensure_template
 if errorlevel 1 goto fail
-wsl -d %E% -u ci --exec cat %PK%/job-box-setup.sh | wsl -d og-ci-template -u root --exec bash -s
-if errorlevel 1 goto fail
-wsl --terminate og-ci-template
-wsl --export og-ci-template "%TPL%"
-if errorlevel 1 goto fail
-wsl --unregister og-ci-template >nul
 
 :ready
 echo  [3/3] Watching for jobs (checks every minute). Leave this window open.
 set N=0
 :loop
 set /a N=N %% 15
-if %N%==0 wsl -d %E% -u ci --exec bash -lc "cd %PK% && for f in og-ci-next.sh fallback-repos.txt; do gh api -H 'Accept: application/vnd.github.raw' '%SRC%'$f'?ref=shared/dot-claude' > $f.new 2>/dev/null && { [ $f != og-ci-next.sh ] || bash -n $f.new; } && mv $f.new $f || rm -f $f.new; done; bash og-ci-next.sh sync"
+if %N%==0 wsl -d %E% -u ci --exec bash -lc "cd %PK% && for f in og-ci-next.sh job-box-setup.sh fallback-repos.txt; do gh api -H 'Accept: application/vnd.github.raw' '%SRC%'$f'?ref=shared/dot-claude' > $f.new 2>/dev/null && { [ ${f##*.} != sh ] || bash -n $f.new; } && mv $f.new $f || rm -f $f.new; done; bash og-ci-next.sh sync"
+if %N%==0 call :ensure_template
 set /a N=N+1
 set REPO=
 for /f "delims=" %%r in ('wsl -d %E% -u ci --exec bash %PK%/og-ci-next.sh find 2^>nul') do set REPO=%%r
@@ -92,6 +80,35 @@ echo  %date% %time:~0,8%  Job finished in %REPO%. Deleting the box.
 wsl --terminate %J% >nul 2>&1
 wsl --unregister %J% >nul 2>&1
 goto loop
+
+REM Builds the job-box template when it is missing or job-box-setup.sh has changed.
+:ensure_template
+set NEWSHA=
+set OLDSHA=
+for /f "tokens=1" %%h in ('wsl -d %E% -u ci --exec sha256sum %PK%/job-box-setup.sh') do set NEWSHA=%%h
+if not defined NEWSHA exit /b 1
+if exist "%HOME_DIR%\template.sha" set /p OLDSHA=<"%HOME_DIR%\template.sha"
+if exist "%TPL%" if "%NEWSHA%"=="%OLDSHA%" exit /b 0
+echo  [2/3] Building the job-box template (about 5 minutes)...
+if not exist "%UBU%" (
+  echo  Ubuntu download missing: run CLICK ME 1 again first.
+  exit /b 1
+)
+wsl --unregister og-ci-template >nul 2>&1
+wsl --import og-ci-template "%HOME_DIR%\template" "%UBU%" --version 2
+if errorlevel 1 exit /b 1
+wsl -d %E% -u ci --exec cat %PK%/job-box-setup.sh | wsl -d og-ci-template -u root --exec bash -s
+if errorlevel 1 (
+  wsl --unregister og-ci-template >nul 2>&1
+  exit /b 1
+)
+wsl --terminate og-ci-template
+if exist "%TPL%" del "%TPL%"
+wsl --export og-ci-template "%TPL%"
+if errorlevel 1 exit /b 1
+wsl --unregister og-ci-template >nul
+echo %NEWSHA%>"%HOME_DIR%\template.sha"
+exit /b 0
 
 :fail
 echo.

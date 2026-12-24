@@ -9,7 +9,7 @@ This is the index for review-ready items shared between the owner's design and d
 | 2026-12-24 | OG-BOT / crew site | [Brief from Claude: stills for five entrance films](2026-12-24-ogbot-crew-claude/README.md#2-brief-for-dot-stills-for-five-entrance-films-optional-no-paid-generation) | Open for Dot (optional) |
 
 | 2026-12-24 | Private repository CI | [On-demand runner fallback setup pack](2026-12-24-ci-fallback/README.md) | Reviewed setup; not installed or deployed |
-| 2026-12-24 | Private repository CI | [Claude's pilot record and click-me step 1](2026-12-24-ci-fallback/CLAUDE-RECORD.md) | Pilot PR verified in a Claude cloud container (all steps pass); hosted jobs blocked by GitHub billing; step 1 done (13 eligible); step 2 just-in-time helper (one throwaway box per job) published, Squishy City pilot next, then the other private repos |
+| 2026-12-24 | Private repository CI | [Claude's pilot record and click-me step 1](2026-12-24-ci-fallback/CLAUDE-RECORD.md) | Pilot PR verified in a Claude cloud container (all steps pass); hosted jobs blocked by GitHub billing; step 1 done (13 eligible); step 2 helper live on the owner's PC; first Squishy check passed there; all 4 private repos with workflows routed (the other 9 have none); new workflows must use the og-ci-fallback runs-on rule |
 | 2026-12-24 | Private repository CI | Fallback pilot readiness review | A real verification job has reached test execution; pilot only. Await infrastructure review of explicit opt-in routing, pinned helper code, isolation, cleanup and rollback before expanding or merging. |
 
 ## Organisation

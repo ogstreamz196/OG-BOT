@@ -1,3 +1,6 @@
-# Private repos whose checks run on the owner's PC (OG_CI_RUNNER=fallback). One per line.
-# Claude adds a repo here only after its workflows have the fallback routing merged.
+# Private repos whose checks run on the owner's PC. One per line, exact GitHub name.
+# Claude adds a repo here once its workflows have the og-ci-fallback routing.
 squishy-game-no-ads
+CoDUB-Launchpad
+STAYZ-BOOKING
+carromboard

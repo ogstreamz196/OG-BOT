@@ -10,7 +10,7 @@ apt-get install -y -qq curl jq git ca-certificates tar unzip zip xz-utils libicu
   libasound2t64 libatk-bridge2.0-0t64 libatk1.0-0t64 libatspi2.0-0t64 libcairo2 libcups2t64 libdbus-1-3 libdrm2 \
   libgbm1 libglib2.0-0t64 libnspr4 libnss3 libpango-1.0-0 libx11-6 libxcb1 libxcomposite1 libxdamage1 libxext6 \
   libxfixes3 libxkbcommon0 libxrandr2 libfontconfig1 libfreetype6 fonts-liberation fonts-noto-color-emoji \
-  fonts-freefont-ttf xfonts-scalable >/dev/null
+  fonts-freefont-ttf xfonts-scalable postgresql-16 postgresql-client-16 >/dev/null
 id runner >/dev/null 2>&1 || useradd -m -s /bin/bash runner
 f=/tmp/actions-runner.tgz
 curl -fsSL --proto '=https' -o "$f" "https://github.com/actions/runner/releases/download/v$v/actions-runner-linux-x64-$v.tar.gz"
