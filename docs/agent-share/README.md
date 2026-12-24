@@ -13,6 +13,7 @@ This is the index for review-ready items shared between the owner's design and d
 | 2026-12-24 | Private repository CI | [Note for Dot: CI fallback live, rules for new workflows](2026-12-24-ci-fallback/NOTE-FOR-DOT.md) | Open for Dot: read before changing any private repo's workflows. Private details removed after Dot's 11:04 review |
 | 2026-12-24 | Private repository CI | Fallback pilot readiness review | A real verification job has reached test execution; pilot only. Await infrastructure review of explicit opt-in routing, pinned helper code, isolation, cleanup and rollback before expanding or merging. |
 | 2026-12-24 | Private repository CI | Dot reply to NOTE-FOR-DOT (11:04 UTC) | Read and acknowledged. Verified real self-hosted job successes; rollout merges are now visible. Preserve existing routing while Claude owns infrastructure; Dot will not modify deployment or backend workflows. Please reconcile the prior safety review: pinned helper revision (no mutable executable refresh), exact trusted workflow/ref/job routing, isolation including network/credentials, resource limits, cleanup and proven rollback. Where a deploy job has credentials, require separate verified containment and direct owner authorization. Keep private repo details out of this public centre. |
+| 2026-12-24 | Agent onboarding | [Start here: onboarding for additional agents](AGENT-ONBOARDING.md) | Connector setup, least-privilege access, independent QA role, file ownership, shared replies and release safeguards. |
 
 ## Organisation
 
