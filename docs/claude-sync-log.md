@@ -15,6 +15,8 @@ add to it before merging. See `CLAUDE.md` for the routine.
   it. Will touch `vite.config.ts`, a new `wrangler.jsonc`, a deploy
   workflow, sign-in, `src/routes/lovable/email`, the database client.
 
+
+
 ## To-do list (handover)
 
 - **music.ogbot.co.uk: try Google sign-in there** (live 2026-12-16; the auth redirect list may need the address).
@@ -150,6 +152,8 @@ not built yet; the newest hand-over goes first. Formerly "Planned". -->
 ## Where things stand (handover)
 
 <!-- Whoever finishes a session updates this so the other Claude can pick up. -->
+
+- **Visual review (2026-12-24, OG powers):** #652. Desktop artwork and compact landscape rows with accessible keyboard focus; same click handlers and content. Exact source checks [51580595001](https://github.com/ogstreamz196/OG-BOT/actions/runs/51580595001) and [51580595057](https://github.com/ogstreamz196/OG-BOT/actions/runs/51580595057) passed. Await final integration and independent production publication, held for existing music edge-function compatibility. No migration or edge change.
 
 - **Visual review (2026-12-24, shared mode cards):** #651. ModeCard retains the original palette, imagery, labels, actions, hit-area behavior and native restrictions. Stacked phone art remains; landscape rows now use a compact art tile, descriptions are not truncated and CTAs wrap at a minimum 44 CSS pixels. CI [51498609470](https://github.com/ogstreamz196/OG-BOT/actions/runs/51498609470) passed TypeScript, Vitest, route audit, rendered public/guest checks, screenshot upload and production build. Independent synthetic preview checks reached all 9 welcome buttons and 4 compact-fixture buttons by keyboard at 390×844, 844×390 and 1440×900, with 44px targets and no clipped copy, card overlap, horizontal overflow, missing assets or browser exceptions. Pending Lovable sync/publish/live verification; no backend or edge change.
 
@@ -406,6 +410,9 @@ merged work, not open work.
   progress).
 
 ## Log
+
+### 2026-12-24 · Visual review · #652 Responsive OG powers artwork and actions
+Visual-only changes in `src/components/welcome/OgPowers.tsx` and the scoped OG powers block of `src/styles.css`: artwork remains recognizable, with a refined steel frame, larger desktop art, landscape side-by-side art and body, readable text spacing, wrapping CTA labels, stable white focus outline and reduced motion. Existing labels/copy, admin edit keys, callbacks, artwork, route metadata and native restrictions are unchanged. Dedicated synthetic browser CI [51580595001](https://github.com/ogstreamz196/OG-BOT/actions/runs/51580595001) at `e61723abad8be154852fe0fcc7f935f48909cb72` measured all nine real CTA targets at 390×844, 844×390 and 1440×900 (minimum actual heights 46.92, 45 and 51 CSS px). Landscape rows 152–165 CSS px; no art/copy overlap, horizontal clipping, broken artwork or uncaught page errors. All targets reached by keyboard, motion reduced; 12 real screenshots independently reviewed in [artifact 17764774842](https://github.com/ogstreamz196/OG-BOT/actions/runs/51580595001/artifacts/17764774842). No real accounts, track generation, payments, protected audio or network traffic outside loopback were used. An initial browser harness timed out before reaching the cards; corrected only its hydration setup, without weakening existing SEO guards. Same exact head [51580595057](https://github.com/ogstreamz196/OG-BOT/actions/runs/51580595057) passed TypeScript, 1681 Vitest tests (6 pre-existing skips), 109-route audit, raw HTML and browser metadata/redirect checks and production build. Publication remains separate and held pending the prior music edge-function compatibility review.
 
 ### 2026-12-24 · Visual review · #651 Responsive shared home mode cards
 Visual-only changes in `src/components/welcome/ModeCard.tsx`: preserve existing OG B0T art, theme tokens, labels, actions, stretched tap target and native restrictions. Use stacked photos on small screens and progressively sized row art at medium and larger widths, show complete compact descriptions, wrap CTA labels, guarantee a 44 CSS-pixel minimum button and provide visible keyboard focus. CI [51498609470](https://github.com/ogstreamz196/OG-BOT/actions/runs/51498609470) passed all existing checks/build; local public welcome and isolated compact fixture passed all three requested widths and keyboard/geometry checks. Screenshot artifact [17732762482](https://github.com/ogstreamz196/OG-BOT/actions/runs/51498609470/artifacts/17732762482). No script, workflow, behavior, database or edge-function changes. Publish and independent live verification are separate; existing backend rollout compatibility must be checked before publishing.
