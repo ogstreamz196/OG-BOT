@@ -30,7 +30,7 @@ export function SignalsHero({
   seed?: number;
 }) {
   return (
-    <header className="relative overflow-hidden rounded-3xl border border-primary/40 bg-card shadow-card">
+    <header className="relative overflow-hidden rounded-3xl border border-primary/40 bg-card shadow-card [container-type:inline-size]">
       <ChartArt
         seed={seed}
         tone={tone}
@@ -40,20 +40,20 @@ export function SignalsHero({
         aria-hidden
         className="absolute inset-0 bg-gradient-to-r from-background/95 via-background/70 to-background/10"
       />
-      <div className="relative flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:p-6">
-        <div className="flex min-w-0 flex-1 items-center gap-3 sm:gap-4">
+      <div className="relative flex flex-wrap items-center gap-4 p-4 sm:p-6">
+        <div className="flex min-w-0 flex-[1_1_18rem] items-start gap-3 sm:items-center sm:gap-4">
           {icon}
           <div className="min-w-0">
             {badge}
-            <h1 className="mt-1 font-display text-3xl font-black uppercase italic leading-none tracking-tight drop-shadow sm:text-5xl">
+            <h1 className="mt-1 min-w-0 break-words font-display text-[clamp(1.65rem,6cqi,3rem)] font-black uppercase italic leading-[1.08] tracking-tight text-balance drop-shadow">
               {title} {accent && <span className="text-coin">{accent}</span>}
             </h1>
             {line && (
-              <p className="mt-1.5 text-xs font-semibold text-foreground/85 sm:text-sm">{line}</p>
+              <p className="mt-1.5 break-words text-xs font-semibold leading-relaxed text-foreground/85 sm:text-sm">{line}</p>
             )}
           </div>
         </div>
-        {side}
+        {side && <div className="mx-auto flex min-w-0 max-w-full shrink-0 justify-center">{side}</div>}
       </div>
       {children && <div className="relative px-4 pb-4 sm:px-6 sm:pb-5">{children}</div>}
     </header>
@@ -134,14 +134,14 @@ export function StatTile({
   icon?: ReactNode;
 }) {
   return (
-    <div className="min-w-0 rounded-xl border border-border/70 bg-background/50 p-3">
-      <div className="flex items-center gap-1.5 text-[0.6rem] font-bold uppercase tracking-widest text-muted-foreground">
-        {icon}
-        {label}
+    <div className="min-w-0 rounded-xl border border-border/70 bg-background/50 p-2.5 [container-type:inline-size] sm:p-3">
+      <div className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 text-[0.6rem] font-bold uppercase leading-tight tracking-wider text-muted-foreground">
+        {icon && <span className="mt-0.5 shrink-0">{icon}</span>}
+        <span className="min-w-0 break-words [overflow-wrap:anywhere]">{label}</span>
       </div>
       <div
         className={cn(
-          "mt-1 truncate font-display text-xl font-black tabular-nums sm:text-2xl",
+          "mt-1 min-w-0 break-words font-mono text-[clamp(1rem,10cqi,1.5rem)] font-bold leading-[1.15] tabular-nums [overflow-wrap:anywhere]",
           tone === "emerald"
             ? "text-emerald-400"
             : tone === "rose"
@@ -153,7 +153,11 @@ export function StatTile({
       >
         {value}
       </div>
-      {hint && <div className="mt-0.5 truncate text-[0.7rem] text-muted-foreground">{hint}</div>}
+      {hint && (
+        <div className="mt-1 min-w-0 break-words text-[0.7rem] leading-relaxed text-muted-foreground [overflow-wrap:anywhere] [&_button]:min-h-[44px] [&_button]:max-w-full [&_button]:whitespace-normal [&_button]:focus-visible:outline-2 [&_button]:focus-visible:outline-offset-2 [&_button]:focus-visible:outline-foreground">
+          {hint}
+        </div>
+      )}
     </div>
   );
 }
