@@ -1,0 +1,149 @@
+name: OG powers visual verification
+
+on:
+  pull_request:
+    branches: [lovable-sync]
+    paths:
+      - "src/components/welcome/OgPowers.tsx"
+      - "src/styles.css"
+      - ".github/workflows/og-powers-visual.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: og-powers-visual-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  visual:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      VITE_SUPABASE_URL: http://127.0.0.1:1
+      SUPABASE_URL: http://127.0.0.1:1
+      VITE_SUPABASE_PUBLISHABLE_KEY: synthetic-test-key
+      SUPABASE_PUBLISHABLE_KEY: synthetic-test-key
+      VITE_PAYMENTS_CLIENT_TOKEN: synthetic-test-key
+      VITE_STRIPE_PUBLISHABLE_KEY: pk_test_synthetic
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: "1.5.0"
+      - run: bun install --frozen-lockfile
+      - run: bunx --no-install playwright install --with-deps chromium --only-shell
+      - name: Inspect actual welcome artwork, keyboard focus and layout
+        shell: bash
+        run: |
+          set -euo pipefail
+          bunx --no-install vite dev --host 127.0.0.1 --port 8080 --strictPort > og-powers-preview.log 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 60); do
+            if curl --max-time 1 -fsS http://127.0.0.1:8080/robots.txt >/dev/null; then break; fi
+            sleep 1
+          done
+          curl --max-time 10 -fsS http://127.0.0.1:8080/robots.txt >/dev/null
+          mkdir -p og-powers-results
+          cat > og-powers-check.mjs <<'JS'
+          import assert from "node:assert/strict";
+          import { chromium } from "playwright";
+          import { writeFile } from "node:fs/promises";
+          const origin = "http://127.0.0.1:8080";
+          const sizes = [[390,844],[844,390],[1440,900]];
+          const browser = await chromium.launch();
+          const results = [];
+          try {
+            for (const [width,height] of sizes) {
+              const context = await browser.newContext({
+                viewport: { width, height }, reducedMotion: "reduce", serviceWorkers: "block",
+              });
+              await context.route("**/*", route => {
+                const r = route.request();
+                return new URL(r.url()).origin === origin && r.method() === "GET" && r.resourceType() !== "media"
+                  ? route.continue() : route.abort();
+              });
+              await context.routeWebSocket("**/*", ws => ws.close());
+              const page = await context.newPage();
+              const errors = [];
+              page.on("pageerror", e => errors.push(e.message));
+              await page.goto(origin + "/welcome", { waitUntil: "domcontentloaded" });
+              const section = page.locator("#how-it-works");
+              await section.getByRole("heading", { name: "Unleash your OG powers" }).waitFor({ timeout: 90000 });
+              const articles = section.locator("article.og-power-card");
+              assert.equal(await articles.count(), 3);
+              const labels = ["Enter Battle Zone", "Create a Track", "Start Earning"];
+              const geometry = [];
+              for (let i = 0; i < labels.length; i++) {
+                const card = articles.nth(i);
+                await card.scrollIntoViewIfNeeded();
+                const button = card.getByRole("button", { name: labels[i], exact: true });
+                await button.waitFor({ state: "visible" });
+                if (i < 2) await card.locator("img").evaluate(img => img.decode());
+                const box = await card.evaluate(el => {
+                  const rect = e => {
+                    const r = e.getBoundingClientRect();
+                    return { x:r.x, y:r.y, width:r.width, height:r.height, right:r.right, bottom:r.bottom };
+                  };
+                  const art = el.querySelector(".og-power-card__art");
+                  const body = el.querySelector(".og-power-card__body");
+                  const button = el.querySelector(".og-power-btn");
+                  const label = el.querySelector(".og-power-btn__label");
+                  const text = el.querySelector(".og-power-card__text");
+                  const title = el.querySelector(".og-power-card__title");
+                  const img = el.querySelector("img");
+                  return {
+                    card:rect(el),art:rect(art),body:rect(body),button:rect(button),
+                    title:rect(title),text:rect(text),label:rect(label),
+                    labelFits:label.scrollWidth <= label.clientWidth + 1,
+                    textFits:text.scrollWidth <= text.clientWidth + 1,
+                    titleFits:title.scrollWidth <= title.clientWidth + 1,
+                    imageOK:!img || (img.complete && img.naturalWidth > 0),
+                    reduced:getComputedStyle(el).animationName === "none",
+                  };
+                });
+                assert(box.button.height >= 44 && box.button.width >= 44, "Touch target too small");
+                assert(box.labelFits && box.textFits && box.titleFits && box.imageOK && box.reduced);
+                assert(box.card.x >= -1 && box.card.right <= width + 1, "Horizontal clipping");
+                assert(box.body.right <= box.card.right + 1 && box.button.right <= box.body.right + 1);
+                assert(box.title.bottom <= box.text.y + 1 && box.text.bottom <= box.button.y + 1);
+                if (width >= 640 && width < 1024) assert(box.art.right <= box.body.x + 1, "Landscape art overlaps copy");
+                else assert(box.art.bottom <= box.body.y + 1, "Stacked art overlaps copy");
+                geometry.push(box);
+              }
+              assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+              // Actual Tab traversal starting from the visible section, without activating
+              // any actions or creating a track, account, purchase or message.
+              await section.getByRole("button", {name: labels[0], exact:true}).focus();
+              await page.keyboard.press("Shift+Tab");
+              for (const label of labels) {
+                await page.keyboard.press("Tab");
+                const button = section.getByRole("button", {name:label,exact:true});
+                assert(await button.evaluate(el => document.activeElement === el && el.matches(":focus-visible")), "Keyboard target not reachable: "+label);
+                assert(await button.evaluate(el => getComputedStyle(el).outlineStyle !== "none" && parseFloat(getComputedStyle(el).outlineWidth) >= 2));
+                await button.scrollIntoViewIfNeeded();
+                await button.locator("xpath=ancestor::article").screenshot({path: `og-powers-results/${width}x${height}-${labels.indexOf(label)}.png`, animations:"disabled"});
+              }
+              await section.screenshot({path:`og-powers-results/${width}x${height}-section.png`,animations:"disabled"});
+              assert.deepEqual(errors, []);
+              results.push({width,height,geometry,keyboardTargets:labels.length});
+              console.log("OG POWERS VERIFIED", width, height, "3 real CTA targets");
+              await context.close();
+            }
+          } finally {
+            await browser.close();
+          }
+          await writeFile("og-powers-results/summary.json", JSON.stringify(results,null,2));
+          JS
+          node og-powers-check.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: og-powers-visual-results
+          path: og-powers-results/
+          if-no-files-found: warn
