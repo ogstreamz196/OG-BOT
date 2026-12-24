@@ -7,7 +7,6 @@ add to it before merging. See `CLAUDE.md` for the routine.
 
 <!-- One line per open task: who · branch · what · files it touches -->
 
-- Visual restoration · `dot/original-mode-cards` · #671 original shared mode-card proportions · `src/components/welcome/ModeCard.tsx`, own `.github/workflows/mode-card-fidelity.yml`, AGENTS ModeCard line, this log. No route/feature/art changes.
 
 
 
@@ -161,6 +160,8 @@ not built yet; the newest hand-over goes first. Formerly "Planned". -->
 ## Where things stand (handover)
 
 <!-- Whoever finishes a session updates this so the other Claude can pick up. -->
+
+- **Owner visual correction (2026-12-24, #672):** original shared mode card stacked/large row artwork proportions, spacing/typography and branding restored. Keep only measured complete descriptions, 44px floor (original larger targets retained), wrap and keyboard focus. Actual first two public CTA still visible at 390; original/previous/restored real public and compact fixture comparisons pass, all six first-row actual painted art captures byte-identical original/restored. [Full CI](https://github.com/ogstreamz196/OG-BOT/actions/runs/51649814040), [visual](https://github.com/ogstreamz196/OG-BOT/actions/runs/51649814010), [independent comparison](https://github.com/ogstreamz196/OG-BOT/actions/runs/51649814010/artifacts/17793383014) green. Existing actions/access/SEO untouched; root coordinates production release.
 
 - **Owner visual correction (2026-12-24, #670):** OG Powers restored to original pre-#652 section/card spacing, proportions, stacked arrangement, artwork background, inline CTA styling and original focus color. Existing artwork/actions/data and SEO unchanged; only invisible defensive wrap kept. Real signed-out original/previous/restored comparisons match original geometry exactly at 390/844/1440. [Full CI](https://github.com/ogstreamz196/OG-BOT/actions/runs/51644573690), [dedicated visual](https://github.com/ogstreamz196/OG-BOT/actions/runs/51644573683), [independent images](https://github.com/ogstreamz196/OG-BOT/actions/runs/51644573683/artifacts/17792451943) passed, original/restored phone and landscape byte-identical, desktop four decorative pixels. Root coordinates production release and live verification.
 
@@ -435,6 +436,11 @@ merged work, not open work.
   progress).
 
 ## Log
+
+### 2026-12-24 · Owner visual correction · #672 Original shared mode cards
+
+- Scope: `ModeCard.tsx`, current AGENTS mode-card presentation line, own test-only fidelity workflow. Restore exact pre-#651 `a2259588` artwork dimensions/breakpoint/layout, title/eyebrow sizing, body/CTA spacing, palette and artwork identity. No new graphics, route, labels, click callbacks, app visibility/access or SEO changes. Keep complete compact descriptions (original actual fixture clipped Carrom/3D/CoDUB/Squishy at 390 and CoDUB at 844/1440), only enforce 44px minimum for original smaller targets (`max(44px, original rem)` preserves original desktop 46.75px), wrap/focus. Public 390 first CTA bottom 818.5→819.48 of 844 still visible; compact 311.05→315.94, also visible. Original 844 art stack (public 378.75², compact 285.625×196.36) restored from prior 90px row; original public/compact CTA was already below fold at landscape height, preserves scroll behavior. Desktop original 170px computed art, public CTA bottom exact 790.6875, no change. All 54 restored card instances complete readable text/art/focus, ≥44px target, no overflow/browser exceptions. Existing labels/actions exact, local fixture callbacks only.
+- Visual QA initially detected blank first two rows in an offscreen landscape full-section capture, although image decode passed. Exact in-viewport painted-art checks compare original/current/restored source pixels before and after keyboard/scroll, and repaint first row before whole-section capture. Intermediate desktop comparison correctly caught one-pixel image displacement from unnecessarily reducing originally ~47px CTA; preserved original rem height and all six actual public first-row image captures now match original pixel reference exactly, 844 and desktop viewport byte-identical. No pixel-guard weakening. Exact source `13a132d`: [full 51649814040](https://github.com/ogstreamz196/OG-BOT/actions/runs/51649814040) and [dedicated 51649814010](https://github.com/ogstreamz196/OG-BOT/actions/runs/51649814010) green. Independent reviewer approved [final artifact](https://github.com/ogstreamz196/OG-BOT/actions/runs/51649814010/artifacts/17793383014). No real accounts, media, or remote traffic in comparison, no actions activated on actual site; root coordinates owner-authorized production release and independent live verification.
 
 ### 2026-12-24 · Owner visual correction · #670 Original OG Powers design
 
