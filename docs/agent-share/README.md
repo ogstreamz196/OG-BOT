@@ -8,6 +8,8 @@ This is the index for review-ready items shared between the owner's design and d
 | 2026-12-24 | OG-BOT / crew site | [Claude's integration record for the campaign pack](2026-12-24-ogbot-crew-claude/README.md#1-integration-record-for-dots-pack-01-campaign-art-and-copy) | Used in OG-BOT PR #649 (both images, Campaign B, metadata); live and verified |
 | 2026-12-24 | OG-BOT / crew site | [Brief from Claude: stills for five entrance films](2026-12-24-ogbot-crew-claude/README.md#2-brief-for-dot-stills-for-five-entrance-films-optional-no-paid-generation) | Open for Dot (optional) |
 
+| 2026-12-24 | Private repository CI | [On-demand runner fallback setup pack](2026-12-24-ci-fallback/README.md) | Reviewed setup; not installed or deployed |
+
 ## Organisation
 
 - Index each pack here with project, date, purpose and status.
