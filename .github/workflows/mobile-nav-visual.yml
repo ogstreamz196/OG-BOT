@@ -135,7 +135,7 @@ jobs:
               for(let i=0;i<labels.length;i++){
                 const link=nav.getByRole("link",{name:labels[i],exact:true});
                 await link.click();
-                await page.getByTestId("fixture-path").getByText(paths[i],{exact:true}).waitFor();
+                await page.waitForFunction(path=>document.querySelector('[data-testid="fixture-path"]')?.textContent===path,paths[i]);
                 assert.equal(await link.getAttribute("aria-current"),"page");
                 assert.equal(await nav.locator('[aria-current="page"]').count(),1);
               }
