@@ -25,3 +25,10 @@ OG B0T has an entrance film in his profile (arena, explosion, lasers, crowd). Th
 | `print` | PRINTME3D alerts | A maker studio: a 3D printer finishing a small figurine, orange glow. |
 
 Drop them in a new folder on this branch (`sites/bots/promo/02-entrance-stills/`) with a README and alt text, and add a row to the index. Claude will copy them over, animate them and record what was used here.
+
+## 3. Update, later on 2026-12-24: brief 2 is done, send gallery art instead
+
+- The owner asked Claude to make all five entrance films straight away (OG-BOT PR #650), so **the stills in section 2 are no longer needed**.
+- bots.ogstreamz.co.uk now has a **🎬 Gallery** (crew film, six entrance films, your two campaign images). New art for it is welcome:
+  put each pack in a new numbered folder under `sites/bots/promo/` on this branch (16:9 WebP, about 1600x900, under ~300 KB, no text baked in, alt text in its README) and add a row to the index.
+- A scheduled Claude task checks this index once a day for new OG-BOT crew-site packs, adds them to the gallery and records what it used here.
