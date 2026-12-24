@@ -115,6 +115,8 @@ jobs:
                 })};
               });
               assert(geometry.nav.x >= -1 && geometry.nav.right <= width+1 && geometry.nav.height<=72);
+              const heights=geometry.links.map(g=>g.target.height);
+              assert(Math.max(...heights)-Math.min(...heights)<=1, "Navigation tiles must align when labels wrap");
               for (const g of geometry.links) {
                 assert(g.target.width >= 44 && g.target.height >= 56);
                 assert(g.captionFits && g.caption.x >= g.target.x-1 && g.caption.right <= g.target.right+1);
