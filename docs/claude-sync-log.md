@@ -8,6 +8,7 @@ add to it before merging. See `CLAUDE.md` for the routine.
 <!-- One line per open task: who · branch · what · files it touches -->
 
 
+
 - Boss's Claude · (not started) · Leaving Lovable, steps 3–5 (plan and the
   2026-11-18 notes in `docs/lovable-exit-plan.md`). **Taken over from the
   partner's Claude (the Boss, 2026-11-18: "This will be main Claude").**
@@ -155,6 +156,8 @@ not built yet; the newest hand-over goes first. Formerly "Planned". -->
 ## Where things stand (handover)
 
 <!-- Whoever finishes a session updates this so the other Claude can pick up. -->
+
+- **Visual review (2026-12-24, web install icons):** #663. Distinct core skull/TV, Music record and Signals candlestick install marks, crisp simplified favicons, opaque 192/512 and maskable PNGs, 180 Apple touch assets and editable SVG sources. Existing manifest identity, scope, start, colors and install behavior retained. [Full CI](https://github.com/ogstreamz196/OG-BOT/actions/runs/51628407980), [visual CI](https://github.com/ogstreamz196/OG-BOT/actions/runs/51628408012), [independent contact sheets](https://github.com/ogstreamz196/OG-BOT/actions/runs/51628408012/artifacts/17785154527) green. Signed-out browser confirms actual sub-app manifest/icon labels after hydration. Native Android/iOS/store assets unchanged. Combined publication with #661 after Claude confirms compatibility; live asset verification pending.
 
 - **Visual review (2026-12-24, Music library filters):** #661. Wrapped touch-friendly filters, readable exact style labels and counts, visible keyboard focus, constrained popover. Existing own/community modes, callbacks and small/empty behavior retained. [Full CI](https://github.com/ogstreamz196/OG-BOT/actions/runs/51624711073), [visual CI](https://github.com/ogstreamz196/OG-BOT/actions/runs/51624710981), [18 screenshot artifact](https://github.com/ogstreamz196/OG-BOT/actions/runs/51624710981/artifacts/17784157489) passed. Isolated silent synthetic component, not full authenticated route; no media or account operations. Integration authorized, release separately verify editor/deployment compatibility. No edge or migration.
 
@@ -421,6 +424,13 @@ merged work, not open work.
   progress).
 
 ## Log
+
+### 2026-12-24 · Visual review · #663 Web install icon family
+
+- Scope: primary icon PNGs and 3 editable vector mark families in `public/icons/`, primary `public/favicon.png`, Music/Signals `public/manifests/` icon URL references, and `src/sub-apps/SubAppShell.tsx` head-only favicon/Apple link selection with cleanup. Main existing icon paths stay intact; Music and Signals get own icon directories. No names, IDs, start URLs, scopes, colors, install modes, permissions, auth/native policy, backend, payment or native signing/store packages changed. Original larger brand artwork remains in the app.
+- Design: unified metallic TV housing, simple high-contrast skull/sunglasses (Hub), record (Music), neutral chart candlesticks (Signals), and simpler favicon SVGs optimized at 16/32/64. Each install source has `install-icon.svg` and `install-icon-maskable.svg` with opaque background, safe mark entirely within the central 40% radius at maskable sizes; PNGs rendered at 192/512, Apple 180, favicon 64. Editable SVGs retained alongside PNGs; render at exact size using an SVG renderer, flatten opaque RGB PNG and re-run visual check.
+- Exact source `afcfcce`: [full CI 51628407980](https://github.com/ogstreamz196/OG-BOT/actions/runs/51628407980) TypeScript, Vitest, SEO/route/public SSR checks and production build passed; [visual CI 51628408012](https://github.com/ogstreamz196/OG-BOT/actions/runs/51628408012) passed all 18 unique opaque PNGs, exact dimensions, maskable radius, browser signed-out app-specific manifest/favicon/Apple metadata at 320×740 / 390×844 / 844×390 / 1440×900, no media requests in dedicated fixture. Independent final review [four sheets](https://github.com/ogstreamz196/OG-BOT/actions/runs/51628408012/artifacts/17785154527) passed, including tiny favicon distinction and unchanged large icons. Native OS install/store packaging was not tested. No real member data or media generation/playback; no paid service.
+- Owner authorizes compatible combined release of #661 + #663, coordinate Claude after editor exact. Verify actual production asset hashes/manifest references separately. Current primary SEO boundaries audited before release: six canonical public routes and sitemap, 138 public track URLs counted in track sitemap; signed-in route noindex still present. No crawler policy changes. Raw subdomain SSR head still shares main canonical/manifest until app-specific client hydration; separate SEO product-page decision remains.
 
 ### 2026-12-24 · Visual review · #661 Music library filters
 

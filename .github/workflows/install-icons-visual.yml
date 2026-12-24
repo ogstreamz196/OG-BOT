@@ -1,0 +1,133 @@
+name: Install icon visual verification
+on:
+  pull_request:
+    branches: [lovable-sync]
+    paths:
+      - "public/icons/**"
+      - "public/favicon.png"
+      - "public/manifest.webmanifest"
+      - "public/manifests/**"
+      - "src/sub-apps/SubAppShell.tsx"
+      - ".github/workflows/install-icons-visual.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: install-icons-visual-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  visual:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      VITE_SUPABASE_URL: http://127.0.0.1:1
+      SUPABASE_URL: http://127.0.0.1:1
+      VITE_SUPABASE_PUBLISHABLE_KEY: synthetic-test-key
+      SUPABASE_PUBLISHABLE_KEY: synthetic-test-key
+      VITE_PAYMENTS_CLIENT_TOKEN: synthetic-test-key
+      VITE_STRIPE_PUBLISHABLE_KEY: pk_test_synthetic
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: "1.5.0"
+      - run: bun install --frozen-lockfile
+      - run: bunx --no-install playwright install --with-deps chromium --only-shell
+      - name: Verify shipped raster files, maskable safe zones and browser icon references
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p install-icon-results
+          # Local-only contact sheet served beside the actual install assets.
+          cat > public/install-icon-fixture.html <<'HTML'
+          <!doctype html><html lang="en"><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>Web install icon comparison</title><link rel="icon" href="/favicon.png"><style>
+          *{box-sizing:border-box}body{margin:0;background:#0b0e15;color:#e8edf4;font-family:system-ui,sans-serif;padding:16px}h1{font-size:clamp(20px,3vw,28px);margin:0 0 4px}p{color:#a9b5c2;font-size:13px;margin:4px 0 16px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px;max-width:1100px;margin:auto}article{min-width:0;border:1px solid #3a4757;border-radius:16px;padding:12px;background:#151c26}h2{font-size:17px;margin:0 0 12px}.samples{display:flex;flex-wrap:wrap;align-items:end;gap:10px}figure{margin:0;display:grid;gap:4px;justify-items:center}figcaption{font-size:10px;color:#a9b5c2}img{display:block;object-fit:contain}.circle{border-radius:50%}.square{border-radius:22%}.samples+.samples{margin-top:12px;border-top:1px solid #2b3543;padding-top:12px}
+          </style></head><body><h1>OG B0T web install marks</h1><p>Actual shipped PNGs · desktop, phone and platform masks · 192 / 64 / 32 / 16 px</p><main class="grid"></main><script>
+          for(const [name,dir,fav] of [["OG B0T","/icons","/favicon.png"],["OG B0T Music","/icons/music","/icons/music/favicon.png"],["OG B0T Signals","/icons/signals","/icons/signals/favicon.png"]]){
+            const article=document.createElement("article");article.innerHTML="<h2>"+name+"</h2>";
+            for(const row of [[[dir+"/icon-192.png",192,"192",""],[fav,64,"64",""],[fav,32,"32",""],[fav,16,"16",""]],[[dir+"/icon-maskable-192.png",96,"Circle","circle"],[dir+"/icon-maskable-192.png",96,"Squircle","square"],[dir+"/apple-touch-icon.png",64,"Apple","square"]]]){
+              const section=document.createElement("div");section.className="samples";
+              for(const [src,size,label,cls] of row){const f=document.createElement("figure"),i=document.createElement("img"),c=document.createElement("figcaption");i.src=src;i.width=i.height=size;i.className=cls;i.alt=name+" "+label;c.textContent=label;f.append(i,c);section.append(f)}
+              article.append(section);
+            }
+            document.querySelector("main").append(article);
+          }
+          </script></body></html>
+          HTML
+          bunx --no-install vite dev --host 127.0.0.1 --port 8080 --strictPort > install-icon-preview.log 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 60); do
+            if curl --max-time 1 -fsS http://127.0.0.1:8080/robots.txt >/dev/null 2>&1; then break; fi
+            sleep 1
+          done
+          curl --max-time 10 -fsS http://127.0.0.1:8080/robots.txt >/dev/null
+          cat > install-icon-check.mjs <<'JS'
+          import assert from "node:assert/strict";
+          import {chromium} from "playwright";
+          import {writeFile} from "node:fs/promises";
+          const origin="http://127.0.0.1:8080";
+          const apps=[
+            ["OG B0T","OG B0T","/","/manifest.webmanifest",undefined,"/icons","/favicon.png","#0a0a1a"],
+            ["OG B0T Music","OG Music","/library","/manifests/og-music.webmanifest","/library?app=og-music","/icons/music","/icons/music/favicon.png","#0a0a0a"],
+            ["OG B0T Signals","OG Signals","/signals","/manifests/og-signals.webmanifest","/signals?app=og-signals","/icons/signals","/icons/signals/favicon.png","#0a0a0a"]
+          ];
+          const browser=await chromium.launch();
+          const results=[];
+          const seen=new Set();
+          try{
+            for(const [width,height] of [[320,740],[390,844],[844,390],[1440,900]]){
+              const context=await browser.newContext({viewport:{width,height},reducedMotion:"reduce",serviceWorkers:"block"});
+              await context.route("**/*",r=>new URL(r.request().url()).origin===origin&&r.request().resourceType()!=="media"&&!/\.(?:mp3|wav|ogg|m4a|aac|mp4|webm)(?:[?#]|$)/i.test(r.request().url())?r.continue():r.abort());
+              const page=await context.newPage();
+              const errors=[];
+              page.on("pageerror",e=>errors.push(e.message));
+              await page.goto(origin+"/install-icon-fixture.html",{waitUntil:"domcontentloaded"});
+              await page.waitForFunction(()=>document.images.length===21&&[...document.images].every(i=>i.complete&&i.naturalWidth>0));
+              assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+              assert.deepEqual(errors,[]);
+              const details=[];
+              for(const [name,short,start,manifest,id,dir,fav,color] of apps){
+                const m=await page.evaluate(async url=>{const r=await fetch(url);if(!r.ok)throw Error(url);return r.json()},manifest);
+                assert.equal(m.name,name);assert.equal(m.short_name,short);assert.equal(m.start_url,start);assert.equal(m.id,id);assert.equal(m.scope,"/");assert.equal(m.display,"standalone");assert.equal(m.orientation,"portrait");assert.equal(m.theme_color,color);assert.equal(m.background_color,color);
+                assert.deepEqual(m.icons.map(i=>[i.src,i.sizes,i.purpose,i.type]),[[dir+"/icon-192.png","192x192","any","image/png"],[dir+"/icon-512.png","512x512","any","image/png"],[dir+"/icon-maskable-192.png","192x192","maskable","image/png"],[dir+"/icon-maskable-512.png","512x512","maskable","image/png"]]);
+                for(const [src,size,mask] of [...m.icons.map(i=>[i.src,parseInt(i.sizes),i.purpose==="maskable"]),[dir+"/apple-touch-icon.png",180,false],[fav,64,false]]){
+                  const data=await page.evaluate(async ({src,mask})=>{
+                    const img=new Image();img.src=src;await img.decode();const n=img.naturalWidth,c=document.createElement("canvas");c.width=n;c.height=img.naturalHeight;const ctx=c.getContext("2d");ctx.drawImage(img,0,0);const a=ctx.getImageData(0,0,n,c.height).data;let transparent=0,brightOutside=0;
+                    for(let y=0;y<c.height;y++)for(let x=0;x<n;x++){const k=(y*n+x)*4;if(a[k+3]!==255)transparent++;if(mask&&Math.hypot(x+.5-n/2,y+.5-n/2)>n*.4&&Math.max(a[k],a[k+1],a[k+2])>84)brightOutside++;}
+                    return {width:n,height:c.height,transparent,brightOutside};
+                  },{src,mask});
+                  assert.equal(data.width,size);assert.equal(data.height,size);assert.equal(data.transparent,0);assert.equal(data.brightOutside,0,src+" maskable core outside safe circle");
+                  const response=await context.request.get(origin+src);
+                  assert.equal(response.status(),200);assert.match(response.headers()["content-type"],/image\/png/);
+                  const {createHash}=await import("node:crypto");const hash=createHash("sha256").update(await response.body()).digest("hex");if(width===320){assert(!seen.has(hash),src+" duplicate asset");seen.add(hash);}
+                  details.push({name,src,size,mask,...data,hash});
+                }
+              }
+              await page.screenshot({path:"install-icon-results/"+width+"x"+height+"-contact-sheet.png",fullPage:true,animations:"disabled"});
+              // Actual app signed-out metadata, no customer account/media or remote resource.
+              const head=[];
+              for(const [name,short,start,manifest,id,dir,fav] of apps){
+                const appPage=await context.newPage();
+                const route="/welcome"+(id?"?subapp="+(id.includes("og-music")?"og-music":"og-signals"):"?subapp=off");
+                await appPage.goto(origin+route,{waitUntil:"domcontentloaded"});
+                await appPage.waitForFunction(({manifest,fav,apple})=>document.querySelector('link[rel="manifest"]')?.getAttribute("href")===manifest&&document.querySelector('link[rel="icon"]')?.getAttribute("href")===fav&&document.querySelector('link[rel="apple-touch-icon"]')?.getAttribute("href")===apple,{manifest,fav,apple:dir+"/apple-touch-icon.png"});
+                head.push({name,manifest,fav,apple:dir+"/apple-touch-icon.png"});
+                await appPage.close();
+              }
+              results.push({width,height,details,head});console.log("INSTALL ICONS VERIFIED",width,height,details.length,head);
+              await context.close();
+            }
+          }finally{await browser.close();}
+          await writeFile("install-icon-results/summary.json",JSON.stringify(results,null,2));
+          JS
+          node install-icon-check.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: install-icon-results
+          path: install-icon-results/
+          if-no-files-found: warn

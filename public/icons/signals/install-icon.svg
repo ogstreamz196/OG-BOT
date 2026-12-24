@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-label="OG B0T Signals install icon">
+<defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#19212c"/><stop offset=".56" stop-color="#0c1018"/><stop offset="1" stop-color="#07090d"/></linearGradient><linearGradient id="metal" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#f0f3f6"/><stop offset=".42" stop-color="#aebbc9"/><stop offset="1" stop-color="#546170"/></linearGradient><linearGradient id="frame" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#c5cfda"/><stop offset=".28" stop-color="#5e6d7e"/><stop offset=".55" stop-color="#eff5fb"/><stop offset="1" stop-color="#454f60"/></linearGradient><radialGradient id="glow"><stop stop-color="#20c997" stop-opacity=".18"/><stop offset="1" stop-color="#20c997" stop-opacity="0"/></radialGradient></defs>
+<rect width="512" height="512" fill="#0b0e15"/><rect width="512" height="512" fill="url(#bg)"/>
+<circle cx="256" cy="250" r="220" fill="url(#glow)"/>
+<rect x="13" y="13" width="486" height="486" rx="104" fill="none" stroke="#232d3b" stroke-width="3"/>
+<g transform="translate(-30.72 -30.72) scale(1.12)">
+<path d="M209 143L175 104M303 143L337 104" stroke="#8d9cae" stroke-width="13" fill="none" stroke-linecap="round"/>
+<circle cx="175" cy="104" r="11" fill="#d4dfe9"/><circle cx="337" cy="104" r="11" fill="#d4dfe9"/>
+<path d="M188 358L180 380M324 358L332 380" stroke="#8e9cac" stroke-width="14" stroke-linecap="round"/>
+<rect x="117" y="145" width="278" height="216" rx="52" fill="#0a1017" stroke="url(#frame)" stroke-width="13"/>
+<rect x="135" y="163" width="242" height="180" rx="38" fill="#0b1019" stroke="#303c4c" stroke-width="5"/>
+<path d="M151 188Q160 175 177 175H335" stroke="#65b8e3" stroke-opacity=".75" stroke-width="5" fill="none" stroke-linecap="round"/>
+<path d="M185 305H327M185 213H327M185 259H327" stroke="#2d3542" stroke-width="4" stroke-linecap="round"/><g stroke-linecap="round" stroke-width="7"><path d="M206 220V303" stroke="#b9c8d6"/><path d="M256 201V287" stroke="#20c997"/><path d="M306 222V302" stroke="#e8414b"/></g><rect x="193" y="241" width="26" height="45" rx="4" fill="#b9c8d6"/><rect x="243" y="220" width="26" height="43" rx="4" fill="#20c997"/><rect x="293" y="245" width="26" height="40" rx="4" fill="#e8414b"/>
+<path d="M232 351H280" stroke="#20c997" stroke-width="7" stroke-linecap="round"/>
+</g></svg>
