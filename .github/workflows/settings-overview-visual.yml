@@ -151,11 +151,11 @@ jobs:
               assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
               // Real Tab sequence in the isolated fixture; no production links.
               await page.keyboard.press("Tab");
-              assert(await top.evaluate(e=>document.activeElement===e&&e.matches(":focus-visible")&&parseFloat(getComputedStyle(e).outlineWidth)>=2));
+              assert(await top.evaluate(e=>document.activeElement===e&&e.matches(":focus-visible")&&parseFloat(getComputedStyle(e).outlineWidth)>=2&&getComputedStyle(e).outlineStyle!=="none"));
               for(const [,label] of supplied){
                 await page.keyboard.press("Tab");
                 const link=nav.getByRole("link",{name:label,exact:true});
-                assert(await link.evaluate(e=>document.activeElement===e&&e.matches(":focus-visible")&&parseFloat(getComputedStyle(e).outlineWidth)>=2));
+                assert(await link.evaluate(e=>document.activeElement===e&&e.matches(":focus-visible")&&parseFloat(getComputedStyle(e).outlineWidth)>=2&&getComputedStyle(e).outlineStyle!=="none"));
               }
               const suffix=regular?"member":"pro";
               await nav.screenshot({path:`settings-overview-results/${width}x${height}-${suffix}-focus.png`,animations:"disabled"});
