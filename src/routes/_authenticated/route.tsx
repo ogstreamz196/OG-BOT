@@ -13,6 +13,7 @@ import { SubAppShell } from "@/sub-apps/SubAppShell";
 
 export const Route = createFileRoute("/_authenticated")({
   ssr: false,
+  head: () => ({ meta: [{ name: "robots", content: "noindex, nofollow" }] }),
   // Shown (also in the server's first HTML) while the app starts and checks the
   // sign-in, instead of a blank background on slow phones.
   pendingComponent: () => (
