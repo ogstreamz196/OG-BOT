@@ -7,6 +7,8 @@ add to it before merging. See `CLAUDE.md` for the routine.
 
 <!-- One line per open task: who · branch · what · files it touches -->
 
+- SEO review · `fix/rap-landing-entrypoints` · distinct rap landing links to existing guest wizard/Battle Zone, home discovery, and regression · `src/routes/styles.rap.tsx`, `src/routes/welcome.tsx`, `src/components/seo/WelcomeSeoFallback.tsx`, `scripts/seo-routes-check.mjs`, AGENTS and sync log.
+
 - Boss's Claude · (not started) · Leaving Lovable, steps 3–5 (plan and the
   2026-11-18 notes in `docs/lovable-exit-plan.md`). **Taken over from the
   partner's Claude (the Boss, 2026-11-18: "This will be main Claude").**
