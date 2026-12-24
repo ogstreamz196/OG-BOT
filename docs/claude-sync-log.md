@@ -7,6 +7,8 @@ add to it before merging. See `CLAUDE.md` for the routine.
 
 <!-- One line per open task: who · branch · what · files it touches -->
 
+- Visual restoration · `dot/original-install-art` · #667 owner correction: exact original mascot install artwork · `public/favicon.png`, `public/icons/`, our dedicated `.github/workflows/install-icons-visual.yml`, this log. No manifest identity or other UI changes.
+
 
 
 
