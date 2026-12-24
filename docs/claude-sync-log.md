@@ -7,6 +7,8 @@ add to it before merging. See `CLAUDE.md` for the routine.
 
 <!-- One line per open task: who · branch · what · files it touches -->
 
+- Visual restoration · `dot/original-mode-cards` · #671 original shared mode-card proportions · `src/components/welcome/ModeCard.tsx`, own `.github/workflows/mode-card-fidelity.yml`, AGENTS ModeCard line, this log. No route/feature/art changes.
+
 
 
 
