@@ -160,6 +160,7 @@ jobs:
           const community=params.get("fixture")==="community";
           const empty=params.get("fixture")==="empty";
           const small=params.get("fixture")==="small";
+          const normal=params.get("fixture")==="normal";
           const styles=empty?[]:["Placeholder style A","PlaceholderStyleLabelABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890","Placeholder style C"];
           function Fixture(){
             const [mode,setMode]=useState<LibraryFilterMode>(community?"unlocked":"all");
@@ -169,7 +170,7 @@ jobs:
               <div className="mx-auto max-w-2xl space-y-3 pb-10">
                 <h1 className="font-display text-xl">Synthetic library filters</h1>
                 <p className="text-xs text-muted-foreground">Placeholder counts and labels only. No songs or audio.</p>
-                <LibraryFilters mode={mode} onModeChange={next=>{setMode(next);setCalls(c=>[...c,"mode:"+next]);}} styles={styles} selectedStyle={selectedStyle} onStyleChange={next=>{setStyle(next);setCalls(c=>[...c,"style:"+next]);}} allCount={small?2:12345} unlockedCount={1234} lockedCount={11111} hideAll={community}/>
+                <LibraryFilters mode={mode} onModeChange={next=>{setMode(next);setCalls(c=>[...c,"mode:"+next]);}} styles={styles} selectedStyle={selectedStyle} onStyleChange={next=>{setStyle(next);setCalls(c=>[...c,"style:"+next]);}} allCount={small?2:normal?12:12345} unlockedCount={normal?8:1234} lockedCount={normal?4:11111} hideAll={community}/>
                 <div className="rounded-xl border border-border bg-card p-3 text-sm text-muted-foreground">Empty synthetic track area.</div>
                 <output id="calls" className="sr-only">{JSON.stringify(calls)}</output>
               </div>
@@ -265,8 +266,10 @@ jobs:
                 ["settings","/settings-overview-fixture.html",'#fixture-main > div'],
                 ["settings-standard","/settings-overview-fixture.html?fixture=standard",'#fixture-main > div'],
                 ["library","/library-filter-fixture.html",'[aria-label="Filter tracks"]'],
-                ["library-community","/library-filter-fixture.html?fixture=community",'[aria-label="Filter tracks"]']
+                ["library-community","/library-filter-fixture.html?fixture=community",'[aria-label="Filter tracks"]'],
+                ["library-normal","/library-filter-fixture.html?fixture=normal",'[aria-label="Filter tracks"]']
               ]){
+                if(module==="library-normal"&&width>=768)continue;
                 const context=await browser.newContext({viewport:{width,height},reducedMotion:"reduce",serviceWorkers:"block"});
                 const blocked=[];
                 await context.route("**/*",r=>{const q=r.request();if(new URL(q.url()).origin===origin&&q.resourceType()!=="media"&&!/\.(?:mp3|wav|ogg|m4a|aac|mp4|webm)(?:[?#]|$)/i.test(q.url()))return r.continue();blocked.push(q.resourceType());return r.abort()});
