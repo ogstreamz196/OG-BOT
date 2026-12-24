@@ -405,6 +405,8 @@ merged work, not open work.
 
 ## Log
 
+- 2026-12-24 · Boss's Claude · #645 · **PRINTME3D alerts joins OG B0T's workers, and bots.ogstreamz.co.uk is live.** `EXTERNAL_WORKERS` lists the PRINTME3D bot (Gaffer rule, start-link join; it lives in the PRINTME3D repo and the hub). New `sites/bots/` Worker serves the crew page (see AGENTS.md). Still to do: the Boss saves `PRINTME3D_TELEGRAM_BOT_TOKEN` on the hub, then links it from print.ogbot.co.uk/dashboard (📲 Telegram).
+
 ### 2026-12-24 · SEO review · #643 Authenticated application routes opt out of indexing
 The authenticated layout and its password-change child now emit `noindex, nofollow`; / retains its existing /welcome canonical, and public pages remain indexable with one canonical. No changes to authentication, business rules, database, trading, payment or crawler-consent policy. Added `scripts/seo-routes-check.mjs` and a PR verification workflow using a synthetic backend. CI [51482469727](https://github.com/ogstreamz196/OG-BOT/actions/runs/51482469727) passed TypeScript, full Vitest, route audit, 13 raw HTML checks, 3 viewport browser checks (hydration, public metadata, no horizontal overflow and guest redirect), six screenshots and production build. Publish and independent live check still pending.
 
