@@ -41,6 +41,13 @@ jobs:
           mkdir -p mode-card-results
           # The actual component receives the already-established compact member copy and art.
           # This job-local fixture has no account, real routing, game actions or media.
+          cat > vite.mode-card.config.ts <<'JS'
+          import {defineConfig} from "vite";
+          import react from "@vitejs/plugin-react";
+          import tailwindcss from "@tailwindcss/vite";
+          import path from "node:path";
+          export default defineConfig({plugins:[react(),tailwindcss()],resolve:{alias:{"@":path.resolve(process.cwd(),"src")}}});
+          JS
           cat > mode-card-fixture.html <<'HTML'
           <!doctype html><html lang="en"><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>Compact mode card fixture</title><link rel="icon" href="data:,"><style>@media(min-width:768px) and (max-width:1023px){#fixture-main{width:calc(100% - 220px);margin-left:220px}}</style></head><body><div id="root"></div><script type="module" src="/mode-card-fixture.tsx"></script></body></html>
           HTML
@@ -71,7 +78,8 @@ jobs:
           import assert from "node:assert/strict";
           import {chromium} from "playwright";
           import {writeFile} from "node:fs/promises";
-          const origin="http://127.0.0.1:"+process.env.MODE_PORT;
+          const appOrigin="http://127.0.0.1:"+process.env.MODE_PORT;
+          const fixtureOrigin="http://127.0.0.1:"+process.env.MODE_FIXTURE_PORT;
           const variant=process.env.MODE_VARIANT;
           const strict=variant==="restored";
           const browser=await chromium.launch();
@@ -80,6 +88,7 @@ jobs:
           try{
             for(const [width,height] of [[390,844],[844,390],[1440,900]]){
               for(const type of ["public","compact"]){
+                const origin=type==="public"?appOrigin:fixtureOrigin;
                 const context=await browser.newContext({viewport:{width,height},reducedMotion:"reduce",serviceWorkers:"block"});
                 await context.route("**/*",route=>{const r=route.request();return new URL(r.url()).origin===origin&&r.resourceType()!=="media"&&!/\.(?:mp3|wav|ogg|m4a|aac|mp4|webm)(?:[?#]|$)/i.test(r.url())?route.continue():route.abort()});
                 await context.routeWebSocket("**/*",ws=>{if(new URL(ws.url()).host===new URL(origin).host)ws.connectToServer();else ws.close()});
@@ -137,22 +146,31 @@ jobs:
           previous=6f369719f172abee20cd6f77abb3c6110cca9478
           restored=$(git rev-parse HEAD)
           port=8080
+          fixture_port=8090
           for variant in original previous restored; do
             case "$variant" in original) revision=$original;; previous) revision=$previous;; restored) revision=$restored;; esac
             git show "$revision:src/components/welcome/ModeCard.tsx" > src/components/welcome/ModeCard.tsx
             bunx --no-install vite dev --host 127.0.0.1 --port "$port" --strictPort > "mode-card-$variant-preview.log" 2>&1 &
             server=$!
-            trap 'kill "$server" 2>/dev/null || true' EXIT
+            bunx --no-install vite dev --config vite.mode-card.config.ts --host 127.0.0.1 --port "$fixture_port" --strictPort > "mode-card-$variant-fixture.log" 2>&1 &
+            fixture_server=$!
+            trap 'kill "$server" "$fixture_server" 2>/dev/null || true' EXIT
             for attempt in $(seq 1 60); do
               if curl --max-time 1 -fsS "http://127.0.0.1:$port/robots.txt" >/dev/null 2>&1; then break; fi
               sleep 1
             done
             curl --max-time 10 -fsS "http://127.0.0.1:$port/robots.txt" >/dev/null
-            MODE_VARIANT="$variant" MODE_PORT="$port" node mode-card-check.mjs
-            kill "$server" 2>/dev/null || true
-            wait "$server" 2>/dev/null || true
+            for attempt in $(seq 1 60); do
+              if curl --max-time 1 -fsS "http://127.0.0.1:$fixture_port/mode-card-fixture.html" >/dev/null 2>&1; then break; fi
+              sleep 1
+            done
+            curl --max-time 10 -fsS "http://127.0.0.1:$fixture_port/mode-card-fixture.html" >/dev/null
+            MODE_VARIANT="$variant" MODE_PORT="$port" MODE_FIXTURE_PORT="$fixture_port" node mode-card-check.mjs
+            kill "$server" "$fixture_server" 2>/dev/null || true
+            wait "$server" "$fixture_server" 2>/dev/null || true
             trap - EXIT
             port=$((port+1))
+            fixture_port=$((fixture_port+1))
           done
           node --input-type=module <<'JS'
           import assert from "node:assert/strict";
