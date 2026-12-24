@@ -3,8 +3,17 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>OG B0T Crew · meet the bots</title>
-<meta name="description" content="Meet OG B0T and the worker bots that run the OGSTREAMZ apps: what each one does, what it's great at and where it slips up.">
+<title>Meet the OG B0T Crew | OGSTREAMZ</title>
+<meta name="description" content="Meet OG B0T and his five workers across OGSTREAMZ. Explore the crew's profiles, roles, personalities and the Gaffer's golden rule.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://bots.ogstreamz.co.uk/">
+<meta property="og:title" content="Meet the OG B0T Crew | OGSTREAMZ">
+<meta property="og:description" content="One Gaffer. Five workers. Zero days off. Find out who's who.">
+<meta property="og:image" content="https://bots.ogstreamz.co.uk/img/crew-campaign-hero.webp">
+<meta property="og:image:width" content="1600">
+<meta property="og:image:height" content="900">
+<meta property="og:image:alt" content="The six OG B0T crew mascots stand on a dark stage beneath gold spotlights, with blue flames and their distinctive equipment.">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#070b16">
 <style>
   :root {
@@ -20,7 +29,8 @@
   .wrap { max-width: 1120px; margin: auto; padding: 0 18px; }
   header { position: sticky; top: 0; z-index: 5; backdrop-filter: blur(14px); background: rgba(7,11,22,.72); border-bottom: 1px solid var(--line); }
   header .wrap { display: flex; align-items: center; gap: 12px; height: 60px; }
-  .logo { font-weight: 900; letter-spacing: .04em; font-size: 20px; }
+  .logo { font-weight: 900; letter-spacing: .04em; font-size: 20px; white-space: nowrap; }
+  @media (max-width: 520px) { .live { font-size: 12px; text-align: right; } }
   .logo b { color: var(--coin); }
   .live { margin-left: auto; font-size: 13px; color: var(--muted); display: flex; align-items: center; gap: 8px; }
   .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--good); box-shadow: 0 0 0 0 rgba(52,211,153,.6); animation: ping 2s infinite; }
@@ -39,6 +49,14 @@
   .film video { width: 100%; height: 100%; object-fit: cover; display: block; }
   .film button { position: absolute; right: 12px; bottom: 12px; border: 1px solid var(--line); background: rgba(7,11,22,.7); color: var(--fg); border-radius: 999px; padding: 7px 13px; font: inherit; font-size: 13px; cursor: pointer; }
   .film small { position: absolute; left: 14px; bottom: 14px; color: var(--muted); font-size: 12px; text-shadow: 0 1px 4px #000; }
+  .promo { display: grid; grid-template-columns: minmax(0, 340px) 1fr; gap: 28px; align-items: center; border: 1px solid rgba(245,182,46,.3); border-radius: 24px; padding: 22px; margin: 0 0 28px;
+    background: linear-gradient(135deg, rgba(245,182,46,.08), rgba(255,255,255,.03)); }
+  .promo img { width: 100%; height: auto; aspect-ratio: 2/3; border-radius: 18px; display: block; box-shadow: 0 24px 60px -30px rgba(245,182,46,.45); }
+  .promo .eyebrow { font-size: 12px; letter-spacing: .16em; color: var(--coin2); font-weight: 800; }
+  .promo h2 { font-size: clamp(28px, 4.5vw, 44px); line-height: 1.08; margin: 8px 0 12px; font-weight: 900; }
+  .promo p { color: var(--muted); font-size: 17px; margin: 0 0 18px; }
+  .promo a.cta { display: inline-block; text-decoration: none; font-weight: 800; color: #1a1200; background: linear-gradient(90deg, var(--coin), var(--coin2)); padding: 12px 20px; border-radius: 12px; }
+  @media (max-width: 720px) { .promo { grid-template-columns: 1fr; } .promo img { max-width: 360px; margin: auto; } }
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 18px; padding: 26px 0 40px; }
   .card { position: relative; background: var(--card); border: 1px solid var(--line); border-radius: 22px; overflow: hidden; box-shadow: 0 20px 50px -30px rgba(0,0,0,.8);
     transition: transform .25s, border-color .25s, box-shadow .25s; cursor: pointer; outline: none; }
@@ -113,6 +131,16 @@
   </section>
 
   <section class="grid" id="grid" aria-label="Bots"></section>
+
+  <section class="promo" aria-labelledby="promo-title">
+    <img src="/img/crew-campaign-portrait.webp" width="1024" height="1536" loading="lazy" alt="OG B0T stands in the foreground with the friendly golden CoDUB robot and four distinct workers behind him.">
+    <div>
+      <div class="eyebrow">THE OGSTREAMZ CREW</div>
+      <h2 id="promo-title">Clocked in. Never clocked out.</h2>
+      <p>Behind the scenes, the OG B0T crew each have their own job. Get to know their strengths, quirks and the Gaffer's golden rule.</p>
+      <a class="cta" href="#grid">See who's on the crew</a>
+    </div>
+  </section>
 
   <section class="crew">
     <h2>The chain of command</h2>
