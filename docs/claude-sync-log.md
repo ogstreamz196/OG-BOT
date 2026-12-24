@@ -7,6 +7,8 @@ add to it before merging. See `CLAUDE.md` for the routine.
 
 <!-- One line per open task: who · branch · what · files it touches -->
 
+- Visual restoration · `dot/original-og-powers` · #669 original OG Powers visual layout · `src/components/welcome/OgPowers.tsx`, OG Powers CSS block in `src/styles.css`, own `.github/workflows/og-powers-visual.yml`, this log. No route/CTA logic or artwork replacement.
+
 
 
 
