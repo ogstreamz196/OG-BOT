@@ -7,8 +7,6 @@ add to it before merging. See `CLAUDE.md` for the routine.
 
 <!-- One line per open task: who · branch · what · files it touches -->
 
-- SEO review · `fix/private-route-indexing` (#643) · authenticated-route robots metadata and SEO regression; verification/publish pending · `src/routes/_authenticated/route.tsx`, `src/routes/_authenticated/change-password.tsx`, `scripts/seo-routes-check.mjs`, `.github/workflows/seo-routes.yml`, AGENTS and sync log.
-
 - Boss's Claude · (not started) · Leaving Lovable, steps 3–5 (plan and the
   2026-11-18 notes in `docs/lovable-exit-plan.md`). **Taken over from the
   partner's Claude (the Boss, 2026-11-18: "This will be main Claude").**
@@ -152,6 +150,8 @@ not built yet; the newest hand-over goes first. Formerly "Planned". -->
 ## Where things stand (handover)
 
 <!-- Whoever finishes a session updates this so the other Claude can pick up. -->
+
+- **SEO review (2026-12-24, private route indexing):** #643. Authenticated routes emit `noindex, nofollow` in raw server HTML, public routes retain indexable metadata and their canonicals, and signed-out guests still land on /welcome. CI run [51482469727](https://github.com/ogstreamz196/OG-BOT/actions/runs/51482469727) passed TypeScript, Vitest, route audit, rendered SEO and Chromium checks at 390×844, 844×390 and 1440×900, screenshot upload and production build. Pending release: merge to lovable-sync, Lovable Publish → Update, then verify live HTML; no edge function or database change in #643.
 
 - **Boss's Claude (2026-12-23, lost songs + double refunds):** #641. Needs Publish → Update and these edge functions
   deployed: suno-generate, suno-callback, suno-cancel, admin-reprocess.
@@ -404,6 +404,9 @@ merged work, not open work.
   progress).
 
 ## Log
+
+### 2026-12-24 · SEO review · #643 Authenticated application routes opt out of indexing
+The authenticated layout and its password-change child now emit `noindex, nofollow`; / retains its existing /welcome canonical, and public pages remain indexable with one canonical. No changes to authentication, business rules, database, trading, payment or crawler-consent policy. Added `scripts/seo-routes-check.mjs` and a PR verification workflow using a synthetic backend. CI [51482469727](https://github.com/ogstreamz196/OG-BOT/actions/runs/51482469727) passed TypeScript, full Vitest, route audit, 13 raw HTML checks, 3 viewport browser checks (hydration, public metadata, no horizontal overflow and guest redirect), six screenshots and production build. Publish and independent live check still pending.
 
 ### 2026-12-23 · Boss's Claude · #642 CoDUB worker on the Intel: Claude builds ideas sent from Telegram
 The Boss: "switch over to my Intel ... If its powered off then the send to claude button on telegram responds with status message asking me to do it manually or turn on Intel", then "Yes to both, build it all". New `tools/signal-engine/codub-worker.ts` in the engine (AGENTS.md has how it works), `CoDUB-Claude-setup.bat` for the one-time setup on the Intel, `hub-key` action on `/api/public/signal-engine` for engines paired before the hub key was in `ENGINE_ENV`, beat field `codub`. Tests `src/lib/codub-worker.test.ts`. No migration (the queue is `codub.claude_jobs` in the hub, applied from the CoDUB repo). The engine picks it up by itself within 5 minutes of publishing.
