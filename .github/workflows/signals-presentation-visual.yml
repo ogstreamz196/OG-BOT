@@ -47,7 +47,7 @@ jobs:
           });
           JS
           cat > signals-presentation-fixture.html <<'HTML'
-          <!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"><title>Isolated Signals presentation fixture</title><style>@media (min-width:768px) and (max-width:1023px){#fixture-main{width:calc(100% - 220px);margin-left:220px}}</style></head><body><div id="root"></div><script type="module" src="/signals-presentation-fixture.tsx"></script></body></html>
+          <!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"><title>Isolated Signals presentation fixture</title><link rel="icon" href="data:,"><style>@media (min-width:768px) and (max-width:1023px){#fixture-main{width:calc(100% - 220px);margin-left:220px}}</style></head><body><div id="root"></div><script type="module" src="/signals-presentation-fixture.tsx"></script></body></html>
           HTML
           cat > signals-presentation-fixture.tsx <<'JS'
           import React, {useState} from "react";
@@ -173,7 +173,7 @@ jobs:
               assert(await refresh.evaluate(e=>document.activeElement===e && e.matches(":focus-visible")));
               assert(await refresh.evaluate(e=>parseFloat(getComputedStyle(e).outlineWidth)>=2));
               await page.keyboard.press("Enter");
-              await page.getByTestId("fixture-count").getByText("Synthetic refresh actions: 1",{exact:true}).waitFor();
+              await page.waitForFunction(()=>document.querySelector('[data-testid="fixture-count"]')?.textContent==="Synthetic refresh actions: 1");
               await page.screenshot({path:`signals-presentation-results/${width}x${height}-full.png`,fullPage:true,animations:"disabled"});
               await hero.screenshot({path:`signals-presentation-results/${width}x${height}-hero.png`,animations:"disabled"});
               await page.getByTestId("two-stats").screenshot({path:`signals-presentation-results/${width}x${height}-account.png`,animations:"disabled"});
