@@ -84,7 +84,7 @@ jobs:
                 console.log("Render diagnosis", JSON.stringify({url:page.url(),headings:await page.locator("h1,h2").allTextContents(),errors}));
                 throw error;
               }
-              assert((await section.locator("#og-powers-title").innerText()).includes("Unleash your OG powers"));
+              assert((await section.locator("#og-powers-title").textContent()).includes("Unleash your OG powers"));
               const articles = section.locator("article.og-power-card");
               assert.equal(await articles.count(), 3);
               const labels = ["Enter Battle Zone", "Create a Track", "Start Earning"];
@@ -117,6 +117,7 @@ jobs:
                     reduced:getComputedStyle(el).animationName === "none",
                   };
                 });
+                console.log("Card geometry", width, height, i, JSON.stringify(box));
                 assert(box.button.height >= 44 && box.button.width >= 44, "Touch target too small");
                 assert(box.labelFits && box.textFits && box.titleFits && box.imageOK && box.reduced);
                 assert(box.card.x >= -1 && box.card.right <= width + 1, "Horizontal clipping");
