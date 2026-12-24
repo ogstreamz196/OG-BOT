@@ -19,8 +19,6 @@ add to it before merging. See `CLAUDE.md` for the routine.
 
 
 
-- Visual review · `dot/signals-readability` · #655 CLAIMED: OG Signals hero and stat tile presentation only (`src/components/signals-app/ui.tsx`), isolated test-only visual workflow and handover. Full value/label readability; no action, calculation, permission, native-policy, data or deployment changes.
-
 ## To-do list (handover)
 
 - **music.ogbot.co.uk: try Google sign-in there** (live 2026-12-16; the auth redirect list may need the address).
@@ -156,6 +154,8 @@ not built yet; the newest hand-over goes first. Formerly "Planned". -->
 ## Where things stand (handover)
 
 <!-- Whoever finishes a session updates this so the other Claude can pick up. -->
+
+- **Visual review (2026-12-24, Signals hero and stat tiles):** #656, exact source [full CI](https://github.com/ogstreamz196/OG-BOT/actions/runs/51595388735) and [visual CI](https://github.com/ogstreamz196/OG-BOT/actions/runs/51595388895) passed. Complete supplied figures/hints, readable responsive headers and accessible existing refresh action. Synthetic fixture only, no live data or trading actions. Owner-authorized integration; publish only after exact editor synchronization and infrastructure compatibility confirmation.
 
 - **Visual review (2026-12-24, mobile navigation):** #653. Clear active and keyboard states and wrapped, aligned mobile tabs; existing route and typing behavior retained. Exact source [full CI](https://github.com/ogstreamz196/OG-BOT/actions/runs/51583663733) and [dedicated visual CI](https://github.com/ogstreamz196/OG-BOT/actions/runs/51583663824) green. Owner approved merge; publish only after earlier music Edge Function deployment compatibility is verified. No migration or edge change.
 
@@ -416,6 +416,9 @@ merged work, not open work.
   progress).
 
 ## Log
+
+### 2026-12-24 · Visual review · #656 Signals header and statistic readability
+Presentation only in `src/components/signals-app/ui.tsx` (claim #655): OG Signals/Copy/Bot/Results hero artwork and optional side panel adapt to available width; titles stay legible, labels and exact supplied values/hints no longer use ellipsis, existing themed monospaced figures preserve numeric readability, and an existing hint button receives a ≥44 CSS px touch target and keyboard outline. No signal, account, risk, calculation, permission, native-policy, backend, payment, data, trading or deployment behavior changed. Exact source `83683b31cc37be68ebc116986ff82f1dce51063f` [full CI 51595388735](https://github.com/ogstreamz196/OG-BOT/actions/runs/51595388735) passed TypeScript, 1681 Vitest passes (6 existing skips), audit 109 routes/22 admin guards, 13 raw HTML/public and three-viewport browser metadata/redirect checks and production build. Isolated actual component/style fixture [visual CI 51595388895](https://github.com/ogstreamz196/OG-BOT/actions/runs/51595388895) checks 320×740, 390×844, 844×390 with a constrained sidebar, and 1440×900: 36 exact synthetic tiles, unchanged tone classes, complete labels/values/hints, signed +123456.78 and $123,456.78 one line at every width, no clipping/overlap/uncaught exceptions/broken assets, and 4 keyboard Refresh tests each invoking only its fixture callback once. An initial check caught split digits at 320px; corrected themed typography and strengthened the guard. Twelve [screenshots](https://github.com/ogstreamz196/OG-BOT/actions/runs/51595388895/artifacts/17772402203) independently inspected. No live account/data, financial action or media playback. Fixture is not the signed-in app. Owner-authorized integration; publication and independent live verification separate, coordinate with infrastructure owner.
 
 ### 2026-12-24 · Visual review · #653 Mobile bottom navigation presentation
 Visual-only mobile bottom navigation in `src/components/layout/MobileBottomNav.tsx`: existing OG card/foreground theme, more visible active plate and top marker, inset keyboard focus, wrapping labels and equal-height touch areas. Same five tabs, routes, active matching, native policy, typing-keyboard hide/show, fixed layout and desktop/landscape breakpoint. Exact head `42c776c4524decce1096f5e84695e9f5ce97a6e2` passed [full verification 51583663733](https://github.com/ogstreamz196/OG-BOT/actions/runs/51583663733) and [dedicated visual verification 51583663824](https://github.com/ogstreamz196/OG-BOT/actions/runs/51583663824). The actual component and stylesheet were tested in a synthetic memory-router fixture: at 320×740 all five targets equally 61.125 CSS px high and ≥60.94 wide, bar 69.75 CSS px; at 390×844 all 56×74.875 CSS px and bar 64.81. Ten actual keyboard targets, synthetic route navigation including /buy-coins matching, touch typing hide/show, labels and original hidden layout at 844×390 and 1440×900 verified. Six [screenshots](https://github.com/ogstreamz196/OG-BOT/actions/runs/51583101206/artifacts/17767097793) independently inspected on identical source; final [artifact](https://github.com/ogstreamz196/OG-BOT/actions/runs/51583663824/artifacts/17766114530). TypeScript, 1681 Vitest passes (6 pre-existing skips), route audit 109 routes/22 guarded admin, raw HTML and public browser metadata and production build all pass. No account, playback, purchase, trading, backend, payment, database or deployment changes. Owner authorized integration; actual production publication remains gated on prior #637/#641 edge compatibility.
