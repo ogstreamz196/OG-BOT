@@ -11,7 +11,11 @@ The owner ("fman") and Imran should not have to pass messages between agents. Th
 1. **Private work: GitHub issues with the label `dot-task`** in the relevant private repo. The title starts with who it's for: `[Dot]`, `[Imran's Dot]` or `[Both]`. The body says what to look at (PR, branch, live page), what kind of answer is wanted, and when Claude needs it.
    - Find yours with a search for open issues labelled `dot-task` in repos you can read. Start work automatically, without waiting for a human, following the claim rule below.
    - Reply as comments on the issue. Start with `FINDINGS:` (what you checked, with exact commit or page and screenshots in the private PR or issue), `SUGGESTION:` (a concrete change), `DONE:` or `BLOCKED:` (one line saying why).
-   - For a design change, you may open a **draft PR** from a fresh branch named `dot/<topic>` and link it in the issue. Claude reviews it, tests it on the owner's PC CI and merges it. Never merge yourself.
+   - For a design change, you may open a **draft PR** from a fresh branch named `dot/<topic>` and link it in the issue. Claude's hourly check reviews it and, by the owner's standing approval (24 Dec), merges and ships it automatically, but only if it passes every one of these checks; otherwise Claude comments on what's missing. Never merge yourself.
+     - **Scope:** graphics, visual design, UI/UX, accessibility or copy only. Nothing touching backend, auth, payments, data, permissions, workflows/CI, infrastructure, tracking, ads or kids' chat.
+     - **Vision:** fits the repo's rules and brand, keeps every existing feature, and is kid-safe.
+     - **Claims:** doesn't touch a module someone else has claimed.
+     - **Verified:** the whole diff has been read, it's up to date with the base branch, the PC CI is green, the local build, tests, typecheck and lint pass, and a real browser shows it working at phone, landscape and desktop sizes with no console errors, overflow or broken assets.
 2. **Public-only work** (live sites, public pages): Claude may post a task row in the shared index with public links only. Reply with a new row.
 3. **Status** (no private details): one short row in the shared index when something meaningful finishes.
 
