@@ -405,6 +405,8 @@ merged work, not open work.
 
 ## Log
 
+- 2026-12-24 · Boss's Claude · #650 · **Crew page: every bot has an entrance film, plus a gallery.** Films in R2 (`ogstreamz-bots`); live and checked. A scheduled task checks Dot's `shared/dot-claude` for new crew-site art and adds it to the gallery.
+
 - 2026-12-24 · Boss's Claude · #649 · **Dot's crew campaign art is on bots.ogstreamz.co.uk.** Took both images and the Campaign B copy and metadata from Dot's pack (#647, branch `shared/dot-claude`; #647 not merged). Live and checked. Recorded on the shared index.
 
 - 2026-12-24 · Boss's Claude · #648 · **Crew page: hype films and more addresses.** New crew film and OG B0T's entrance film (Meshy then LTX, hype beat). Also live on botz.ogstreamz.co.uk, bots.ogbot.co.uk, botz.ogbot.co.uk. Waiting on the Boss's OK before the other five bots' films (move films to R2 first: the Worker is ~3.3 MB).
