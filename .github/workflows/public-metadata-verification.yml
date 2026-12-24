@@ -1,0 +1,105 @@
+name: Public metadata verification
+on:
+  pull_request:
+    branches: [lovable-sync]
+    paths:
+      - "public/llms.txt"
+      - "public/manifest.webmanifest"
+      - ".github/workflows/public-metadata-verification.yml"
+permissions:
+  contents: read
+concurrency:
+  group: public-metadata-verification-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  metadata:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      VITE_SUPABASE_URL: http://127.0.0.1:1
+      SUPABASE_URL: http://127.0.0.1:1
+      VITE_SUPABASE_PUBLISHABLE_KEY: synthetic-test-key
+      SUPABASE_PUBLISHABLE_KEY: synthetic-test-key
+      VITE_PAYMENTS_CLIENT_TOKEN: synthetic-test-key
+      VITE_STRIPE_PUBLISHABLE_KEY: pk_test_synthetic
+      BASE_SHA: ${{ github.event.pull_request.base.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: "1.5.0"
+      - run: bun install --frozen-lockfile
+      - name: Verify public copy and served metadata without changing access or crawler consent
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p public-metadata-results
+          bunx --no-install vite dev --host 127.0.0.1 --port 8080 --strictPort > public-metadata-preview.log 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 60); do
+            if curl --max-time 1 -fsS http://127.0.0.1:8080/robots.txt >/dev/null 2>&1; then break; fi
+            sleep 1
+          done
+          curl --max-time 10 -fsS http://127.0.0.1:8080/robots.txt >/dev/null
+          cat > public-metadata-check.mjs <<'JS'
+          import assert from "node:assert/strict";
+          import {execFileSync} from "node:child_process";
+          import {readFileSync,writeFileSync} from "node:fs";
+          const origin="http://127.0.0.1:8080";
+          const base=process.env.BASE_SHA;
+          assert.match(base,/^[a-f0-9]{40}$/);
+          const previous=path=>execFileSync("git",["show",base+":"+path],{encoding:"utf8"});
+          const current=path=>readFileSync(path,"utf8");
+          const served=async path=>{
+            const r=await fetch(origin+path,{redirect:"manual"});
+            assert.equal(r.status,200,path);
+            return {text:await r.text(),type:r.headers.get("content-type"),status:r.status};
+          };
+          const expectedUrls=["/welcome","/styles/rap","/trust","/policy","/terms","/delete-account","/sitemap-tracks.xml"];
+          const llms=current("public/llms.txt");
+          const manifest=JSON.parse(current("public/manifest.webmanifest"));
+          const oldManifest=JSON.parse(previous("public/manifest.webmanifest"));
+          const {description,...rest}=manifest,{description:oldDescription,...oldRest}=oldManifest;
+          assert.deepEqual(rest,oldRest,"Only the app description may change");
+          assert.notEqual(description,oldDescription);
+          assert(description.length<=160);
+          for(const term of ["OG B0T","O.G CA$H","OG B0T PRO"])assert(description.includes(term)&&llms.includes(term),term);
+          for(const forbidden of [/\bVIP\b/i,/\bOG Coins\b/i,/\broasts?\b/i,/15 days/i,/hit in seconds/i,/for the price of/i])assert(!forbidden.test(description)&&!forbidden.test(llms),String(forbidden));
+          const links=[...llms.matchAll(/\]\(https:\/\/ogbot\.co\.uk(\/[^)]+)\)/g)].map(m=>m[1]);
+          assert.deepEqual(links,expectedUrls);
+          const previousLinks=[...previous("public/llms.txt").matchAll(/\]\(https:\/\/ogbot\.co\.uk(\/[^)]+)\)/g)].map(m=>m[1]);
+          assert.deepEqual(links,previousLinks,"Public link destinations unchanged");
+          for(const p of ["public/robots.txt","public/manifests/og-music.webmanifest","public/manifests/og-signals.webmanifest"])assert.equal(current(p),previous(p),p+" must not change");
+          const actualSummary=await served("/llms.txt"),actualManifest=await served("/manifest.webmanifest"),actualRobots=await served("/robots.txt");
+          assert.equal(actualSummary.text,llms);assert.deepEqual(JSON.parse(actualManifest.text),manifest);assert.equal(actualRobots.text,current("public/robots.txt"));
+          const raw=[];
+          for(const path of ["/welcome","/styles/rap","/policy","/terms","/trust","/delete-account","/settings","/library","/admin"]){
+            const {text}=await served(path);
+            const isPublic=expectedUrls.includes(path);
+            const robots=[...text.matchAll(/<meta[^>]*name="robots"[^>]*>/g)].map(x=>x[0]);
+            assert.equal(robots.length,1,path);
+            assert(robots[0].includes(isPublic?"index, follow":"noindex, nofollow"),path);
+            const canon=[...text.matchAll(/<link[^>]*rel="canonical"[^>]*>/g)].map(x=>x[0]);
+            if(isPublic){assert.equal(canon.length,1,path);assert(canon[0].includes("https://ogbot.co.uk"+path),path);}
+            else assert.equal(canon.length,0,path);
+            if(path==="/welcome"){assert.match(text,/<link[^>]*href="\/llms.txt"[^>]*>/);assert.match(text,/<link[^>]*href="\/manifest.webmanifest"[^>]*>/);}
+            raw.push({path,robots:robots[0],canonical:canon[0]||null});
+          }
+          const sitemap=await served("/sitemap.xml");
+          for(const p of expectedUrls.slice(0,6))assert(sitemap.text.includes("<loc>https://ogbot.co.uk"+p+"</loc>"),p);
+          writeFileSync("public-metadata-results/summary.json",JSON.stringify({description,links,manifestIdentityUnchanged:true,robotsUnchanged:true,subAppManifestsUnchanged:true,raw},null,2));
+          console.log("PUBLIC METADATA VERIFIED: exact files, identity, crawler policy, links, raw SEO boundaries",raw.length);
+          JS
+          node public-metadata-check.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: public-metadata-results
+          path: public-metadata-results/
+          if-no-files-found: warn
