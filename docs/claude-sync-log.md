@@ -9,6 +9,7 @@ add to it before merging. See `CLAUDE.md` for the routine.
 
 
 
+
 - Boss's Claude · (not started) · Leaving Lovable, steps 3–5 (plan and the
   2026-11-18 notes in `docs/lovable-exit-plan.md`). **Taken over from the
   partner's Claude (the Boss, 2026-11-18: "This will be main Claude").**
@@ -156,6 +157,8 @@ not built yet; the newest hand-over goes first. Formerly "Planned". -->
 ## Where things stand (handover)
 
 <!-- Whoever finishes a session updates this so the other Claude can pick up. -->
+
+- **SEO copy review (2026-12-24):** #666. `llms.txt` and primary web manifest description now correctly explain AI song/rap/diss creator and Battle Zone, current O.G CA$H/OG B0T PRO branding, no stale timed/price/promotional claims. Canonical link destinations, all manifest identity/settings, robots/AI consent and subapp manifests unchanged. [Full CI](https://github.com/ogstreamz196/OG-BOT/actions/runs/51631798792), [metadata](https://github.com/ogstreamz196/OG-BOT/actions/runs/51631798775), [install visual](https://github.com/ogstreamz196/OG-BOT/actions/runs/51631798676) green. Publication and independent production checks separate.
 
 - **Visual review (2026-12-24, web install icons):** #663. Distinct core skull/TV, Music record and Signals candlestick install marks, crisp simplified favicons, opaque 192/512 and maskable PNGs, 180 Apple touch assets and editable SVG sources. Existing manifest identity, scope, start, colors and install behavior retained. [Full CI](https://github.com/ogstreamz196/OG-BOT/actions/runs/51628407980), [visual CI](https://github.com/ogstreamz196/OG-BOT/actions/runs/51628408012), [independent contact sheets](https://github.com/ogstreamz196/OG-BOT/actions/runs/51628408012/artifacts/17785154527) green. Signed-out browser confirms actual sub-app manifest/icon labels after hydration. Native Android/iOS/store assets unchanged. Combined publication with #661 after Claude confirms compatibility; live asset verification pending.
 
@@ -424,6 +427,12 @@ merged work, not open work.
   progress).
 
 ## Log
+
+### 2026-12-24 · SEO copy review · #666 Public metadata accuracy
+
+- Read-only public audit: robots and crawler policy already intentional; six public canonical pages, XML sitemap and public track sitemap healthy, raw member pages noindex/nofollow. Both `/welcome` and `/styles/rap` and SEO route check script are owned by #644 and were not edited. Main public AI summary and install description had outdated currency/subscription terms and promotional promises, so the narrow copy-only fix brings them in line with current OG B0T branding and factual product copy. No new URLs, rank claims, account or pricing/eligibility changes, crawler consent or routing changes. No media files or generation.
+- Files: `public/llms.txt`, `public/manifest.webmanifest` description only, `.github/workflows/public-metadata-verification.yml`, this handover. Public canonical link destinations exact same; member access is described without altering policy. Tested against actual pull-request base and synthetic loopback app.
+- Exact source `9f5dd8d`: full [51631798792](https://github.com/ogstreamz196/OG-BOT/actions/runs/51631798792) TypeScript/Vitest/SEO public browser/build green; dedicated [51631798775](https://github.com/ogstreamz196/OG-BOT/actions/runs/51631798775) verified served summary/manifest bytes, seven unchanged links, all manifest identity fields except description unchanged, robots and both subapp manifests byte-identical, six public canonical/indexable routes, three authenticated noindex routes and sitemap entries ([summary](https://github.com/ogstreamz196/OG-BOT/actions/runs/51631798775/artifacts/17785813368)). Install icon visual [51631798676](https://github.com/ogstreamz196/OG-BOT/actions/runs/51631798676) also passed; no icon changed. No paid research or ranking estimates. Owner-authorized integration after exact final checks, Claude coordinates compatible release; live verification separate.
 
 ### 2026-12-24 · Visual review · #663 Web install icon family
 
