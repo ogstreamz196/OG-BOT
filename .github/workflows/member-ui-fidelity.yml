@@ -1,0 +1,394 @@
+name: Original member UI fidelity comparisons
+on:
+  pull_request:
+    branches: [lovable-sync]
+    paths:
+      - "src/components/layout/MobileBottomNav.tsx"
+      - "src/components/signals-app/ui.tsx"
+      - "src/components/settings/SettingsOverview.tsx"
+      - "src/components/library/LibraryFilters.tsx"
+      - ".github/workflows/member-ui-fidelity.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: member-ui-fidelity-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: "1.5.0"
+      - run: bun install --frozen-lockfile
+      - run: bunx --no-install playwright install --with-deps chromium --only-shell
+      - name: Compare original, previous and restored UI in isolated synthetic fixtures
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p member-fidelity-results
+          cat > vite.member-fidelity.config.ts <<'JS'
+          import {defineConfig} from "vite";
+          import react from "@vitejs/plugin-react";
+          import tailwindcss from "@tailwindcss/vite";
+          import path from "node:path";
+          export default defineConfig({plugins:[react(),tailwindcss()],resolve:{alias:{"@":path.resolve(process.cwd(),"src")}}});
+          JS
+          cat > mobile-nav-fixture.html <<'HTML'
+          <!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"><title>Isolated navigation fixture</title></head><body><div id="root"></div><script type="module" src="/mobile-nav-fixture.tsx"></script></body></html>
+          HTML
+          cat > mobile-nav-fixture.tsx <<'JS'
+          import React from "react";
+          import { createRoot } from "react-dom/client";
+          import { createMemoryHistory, createRootRoute, createRoute, createRouter, Outlet, RouterProvider, useRouterState } from "@tanstack/react-router";
+          import { MobileBottomNav } from "./src/components/layout/MobileBottomNav";
+          import "./src/styles.css";
+          function Shell() {
+            const pathname = useRouterState({ select: state => state.location.pathname });
+            return <><main style={{padding:"24px",minHeight:"80vh"}}><h1>Navigation test fixture</h1><p data-testid="fixture-path">{pathname}</p><label>Test typing field <input aria-label="Test typing field" /></label><Outlet /><button type="button" data-testid="fixture-before-nav">Before navigation</button></main><MobileBottomNav /></>;
+          }
+          const root = createRootRoute({component: Shell});
+          const children = ["/", "/library", "/messenger", "/store", "/referrals", "/buy-coins"].map(path => createRoute({
+            getParentRoute: () => root, path, component: () => <p>Synthetic screen</p>,
+          }));
+          const requested = new URLSearchParams(location.search).get("start");
+          const start = requested === "/buy-coins" ? requested : "/";
+          const router = createRouter({ routeTree: root.addChildren(children), history: createMemoryHistory({initialEntries:[start]}) });
+          createRoot(document.getElementById("root")!).render(<RouterProvider router={router}/>);
+          JS
+          cat > signals-presentation-fixture.html <<'HTML'
+          <!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"><title>Isolated Signals presentation fixture</title><link rel="icon" href="data:,"><style>@media (min-width:768px) and (max-width:1023px){#fixture-main{width:calc(100% - 220px);margin-left:220px}}</style></head><body><div id="root"></div><script type="module" src="/signals-presentation-fixture.tsx"></script></body></html>
+          HTML
+          cat > signals-presentation-fixture.tsx <<'JS'
+          import React, {useState} from "react";
+          import {createRoot} from "react-dom/client";
+          import {Radio, Timer, Trophy, Wallet, RefreshCw, Bot, TrendingUp} from "lucide-react";
+          import {SignalsHero, StatTile, LiveBadge, Panel} from "./src/components/signals-app/ui";
+          import {RingGauge} from "./src/components/signals-app/art";
+          import "./src/styles.css";
+          function Fixture() {
+            const [count,setCount]=useState(0);
+            return <main id="fixture-main" className="mx-auto max-w-6xl space-y-4 px-4 py-5">
+              <p className="text-xs text-muted-foreground">Synthetic presentation fixture · non-live values</p>
+              <SignalsHero
+                title="OG" accent="Signals" seed={7}
+                badge={<LiveBadge>Live · Control room</LiveBadge>}
+                icon={<span className="grid h-16 w-16 shrink-0 place-items-center rounded-2xl border border-primary/50 bg-primary/15 sm:h-20 sm:w-20"><Bot className="h-8 w-8 text-foreground"/></span>}
+                line="12 live setups across 24 markets · prices every 5s"
+                side={<div data-testid="fixture-side" className="flex items-center gap-3 rounded-2xl border border-primary/30 bg-background/60 p-3">
+                  <RingGauge value={73} label="win rate" sub="synthetic"/>
+                  <div className="grid gap-1.5 text-sm"><span className="font-black text-emerald-400">73 won</span><span className="font-black text-rose-400">27 lost</span><span className="text-xs text-muted-foreground">4 running</span></div>
+                </div>}>
+                <div data-testid="three-stats" className="grid grid-cols-3 gap-2">
+                  <StatTile icon={<Radio className="h-3 w-3"/>} label="Live setups" value={12} hint="of 24 markets" tone="emerald"/>
+                  <StatTile icon={<Timer className="h-3 w-3"/>} label="Next signal" value="20–55 min" hint="the bot's own estimate" tone="amber"/>
+                  <StatTile icon={<Trophy className="h-3 w-3"/>} label="Results" value="12 losses" hint="in a row · full results" tone="rose"/>
+                </div>
+              </SignalsHero>
+              <Panel>
+                <h2 className="mb-3 font-display text-foreground">Results fixture</h2>
+                <div data-testid="four-stats" className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                  <StatTile label="Signals" value={12345} hint="107 running"/>
+                  <StatTile label="Won" value={9876} hint="123 cancelled orders" tone="emerald"/>
+                  <StatTile label="Lost" value={2469} tone="rose"/>
+                  <StatTile label="Net pips" value="+123456.78" hint="after 1234.56 in spread" tone="emerald"/>
+                </div>
+              </Panel>
+              <Panel>
+                <div data-testid="two-stats" className="grid grid-cols-2 gap-2">
+                  <StatTile icon={<Wallet className="h-3 w-3"/>} label="Account balance" value="$123,456.78" hint={<button type="button" onClick={()=>setCount(n=>n+1)} className="inline-flex items-center gap-1 font-semibold text-emerald-400"><RefreshCw className="h-3 w-3"/> Refresh</button>}/>
+                  <StatTile icon={<TrendingUp className="h-3 w-3"/>} label="Best market" value="XAUUSD" hint="+123456.78 pips after spread" tone="emerald"/>
+                </div>
+                <p data-testid="fixture-count" className="text-xs text-muted-foreground">Synthetic refresh actions: {count}</p>
+              </Panel>
+            </main>;
+          }
+          createRoot(document.getElementById("root")!).render(<Fixture/>);
+          JS
+          cat > settings-overview-fixture.html <<'HTML'
+          <!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"><title>Isolated Settings overview fixture</title><link rel="icon" href="data:,"><style>@media (min-width:768px) and (max-width:1023px){#fixture-main{width:calc(100% - 220px);margin-left:220px}}</style></head><body><div id="root"></div><script type="module" src="/settings-overview-fixture.tsx"></script></body></html>
+          HTML
+          cat > settings-overview-fixture.tsx <<'JS'
+          import React from "react";
+          import {createRoot} from "react-dom/client";
+          import {UserRound,Crown,SlidersHorizontal,HardDrive,ShieldCheck,Sparkles} from "lucide-react";
+          import {SettingsOverview,SettingsSectionNav} from "./src/components/settings/SettingsOverview";
+          import {Button} from "./src/components/ui/button";
+          import "./src/styles.css";
+          // These are supplied fixture lists, not application visibility rules.
+          const sections=[
+            {id:"profile",short:"Profile",icon:<UserRound className="h-3.5 w-3.5"/>,chip:"border-violet-400/40 bg-violet-500/15"},
+            {id:"membership",short:"PRO & O.G CA$H",icon:<Crown className="h-3.5 w-3.5"/>,chip:"border-rose-400/40 bg-rose-500/15"},
+            {id:"preferences",short:"Preferences",icon:<SlidersHorizontal className="h-3.5 w-3.5"/>,chip:"border-orange-400/40 bg-orange-500/15"},
+            {id:"remote",short:"Remote files",icon:<HardDrive className="h-3.5 w-3.5"/>,chip:"border-sky-400/40 bg-sky-500/15"},
+            {id:"security",short:"Security",icon:<ShieldCheck className="h-3.5 w-3.5"/>,chip:"border-zinc-300/40 bg-zinc-400/15"},
+            {id:"boss",short:"Boss",icon:<Sparkles className="h-3.5 w-3.5"/>,chip:"border-violet-400/40 bg-violet-500/15"},
+          ];
+          const regular=new URLSearchParams(location.search).get("fixture")==="member";
+          const standard=new URLSearchParams(location.search).get("fixture")==="standard";
+          const supplied=regular ? [sections[0],sections[1],sections[2],sections[4]] : sections;
+          function Fixture() {
+            return <main id="fixture-main" className="mx-auto w-full px-4 py-5">
+              <div className="mx-auto max-w-2xl space-y-6 pb-10">
+                <p className="text-xs text-muted-foreground">Synthetic Settings overview fixture · non-live values</p>
+                <SettingsOverview initial={regular?"O":"A"} displayName={regular||standard?"OG Member":"ABCDEFGHIJKLMNOPQRSTUVWXYZ1234"} hasPro={!regular} realOg={!regular} memberSince={regular?undefined:"Dec 2026"} balance={regular?0:standard?125:123456789} topUp={<Button asChild size="sm"><a href="#fixture-top-up">Top up</a></Button>}/>
+                <SettingsSectionNav sections={supplied}/>
+                {supplied.map(s=><section key={s.id} id={s.id} className="rounded-xl border border-border bg-card p-4"><h2 className="font-display">{s.short}</h2><p className="text-muted-foreground text-sm">Synthetic section target.</p></section>)}
+                <section id="fixture-top-up" className="rounded-xl border border-border bg-card p-4">Synthetic top up destination only.</section>
+              </div>
+            </main>;
+          }
+          createRoot(document.getElementById("root")!).render(<Fixture/>);
+          JS
+          cat > library-filter-fixture.html <<'HTML'
+          <!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"><title>Isolated Music library filter fixture</title><link rel="icon" href="data:,"><style>@media (min-width:768px) and (max-width:1023px){#fixture-main{width:calc(100% - 220px);margin-left:220px}}</style></head><body><div id="root"></div><script type="module" src="/library-filter-fixture.tsx"></script></body></html>
+          HTML
+          cat > library-filter-fixture.tsx <<'JS'
+          import React,{useState} from "react";
+          import {createRoot} from "react-dom/client";
+          import {LibraryFilters,type LibraryFilterMode} from "./src/components/library/LibraryFilters";
+          import "./src/styles.css";
+          const params=new URLSearchParams(location.search);
+          const community=params.get("fixture")==="community";
+          const empty=params.get("fixture")==="empty";
+          const small=params.get("fixture")==="small";
+          const normal=params.get("fixture")==="normal";
+          const styles=empty?[]:["Placeholder style A","PlaceholderStyleLabelABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890","Placeholder style C"];
+          function Fixture(){
+            const [mode,setMode]=useState<LibraryFilterMode>(community?"unlocked":"all");
+            const [selectedStyle,setStyle]=useState<string|null>(null);
+            const [calls,setCalls]=useState<string[]>([]);
+            return <main id="fixture-main" className="mx-auto w-full px-3 py-4">
+              <div className="mx-auto max-w-2xl space-y-3 pb-10">
+                <h1 className="font-display text-xl">Synthetic library filters</h1>
+                <p className="text-xs text-muted-foreground">Placeholder counts and labels only. No songs or audio.</p>
+                <LibraryFilters mode={mode} onModeChange={next=>{setMode(next);setCalls(c=>[...c,"mode:"+next]);}} styles={styles} selectedStyle={selectedStyle} onStyleChange={next=>{setStyle(next);setCalls(c=>[...c,"style:"+next]);}} allCount={small?2:normal?12:12345} unlockedCount={normal?8:1234} lockedCount={normal?4:11111} hideAll={community}/>
+                <div className="rounded-xl border border-border bg-card p-3 text-sm text-muted-foreground">Empty synthetic track area.</div>
+                <output id="calls" className="sr-only">{JSON.stringify(calls)}</output>
+              </div>
+            </main>;
+          }
+          createRoot(document.getElementById("root")!).render(<Fixture/>);
+          JS
+          # Original Settings presentation extracted from pre-#658 settings.tsx.
+          # Exact JSX markup with existing fixture's synthetic values and supplied section list.
+          # No route, auth, account or permission logic is loaded.
+          cat > settings-original-fixture.tsx <<'JS'
+          import type { ReactNode } from "react";
+          import { CalendarDays, Coins, Crown } from "lucide-react";
+          // Fixture-only extraction from pre-#658 settings.tsx: supplied presentation props replace account values.
+          export function SettingsOverview({initial,displayName,hasPro,realOg,memberSince,balance,topUp}:{initial:string|undefined;displayName:string;hasPro:boolean|undefined;realOg:boolean;memberSince?:string;balance:ReactNode;topUp:ReactNode}){return(
+          <section className="relative overflow-hidden rounded-3xl border border-border bg-card p-5 shadow-card">
+                    <div className="pointer-events-none absolute inset-0 bg-gradient-brand opacity-10" />
+                    <div className="relative flex items-center gap-4">
+                      <div
+                        className={`grid h-16 w-16 shrink-0 place-items-center rounded-2xl bg-gradient-brand text-2xl font-black text-primary-foreground ${
+                          hasPro ? "ring-2 ring-amber-400" : ""
+                        }`}
+                      >
+                        {initial}
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <h1 className="flex items-center gap-1.5 truncate font-display text-xl font-bold">
+                          <span className="truncate">{displayName}</span>
+                          {hasPro && (
+                            <Crown className="h-4 w-4 shrink-0 fill-current text-coin" aria-label="PRO" />
+                          )}
+                          {realOg && (
+                            <span className="shrink-0 rounded-full border border-amber-300/60 bg-amber-400/15 px-2 py-0.5 text-[0.65rem] font-black uppercase tracking-wider text-amber-300">
+                              REAL OG
+                            </span>
+                          )}
+                        </h1>
+                        {memberSince && (
+                          <p className="mt-0.5 inline-flex items-center gap-1 text-xs text-muted-foreground">
+                            <CalendarDays className="h-3 w-3" /> Member since{" "}
+                            {memberSince}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+                    <div className="relative mt-4 flex items-center justify-between gap-3 rounded-2xl border border-coin/30 bg-background/50 px-4 py-2.5">
+                      <span className="inline-flex items-center gap-2 font-bold">
+                        <Coins className="h-5 w-5 text-coin" />
+                        <span className="text-lg tabular-nums">{balance}</span>
+                        <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                          O.G CA$H
+                        </span>
+                      </span>
+                      {topUp}
+                    </div>
+                  </section>
+          );}
+          export function SettingsSectionNav({sections}:{sections:readonly {id:string;short:string;icon:ReactNode;chip:string}[]}){return(
+          <nav aria-label="Settings sections" className="-mx-1 flex flex-wrap gap-2 px-1 pb-1">
+                    {sections.map((x) => (
+                      <a
+                        key={x.id}
+                        href={`#${x.id}`}
+                        className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-bold text-foreground transition hover:brightness-125 ${x.chip}`}
+                      >
+                        {x.icon}
+                        {x.short}
+                      </a>
+                    ))}
+                  </nav>
+          );}
+          
+          JS
+          cat > member-fidelity-compare.mjs <<'JS'
+          import assert from "node:assert/strict";
+          import {chromium} from "playwright";
+          import {writeFile} from "node:fs/promises";
+          const variant=process.env.FIDELITY_VARIANT,strict=variant==="restored";
+          const origin="http://127.0.0.1:"+process.env.FIDELITY_PORT;
+          const browser=await chromium.launch();
+          const summary=[];
+          const geometry=locator=>locator.evaluate(el=>{
+            const rect=e=>{const b=e.getBoundingClientRect();return {x:b.x,y:b.y,right:b.right,bottom:b.bottom,width:b.width,height:b.height};};
+            const controls=[...el.querySelectorAll("a,button")].map(e=>({text:e.getAttribute("aria-label")||e.textContent.trim(),rect:rect(e),color:getComputedStyle(e).color,background:getComputedStyle(e).backgroundColor,radius:getComputedStyle(e).borderRadius,overflow:e.scrollWidth>e.clientWidth+1,active:e.getAttribute("aria-current")||e.getAttribute("aria-pressed")}));
+            const texts=[...el.querySelectorAll("h1,h2,p,span,div")].filter(e=>e.children.length===0&&e.textContent.trim()&&e.getBoundingClientRect().width>0).map(e=>({text:e.textContent.trim(),font:getComputedStyle(e).fontFamily,fontSize:getComputedStyle(e).fontSize,truncated:e.scrollWidth>e.clientWidth+1&&["block","flex","grid","inline-flex","inline-block"].includes(getComputedStyle(e).display),rect:rect(e)}));
+            const box=rect(el),outside=[...el.children].map(e=>({tag:e.tagName,aria:e.getAttribute("aria-label"),box:rect(e),marginLeft:parseFloat(getComputedStyle(e).marginLeft)||0,marginRight:parseFloat(getComputedStyle(e).marginRight)||0})).filter(e=>e.box.x<box.x-1||e.box.right>box.right+1);
+            return {box,controls,texts,display:getComputedStyle(el).display,bg:getComputedStyle(el).backgroundColor,overflow:el.scrollWidth>el.clientWidth+1,clientWidth:el.clientWidth,scrollWidth:el.scrollWidth,outside,pageWidth:innerWidth,pageScrollWidth:document.documentElement.scrollWidth,showWidth:el.firstElementChild?.textContent.trim()==="Show"?rect(el.firstElementChild).width:0,gap:parseFloat(getComputedStyle(el).columnGap)||0};
+          });
+          try{
+            for(const [width,height] of [[320,740],[390,844],[844,390],[1440,900]]){
+              for(const [module,url,selector] of [
+                ["nav","/mobile-nav-fixture.html",'nav[aria-label="Primary"]'],
+                ["signals","/signals-presentation-fixture.html",'#fixture-main'],
+                ["settings","/settings-overview-fixture.html",'#fixture-main > div'],
+                ["settings-standard","/settings-overview-fixture.html?fixture=standard",'#fixture-main > div'],
+                ["library","/library-filter-fixture.html",'[aria-label="Filter tracks"]'],
+                ["library-community","/library-filter-fixture.html?fixture=community",'[aria-label="Filter tracks"]'],
+                ["library-normal","/library-filter-fixture.html?fixture=normal",'[aria-label="Filter tracks"]']
+              ]){
+                if(module==="library-normal"&&width>=768)continue;
+                const context=await browser.newContext({viewport:{width,height},reducedMotion:"reduce",serviceWorkers:"block"});
+                const blocked=[];
+                await context.route("**/*",r=>{const q=r.request();if(new URL(q.url()).origin===origin&&q.resourceType()!=="media"&&!/\.(?:mp3|wav|ogg|m4a|aac|mp4|webm)(?:[?#]|$)/i.test(q.url()))return r.continue();blocked.push(q.resourceType());return r.abort()});
+                const page=await context.newPage(),errors=[];
+                page.on("pageerror",e=>errors.push(e.message));await page.goto(origin+url,{waitUntil:"domcontentloaded"});
+                const region=page.locator(selector).first();
+                await region.waitFor({state:"attached"});
+                const hidden=module==="nav"&&width>=768;
+                if(hidden){
+                  assert(!(await region.isVisible()),"Navigation must stay desktop-hidden");
+                  summary.push({module,variant,width,height,hidden:true});
+                  await context.close();continue;
+                }
+                await region.waitFor({state:"visible"});
+                await page.evaluate(()=>document.fonts.ready);
+                const key=variant+"-"+module+"-"+width+"x"+height;
+                const g=await geometry(region);
+                await region.screenshot({path:"member-fidelity-results/"+key+".png",animations:"disabled"});
+                if(strict){
+                  assert.deepEqual(errors,[]);assert.deepEqual(blocked,[]);assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+                  if(module==="nav"){
+                    assert.equal(g.controls.length,5);assert(g.controls.every(c=>c.rect.height>=56&&c.rect.width>=44&&!c.overflow));
+                    assert(g.controls.every(c=>c.background==="rgba(0, 0, 0, 0)"),"Original flat nav links");
+                  }
+                  if(module==="signals")assert(g.texts.filter(t=>["$123,456.78","+123456.78"].includes(t.text)).every(t=>t.font.toLowerCase().includes("lilita")||!t.font.toLowerCase().includes("mono")),"Original non-mono display figures");
+                  if(module.startsWith("settings")){
+                    assert(g.controls.every(c=>c.rect.height>=44&&c.rect.width>=44));
+                    assert(g.pageScrollWidth<=g.pageWidth+1,"Actual document overflow");
+                    // The original Settings section nav deliberately uses -mx-1 and px-1.
+                    // Its padded gutter may extend beyond the inner wrapper, never the viewport.
+                    if(g.overflow){
+                      assert(g.outside.length===1&&g.outside[0].tag==="NAV"&&g.outside[0].aria==="Settings sections",JSON.stringify(g.outside));
+                      const nav=g.outside[0];
+                      assert(nav.marginLeft<0&&nav.marginRight<0&&nav.box.x>=-1&&nav.box.right<=width+1);
+                      assert(g.scrollWidth-g.clientWidth<=Math.abs(nav.marginRight)+2,"Only original nav gutter may exceed inner wrapper");
+                    }
+                    console.log("SETTINGS GUTTER",variant,module,width,height,JSON.stringify({box:g.box,clientWidth:g.clientWidth,scrollWidth:g.scrollWidth,pageWidth:g.pageWidth,pageScrollWidth:g.pageScrollWidth,outside:g.outside}));
+                  }
+                  if(module.startsWith("library")){
+                    assert(g.controls.every(c=>c.rect.height>=44&&c.rect.width>=44&&!c.overflow));
+                    assert(g.controls.every(c=>parseFloat(c.radius)>=20),"Original pill radius");
+                    // When the original toolbar fits, keep a single horizontal strip.
+                    const rows=new Set(g.controls.map(c=>Math.round(c.rect.y)));
+                    if(width>=390&&g.controls.reduce((n,c)=>n+c.rect.width,0)+g.showWidth+g.gap*g.controls.length<=g.box.width+1)assert(rows.size===1,"Controls should stay horizontal when they fit");
+                  }
+                }
+                let selected=null;
+                if(module.startsWith("library")){
+                  await region.getByRole("button",{name:"By style"}).click();
+                  const pop=page.getByRole("dialog");await pop.waitFor();
+                  await page.waitForFunction(()=>{const e=document.querySelector("[role=dialog]");return e&&e.getAnimations({subtree:true}).every(a=>a.playState!=="running");});
+                  await pop.screenshot({path:"member-fidelity-results/"+key+"-popover.png",animations:"disabled"});
+                  await pop.getByRole("button",{name:"PlaceholderStyleLabelABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890",exact:true}).click();
+                  await page.keyboard.press("Escape");await pop.waitFor({state:"hidden"});
+                  selected=await geometry(region);
+                  if(strict)assert(selected.controls.every(c=>c.rect.height>=44&&!c.overflow));
+                  await region.screenshot({path:"member-fidelity-results/"+key+"-selected.png",animations:"disabled"});
+                }
+                summary.push({module,variant,width,height,geometry:g,selected,errors,blocked});
+                await context.close();
+              }
+            }
+          }finally{await browser.close();}
+          await writeFile("member-fidelity-results/"+variant+"-summary.json",JSON.stringify(summary,null,2));
+          console.log("MEMBER UI COMPARISON",variant,summary.length);
+          JS
+          previous=9ddd52843b80327c1652fa4fb17ca5425c93bb2a
+          restored=$(git rev-parse HEAD)
+          port=8080
+          for variant in original previous restored; do
+            if [ "$variant" = original ]; then
+              git show "1f5459d4fa6a1aaa5924649da7b034cef38ebc88:src/components/layout/MobileBottomNav.tsx" > src/components/layout/MobileBottomNav.tsx
+              git show "443b0f42b832c3e47808ad06fd4c355287a88931:src/components/signals-app/ui.tsx" > src/components/signals-app/ui.tsx
+              cp settings-original-fixture.tsx src/components/settings/SettingsOverview.tsx
+              git show "8c41d85080895fa130abf52335189407f39da2be:src/components/library/LibraryFilters.tsx" > src/components/library/LibraryFilters.tsx
+            else
+              revision=$previous
+              if [ "$variant" = restored ]; then revision=$restored; fi
+              for p in src/components/layout/MobileBottomNav.tsx src/components/signals-app/ui.tsx src/components/settings/SettingsOverview.tsx src/components/library/LibraryFilters.tsx; do git show "$revision:$p" > "$p"; done
+            fi
+            bunx --no-install vite dev --config vite.member-fidelity.config.ts --host 127.0.0.1 --port "$port" --strictPort > "member-fidelity-$variant.log" 2>&1 &
+            server=$!
+            trap 'kill "$server" 2>/dev/null || true' EXIT
+            for attempt in $(seq 1 60); do
+              if curl --max-time 1 -fsS "http://127.0.0.1:$port/mobile-nav-fixture.html" >/dev/null 2>&1; then break; fi
+              sleep 1
+            done
+            curl --max-time 10 -fsS "http://127.0.0.1:$port/mobile-nav-fixture.html" >/dev/null
+            FIDELITY_VARIANT="$variant" FIDELITY_PORT="$port" node member-fidelity-compare.mjs
+            kill "$server" 2>/dev/null || true
+            wait "$server" 2>/dev/null || true
+            trap - EXIT
+            port=$((port+1))
+          done
+          node --input-type=module <<'JS'
+          import assert from "node:assert/strict";
+          import {readFileSync} from "node:fs";
+          const get=v=>JSON.parse(readFileSync("member-fidelity-results/"+v+"-summary.json","utf8"));
+          const original=get("original"),restored=get("restored");
+          for(let i=0;i<original.length;i++){
+            const a=original[i],b=restored[i];
+            assert.equal(a.module,b.module);assert.equal(a.width,b.width);
+            if(a.hidden){assert(b.hidden);continue;}
+            if(a.module==="nav"){
+              for(let j=0;j<5;j++){assert.equal(a.geometry.controls[j].text,b.geometry.controls[j].text);assert.equal(a.geometry.controls[j].background,b.geometry.controls[j].background);assert.equal(a.geometry.controls[j].color,b.geometry.controls[j].color);}
+            }
+            if(a.module==="signals")for(const value of ["$123,456.78","+123456.78","12 losses"]){
+              const x=a.geometry.texts.find(t=>t.text===value),y=b.geometry.texts.find(t=>t.text===value);assert(x&&y);assert.equal(x.font,y.font,"Original display font");
+            }
+            if(a.module.startsWith("library")){
+              assert.deepEqual(a.geometry.controls.map(c=>c.text),b.geometry.controls.map(c=>c.text));assert.equal(a.geometry.bg,b.geometry.bg,"Original bare toolbar");
+            }
+          }
+          console.log("ORIGINAL MEMBER PALETTE, DISPLAY FONT AND CONTROL LABELS VERIFIED");
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: member-ui-fidelity-results
+          path: member-fidelity-results/
+          if-no-files-found: warn

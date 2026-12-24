@@ -62,10 +62,10 @@ export function MobileBottomNav() {
   return (
     <nav
       aria-label="Primary"
-      className="safe-bottom fixed inset-x-0 bottom-0 z-40 border-t border-primary/35 bg-card/95 shadow-card backdrop-blur-xl md:hidden"
+      className="safe-bottom fixed inset-x-0 bottom-0 z-40 border-t border-white/10 bg-background/85 backdrop-blur-xl md:hidden"
       style={{ paddingBottom: "max(env(safe-area-inset-bottom), 0px)" }}
     >
-      <ul className="mx-auto grid max-w-3xl grid-cols-5 gap-0.5 p-1">
+      <ul className="mx-auto grid max-w-3xl grid-cols-5">
         {TABS.map(({ to, label, icon: Icon, match }) => {
           const active = match(pathname);
           return (
@@ -74,17 +74,12 @@ export function MobileBottomNav() {
                 to={to}
                 aria-current={active ? "page" : undefined}
                 aria-label={label}
-                className={`relative flex h-full min-h-[56px] w-full min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl border px-1 py-1.5 text-[0.7rem] font-semibold uppercase transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-foreground motion-reduce:transition-none ${
-                  active
-                    ? "border-primary/50 bg-primary/15 text-foreground shadow-card"
-                    : "border-transparent text-muted-foreground hover:border-primary/25 hover:bg-muted/30 hover:text-foreground"
+                className={`relative flex h-full min-h-[56px] w-full min-w-0 flex-col items-center justify-center gap-0.5 px-1 py-1.5 text-[0.7rem] font-semibold uppercase transition-colors min-[380px]:px-2 min-[380px]:text-[0.7rem] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-foreground motion-reduce:transition-none ${
+                  active ? "text-primary" : "text-muted-foreground hover:text-foreground"
                 }`}
               >
-                {active && (
-                  <span aria-hidden className="absolute top-0.5 h-0.5 w-5 rounded-full bg-primary" />
-                )}
                 <Icon
-                  className={`h-5 w-5 shrink-0 ${active ? "drop-shadow-[0_0_6px_var(--primary)]" : ""}`}
+                  className={`h-5 w-5 shrink-0 ${active ? "drop-shadow-[0_0_6px_hsl(var(--primary)/0.7)]" : ""}`}
                   aria-hidden
                 />
                 <span className="max-w-full min-w-0 break-words text-center leading-tight tracking-tight">

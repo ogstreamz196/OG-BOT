@@ -13,6 +13,7 @@ add to it before merging. See `CLAUDE.md` for the routine.
 
 
 
+
 - Boss's Claude · (not started) · Leaving Lovable, steps 3–5 (plan and the
   2026-11-18 notes in `docs/lovable-exit-plan.md`). **Taken over from the
   partner's Claude (the Boss, 2026-11-18: "This will be main Claude").**
@@ -160,6 +161,8 @@ not built yet; the newest hand-over goes first. Formerly "Planned". -->
 ## Where things stand (handover)
 
 <!-- Whoever finishes a session updates this so the other Claude can pick up. -->
+
+- **Owner visual correction (2026-12-24, #674):** restore original flat member nav/active color, Signals display font and panel arrangement, Settings avatar/name/status/inline balance and bare rounded Music filter pills. Keep only measured full values/labels, wrap, 44/56px targets, focus and popover bounds. Existing actions/roles/native data and SEO untouched. [Full](https://github.com/ogstreamz196/OG-BOT/actions/runs/51652726462), [comparison](https://github.com/ogstreamz196/OG-BOT/actions/runs/51652726403) and all four strict visual runs green at reviewed source. [Independent original/previous/restored images](https://github.com/ogstreamz196/OG-BOT/actions/runs/51652726403/artifacts/17795042740) approved; final exact checks include original Settings nav negative gutter diagnostic, no actual page overflow. Root coordinates publication separately.
 
 - **Owner visual correction (2026-12-24, #672):** original shared mode card stacked/large row artwork proportions, spacing/typography and branding restored. Keep only measured complete descriptions, 44px floor (original larger targets retained), wrap and keyboard focus. Actual first two public CTA still visible at 390; original/previous/restored real public and compact fixture comparisons pass, all six first-row actual painted art captures byte-identical original/restored. [Full CI](https://github.com/ogstreamz196/OG-BOT/actions/runs/51649814040), [visual](https://github.com/ogstreamz196/OG-BOT/actions/runs/51649814010), [independent comparison](https://github.com/ogstreamz196/OG-BOT/actions/runs/51649814010/artifacts/17793383014) green. Existing actions/access/SEO untouched; root coordinates production release.
 
@@ -436,6 +439,11 @@ merged work, not open work.
   progress).
 
 ## Log
+
+### 2026-12-24 · Owner visual correction · #674 Original member presentation
+
+- Scope only four own existing presentation modules: `MobileBottomNav.tsx` original flat/background/active primary colors, original nav spacing; retain aligned ≥56px links, labels and focus. `signals-app/ui.tsx` Hero/StatTile original display font, weight, spacing/original side arrangement; retain responsive type fit/long numbers single line, complete label/hint and existing 44px refresh keyboard target. Pure `SettingsOverview.tsx` original 64px avatar, inline name/status/date and O.G CA$H balance row, border/pill appearance; wrap long names/values, Top up and nav ≥44px. `LibraryFilters.tsx` original bare rounded pill strip and count type/selected colors, horizontal when all controls fit, only wrap if needed, complete style label, viewport-safe popover, ≥44px targets. No change to route/native/auth/filter/permission/account values, callbacks, trading/financial terms or SEO; no media/audio/account actions. Original art and color theme unchanged.
+- Exact reviewed source `03e8016`: [full 51652726462](https://github.com/ogstreamz196/OG-BOT/actions/runs/51652726462) passed TypeScript/Vitest/SEO route/public browser/build; all existing own strict visuals [nav](https://github.com/ogstreamz196/OG-BOT/actions/runs/51652726344), [Signals](https://github.com/ogstreamz196/OG-BOT/actions/runs/51652726316), [Settings](https://github.com/ogstreamz196/OG-BOT/actions/runs/51652726328), [library](https://github.com/ogstreamz196/OG-BOT/actions/runs/51652726317) green unmodified behavior checks. [Comparison 51652726403](https://github.com/ogstreamz196/OG-BOT/actions/runs/51652726403) original exact snapshots (Settings original markup extracted from earlier route with synthetic presentation props only), previous and restored at 320/390/844/1440, normal + stress counts/name. Original palette/display fonts and bare strip verified, independently reviewed [comparison artifact](https://github.com/ogstreamz196/OG-BOT/actions/runs/51652726403/artifacts/17795042740). No real customer accounts, media or transactions. Original Settings nav uses deliberate `-mx-1` gutter; exact strict tests already validate actual document viewport and all controls, comparison region inner-width overflow is not synonymous with document overflow. Final comparison now explicitly diagnoses same original negative nav margin within actual viewport; no styling change needed if final check passes. Root coordinates free publication and verifies production separately.
 
 ### 2026-12-24 · Owner visual correction · #672 Original shared mode cards
 
