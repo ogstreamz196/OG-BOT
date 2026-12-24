@@ -11,6 +11,7 @@ add to it before merging. See `CLAUDE.md` for the routine.
 
 
 
+
 - Boss's Claude · (not started) · Leaving Lovable, steps 3–5 (plan and the
   2026-11-18 notes in `docs/lovable-exit-plan.md`). **Taken over from the
   partner's Claude (the Boss, 2026-11-18: "This will be main Claude").**
@@ -158,6 +159,8 @@ not built yet; the newest hand-over goes first. Formerly "Planned". -->
 ## Where things stand (handover)
 
 <!-- Whoever finishes a session updates this so the other Claude can pick up. -->
+
+- **Owner visual correction (2026-12-24, #670):** OG Powers restored to original pre-#652 section/card spacing, proportions, stacked arrangement, artwork background, inline CTA styling and original focus color. Existing artwork/actions/data and SEO unchanged; only invisible defensive wrap kept. Real signed-out original/previous/restored comparisons match original geometry exactly at 390/844/1440. [Full CI](https://github.com/ogstreamz196/OG-BOT/actions/runs/51644573690), [dedicated visual](https://github.com/ogstreamz196/OG-BOT/actions/runs/51644573683), [independent images](https://github.com/ogstreamz196/OG-BOT/actions/runs/51644573683/artifacts/17792451943) passed, original/restored phone and landscape byte-identical, desktop four decorative pixels. Root coordinates production release and live verification.
 
 - **Owner visual correction (2026-12-24, #668):** original skull-in-TV OG B0T mascot PNGs restored byte-for-byte across primary, Music and Signals install/Apple/favicon asset paths. No substitute art. Original opaque sizes and mask safety confirmed; own prior SVG replacement sources removed, current manifest identity/icon references/head behavior and #666 SEO untouched. [Full CI](https://github.com/ogstreamz196/OG-BOT/actions/runs/51642653572), [dedicated checks](https://github.com/ogstreamz196/OG-BOT/actions/runs/51642653527), [eight comparison screenshots](https://github.com/ogstreamz196/OG-BOT/actions/runs/51642653527/artifacts/17791307804) passed plus independent comparison review. Root coordinates publication and actual live verification separately.
 
@@ -430,6 +433,11 @@ merged work, not open work.
   progress).
 
 ## Log
+
+### 2026-12-24 · Owner visual correction · #670 Original OG Powers design
+
+- Scope `OgPowers.tsx`, named OG Powers block in `styles.css`, own dedicated visual workflow. Exact pre-#652 original source `df5e498e` comparison against previous `d2a7c5d` and restored. Removed only prior added steel frame/repeating grid, artwork enlargement and landscape row, restored original art sizes, spacing/line heights, flex stack, inline-flex CTA and original focus color. Existing default art/card/CTA sizes unchanged from original, defensive wrapping for long editable content remains invisible in default state. No new art, text/action/route/permission/data or SEO changes, #644 untouched.
+- Exact source `13c69d7`: [full CI](https://github.com/ogstreamz196/OG-BOT/actions/runs/51644573690) TypeScript/Vitest/SEO routes/public browser/build green; [dedicated visual](https://github.com/ogstreamz196/OG-BOT/actions/runs/51644573683) actual signed-out welcome original/previous/restored, synthetic loopback with remote/media blocked, three viewports. Restored original art geometry exact at all nine cards (390×844 356.72×132.97, 844×390 538×150, 1440×900 approximately 369×170), CTA heights 46.92/45/51px, all text fits, keyboard and original focus reachable, no overflow or errors. Independent [36 PNG artifact](https://github.com/ogstreamz196/OG-BOT/actions/runs/51644573683/artifacts/17792451943) review passed: original/restored phone and landscape section images byte-identical, desktop only four decorative pixels. No account, audio or action activations. Root coordinates release and independently verifies live; no duplicate publishing.
 
 ### 2026-12-24 · Owner visual correction · #668 Original OG B0T mascot installation artwork
 

@@ -29,6 +29,8 @@ jobs:
       VITE_STRIPE_PUBLISHABLE_KEY: pk_test_synthetic
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: "24"
@@ -41,21 +43,16 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          bunx --no-install vite dev --host 127.0.0.1 --port 8080 --strictPort > og-powers-preview.log 2>&1 &
-          server=$!
-          trap 'kill "$server" 2>/dev/null || true' EXIT
-          for attempt in $(seq 1 60); do
-            if curl --max-time 1 -fsS http://127.0.0.1:8080/robots.txt >/dev/null; then break; fi
-            sleep 1
-          done
-          curl --max-time 10 -fsS http://127.0.0.1:8080/robots.txt >/dev/null
           mkdir -p og-powers-results
           cat > og-powers-check.mjs <<'JS'
           import assert from "node:assert/strict";
           import { chromium } from "playwright";
           import { writeFile } from "node:fs/promises";
-          const origin = "http://127.0.0.1:8080";
+          const origin = "http://127.0.0.1:"+process.env.POWERS_PORT;
           const sizes = [[390,844],[844,390],[1440,900]];
+          const variant = process.env.POWERS_VARIANT;
+          assert(["original","previous","restored"].includes(variant));
+          const strict = variant === "restored";
           const browser = await chromium.launch();
           const results = [];
           try {
@@ -65,7 +62,7 @@ jobs:
               });
               await context.route("**/*", route => {
                 const r = route.request();
-                return new URL(r.url()).origin === origin && r.resourceType() !== "media"
+                return new URL(r.url()).origin === origin && r.resourceType() !== "media" && !/\.(?:mp3|wav|ogg|m4a|aac|mp4|webm)(?:[?#]|$)/i.test(r.url())
                   ? route.continue() : route.abort();
               });
               await context.routeWebSocket("**/*", ws => {
@@ -80,7 +77,7 @@ jobs:
               try {
                 await section.locator(".og-power-btn").first().waitFor({ state: "visible", timeout: 90000 });
               } catch (error) {
-                await page.screenshot({path:`og-powers-results/${width}x${height}-diagnostic.png`,fullPage:true});
+                await page.screenshot({path:`og-powers-results/${variant}-${width}x${height}-diagnostic.png`,fullPage:true});
                 console.log("Render diagnosis", JSON.stringify({url:page.url(),headings:await page.locator("h1,h2").allTextContents(),errors}));
                 throw error;
               }
@@ -103,14 +100,15 @@ jobs:
                   const art = el.querySelector(".og-power-card__art");
                   const body = el.querySelector(".og-power-card__body");
                   const button = el.querySelector(".og-power-btn");
-                  const label = el.querySelector(".og-power-btn__label");
+                  const label = el.querySelector(".og-power-btn__label") ?? button.children[1];
                   const text = el.querySelector(".og-power-card__text");
                   const title = el.querySelector(".og-power-card__title");
                   const img = el.querySelector("img");
                   return {
                     card:rect(el),art:rect(art),body:rect(body),button:rect(button),
                     title:rect(title),text:rect(text),label:rect(label),
-                    labelFits:label.scrollWidth <= label.clientWidth + 1,
+                    labelFits:label.scrollWidth <= label.clientWidth + 1 && rect(label).right <= rect(button).right + 1,
+                    layout:getComputedStyle(el).display,artHeight:rect(art).height,artWidth:rect(art).width,cardHeight:rect(el).height,buttonDisplay:getComputedStyle(button).display,
                     textFits:text.scrollWidth <= text.clientWidth + 1,
                     titleFits:title.scrollWidth <= title.clientWidth + 1,
                     imageOK:!img || (img.complete && img.naturalWidth > 0),
@@ -118,16 +116,20 @@ jobs:
                   };
                 });
                 console.log("Card geometry", width, height, i, JSON.stringify(box));
-                assert(box.button.height >= 44 && box.button.width >= 44, "Touch target too small");
-                assert(box.labelFits && box.textFits && box.titleFits && box.imageOK && box.reduced);
-                assert(box.card.x >= -1 && box.card.right <= width + 1, "Horizontal clipping");
-                assert(box.body.right <= box.card.right + 1 && box.button.right <= box.body.right + 1);
-                assert(box.title.bottom <= box.text.y + 1 && box.text.bottom <= box.button.y + 1);
-                if (width >= 640 && width < 1024) assert(box.art.right <= box.body.x + 1, "Landscape art overlaps copy");
-                else assert(box.art.bottom <= box.body.y + 1, "Stacked art overlaps copy");
+                if(strict){
+                  assert(box.button.height >= 44 && box.button.width >= 44, "Touch target too small");
+                  assert(box.labelFits && box.textFits && box.titleFits && box.imageOK && box.reduced);
+                  assert(box.card.x >= -1 && box.card.right <= width + 1, "Horizontal clipping");
+                  assert(box.body.right <= box.card.right + 1 && box.button.right <= box.body.right + 1);
+                  assert(box.title.bottom <= box.text.y + 1 && box.text.bottom <= box.button.y + 1);
+                  assert(box.art.bottom <= box.body.y + 1, "Original stacked art overlaps copy");
+                  assert.equal(box.layout,"flex","Original stacked card");
+                  assert(["inline-flex","flex"].includes(box.buttonDisplay),"Original CTA treatment");
+                }
                 geometry.push(box);
               }
-              assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+              const noOverflow = await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1);
+              if(strict)assert(noOverflow);
               // Actual Tab traversal starting from the visible section, without activating
               // any actions or creating a track, account, purchase or message.
               await section.getByRole("button", {name: labels[0], exact:true}).focus();
@@ -135,23 +137,60 @@ jobs:
               for (const label of labels) {
                 await page.keyboard.press("Tab");
                 const button = section.getByRole("button", {name:label,exact:true});
-                assert(await button.evaluate(el => document.activeElement === el && el.matches(":focus-visible")), "Keyboard target not reachable: "+label);
-                assert(await button.evaluate(el => getComputedStyle(el).outlineStyle !== "none" && parseFloat(getComputedStyle(el).outlineWidth) >= 2));
+                const keyboardFocus = await button.evaluate(el => document.activeElement === el && el.matches(":focus-visible") && getComputedStyle(el).outlineStyle !== "none" && parseFloat(getComputedStyle(el).outlineWidth) >= 2);
+                if(strict)assert(keyboardFocus,"Keyboard target not reachable: "+label);
+                geometry[labels.indexOf(label)].keyboardFocus=keyboardFocus;
                 await button.scrollIntoViewIfNeeded();
-                await button.locator("xpath=ancestor::article").screenshot({path: `og-powers-results/${width}x${height}-${labels.indexOf(label)}.png`, animations:"disabled"});
+                await button.locator("xpath=ancestor::article").screenshot({path: `og-powers-results/${variant}-${width}x${height}-${labels.indexOf(label)}.png`, animations:"disabled"});
               }
-              await section.screenshot({path:`og-powers-results/${width}x${height}-section.png`,animations:"disabled"});
-              assert.deepEqual(errors, []);
-              results.push({width,height,geometry,keyboardTargets:labels.length});
+              await section.screenshot({path:`og-powers-results/${variant}-${width}x${height}-section.png`,animations:"disabled"});
+              if(strict)assert.deepEqual(errors, []);
+              results.push({width,height,variant,geometry,noOverflow,errors,keyboardTargets:labels.length});
               console.log("OG POWERS VERIFIED", width, height, "3 real CTA targets");
               await context.close();
             }
           } finally {
             await browser.close();
           }
-          await writeFile("og-powers-results/summary.json", JSON.stringify(results,null,2));
+          await writeFile("og-powers-results/"+variant+"-summary.json", JSON.stringify(results,null,2));
           JS
-          node og-powers-check.mjs
+          # Render exact original, previous and restored component + stylesheet on otherwise current app.
+          # Job-only reference swaps, never committed or deployed.
+          original=df5e498e400df4a0f8455977a2638424b4d7bcf0
+          previous=d2a7c5dce603d60aeb42a99eb031a59eaad347dc
+          restored=$(git rev-parse HEAD)
+          port=8080
+          for variant in original previous restored; do
+            case "$variant" in original) revision=$original;; previous) revision=$previous;; restored) revision=$restored;; esac
+            git show "$revision:src/components/welcome/OgPowers.tsx" > src/components/welcome/OgPowers.tsx
+            git show "$revision:src/styles.css" > src/styles.css
+            bunx --no-install vite dev --host 127.0.0.1 --port "$port" --strictPort > "og-powers-$variant-preview.log" 2>&1 &
+            server=$!
+            trap 'kill "$server" 2>/dev/null || true' EXIT
+            for attempt in $(seq 1 60); do
+              if curl --max-time 1 -fsS "http://127.0.0.1:$port/robots.txt" >/dev/null; then break; fi
+              sleep 1
+            done
+            curl --max-time 10 -fsS "http://127.0.0.1:$port/robots.txt" >/dev/null
+            POWERS_VARIANT="$variant" POWERS_PORT="$port" node og-powers-check.mjs
+            kill "$server" 2>/dev/null || true
+            wait "$server" 2>/dev/null || true
+            trap - EXIT
+            port=$((port+1))
+          done
+          node --input-type=module <<'JS'
+          import assert from "node:assert/strict";
+          import {readFileSync} from "node:fs";
+          const load=v=>JSON.parse(readFileSync("og-powers-results/"+v+"-summary.json","utf8"));
+          const before=load("original"),after=load("restored");
+          for(let i=0;i<before.length;i++)for(let j=0;j<3;j++){
+            const original=before[i].geometry[j],restored=after[i].geometry[j];
+            for(const key of ["artHeight","artWidth"])assert(Math.abs(original[key]-restored[key])<=1,key+" differs from original at "+after[i].width);
+            assert.equal(original.layout,restored.layout);
+            assert.equal(original.buttonDisplay,restored.buttonDisplay);
+          }
+          console.log("ORIGINAL ART PROPORTIONS AND LAYOUT RESTORED AT ALL THREE VIEWPORTS");
+          JS
       - uses: actions/upload-artifact@v4
         if: always()
         with:

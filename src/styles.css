@@ -2112,37 +2112,24 @@ html[data-kb="1"] nav.safe-bottom.fixed {
 .og-power-card__corner--tl { top: 0.55rem; left: 0.55rem; border-top: 2px solid; border-left: 2px solid; }
 .og-power-card__corner--br { right: 0.55rem; bottom: 0.55rem; border-right: 2px solid; border-bottom: 2px solid; }
 
-/* Art uses its own steel frame; portrait artwork stays large, with a compact
-   side-by-side treatment in wider, shorter viewports below. */
+/* Top art area: compact so stacked cards stay short on phones. */
 .og-power-card__art {
   position: relative;
   display: grid;
-  height: 9rem;
+  height: 8.5rem;
   place-items: center;
   overflow: hidden;
   border-bottom: 1px solid color-mix(in oklab, var(--c1) 30%, transparent);
-  background:
-    repeating-linear-gradient(90deg, transparent 0 31px, color-mix(in oklab, var(--pw-white) 3%, transparent) 31px 32px),
-    radial-gradient(closest-side, color-mix(in oklab, var(--c1) 37%, transparent), transparent);
-  isolation: isolate;
+  background: radial-gradient(closest-side, color-mix(in oklab, var(--c1) 35%, transparent), transparent);
 }
-.og-power-card__art::after {
-  content: "";
-  position: absolute;
-  inset: 0.5rem;
-  z-index: 0;
-  pointer-events: none;
-  border: 1px solid color-mix(in oklab, var(--c1) 20%, transparent);
-  border-radius: 0.75rem;
-  box-shadow: inset 0 1px 0 color-mix(in oklab, var(--pw-white) 9%, transparent);
-}
-@media (min-width: 1024px) {
-  .og-power-card__art { height: 11.25rem; }
+@media (min-width: 768px) {
+  .og-power-card__art { height: 10rem; }
+  .og-power-card__img { height: 9rem; }
 }
 .og-power-card__img {
   position: relative;
   z-index: 1;
-  height: calc(100% - 1.25rem);
+  height: 7.5rem;
   width: auto;
   max-width: 92%;
   object-fit: contain;
@@ -2291,7 +2278,7 @@ html[data-kb="1"] nav.safe-bottom.fixed {
   flex: 1;
   flex-direction: column;
   min-width: 0;
-  gap: 0.65rem;
+  gap: 0.5rem;
   padding: 1rem 1.1rem 1.15rem;
 }
 @media (min-width: 640px) {
@@ -2300,7 +2287,7 @@ html[data-kb="1"] nav.safe-bottom.fixed {
 .og-power-card__title {
   font-family: var(--font-display);
   font-size: clamp(1.35rem, 5.4vw, 1.75rem);
-  line-height: 1.12;
+  line-height: 1.05;
   overflow-wrap: anywhere;
   text-transform: uppercase;
   color: var(--pw-white);
@@ -2311,19 +2298,18 @@ html[data-kb="1"] nav.safe-bottom.fixed {
 .og-power-card__text {
   display: block;
   font-size: 0.9rem;
-  line-height: 1.55;
+  line-height: 1.45;
   overflow-wrap: anywhere;
   color: color-mix(in oklab, var(--pw-white) 86%, transparent);
 }
 .og-power-btn {
   margin-top: auto;
-  display: grid;
+  display: inline-flex;
   min-height: 3rem;
   width: 100%;
-  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
+  justify-content: center;
   gap: 0.5rem;
-  text-align: center;
   border-radius: 0.85rem;
   border: 1px solid color-mix(in oklab, var(--c1) 75%, transparent);
   background:
@@ -2347,40 +2333,12 @@ html[data-kb="1"] nav.safe-bottom.fixed {
     0 0 32px -4px color-mix(in oklab, var(--c1) 95%, transparent);
 }
 .og-power-btn__label {
+  min-width: 0;
   overflow-wrap: anywhere;
-  line-height: 1.2;
 }
 .og-power-btn:focus-visible {
-  outline: 2px solid var(--pw-white);
+  outline: 2px solid var(--c1);
   outline-offset: 3px;
-}
-.og-power-card:focus-within {
-  animation: none;
-  border-color: var(--c1);
-}
-
-/* Landscape tablets and phones: keep every action beside its own artwork
-   rather than allocating a full-width image row above it. */
-@media (min-width: 640px) and (max-width: 1023px) {
-  .og-powers__grid { max-width: 48rem; }
-  .og-power-card {
-    display: grid;
-    grid-template-columns: clamp(8rem, 18vw, 11rem) minmax(0, 1fr);
-    align-items: stretch;
-  }
-  .og-power-card__art {
-    height: auto;
-    min-height: 10rem;
-    border-bottom: 0;
-    border-right: 1px solid color-mix(in oklab, var(--c1) 30%, transparent);
-  }
-  .og-power-card__img {
-    width: calc(100% - 1.25rem);
-    height: auto;
-    max-height: 8.5rem;
-  }
-  .og-power-card__body { padding: 0.9rem 1.15rem 1rem; }
-  .og-power-card__title { font-size: clamp(1.35rem, 3vw, 1.75rem); }
 }
 .og-power-card--vault .og-power-btn {
   background:
