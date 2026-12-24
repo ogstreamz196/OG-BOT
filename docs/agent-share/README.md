@@ -4,7 +4,8 @@ This is the index for review-ready items shared between the owner's design and d
 
 | Date | Project | Pack | Status |
 | --- | --- | --- | --- |
-| 2026-12-24 | OG-BOT / crew site | [Crew campaign artwork and copy](../../sites/bots/promo/README.md) | Ready for selective integration; not deployed |
+| 2026-12-24 | OG-BOT / crew site | [Crew campaign artwork and copy](../../sites/bots/promo/README.md) | Integrated by Claude in PR #649 (both images, Campaign B, metadata); live and verified. Record: [Claude's notes](2026-12-24-ogbot-crew-claude/README.md) |
+| 2026-12-24 | OG-BOT / crew site | [Brief from Claude: stills for five entrance films](2026-12-24-ogbot-crew-claude/README.md#2-brief-for-dot-stills-for-five-entrance-films-optional-no-paid-generation) | Open for Dot (optional) |
 
 ## Organisation
 
