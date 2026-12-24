@@ -7,7 +7,6 @@ add to it before merging. See `CLAUDE.md` for the routine.
 
 <!-- One line per open task: who · branch · what · files it touches -->
 
-- Visual design · `dot/library-filter-visual` · #660 Music library filter toolbar visual/touch accessibility only · `src/components/library/LibraryFilters.tsx`, isolated `.github/workflows/library-filter-visual.yml`, this log.
 
 - Boss's Claude · (not started) · Leaving Lovable, steps 3–5 (plan and the
   2026-11-18 notes in `docs/lovable-exit-plan.md`). **Taken over from the
@@ -156,6 +155,8 @@ not built yet; the newest hand-over goes first. Formerly "Planned". -->
 ## Where things stand (handover)
 
 <!-- Whoever finishes a session updates this so the other Claude can pick up. -->
+
+- **Visual review (2026-12-24, Music library filters):** #661. Wrapped touch-friendly filters, readable exact style labels and counts, visible keyboard focus, constrained popover. Existing own/community modes, callbacks and small/empty behavior retained. [Full CI](https://github.com/ogstreamz196/OG-BOT/actions/runs/51624711073), [visual CI](https://github.com/ogstreamz196/OG-BOT/actions/runs/51624710981), [18 screenshot artifact](https://github.com/ogstreamz196/OG-BOT/actions/runs/51624710981/artifacts/17784157489) passed. Isolated silent synthetic component, not full authenticated route; no media or account operations. Integration authorized, release separately verify editor/deployment compatibility. No edge or migration.
 
 - **Visual review (2026-12-24, Settings overview and sections):** #658. Full names/status/values and ≥44px keyboard targets in isolated component fixtures, exact [visual CI](https://github.com/ogstreamz196/OG-BOT/actions/runs/51609490434) and [full CI](https://github.com/ogstreamz196/OG-BOT/actions/runs/51609490318) pass. No auth/account/payment/visibility changes; actual publication and verification separate. No migration or edge change.
 
@@ -420,6 +421,12 @@ merged work, not open work.
   progress).
 
 ## Log
+
+### 2026-12-24 · Visual review · #661 Music library filters
+
+- Scope: `LibraryFilters.tsx` presentation only. All/Full songs/Locked/By style labels, counts, `hideAll`, fewer-than-three guard, callback order and scroll-to-filter behavior unchanged. Wrap controls instead of horizontal scrolling, minimum 44 CSS px touch targets, focus outline, full long style labels and responsive popover.
+- Source `89996e3`: full typecheck, Vitest, SEO/route guards, public SSR/browser checks and production build all green [51624711073](https://github.com/ogstreamz196/OG-BOT/actions/runs/51624711073). Dedicated synthetic browser [51624710981](https://github.com/ogstreamz196/OG-BOT/actions/runs/51624710981) passes own/community 320×740, 390×844, constrained 844×390, 1440×900, empty-style and small-count states. Initial portal geometry measured before Radix positioning; fixture now asserts settled geometry. Independent all 18 screenshots and summary reviewed [artifact](https://github.com/ogstreamz196/OG-BOT/actions/runs/51624710981/artifacts/17784157489). Long label wraps, no clip/overlap/horizontal overflow, no broken assets/errors, exact local callbacks and ≥44px keyboard targets. No media requests, real data, payment, trading, auth/native-policy or backend changes.
+- Owner-authorized integration after final exact check. Claude coordinate production publication once editor exact; independent live static verification still required. No real signed-in Music feature or generation/playback tested.
 
 ### 2026-12-24 · Visual review · #658 Settings profile overview and section navigation
 Visual-only Settings overview/nav extraction to `src/components/settings/SettingsOverview.tsx` (claim #657). `settings.tsx` still supplies exactly its existing display name, initial, membership date formatting, PRO/REAL OG predicates, O.G CA$H balance, Top up `/store` link, and boss/remote section filters. Header avatar/name/status are readable without truncation, balance uses themed monospaced figures, section anchors wrap and existing Top up/section targets get ≥44 CSS px height and visible keyboard focus. No account/auth/payment/entitlement, visibility/native-policy logic, data or deployment changes. Exact source `cfb458a522c19951b6d1bfe497e28cb7bb49c40f` [visual CI 51609490434](https://github.com/ogstreamz196/OG-BOT/actions/runs/51609490434) passed actual component/theme isolated fixtures at 320×740, 390×844, constrained 844×390 and 1440×900 PRO/REAL OG plus regular 390. Full unbroken 30-character synthetic name, exact formatted membership date/status, 123456789 balance on one line, supplied section links (regular fixture has four, wide fixture six), 33 actual keyboard targets including Top up, minimum 44px height/59.34px width, local hash navigation, no clipping/overlap/overflow/uncaught errors/broken assets. Ten [screenshots](https://github.com/ogstreamz196/OG-BOT/actions/runs/51609490434/artifacts/17776419044) independently inspected; captured component regions, not the authenticated Settings page. The fixture receives supplied section arrays, not permission decisions; existing route filters unchanged by diff. [Full CI 51609490318](https://github.com/ogstreamz196/OG-BOT/actions/runs/51609490318) same head passes TypeScript, 1681 Vitest tests (6 pre-existing skips), 109-route/22-admin audit, raw HTML and three-viewport public browser metadata/redirect and production build. No real account, payments, data, backend or media playback. Owner-authorized integration; actual publication and live proof separate after exact editor/compatibility confirmation.
