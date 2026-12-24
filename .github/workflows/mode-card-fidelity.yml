@@ -1,0 +1,262 @@
+name: OG B0T shared mode card fidelity
+on:
+  pull_request:
+    branches: [lovable-sync]
+    paths:
+      - "src/components/welcome/ModeCard.tsx"
+      - ".github/workflows/mode-card-fidelity.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: mode-card-fidelity-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  fidelity:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      VITE_SUPABASE_URL: http://127.0.0.1:1
+      SUPABASE_URL: http://127.0.0.1:1
+      VITE_SUPABASE_PUBLISHABLE_KEY: synthetic-test-key
+      SUPABASE_PUBLISHABLE_KEY: synthetic-test-key
+      VITE_PAYMENTS_CLIENT_TOKEN: synthetic-test-key
+      VITE_STRIPE_PUBLISHABLE_KEY: pk_test_synthetic
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: "1.5.0"
+      - run: bun install --frozen-lockfile
+      - run: bunx --no-install playwright install --with-deps chromium --only-shell
+      - name: Compare original, previous and restored shared ModeCard
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p mode-card-results
+          # The actual component receives the already-established compact member copy and art.
+          # This job-local fixture has no account, real routing, game actions or media.
+          cat > vite.mode-card.config.ts <<'JS'
+          import {defineConfig} from "vite";
+          import react from "@vitejs/plugin-react";
+          import tailwindcss from "@tailwindcss/vite";
+          import path from "node:path";
+          export default defineConfig({plugins:[react(),tailwindcss()],resolve:{alias:{"@":path.resolve(process.cwd(),"src")}}});
+          JS
+          cat > mode-card-fixture.html <<'HTML'
+          <!doctype html><html lang="en"><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>Compact mode card fixture</title><link rel="icon" href="data:,"><style>@media(min-width:768px) and (max-width:1023px){#fixture-main{width:calc(100% - 220px);margin-left:220px}}</style></head><body><div id="root"></div><script type="module" src="/mode-card-fixture.tsx"></script></body></html>
+          HTML
+          cat > mode-card-fixture.tsx <<'JS'
+          import React,{useState} from "react";
+          import {createRoot} from "react-dom/client";
+          import {ModeCard} from "./src/components/welcome/ModeCard";
+          import {modeArt} from "./src/assets/mode-art";
+          import "./src/styles.css";
+          const cards=[
+            {tone:"crimson",image:modeArt.battleZone,imageAlt:"OG B0T Battle Zone badge",eyebrow:"Live now",live:true,badge:"Free entry",title:"Battle Zone",description:"Cuss OG B0T. PRO lets him swear back.",cta:"Enter Battle Zone"},
+            {tone:"blue",image:modeArt.createTrack,imageAlt:"OG B0T Make a Track badge",eyebrow:"AI studio",badge:"Instant",title:"Make a Track",description:"Get OG B0T to create a diss track or song",cta:"Create a Track"},
+            {tone:"silver",image:modeArt.sportsGuide,imageAlt:"OG B0T Sports Guide badge",eyebrow:"Members",badge:"Daily",title:"Sports Guide",description:"Daily fixtures, fight cards and TV listings.",cta:"Open Sports Guide"},
+            {tone:"emerald",image:modeArt.signals,imageAlt:"OG Signals badge",eyebrow:"Live",live:true,badge:"Real time",title:"OG Signals",description:"Gold, forex and Bitcoin signals, live.",cta:"Open Signals"},
+            {tone:"gold",image:modeArt.carrom,imageAlt:"OG Carrom badge",eyebrow:"New game",badge:"New",title:"OG Carrom",description:"Strike. Pocket. Win. Online, vs the computer or with mates.",cta:"Play OG Carrom"},
+            {tone:"blue",image:modeArt.printing3d,imageAlt:"3D Printing badge: OG B0T holding a 3D-printed dog beside a 3D printer",eyebrow:"New",badge:"New",title:"3D Printing",description:"Turn a photo of your pet, car or family into a 3D model.",cta:"Make a 3D model"},
+            {tone:"gold",image:modeArt.codub,imageAlt:"CoDUB badge: the CoDUB robot by a glowing portal",eyebrow:"For families",badge:"New",title:"CoDUB",description:"Kids invent the game. Real developers build it. Parents stay in control.",cta:"Visit CoDUB"},
+            {tone:"emerald",image:modeArt.squishyCity,imageAlt:"Squishy City badge: three smiling Squishys in front of a colourful city",eyebrow:"Free for kids",badge:"No ads",title:"Squishy City",description:"A bright 3D town for kids. Explore, build and play. No ads.",cta:"Play Squishy City"},
+            {tone:"silver",image:modeArt.ogKeys,imageAlt:"OG KEYS coming soon badge",eyebrow:"Coming soon",badge:"Soon",title:"OG Keys",description:"Passwords and API keys, locked in one vault.",cta:"Coming soon"}
+          ] as const;
+          function Fixture(){
+            const [calls,setCalls]=useState<string[]>([]);
+            return <main id="fixture-main" className="mx-auto w-full px-4 py-4"><div className="mx-auto max-w-4xl"><p className="font-semibold text-xs text-muted-foreground mb-4">Compact local presentation fixture</p><div id="modes" className="grid grid-cols-2 gap-2.5 sm:gap-5">{cards.map(card=><ModeCard key={card.title} {...card} compact onClick={()=>setCalls(old=>[...old,card.cta])}/>)}</div><output id="calls" className="sr-only">{JSON.stringify(calls)}</output></div></main>;
+          }
+          createRoot(document.getElementById("root")!).render(<Fixture/>);
+          JS
+          cat > mode-card-check.mjs <<'JS'
+          import assert from "node:assert/strict";
+          import {chromium} from "playwright";
+          import {readFile,writeFile} from "node:fs/promises";
+          const appOrigin="http://127.0.0.1:"+process.env.MODE_PORT;
+          const fixtureOrigin="http://127.0.0.1:"+process.env.MODE_FIXTURE_PORT;
+          const variant=process.env.MODE_VARIANT;
+          const strict=variant==="restored";
+          const browser=await chromium.launch();
+          const results=[];
+          const expected=["Enter Battle Zone","Create a Track","Open Sports Guide","Open Signals","Play OG Carrom","Make a 3D model","Visit CoDUB","Play Squishy City","Coming soon"];
+          try{
+            for(const [width,height] of [[390,844],[844,390],[1440,900]]){
+              for(const type of ["public","compact"]){
+                const origin=type==="public"?appOrigin:fixtureOrigin;
+                const context=await browser.newContext({viewport:{width,height},reducedMotion:"reduce",serviceWorkers:"block"});
+                await context.route("**/*",route=>{const r=route.request();return new URL(r.url()).origin===origin&&r.resourceType()!=="media"&&!/\.(?:mp3|wav|ogg|m4a|aac|mp4|webm)(?:[?#]|$)/i.test(r.url())?route.continue():route.abort()});
+                await context.routeWebSocket("**/*",ws=>{if(new URL(ws.url()).host===new URL(origin).host)ws.connectToServer();else ws.close()});
+                const page=await context.newPage(),errors=[];
+                page.on("pageerror",e=>errors.push(e.message));
+                await page.goto(origin+(type==="public"?"/welcome?subapp=off":"/mode-card-fixture.html"),{waitUntil:"domcontentloaded"});
+                const section=page.locator("#modes"),cards=section.locator("article");
+                await cards.first().getByRole("button").waitFor({state:"visible",timeout:90000});
+                assert.equal(await cards.count(),expected.length);
+                await page.evaluate(()=>scrollTo(0,0));
+                await page.evaluate(()=>document.fonts.ready);
+                const initial=await cards.evaluateAll(es=>es.slice(0,2).map(e=>({bottom:e.querySelector("button").getBoundingClientRect().bottom,top:e.querySelector("button").getBoundingClientRect().top})));
+                const geometry=[];
+                for(let i=0;i<expected.length;i++){
+                  const card=cards.nth(i),button=card.getByRole("button",{name:expected[i],exact:true});
+                  await card.scrollIntoViewIfNeeded();await card.locator("img").evaluate(img=>img.decode());await button.waitFor();
+                  const g=await card.evaluate(el=>{
+                    const rect=e=>{const r=e.getBoundingClientRect();return {x:r.x,y:r.y,right:r.right,bottom:r.bottom,width:r.width,height:r.height};};
+                    const img=el.querySelector("img"),art=img.parentElement,body=el.children[1],title=el.querySelector("h3"),desc=body.querySelectorAll("p")[1],button=el.querySelector("button"),label=button.querySelector("span");
+                    const fit=e=>e.scrollWidth<=e.clientWidth+1&&e.scrollHeight<=e.clientHeight+1;
+                    const labelBox=rect(label),buttonBox=rect(button),artBox=rect(art),bodyBox=rect(body);
+                    return {card:rect(el),art:artBox,body:bodyBox,title:rect(title),description:rect(desc),button:buttonBox,label:labelBox,titleFits:fit(title),descFits:fit(desc),labelFits:fit(label)&&labelBox.x>=buttonBox.x-1&&labelBox.right<=buttonBox.right+1,artOK:img.complete&&img.naturalWidth>0,layout:getComputedStyle(el).flexDirection,buttonText:label.textContent,descriptionText:desc.textContent};
+                  });
+                  if(strict){
+                    assert(g.artOK&&g.titleFits&&g.descFits&&g.labelFits,JSON.stringify(g));
+                    assert(g.button.height>=44&&g.button.width>=44,JSON.stringify(g));
+                    assert(g.card.x>=-1&&g.card.right<=width+1&&g.button.right<=g.body.right+1&&g.title.bottom<=g.description.y+1&&g.description.bottom<=g.button.y+1,JSON.stringify(g));
+                    if(g.layout==="row")assert(g.art.right<=g.body.x+1);else assert(g.art.bottom<=g.body.y+1);
+                  }
+                  geometry.push(g);
+                }
+                // Verify real painted artwork, not merely naturalWidth/decode or later off-screen screenshot.
+                // All public first-row art is square; compare informative visible pixels to the decoded
+                // local source, excluding the intended lower edge gradient and image border.
+                const painted=[];
+                if(type==="public"){
+                  for(let i=0;i<2;i++){
+                    const img=cards.nth(i).locator("img");
+                    await img.scrollIntoViewIfNeeded();
+                    // Keep the captured art centered under the same viewport, away from any sticky chrome.
+                    await img.evaluate(e=>window.scrollBy(0,e.getBoundingClientRect().top-(innerHeight-e.getBoundingClientRect().height)/2));
+                    await page.mouse.move(0,0);
+                    const expectedSrc=await img.evaluate(async e=>{
+                      await e.decode();await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+                      return {src:e.currentSrc,opacity:getComputedStyle(e).opacity,visibility:getComputedStyle(e).visibility};
+                    });
+                    const rendered=await img.screenshot({path:"mode-card-results/"+variant+"-public-"+width+"x"+height+"-painted-art-"+i+".png",animations:"disabled",scale:"css"});
+                    const baseline=variant==="restored"?await readFile("mode-card-results/original-public-"+width+"x"+height+"-painted-art-"+i+".png"):null;
+                    const pixels=await img.evaluate(async (source,{png,baseline})=>{
+                      const capture=new Image();capture.src="data:image/png;base64,"+png;await capture.decode();
+                      const w=capture.naturalWidth,h=capture.naturalHeight;
+                      const expected=document.createElement("canvas"),actual=document.createElement("canvas");
+                      for(const c of [expected,actual]){c.width=w;c.height=h;}
+                      const x=expected.getContext("2d",{willReadFrequently:true}),y=actual.getContext("2d",{willReadFrequently:true});
+                      // Public art is a square object-cover image. Reproduce object-cover when sizes differ.
+                      const scale=Math.max(w/source.naturalWidth,h/source.naturalHeight),dw=source.naturalWidth*scale,dh=source.naturalHeight*scale;
+                      x.drawImage(source,(w-dw)/2,(h-dh)/2,dw,dh);y.drawImage(capture,0,0);
+                      const a=x.getImageData(0,0,w,h).data,b=y.getImageData(0,0,w,h).data;
+                      let bright=0,near=0,referenceNear=0,referenceCount=0;
+                      let reference=null;if(baseline){const refImg=new Image();refImg.src="data:image/png;base64,"+baseline;await refImg.decode();const refCanvas=document.createElement("canvas");refCanvas.width=w;refCanvas.height=h;const rc=refCanvas.getContext("2d",{willReadFrequently:true});rc.drawImage(refImg,0,0,w,h);reference=rc.getImageData(0,0,w,h).data;}
+                      const step=Math.max(1,Math.floor(Math.min(w,h)/100));
+                      for(let row=Math.ceil(h*.10);row<Math.floor(h*.58);row+=step)for(let col=Math.ceil(w*.08);col<Math.floor(w*.92);col+=step){
+                        const n=(row*w+col)*4,max=Math.max(a[n],a[n+1],a[n+2]),min=Math.min(a[n],a[n+1],a[n+2]);
+                        if(max<100&&max-min<50)continue;
+                        bright++;
+                        if(Math.max(Math.abs(a[n]-b[n]),Math.abs(a[n+1]-b[n+1]),Math.abs(a[n+2]-b[n+2]))<=45)near++;
+                        if(reference){referenceCount++;if(Math.max(Math.abs(reference[n]-b[n]),Math.abs(reference[n+1]-b[n+1]),Math.abs(reference[n+2]-b[n+2]))<=45)referenceNear++;}
+                      }
+                      return {w,h,bright,near,ratio:near/Math.max(1,bright),referenceCount,referenceNear,referenceRatio:reference?referenceNear/Math.max(1,referenceCount):null};
+                    },{png:rendered.toString("base64"),baseline:baseline?.toString("base64")||null});
+                    const proof={...expectedSrc,...pixels};
+                    console.log("PAINTED ART",variant,width,height,i,JSON.stringify(proof));
+                    // Absolute nonblank/source proof and direct rendered-pixel fidelity to original.
+                    // Baseline has normal clipping, gradients and compositor rounding, so compare restored
+                    // against that exact original rendering, not an arbitrary uncalibrated ratio.
+                    assert(pixels.bright>=30&&pixels.ratio>=.40&&expectedSrc.opacity==="1"&&expectedSrc.visibility==="visible",JSON.stringify(proof));
+                    if(strict)assert(pixels.referenceCount>=30&&pixels.referenceRatio>=.85,"Restored art differs from actual original: "+JSON.stringify(proof));
+                    painted.push(proof);
+                  }
+                  // Preserve the actual viewport first-row image evidence separately from full
+                  // long-element screenshots, which can defer off-screen compositor layers.
+                  const firstImg=cards.first().locator("img");
+                  await firstImg.evaluate(e=>window.scrollBy(0,e.getBoundingClientRect().top-5));
+                  await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+                  await page.screenshot({path:"mode-card-results/"+variant+"-public-"+width+"x"+height+"-first-row-viewport.png",animations:"disabled"});
+                }
+                const overflow=await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1);
+                if(strict)assert(!overflow&&errors.length===0,JSON.stringify(errors));
+                await section.getByRole("button",{name:expected[0],exact:true}).focus();
+                await page.keyboard.press("Shift+Tab");
+                for(let i=0;i<expected.length;i++){
+                  await page.keyboard.press("Tab");const button=cards.nth(i).getByRole("button");
+                  geometry[i].focus=await button.evaluate(e=>e===document.activeElement&&e.matches(":focus-visible"));
+                  if(strict)assert(geometry[i].focus,"Keyboard target "+expected[i]);
+                }
+                // Repaint the first row before long-element capture after keyboard traversal.
+                await cards.first().locator("img").scrollIntoViewIfNeeded();
+                for(let i=0;i<2;i++)await cards.nth(i).locator("img").evaluate(e=>e.decode());
+                await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+                await section.screenshot({path:"mode-card-results/"+variant+"-"+type+"-"+width+"x"+height+".png",animations:"disabled"});
+                // Activate only local fixture callbacks; never real account/page actions.
+                if(type==="compact"){
+                  await cards.nth(0).getByRole("button").click();await cards.nth(1).getByRole("button").click();
+                  assert.deepEqual(JSON.parse(await page.locator("#calls").textContent()),expected.slice(0,2));
+                }
+                const summary={variant,type,width,height,initial,geometry,painted,overflow,errors};results.push(summary);
+                console.log("MODE CARD GEOMETRY",JSON.stringify(summary));await context.close();
+              }
+            }
+          }finally{await browser.close();}
+          await writeFile("mode-card-results/"+variant+"-summary.json",JSON.stringify(results,null,2));
+          JS
+          original=a225958806935df37c55ede247a0d3f7cbce825b
+          previous=6f369719f172abee20cd6f77abb3c6110cca9478
+          restored=$(git rev-parse HEAD)
+          port=8080
+          fixture_port=8090
+          for variant in original previous restored; do
+            case "$variant" in original) revision=$original;; previous) revision=$previous;; restored) revision=$restored;; esac
+            git show "$revision:src/components/welcome/ModeCard.tsx" > src/components/welcome/ModeCard.tsx
+            bunx --no-install vite dev --host 127.0.0.1 --port "$port" --strictPort > "mode-card-$variant-preview.log" 2>&1 &
+            server=$!
+            bunx --no-install vite dev --config vite.mode-card.config.ts --host 127.0.0.1 --port "$fixture_port" --strictPort > "mode-card-$variant-fixture.log" 2>&1 &
+            fixture_server=$!
+            trap 'kill "$server" "$fixture_server" 2>/dev/null || true' EXIT
+            for attempt in $(seq 1 60); do
+              if curl --max-time 1 -fsS "http://127.0.0.1:$port/robots.txt" >/dev/null 2>&1; then break; fi
+              sleep 1
+            done
+            curl --max-time 10 -fsS "http://127.0.0.1:$port/robots.txt" >/dev/null
+            for attempt in $(seq 1 60); do
+              if curl --max-time 1 -fsS "http://127.0.0.1:$fixture_port/mode-card-fixture.html" >/dev/null 2>&1; then break; fi
+              sleep 1
+            done
+            curl --max-time 10 -fsS "http://127.0.0.1:$fixture_port/mode-card-fixture.html" >/dev/null
+            MODE_VARIANT="$variant" MODE_PORT="$port" MODE_FIXTURE_PORT="$fixture_port" node mode-card-check.mjs
+            kill "$server" "$fixture_server" 2>/dev/null || true
+            wait "$server" "$fixture_server" 2>/dev/null || true
+            trap - EXIT
+            port=$((port+1))
+            fixture_port=$((fixture_port+1))
+          done
+          node --input-type=module <<'JS'
+          import assert from "node:assert/strict";
+          import {readFileSync} from "node:fs";
+          const get=v=>JSON.parse(readFileSync("mode-card-results/"+v+"-summary.json","utf8"));
+          const original=get("original"),restored=get("restored");
+          for(let i=0;i<original.length;i++){
+            for(let j=0;j<9;j++){
+              const a=original[i].geometry[j],b=restored[i].geometry[j];
+              assert.equal(a.layout,b.layout,"Original artwork arrangement");
+              assert(Math.abs(a.art.width-b.art.width)<=1&&Math.abs(a.art.height-b.art.height)<=1,"Original artwork dimensions");
+              assert.equal(a.buttonText,b.buttonText);assert.equal(a.descriptionText,b.descriptionText);
+            }
+            if(original[i].type==="public")for(let j=0;j<2;j++)assert(restored[i].painted[j].ratio>=original[i].painted[j].ratio-.05,"Painted source visibility regressed from original");
+            if(original[i].width===390){
+              for(let j=0;j<2;j++){
+                const a=original[i].initial[j].bottom,b=restored[i].initial[j].bottom;
+                assert(b<=Math.max(a+10,original[i].height),"First entry CTA pushed down unnecessarily");
+                if(a<=original[i].height-10)assert(b<=original[i].height,"Original visible first entry must stay visible");
+              }
+            }
+          }
+          console.log("ORIGINAL MODE CARD ART AND ENTRY CTA GEOMETRY RESTORED");
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mode-card-fidelity-results
+          path: mode-card-results/
+          if-no-files-found: warn
