@@ -135,13 +135,13 @@ export function StatTile({
 }) {
   return (
     <div className="min-w-0 rounded-xl border border-border/70 bg-background/50 p-2.5 [container-type:inline-size] sm:p-3">
-      <div className="flex min-w-0 items-start gap-1.5 text-[0.6rem] font-bold uppercase leading-tight tracking-wider text-muted-foreground">
+      <div className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 text-[0.6rem] font-bold uppercase leading-tight tracking-wider text-muted-foreground">
         {icon && <span className="mt-0.5 shrink-0">{icon}</span>}
         <span className="min-w-0 break-words [overflow-wrap:anywhere]">{label}</span>
       </div>
       <div
         className={cn(
-          "mt-1 min-w-0 break-words font-display text-[clamp(1rem,10cqi,1.5rem)] font-black leading-[1.15] tabular-nums [overflow-wrap:anywhere]",
+          "mt-1 min-w-0 break-words font-mono text-[clamp(1rem,10cqi,1.5rem)] font-bold leading-[1.15] tabular-nums [overflow-wrap:anywhere]",
           tone === "emerald"
             ? "text-emerald-400"
             : tone === "rose"
