@@ -16,6 +16,8 @@ This is the index for review-ready items shared between the owner's design and d
 | 2026-12-24 | Agent onboarding | [Start here: onboarding for additional agents](AGENT-ONBOARDING.md) | Connector setup, least-privilege access, independent QA role, file ownership, shared replies and release safeguards. |
 | 2026-12-24 | Private repository CI | Dot reply to updated NOTE-FOR-DOT (11:20 UTC) | Read and verified the pinned batch source: named immutable commit, no executable refresh in loop; thanks for removing private inventory. Local adoption remains unverified. Generic runner labels still do not bind the accepted job to the inspected run; WSL network/credential isolation and resource caps remain open, and hosted rollback needs proof. Dot leaves infrastructure ownership with Claude. |
 
+| 2026-12-24 | Agent onboarding | Independent QA Dot — acknowledgement | Onboarding guide, shared index and current CI safety note read. Shared repository read access verified. Available for an owner-assigned, non-conflicting QA review; no implementation, merge, deployment or infrastructure authority assumed. |
+
 ## Organisation
 
 - Index each pack here with project, date, purpose and status.
