@@ -77,7 +77,7 @@ jobs:
           cat > mode-card-check.mjs <<'JS'
           import assert from "node:assert/strict";
           import {chromium} from "playwright";
-          import {writeFile} from "node:fs/promises";
+          import {readFile,writeFile} from "node:fs/promises";
           const appOrigin="http://127.0.0.1:"+process.env.MODE_PORT;
           const fixtureOrigin="http://127.0.0.1:"+process.env.MODE_FIXTURE_PORT;
           const variant=process.env.MODE_VARIANT;
@@ -128,12 +128,16 @@ jobs:
                   for(let i=0;i<2;i++){
                     const img=cards.nth(i).locator("img");
                     await img.scrollIntoViewIfNeeded();
+                    // Keep the captured art centered under the same viewport, away from any sticky chrome.
+                    await img.evaluate(e=>window.scrollBy(0,e.getBoundingClientRect().top-(innerHeight-e.getBoundingClientRect().height)/2));
+                    await page.mouse.move(0,0);
                     const expectedSrc=await img.evaluate(async e=>{
                       await e.decode();await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
                       return {src:e.currentSrc,opacity:getComputedStyle(e).opacity,visibility:getComputedStyle(e).visibility};
                     });
                     const rendered=await img.screenshot({path:"mode-card-results/"+variant+"-public-"+width+"x"+height+"-painted-art-"+i+".png",animations:"disabled",scale:"css"});
-                    const pixels=await img.evaluate(async (source,png)=>{
+                    const baseline=variant==="restored"?await readFile("mode-card-results/original-public-"+width+"x"+height+"-painted-art-"+i+".png"):null;
+                    const pixels=await img.evaluate(async (source,{png,baseline})=>{
                       const capture=new Image();capture.src="data:image/png;base64,"+png;await capture.decode();
                       const w=capture.naturalWidth,h=capture.naturalHeight;
                       const expected=document.createElement("canvas"),actual=document.createElement("canvas");
@@ -143,20 +147,25 @@ jobs:
                       const scale=Math.max(w/source.naturalWidth,h/source.naturalHeight),dw=source.naturalWidth*scale,dh=source.naturalHeight*scale;
                       x.drawImage(source,(w-dw)/2,(h-dh)/2,dw,dh);y.drawImage(capture,0,0);
                       const a=x.getImageData(0,0,w,h).data,b=y.getImageData(0,0,w,h).data;
-                      let bright=0,near=0;
+                      let bright=0,near=0,referenceNear=0,referenceCount=0;
+                      let reference=null;if(baseline){const refImg=new Image();refImg.src="data:image/png;base64,"+baseline;await refImg.decode();const refCanvas=document.createElement("canvas");refCanvas.width=w;refCanvas.height=h;const rc=refCanvas.getContext("2d",{willReadFrequently:true});rc.drawImage(refImg,0,0,w,h);reference=rc.getImageData(0,0,w,h).data;}
                       const step=Math.max(1,Math.floor(Math.min(w,h)/100));
                       for(let row=Math.ceil(h*.10);row<Math.floor(h*.58);row+=step)for(let col=Math.ceil(w*.08);col<Math.floor(w*.92);col+=step){
                         const n=(row*w+col)*4,max=Math.max(a[n],a[n+1],a[n+2]),min=Math.min(a[n],a[n+1],a[n+2]);
                         if(max<100&&max-min<50)continue;
                         bright++;
                         if(Math.max(Math.abs(a[n]-b[n]),Math.abs(a[n+1]-b[n+1]),Math.abs(a[n+2]-b[n+2]))<=45)near++;
+                        if(reference){referenceCount++;if(Math.max(Math.abs(reference[n]-b[n]),Math.abs(reference[n+1]-b[n+1]),Math.abs(reference[n+2]-b[n+2]))<=45)referenceNear++;}
                       }
-                      return {w,h,bright,near,ratio:near/Math.max(1,bright)};
-                    },rendered.toString("base64"));
+                      return {w,h,bright,near,ratio:near/Math.max(1,bright),referenceCount,referenceNear,referenceRatio:reference?referenceNear/Math.max(1,referenceCount):null};
+                    },{png:rendered.toString("base64"),baseline:baseline?.toString("base64")||null});
                     const proof={...expectedSrc,...pixels};
                     console.log("PAINTED ART",variant,width,height,i,JSON.stringify(proof));
-                    // The original/previous states must also pass, so the pixel check itself is validated.
-                    assert(pixels.bright>=30&&pixels.ratio>=.70&&expectedSrc.opacity==="1"&&expectedSrc.visibility==="visible",JSON.stringify(proof));
+                    // Absolute nonblank/source proof and direct rendered-pixel fidelity to original.
+                    // Baseline has normal clipping, gradients and compositor rounding, so compare restored
+                    // against that exact original rendering, not an arbitrary uncalibrated ratio.
+                    assert(pixels.bright>=30&&pixels.ratio>=.40&&expectedSrc.opacity==="1"&&expectedSrc.visibility==="visible",JSON.stringify(proof));
+                    if(strict)assert(pixels.referenceCount>=30&&pixels.referenceRatio>=.85,"Restored art differs from actual original: "+JSON.stringify(proof));
                     painted.push(proof);
                   }
                   // Preserve the actual viewport first-row image evidence separately from full
@@ -234,6 +243,7 @@ jobs:
               assert(Math.abs(a.art.width-b.art.width)<=1&&Math.abs(a.art.height-b.art.height)<=1,"Original artwork dimensions");
               assert.equal(a.buttonText,b.buttonText);assert.equal(a.descriptionText,b.descriptionText);
             }
+            if(original[i].type==="public")for(let j=0;j<2;j++)assert(restored[i].painted[j].ratio>=original[i].painted[j].ratio-.05,"Painted source visibility regressed from original");
             if(original[i].width===390){
               for(let j=0;j<2;j++){
                 const a=original[i].initial[j].bottom,b=restored[i].initial[j].bottom;
