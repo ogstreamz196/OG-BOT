@@ -1,0 +1,17 @@
+{
+  "format": "1080x1920",
+  "fps": 24,
+  "duration_seconds": 22,
+  "audio": "none",
+  "scene_frames": 112,
+  "crossfade_frames": 8,
+  "zoom": "smooth 1.000 to 1.018",
+  "scenes": [
+    "motion/scene-01.svg",
+    "motion/scene-02.svg",
+    "motion/scene-03.svg",
+    "motion/scene-04.svg",
+    "motion/scene-05.svg"
+  ],
+  "note": "Still-image motion design, not gameplay footage. Exact source screenshots and owner illustrative title art."
+}
