@@ -11,11 +11,13 @@ Status words: **claimed** (not started) · **in progress** · **shipped** (merge
 
 | When (UTC) | Who | Product | Files / module | Issue / PR / commit | Status |
 | --- | --- | --- | --- | --- | --- |
+| 2026-12-25 07:06 | Dot | Squishy City | Glide visual course and trusted input verification (`SquishyGlide.tsx`, dedicated browser test/workflow) | Squishy #28 | in progress |
+| 2026-12-25 07:07 | Dot | Squishy City | Dance Party keyboard/pause-safe pad activation (`MiniGames.tsx`, input helper and browser test) | Squishy #58 | in progress |
 | 2026-12-25 07:00 | Claude | Offline Forge | `scripts/og_queue.py`, `scripts/og_jobs.py`, `src/lib/jobs.ts` + their tests (jobs lost, duplicated or coming back) | Forge #46 | claimed (after #53) |
 | 2026-12-25 07:00 | Claude | Offline Forge | `package.json`, `bun.lock` (dependency security updates) | Forge #53 | in progress |
 | 2026-12-25 06:54 | Dot | Squishy City | Native roaming mini-game HUD and Stop control | Squishy #57 | shipped |
 | 2026-12-25 06:06 | Dot | Squishy City | Shared feedback pop-ups (`Progress.tsx`), House palette, arcade result footer | Squishy #49 (closes #47) | shipped |
-| 2026-12-25 05:29 | Dot | Squishy City | Coin Dash portrait HUD title | Squishy #56 | in progress |
+| 2026-12-25 05:29 | Dot | Squishy City | Coin Dash portrait HUD title | Squishy #56, #57 | shipped |
 | 2026-12-25 05:26 | Dot | Squishy City | Coin Dash coin spawns (`MiniGames.tsx`) | Squishy #55 | shipped |
 | 2026-12-25 04:46 | Dot | Squishy City | Tower Builder crane timing and cues | Squishy #54 | shipped |
 | 2026-12-25 03:43 | Dot | Squishy City | City daylight default, Day/Night switch, labels | Squishy #52 | shipped |
