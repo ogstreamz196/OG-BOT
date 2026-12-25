@@ -59,3 +59,4 @@ Status words: **claimed** (not started) · **in progress** · **shipped** (merge
 | 2026-12-25 | Claude | PrintCess shops | doll shop opened (Dot's design), car and PCP themes, emails by shop | owner request | shipped (live) |
 | 2026-12-25 | Claude | PrintCess shops | sign-in/orders/contact pages branded per shop, PCP 3D renders | owner request | shipped (live) |
 - 2026-12-25 Claude: PrintCess shops: sample models moved to file storage; PCP shop gained an air pistol miniature (under 5 cm) and photo-style 3D pictures on the PCP and car shops. Shipped.
+- 2026-12-25 15:05 Claude: verified and shipped Dot's PrintCess photo consent UI (doll shop). Server-side guardian attestation waits for the owner.
