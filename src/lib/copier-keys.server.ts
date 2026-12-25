@@ -45,6 +45,7 @@ import {
 
 type Admin = any;
 import type { CopiedTrade } from "./copier-keys";
+import { dbSchema } from "@/integrations/supabase/db-schema";
 
 type Stored = { hash: string; key: CopierKey };
 
@@ -137,6 +138,7 @@ async function accountFor(
   if (!url || !anonKey) return null;
   const { createClient } = await import("@supabase/supabase-js");
   const anon = createClient(url, anonKey, {
+    db: dbSchema(),
     auth: { persistSession: false, autoRefreshToken: false, storage: undefined },
   });
   const tryEmail = async (email: string | null | undefined) => {

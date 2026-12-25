@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { randomBytes } from "crypto";
 import { z } from "zod";
 import { vaultFresh, vaultLoginEmail, vaultSignatureOk } from "@/lib/vault-signin";
+import { dbSchema } from "@/integrations/supabase/db-schema";
 
 // OG VAULT -> OG B0T one-login. OG VAULT signs the body with VAULT_LINK_SECRET
 // and posts it here; this endpoint verifies the signature and either signs the
@@ -58,6 +59,7 @@ export const Route = createFileRoute("/api/public/vault-signin")({
         const key = process.env.SUPABASE_PUBLISHABLE_KEY!;
         const { createClient } = await import("@supabase/supabase-js");
         const anon = createClient(url, key, {
+          db: dbSchema(),
           auth: { persistSession: false, autoRefreshToken: false, storage: undefined },
         });
         const { data: signed } = await anon.auth.signInWithPassword({
