@@ -440,6 +440,12 @@ merged work, not open work.
 
 ## Log
 
+### 2026-12-25 · Boss's Claude · #675 PRINTME3D is printme3d.co.uk everywhere
+The Boss registered printme3d.co.uk: it's the 3D printing shop's business name, website and brand now. The home card says
+PRINTME3D and opens the new address; the crew page (`sites/bots`, its own deploy) and the bot fleet list name it too. The old
+print.ogbot.co.uk redirects there. New rule in CLAUDE.md: a change to an app's main site also changes its module here in the same job.
+Where things stand: publish ogbot.co.uk on Lovable and deploy `sites/bots` after the merge. No migration.
+
 ### 2026-12-24 · Owner visual correction · #674 Original member presentation
 
 - Scope only four own existing presentation modules: `MobileBottomNav.tsx` original flat/background/active primary colors, original nav spacing; retain aligned ≥56px links, labels and focus. `signals-app/ui.tsx` Hero/StatTile original display font, weight, spacing/original side arrangement; retain responsive type fit/long numbers single line, complete label/hint and existing 44px refresh keyboard target. Pure `SettingsOverview.tsx` original 64px avatar, inline name/status/date and O.G CA$H balance row, border/pill appearance; wrap long names/values, Top up and nav ≥44px. `LibraryFilters.tsx` original bare rounded pill strip and count type/selected colors, horizontal when all controls fit, only wrap if needed, complete style label, viewport-safe popover, ≥44px targets. No change to route/native/auth/filter/permission/account values, callbacks, trading/financial terms or SEO; no media/audio/account actions. Original art and color theme unchanged.

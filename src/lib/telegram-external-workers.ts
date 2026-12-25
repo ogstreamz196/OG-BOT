@@ -21,9 +21,9 @@ export const EXTERNAL_WORKERS: ExternalWorker[] = [
   },
   {
     name: "PRINTME3D alerts",
-    username: "set by the Boss (shown on print.ogbot.co.uk/dashboard, 📲 Telegram)",
+    username: "set by the Boss (shown on printme3d.co.uk/dashboard, 📲 Telegram)",
     job: "Sends PRINTME3D's team alerts (new orders, requests, what the Forge made) word for word with the dev emails; /status shows the queue and the Forge.",
-    home: "PRINTME3D (print.ogbot.co.uk), hub functions printme3d-api and printme3d-telegram",
+    home: "PRINTME3D (printme3d.co.uk), hub functions printme3d-api and printme3d-telegram",
     groupRule:
       "Stays in a group only while OG B0T and the Boss are both in it; otherwise it says so and leaves.",
   },
