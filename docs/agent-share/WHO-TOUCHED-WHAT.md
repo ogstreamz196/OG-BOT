@@ -11,6 +11,7 @@ Status words: **claimed** (not started) · **in progress** · **shipped** (merge
 
 | When (UTC) | Who | Product | Files / module | Issue / PR / commit | Status |
 | --- | --- | --- | --- | --- | --- |
+| 2026-12-25 07:32 | Dot | Squishy City | Course Maker local race pause timing (`CourseMaker.tsx`, dedicated verification and handover) | Squishy #59 | in progress |
 | 2026-12-25 07:06 | Dot | Squishy City | Glide visual course and trusted input verification (`SquishyGlide.tsx`, dedicated browser test/workflow) | Squishy #28 | shipped |
 | 2026-12-25 07:07 | Dot | Squishy City | Dance Party keyboard/pause-safe pad activation (`MiniGames.tsx`, input helper and browser test) | Squishy #58 | in progress |
 | 2026-12-25 07:00 | Claude | Offline Forge | `scripts/og_queue.py`, `scripts/og_jobs.py`, `src/lib/jobs.ts` + their tests (jobs lost, duplicated or coming back) | Forge #46 | in progress |
