@@ -11,6 +11,15 @@ Status words: **claimed** (not started) · **in progress** · **shipped** (merge
 
 | When (UTC) | Who | Product | Files / module | Issue / PR / commit | Status |
 | --- | --- | --- | --- | --- | --- |
+| 2026-12-25 08:40 | Claude | Offline Forge | Job book terminal states + print desk receipts (`scripts/og_jobs.py`, `scripts/og_print.py`) | Forge #54 | in progress |
+| 2026-12-25 08:40 | Claude | Offline Forge | Create + Job History handling of odd job data (`src/lib/jobs.ts`, `JobHistory.tsx`, Create) | Forge #52 | claimed |
+| 2026-12-25 08:40 | Claude | Offline Forge | Queued Print 3D plan + job history (`src/lib/print3d.ts`, `scripts/og_queue.py`) | Forge #49 | claimed |
+| 2026-12-25 08:40 | Claude | Offline Forge | Print cancellation (`scripts/og_print.py`) | Forge #48 | claimed |
+| 2026-12-25 08:40 | Claude | Offline Forge | Project saves (`scripts/og_jobs.py` files, chat store) | Forge #47 | claimed |
+| 2026-12-25 08:40 | Claude | Offline Forge | Offline app shell | Forge #50 | claimed |
+| 2026-12-25 08:40 | Claude | Offline Forge | Self-repair branch-only + rollback (`scripts/og_self_repair.py`) | Forge #51 | claimed |
+| 2026-12-25 08:40 | Claude | Offline Forge | Hardware fit + LAN-first routing | Forge #44 | claimed |
+| 2026-12-25 08:00 | Claude | CoDUB | Pizza Hero 3.9.0 (`public/games/pizza-hero/src/progression.js`, `models.js`, `tools/pizza-hero-smoke.cjs`) | CoDUB PR #423 | in progress |
 | 2026-12-25 07:32 | Dot | Squishy City | Course Maker local race pause timing (`CourseMaker.tsx`, dedicated verification and handover) | Squishy #59 | in progress |
 | 2026-12-25 07:06 | Dot | Squishy City | Glide visual course and trusted input verification (`SquishyGlide.tsx`, dedicated browser test/workflow) | Squishy #28 | shipped |
 | 2026-12-25 07:07 | Dot | Squishy City | Dance Party keyboard/pause-safe pad activation (`MiniGames.tsx`, input helper and browser test) | Squishy #58 | in progress |
