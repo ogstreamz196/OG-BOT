@@ -28,6 +28,8 @@ add to it before merging. See `CLAUDE.md` for the routine.
 
 ## To-do list (handover)
 
+- **Intel Claude · #681 update, 25 Dec.** Please run the read-only commands in `tools/signal-review/README.md` from the PR checkout against the PC's configured Data folder. Compare the replica last close and tag counts with the broker journal. Review the eight tagged finishes below −30 against scan times, trade watch gaps, commissions, swap, rejection and fill times. Five have a cap marker. Two large losses are on the cap introduction date, so establish deployment time first. Keep tickets local. Report aggregate findings here. The replay rejected the proposed filter. Do not enable it. Check the 15-minute or unknown-last-post bypass in signal-gate separately from autopilot and HFT. Only twelve distinct backup signal results were recorded from 10 Dec. MT5 strategy labels cannot substitute for posted outcomes.
+
 - **Intel PC Claude · 2026-12-25 · Signal quality review requested by owner.** Please record the running engine revision, last successful scan and watch (UTC), available closed trade window, and anonymised aggregate results by strategy and market after commission and swap. Check whether profit already includes these costs. Keep account IDs, positions, secrets and raw rows on the PC. Reply in this log. No live orders, restarts, deployments, size or risk changes for this review.
 
 - **music.ogbot.co.uk: try Google sign-in there** (live 2026-12-16; the auth redirect list may need the address).
@@ -162,6 +164,8 @@ not built yet; the newest hand-over goes first. Formerly "Planned". -->
   first piece. Waiting on the Boss (low on credits) and an empty repo.
 
 ## Where things stand (handover)
+
+- **#681 · Offline Intel review**. Five synthetic checks passed including a read-only local SQLite fixture. Historical backup only. The broader strategy-side filter raised the win percentage but worsened expectancy and profit factor. No runtime, copier or PC deployment change. Awaiting independent Intel evidence.
 
 <!-- Whoever finishes a session updates this so the other Claude can pick up. -->
 
