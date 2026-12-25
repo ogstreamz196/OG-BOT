@@ -59,6 +59,17 @@ for (const path of [...privatePages, ...publicPages]) {
   console.log(`SSR OK ${path}`);
 }
 
+// A track that doesn't exist: the friendly "Track unavailable" page, kept out of search (no soft 404s).
+{
+  const path = "/track/not-a-real-track";
+  const html = await (await fetch(href(path), { signal: AbortSignal.timeout(90_000) })).text();
+  const robots = tags(html, "meta", "name", "robots");
+  assert.equal(robots.length, 1, `${path}: expected one robots tag in server HTML`);
+  assert(directives(attr(robots[0], "content")).includes("noindex"), `${path}: a missing track can be indexed`);
+  assert.equal(tags(html, "link", "rel", "canonical").length, 0, `${path}: a missing track has a canonical`);
+  console.log(`SSR OK ${path} (noindex)`);
+}
+
 const browser = await chromium.launch({
   executablePath: process.env.CHROMIUM_PATH || undefined,
 });
