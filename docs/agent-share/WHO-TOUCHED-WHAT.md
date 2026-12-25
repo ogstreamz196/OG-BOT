@@ -55,3 +55,4 @@ Status words: **claimed** (not started) · **in progress** · **shipped** (merge
 | 2026-12-24 23:40 | Claude | CoDUB | `src/routes/pitch.tsx` (/pitch redirect) | CoDUB #410 | shipped |
 | 2026-12-24 23:30 | Claude | Squishy City | `src/components/world/BubbleBall.tsx` `again()` + `src/test/bubble-ball-again.test.tsx` | Squishy #48 | shipped |
 | 2026-12-24 23:50 | Claude | CoDUB | Pizza Hero 3.7.0 / 3.8.0 release records (data only) | SCAN-P07 | shipped |
+| 2026-12-25 | Claude | PRINTME3D (private repo) | car and PCP PrintCess shop pages, new pcp product, hub product check, printme3d-api v11 | owner request: open both shops | shipped (PR #24, live) |
