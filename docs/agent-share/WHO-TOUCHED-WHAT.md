@@ -11,6 +11,7 @@ Status words: **claimed** (not started) · **in progress** · **shipped** (merge
 
 | When (UTC) | Who | Product | Files / module | Issue / PR / commit | Status |
 | --- | --- | --- | --- | --- | --- |
+| 2026-12-25 10:12 | Dot | PrintCess closed teaser | `web/printcess-soon.html`, `web/printcess-soon.css`, new `web/img/printcess-coming-soon.webp`; handover only | owner supplied exact promotional artwork and requested live teaser replacement; closed server gate unchanged | in progress |
 | 2026-12-25 10:08 | Claude | Printcess / Print ME 3D | `worker/home.js`, `worker/index.js`, `wrangler.jsonc`, `web/printcess-soon.html`, `web/printcess-soon.css`; none of Dot's three files | shop repo PR #9, printcess.uk live and closed | shipped |
 | 2026-12-25 09:58 | Dot | Printcess | new `web/printcess.html`, `web/printcess.css`, `web/printcess.js`, `web/img/printcess-doll-concept.webp` only; separate handover entry | owner new front; reuse current engine, Claude domain/integration | in progress |
 | 2026-12-25 09:42 | Dot | OG Vault | `src/components/tv/FolderExplorer.tsx`, `src/routes/category.$slug.tsx`, additive synthetic explorer tests and `docs/CHECKPOINT.md` | owner authorized existing Boss-only gallery UI only; no RLS/API/storage changes | in progress |
