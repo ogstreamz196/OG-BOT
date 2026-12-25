@@ -63,6 +63,9 @@ sync. Follow this every time.
   (`bg-card`, `border-primary`, `shadow-card`, `font-display`, `text-coin` for accents), the same
   buttons and glass cards. Emerald, rose and amber only mean good, bad and careful. Build new
   screens from `src/components/signals-app/ui.tsx` (already themed) instead of a new look.
+- **A change to an app's main site also changes its module on ogbot.co.uk (the Boss, 2026-12-25: "any change we make to
+  main domain should also change in ogbot.co.uk modules").** New name, address, prices, pictures or wording on PRINTME3D, CoDUB,
+  Squishy City and the rest: update its card, its crew profile (`sites/bots`) and the notes here in the same job.
 - Brand: **OG B0T** (letter O, zero only in B0T). Never "Supabase" in
   anything users see. No blue text: foreground, muted, emerald, rose, amber.
 - **The paid subscription is OG B0T PRO, never "VIP" in anything users see
