@@ -11,6 +11,7 @@ Status words: **claimed** (not started) · **in progress** · **shipped** (merge
 
 | When (UTC) | Who | Product | Files / module | Issue / PR / commit | Status |
 | --- | --- | --- | --- | --- | --- |
+| 2026-12-25 09:42 | Dot | OG Vault | `src/components/tv/FolderExplorer.tsx`, `src/routes/category.$slug.tsx`, additive synthetic explorer tests and `docs/CHECKPOINT.md` | owner authorized existing Boss-only gallery UI only; no RLS/API/storage changes | in progress |
 | 2026-12-25 09:41 | Dot | Offline Forge | `src/routes/index.tsx`, `src/components/studio/Settings.tsx`, new `SharedGallery.tsx`, additive appearance check and `TODO.md` | owner shared Vault Gallery navigation only, no auth/backend | in progress |
 | 2026-12-25 09:34 | Dot | Print ME 3D | `web/index.html`, `web/style.css`, `HANDOVER.md` visual public landing/flow; no backend | owner authorized visual UX, private issue #6 | in progress |
 | 2026-12-25 09:22 | Dot | Squishy City / CoDUB / OG B0T Music / Carrom | Separate `2026-12-25-portfolio-promos/` shared promo assets, no project source files edited | owner request, original artwork/copy/silent preview (shared only) | shipped |
