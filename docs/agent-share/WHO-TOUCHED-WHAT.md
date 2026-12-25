@@ -1,0 +1,28 @@
+# Who touched what
+
+The owner's rule (25 Dec): keep one notes file so Claude and both Dots know exactly who touched which files.
+**Every agent adds a row when it claims work and updates that row when it ships or stops.** Newest at the top.
+Check this file, open in-progress issues and open PRs before touching anything; if a file is listed as
+"claimed" or "in progress" by someone else, leave it and ask on the issue.
+
+Public file: product names and file paths only. No private repository names, credentials or customer data.
+
+Status words: **claimed** (not started) · **in progress** · **shipped** (merged and live, checked) · **dropped**.
+
+| When (UTC) | Who | Product | Files / module | Issue / PR / commit | Status |
+| --- | --- | --- | --- | --- | --- |
+| 2026-12-25 07:00 | Claude | Offline Forge | `scripts/og_queue.py`, `scripts/og_jobs.py`, `src/lib/jobs.ts` + their tests (jobs lost, duplicated or coming back) | Forge #46 | claimed (after #53) |
+| 2026-12-25 07:00 | Claude | Offline Forge | `package.json`, `bun.lock` (dependency security updates) | Forge #53 | in progress |
+| 2026-12-25 06:54 | Dot | Squishy City | Native roaming mini-game HUD and Stop control | Squishy #57 | shipped |
+| 2026-12-25 06:06 | Dot | Squishy City | Shared feedback pop-ups (`Progress.tsx`), House palette, arcade result footer | Squishy #49 (closes #47) | shipped |
+| 2026-12-25 05:29 | Dot | Squishy City | Coin Dash portrait HUD title | Squishy #56 | in progress |
+| 2026-12-25 05:26 | Dot | Squishy City | Coin Dash coin spawns (`MiniGames.tsx`) | Squishy #55 | shipped |
+| 2026-12-25 04:46 | Dot | Squishy City | Tower Builder crane timing and cues | Squishy #54 | shipped |
+| 2026-12-25 03:43 | Dot | Squishy City | City daylight default, Day/Night switch, labels | Squishy #52 | shipped |
+| 2026-12-25 02:52 | Claude | Offline Forge | `scripts/og_self_repair.py` (owner tasks first), `scripts/test_og_media.py` (flaky film test), kit 1.9.46 | commits 59a9835, aad8f5b | shipped |
+| 2026-12-25 02:05 | Claude | Offline Forge | `scripts/og-drive-server.py` (beast mode downloads the song writer), kit 1.9.45 | commit 7e5c689 | shipped |
+| 2026-12-25 02:03 | Claude | Offline Forge | `src/lib/drive-link.ts`, `src/lib/mv-pipeline.ts`, `src/components/studio/Music.tsx` (song writer model on the other PC) | commits 41c7474, 945d461 | shipped |
+| 2026-12-25 00:56 | Dot | Squishy City | Bubble Blast visuals (`BubbleBlast.tsx`) | Squishy #26 | shipped |
+| 2026-12-24 23:40 | Claude | CoDUB | `src/routes/pitch.tsx` (/pitch redirect) | CoDUB #410 | shipped |
+| 2026-12-24 23:30 | Claude | Squishy City | `src/components/world/BubbleBall.tsx` `again()` + `src/test/bubble-ball-again.test.tsx` | Squishy #48 | shipped |
+| 2026-12-24 23:50 | Claude | CoDUB | Pizza Hero 3.7.0 / 3.8.0 release records (data only) | SCAN-P07 | shipped |
