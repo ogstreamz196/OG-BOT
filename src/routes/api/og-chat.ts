@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { createClient } from "@supabase/supabase-js";
+import { dbSchema } from "@/integrations/supabase/db-schema";
 
 // Streams an OG Bot private-chat reply as it's written. Same sign-in check
 // and the same chat code as the chatOgBot server function; the stream is
@@ -17,6 +18,7 @@ export const Route = createFileRoute("/api/og-chat")({
         const token = auth.startsWith("Bearer ") ? auth.slice(7) : "";
         if (!url || !key || !token) return new Response("Unauthorized", { status: 401 });
         const supabase = createClient(url, key, {
+          db: dbSchema(),
           global: { headers: { Authorization: `Bearer ${token}` } },
           auth: { storage: undefined, persistSession: false, autoRefreshToken: false },
         });

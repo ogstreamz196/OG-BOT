@@ -3,6 +3,7 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { type StripeEnv, createStripeClient, getStripeErrorMessage } from "@/lib/stripe.server";
 import { songIsNasheed, trackCardQuantity } from "@/lib/nasheed";
+import { dbSchema } from "@/integrations/supabase/db-schema";
 
 /**
  * Pay-by-card track creation (website only): guests, and members who pick
@@ -156,6 +157,7 @@ export const claimGuestTracks = createServerFn({ method: "POST" })
 
     const { createClient } = await import("@supabase/supabase-js");
     const guestClient = createClient(url, key, {
+      db: dbSchema(),
       auth: { persistSession: false, autoRefreshToken: false, storage: undefined },
     });
     const { data: refreshed, error } = await guestClient.auth.refreshSession({

@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import { dbSchema } from "@/integrations/supabase/db-schema";
 
 /**
  * Sign in with a username or VIP ID when it isn't the account's login name
@@ -68,6 +69,7 @@ export const signInWithIdentifier = createServerFn({ method: "POST" })
 
     const { createClient } = await import("@supabase/supabase-js");
     const anon = createClient(url, key, {
+      db: dbSchema(),
       auth: { persistSession: false, autoRefreshToken: false, storage: undefined },
     });
     for (const acct of accounts.slice(0, 3)) {

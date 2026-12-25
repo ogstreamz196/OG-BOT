@@ -440,6 +440,13 @@ merged work, not open work.
 
 ## Log
 
+### 2026-12-25 · Boss's Claude · #677 Leaving Lovable: hub level, schema switch, beta workflow
+Lovable's credits ran out (running the site costs ~19 a week, database ~15). Hub og_bot brought level (5 missing objects
+applied; verify returns nothing; all 80 tables there). `dbSchema()` on every createClient: `DB_SCHEMA=og_bot` = the hub,
+unset = Lovable (live site unchanged). `beta-cloudflare.yml` deploys `og-bot-beta` to beta.ogbot.co.uk once the Boss adds
+`CLOUDFLARE_API_TOKEN` to the repo's secrets and Workers Paid. Next: the Boss's clicks (`docs/lovable-exit-plan.md`
+"Status 2026-12-25"), then step 4 (Lovable AI gateway, emails, Google sign-in, crons to the Intel, songs to R2).
+
 ### 2026-12-25 · Boss's Claude · #675 PRINTME3D is printme3d.co.uk everywhere
 The Boss registered printme3d.co.uk: it's the 3D printing shop's business name, website and brand now. The home card says
 PRINTME3D and opens the new address; the crew page (`sites/bots`, its own deploy) and the bot fleet list name it too. The old

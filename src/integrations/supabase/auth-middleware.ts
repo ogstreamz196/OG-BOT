@@ -3,6 +3,7 @@ import { createMiddleware } from "@tanstack/react-start";
 import { getRequest } from "@tanstack/react-start/server";
 import { createClient } from "@supabase/supabase-js";
 import type { Database } from "./types";
+import { dbSchema } from "./db-schema";
 
 export const requireSupabaseAuth = createMiddleware({ type: "function" }).server(
   async ({ next }) => {
@@ -41,6 +42,8 @@ export const requireSupabaseAuth = createMiddleware({ type: "function" }).server
     }
 
     const supabase = createClient<Database>(SUPABASE_URL!, SUPABASE_PUBLISHABLE_KEY!, {
+
+      db: dbSchema(),
       global: {
         headers: {
           Authorization: `Bearer ${token}`,

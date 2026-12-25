@@ -8,6 +8,39 @@ Keys and passwords never go in chat or in the repo. They go only in the
 Lovable secrets form (today) or the Cloudflare and Supabase dashboards
 (later).
 
+## Status 2026-12-25 (Lovable's credits ran out; the Boss: "make everything on my intel and alternative cloudflare")
+
+- **Step 1 done:** the hub's `og_bot` has every migration (5 missing objects added, `supabase/hub/10_catchup_2026_12_25.sql`;
+  `verify_migrations.sql` returns nothing) and all 80 live tables. The data is still Lovable's: copied on switch day.
+- **Step 3 started:** the site already builds as a Cloudflare Worker (nitro `cloudflare-module`). One setting,
+  `DB_SCHEMA` / `VITE_DB_SCHEMA` (`src/integrations/supabase/db-schema.ts`, every `createClient` passes `db: dbSchema()`),
+  points it at the hub's `og_bot`; unset = `public` (today's Lovable site, unchanged). `.github/workflows/beta-cloudflare.yml`
+  builds every code merge and deploys Worker `og-bot-beta` to **beta.ogbot.co.uk** against the hub.
+- **Running Lovable now costs ~19 credits a week** (database ~15). Keep it alive until switch day.
+
+### The Boss's clicks for beta (each value straight into the dashboard, never chat)
+
+1. **Cloudflare → Workers & Pages → Plans:** Workers Paid ($5 a month). The site's server is too big for the free CPU limit.
+2. **GitHub → OG-BOT → Settings → Secrets → Actions:** `CLOUDFLARE_API_TOKEN` (the same token as the Forge's is fine if it
+   can edit Workers on the account and custom domains on ogbot.co.uk). The next code merge deploys beta by itself.
+3. **Cloudflare → Workers → og-bot-beta → Settings → Variables and secrets** (after the first deploy), as secrets:
+   `SUPABASE_SERVICE_ROLE_KEY` = the hub's secret key (OGSTREAMZ hub → Project settings → API keys), `OG_HUB_SERVICE_KEY`
+   (same value), and copies of Lovable's: `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `PAYMENTS_LIVE_WEBHOOK_SECRET`,
+   `SIGNALS_BOT_TOKEN`, `SIGNALS_CHANNEL_ID`, `OG_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET`, `TELEGRAM_CREDENTIAL_KEY`,
+   `SUNO_API_KEY`, `METAAPI_TOKEN`, `METAAPI_ACCOUNT_ID`, `METAAPI_REGION`, `VAULT_LINK_SECRET`, `OG_BOT_REMOTE_MINT_SECRET`,
+   `OG_ENGINE_LOCAL_SECRET`, `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET`, `GOOGLE_OAUTH_REFRESH_TOKEN`,
+   `PERPLEXITY_API_KEY`, and the shared free AI keys (`FREE_GROQ_API_KEY`, `FREE_OPENROUTER_API_KEY`,
+   `FREE_POLLINATIONS_API_KEY`, each with `_2`, `FREE_GEMINI_API_KEY_1`, `PAID_GEMINI_F196`). Beta must not answer the
+   real Telegram or Stripe webhooks until switch day: they stay pointed at ogbot.co.uk.
+
+### Still Claude's (step 4, Lovable-only pieces to replace)
+
+- `LOVABLE_API_KEY` (Lovable's AI gateway) and `LOVABLE_SEND_URL` / `src/routes/lovable/email` (login emails):
+  swap for the shared free AI keys and Resend.
+- `@lovable.dev/cloud-auth-js` (Google sign-in) → the hub's own Google sign-in.
+- The cron jobs in Lovable's database (pg_cron → site routes) → the Intel engine, Cloudflare cron as the fallback.
+- Song files in Lovable's storage → R2.
+
 ## Boss's to-do
 
 Things only the Boss can do. Claudes: remind the Boss when work is waiting

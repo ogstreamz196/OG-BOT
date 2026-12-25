@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { DEV_ACCOUNT_EMAIL, isDevPinUser, readDevPinCheck, type DevPinCheck } from "./dev-pin";
+import { dbSchema } from "@/integrations/supabase/db-schema";
 
 const DEFAULT_HUB_URL = "https://zqwngcndkxgxuwqyxihi.supabase.co";
 
@@ -63,6 +64,7 @@ export const devPinSignIn = createServerFn({ method: "POST" })
     if (error || !tokenHash) return { ok: false, message: "Sign-in is unavailable right now." };
     const { createClient } = await import("@supabase/supabase-js");
     const anon = createClient(url, anonKey, {
+      db: dbSchema(),
       auth: { persistSession: false, autoRefreshToken: false, storage: undefined },
     });
     const { data: verified } = await anon.auth.verifyOtp({
