@@ -440,6 +440,14 @@ merged work, not open work.
 
 ## Log
 
+### 2026-12-25 · Boss's Claude · #679 The website on the Intel PC (OG B0T SITE SERVER)
+The Boss chose his Intel over Workers Paid ("Yes build it on my Intel, change the rule"); CLAUDE.md rule changed. Every
+code merge → `intel-site.yml` (node-server build, release `intel-site`) → `tools/site-server` on the PC (C:\OG-SITE,
+updates in 5 min, rolls back bad builds) → Cloudflare Tunnel `og-bot-intel` → beta.ogbot.co.uk (ogbot.co.uk on switch
+day). `beta-cloudflare.yml` removed. Waiting on the Boss: create the tunnel in Zero Trust, run INSTALL-OG-SITE.bat, fill
+site.env (`docs/lovable-exit-plan.md` "Status 2026-12-25"). Next for Claude: step 4 (AI gateway, emails, Google
+sign-in, crons to the Intel, songs to R2).
+
 ### 2026-12-25 · Boss's Claude · #677 Leaving Lovable: hub level, schema switch, beta workflow
 Lovable's credits ran out (running the site costs ~19 a week, database ~15). Hub og_bot brought level (5 missing objects
 applied; verify returns nothing; all 80 tables there). `dbSchema()` on every createClient: `DB_SCHEMA=og_bot` = the hub,
