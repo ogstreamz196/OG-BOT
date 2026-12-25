@@ -11,6 +11,7 @@ Status words: **claimed** (not started) · **in progress** · **shipped** (merge
 
 | When (UTC) | Who | Product | Files / module | Issue / PR / commit | Status |
 | --- | --- | --- | --- | --- | --- |
+| 2026-12-25 09:05 | Claude | Offline Forge | Job meta fields (`src/lib/jobs.ts` `cleanMeta`, `src/test/job-data.test.tsx`) | Forge #55, commit 89b158a | shipped |
 | 2026-12-25 08:40 | Claude | Offline Forge | Job book terminal states + print desk receipts (`scripts/og_jobs.py`, `scripts/og_print.py`, kit 1.9.48) | Forge #54, commit aec4ec0 | shipped |
 | 2026-12-25 08:40 | Claude | Offline Forge | Create + Job History handling of odd job data (`src/lib/jobs.ts`, `JobHistory.tsx`, Create) | Forge #52, commit ba25931 | shipped |
 | 2026-12-25 08:40 | Claude | Offline Forge | Queued Print 3D plan + job history (`src/lib/print3d.ts`, `scripts/og_queue.py`) | Forge #49 | in progress |
