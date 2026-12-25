@@ -29,8 +29,11 @@ export const Route = createFileRoute("/track/$songId")({
         { name: "twitter:title", content: `${title} | OG B0T — AI Songs & Diss Tracks` },
         { name: "twitter:description", content: description },
         { name: "twitter:image", content: SHARE_IMAGE },
+        // A track that doesn't exist (or isn't shared) stays out of search: Google reported every
+        // made-up /track/<id> as a separate indexable page ("soft 404").
+        ...(loaderData ? [] : [{ name: "robots", content: "noindex, follow" }]),
       ],
-      links: [{ rel: "canonical", href: url }],
+      links: loaderData ? [{ rel: "canonical", href: url }] : [],
       scripts: loaderData
         ? [
             {
