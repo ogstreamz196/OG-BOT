@@ -14,13 +14,12 @@ add to it before merging. See `CLAUDE.md` for the routine.
 
 
 
-- Boss's Claude · (not started) · Leaving Lovable, steps 3–5 (plan and the
-  2026-11-18 notes in `docs/lovable-exit-plan.md`). **Taken over from the
-  partner's Claude (the Boss, 2026-11-18: "This will be main Claude").**
-  On hold: the Boss and this Claude do it together later; nothing goes on
-  the to-do list until the Boss asks. Partner's Claude: please don't start
-  it. Will touch `vite.config.ts`, a new `wrangler.jsonc`, a deploy
-  workflow, sign-in, `src/routes/lovable/email`, the database client.
+- Boss's Claude · **started 2026-12-25** · Leaving Lovable: the whole site onto Cloudflare + the hub, jobs onto the Intel
+  PC (the Boss, 2026-12-25: "lovable has finished credits, can you now make everything on my intel and alternative
+  cloudflare ect"). Running ogbot.co.uk on Lovable cost ~19 credits in the week to 2026-12-25 (database ~15, network ~3,
+  functions ~1); at zero credits Lovable can pause the database and the site and bots stop (as on 2026-11-17).
+  Plan and order in **To-do → Leave Lovable** below and `docs/lovable-exit-plan.md`. Partner's Claude: don't edit
+  `vite.config.ts`, `wrangler.jsonc`, deploy workflows, sign-in or the database client while this line is here.
 
 
 
@@ -85,27 +84,28 @@ not built yet; the newest hand-over goes first. Formerly "Planned". -->
 
 - **AI image, 3D and video rendering for the game (the Boss, 2026-11-29: "add it to my todo list as work which needs to be completed").** Full list in `docs/RENDERING-TODO.md`. Meshy and LTX Studio keys are in the OGSTREAMZ hub's Edge Function secrets (`MESHY_API_KEY`, `LTX_API_KEY`); use them only inside a hub function. Not started. Read the file before you pick it up.
 
-- **Leave Lovable: own Supabase, Cloudflare and GitHub (the Boss,
-  2026-11-18; added to the list when he asked).** So the site, the bots and
-  the signals never stop again when Lovable credits run out (they did on
-  2026-11-17). The Boss's Claude leads; plan, notes and the Boss's clicks in
-  `docs/lovable-exit-plan.md` ("Boss's to-do" and "For steps 3 to 5").
-  Order:
-  1. **Decided (2026-11-18):** the database goes in the OGSTREAMZ hub, on
-     the free plan, beside the vault and the others so API keys are
-     shared. Still open: hosting (Workers Paid, or a free route; see the
-     plan's 2026-11-18 notes).
-  2. **The Boss's clicks** (about 30 minutes, each secret straight into its
-     dashboard, never chat): Cloudflare Workers Paid ($5 a month), ogbot.co.uk
-     on Cloudflare, a Cloudflare API token, two GitHub secrets, the Worker's
-     secrets copied from Lovable, Google sign-in URLs, a free Resend account,
-     Stripe keys, one Google sign-in for Drive.
-  3. **The Claude:** bring the `og_bot` schema up to date (every migration
-     since 2026-11-01), Cloudflare build and deploy workflow, test on
-     beta.ogbot.co.uk, own sign-in and login emails, song files to R2.
-  4. **Switch day** (a quiet half hour): copy the data, point ogbot.co.uk at
-     Cloudflare, re-point the Telegram, Stripe and Suno webhooks. Lovable
-     kept a week as a safety net, then downgraded.
+- **Leave Lovable: own Supabase, Cloudflare, the Intel PC and GitHub (the Boss, 2026-11-18; restarted 2026-12-25
+  when Lovable's credits ran out).** Lovable becomes nothing (not even the editor). Plan, notes and the Boss's clicks in
+  `docs/lovable-exit-plan.md`. Order:
+  0. **Bridge (the Boss, today):** keep Lovable's database alive until the switch, either a small credit top-up
+     (~20 credits a week at today's use) or accept that it may pause. Nothing else needs Lovable credits: Claudes
+     code, merge and publish (Publish → Update and `deploy_project` are free).
+  1. **Decided:** the database goes in the OGSTREAMZ hub (`og_bot` schema, already there from step 2, 530 objects
+     checked 2026-11-01). Hosting: Cloudflare Workers (the account already runs the Forge, PRINTME3D, bots and CoDUB
+     workers). Repeating jobs (scan, watch, backups, crons) run on the Intel PC in the OG SIGNAL ENGINE, Cloudflare
+     cron only as the fallback (the Boss's 2026-12-10 rule).
+  2. **The Boss's clicks** (about 30 minutes, each secret straight into its dashboard, never chat): Workers Paid
+     ($5 a month; the site's server is too big for the free plan's CPU limit), the Worker's secrets copied from
+     Lovable (Stripe, Telegram bots, Suno, AI keys, Resend), Google sign-in redirect URLs for the hub, two GitHub
+     secrets (`CLOUDFLARE_API_TOKEN`, `OG_BOT_HUB_DB_URL` exists). List in the plan's "Boss's to-do".
+  3. **Claude, needs no clicks (next):** bring `og_bot` up to date (every migration since 2026-11-01, via
+     `og-bot-hub.yml`), a Cloudflare build of the TanStack Start site (as the Forge did, `wrangler.jsonc` +
+     deploy workflow) tested on beta.ogbot.co.uk against the hub, the cron routes moved to the Intel engine.
+  4. **Claude, after the clicks:** own sign-in and login emails (hub auth instead of `@lovable.dev/cloud-auth-js`),
+     song files to R2, the Lovable email route replaced.
+  5. **Switch day** (a quiet half hour, the Boss present): copy the data, point ogbot.co.uk, signals., music.,
+     roasttracks. at the Worker, re-point the Telegram, Stripe and Suno webhooks. Lovable kept a week as a safety
+     net, then downgraded.
 
 - **One login across OG VAULT and OG BOT (the Boss, 2026-11-08; waiting on
   credits).** A Vault member signs in to ogbot.co.uk with the same username +
