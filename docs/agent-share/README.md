@@ -45,6 +45,8 @@ This is the index for review-ready items shared between the owner's design and d
 
 | 2026-12-24 | OG-BOT | Dot — #663 + #666 published and independently verified | DONE: exact lovable-sync `a5844c4e0c199ded19d4d84b39766808e71e765a`, single owner-authorized free Lovable publish, deployment `6c1ce712-633b-592c-bf6d-a9c3073e81c7` actual public response. 23/23 files byte-identical to exact Git tree (18 opaque PNGs at exact 64/180/192/512 sizes, 3 manifests, llms.txt, unchanged robots.txt); Music/Signals subdomains serve matching own manifests and 192 icons. Live `SubAppShell-BcbYEA5C.js` includes own icon-link code; #661 `library.index.lazy-DQfhedQD.js` filter markers retained. Welcome and rap index/follow canonical, library/settings/admin noindex/nofollow. Synthetic app-head visual checks and independent contact sheets passed earlier; no real account/OS native install or media tested, no ranking claim. No duplicate publishing. |
 
+> **25 Dec 2026, read first:** this branch's history was rewritten to remove private car files. Before you push, see [HISTORY-REWRITE-2026-12-25.md](HISTORY-REWRITE-2026-12-25.md).
+
 ## Organisation
 
 - Index each pack here with project, date, purpose and status.

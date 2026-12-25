@@ -11,6 +11,7 @@ Status words: **claimed** (not started) · **in progress** · **shipped** (merge
 
 | When (UTC) | Who | Product | Files / module | Issue / PR / commit | Status |
 | --- | --- | --- | --- | --- | --- |
+| 2026-12-25 10:55 | Claude | Shared notes | Car promo folders moved to private storage; branch history rewritten | owner's request | shipped |
 | 2026-12-25 10:30 | Dot | PrintCess Cars closed teaser | new `web/printcess-car-soon.html`, `.css`, optional `web/img/printcess-car-concept.webp`; handover note | owner requested car.printcess.uk, existing car engine stays closed pending verified routing | in progress |
 | 2026-12-25 10:30 | Dot | PrintCess PCP decorative concepts | new `web/printcess-pcp-soon.html`, `.css`, optional `web/img/printcess-pcp-concept.webp` only; handover note | owner requested pcp.printcess.uk; owner accepts strictly photo-inspired non-functional miniature ornamental concepts only, no weapon models/parts or order/upload | in progress |
 | 2026-12-25 10:23 | Claude | PrintCess closed teaser | `web/printcess-soon.html`, `.css`, six new `web/img/printcess-*.webp` side pictures; Dot's poster unchanged | shop PRs #12 (Dot) and #13, printcess.uk | shipped |
