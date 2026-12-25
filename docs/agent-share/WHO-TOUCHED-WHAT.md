@@ -57,3 +57,4 @@ Status words: **claimed** (not started) · **in progress** · **shipped** (merge
 | 2026-12-24 23:50 | Claude | CoDUB | Pizza Hero 3.7.0 / 3.8.0 release records (data only) | SCAN-P07 | shipped |
 | 2026-12-25 | Claude | PrintCess shops | car and PCP shop pages, new pcp product | owner request: open both shops | shipped (PR #24, live) |
 | 2026-12-25 | Claude | PrintCess shops | doll shop opened (Dot's design), car and PCP themes, emails by shop | owner request | shipped (live) |
+| 2026-12-25 | Claude | PrintCess shops | sign-in/orders/contact pages branded per shop, PCP 3D renders | owner request | shipped (live) |
