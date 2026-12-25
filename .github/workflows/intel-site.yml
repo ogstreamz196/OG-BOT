@@ -1,0 +1,54 @@
+# OG B0T on the Boss's Intel PC (the Boss, 2026-12-25: "Yes build it on my Intel, change the rule"). Every code merge
+# into lovable-sync is built for a normal computer (nitro node-server) and published as the rolling GitHub release
+# `intel-site` (intel-site.zip + intel-site.json). The OG B0T SITE SERVER on the Intel (tools/site-server) picks it
+# up within 5 minutes, checks it answers and rolls back a version that doesn't. Needs no secrets: the repo is public
+# and the build holds none (they live in site.env on the Intel). Until switch day the build reads the OGSTREAMZ hub
+# (schema og_bot) and answers on beta.ogbot.co.uk; ogbot.co.uk stays on Lovable.
+name: Intel site build
+
+on:
+  push:
+    branches: [lovable-sync]
+    paths-ignore: ['docs/**', '**/*.md', 'sites/**', 'supabase/hub/**', 'tools/site-server/**']
+  workflow_dispatch:
+
+concurrency:
+  group: intel-site
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      NITRO_PRESET: node-server
+      # Public values (browsers receive them): the hub's address and publishable key.
+      VITE_SUPABASE_URL: https://zqwngcndkxgxuwqyxihi.supabase.co
+      VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_dw2_Tej-Knf0iH5U4KUcSg_65f7XPJC
+      VITE_SUPABASE_PROJECT_ID: zqwngcndkxgxuwqyxihi
+      VITE_DB_SCHEMA: og_bot
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - name: Build
+        run: |
+          bun install --frozen-lockfile
+          NODE_OPTIONS=--max-old-space-size=8192 npx vite build
+          test -f .output/server/index.mjs
+      - name: Package
+        run: |
+          zip -qr intel-site.zip .output
+          v=$(git rev-parse --short=12 HEAD)
+          printf '{"version":"%s","built":"%s"}\n' "$v" "$(date -u +%FT%TZ)" > intel-site.json
+          ls -la intel-site.zip intel-site.json | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Publish
+        run: |
+          gh release view intel-site >/dev/null 2>&1 || gh release create intel-site --prerelease \
+            --title "OG B0T site for the Intel PC" --notes "Rolling build for tools/site-server. Not for download by hand."
+          # The zip first, then the version file the Intel watches, so it never sees a version without its zip.
+          gh release upload intel-site intel-site.zip --clobber
+          gh release upload intel-site intel-site.json --clobber

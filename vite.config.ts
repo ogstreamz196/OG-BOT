@@ -75,7 +75,13 @@ export default defineConfig({
   vite: {
     // Hide internal logic in shipped bundles so the foul-mouth lexicon, persona
     // prompts, and other server-side strings cannot be traced back to source.
-    build: { sourcemap: false, minify: "esbuild" },
+    build: {
+      sourcemap: false,
+      minify: "esbuild",
+      // The Intel PC build (NITRO_PRESET=node-server, tools/site-server): a Lovable package tries
+      // `cloudflare:workers` inside a try/catch, which only exists on Cloudflare, so it's left out there.
+      ...(process.env.NITRO_PRESET?.startsWith("node") ? { rollupOptions: { external: ["cloudflare:workers"] } } : {}),
+    },
     css: { devSourcemap: false },
     resolve: {
       alias: [

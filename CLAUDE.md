@@ -153,7 +153,14 @@ sync. Follow this every time.
   built as a worker in the OG SIGNAL ENGINE on the Boss's PC (`tools/signal-engine`, reading and writing the PC's own
   database where it can), with the cloud only as the fallback when the PC is quiet. Before adding anything that runs
   on a timer or on every request in the cloud, say why it can't run on the PC. Members' apps and bots still talk to
-  the website, never to the Boss's home PC.
+  the website, never to the PC directly.
+- **The website itself runs on the Boss's Intel PC (the Boss, 2026-12-25: "Yes build it on my Intel, change the rule").**
+  Instead of Lovable or paid Cloudflare Workers, the OG B0T SITE SERVER (`tools/site-server`, installed once with
+  `INSTALL-OG-SITE.bat`) runs the site's server at `C:\OG-SITE`, and Cloudflare Tunnel carries visitors to it. Members only
+  ever see ogbot.co.uk (never the PC's address, nothing opened on the router). Every code merge is built by
+  `.github/workflows/intel-site.yml` (release `intel-site`) and the PC switches to it within 5 minutes, rolling back a
+  version that won't start. Keep `NITRO_PRESET=node-server vite build` working (`src/lib/site-server.test.ts`). Secrets
+  live only in `C:\OG-SITE\site.env` on the PC. Workers Paid ($5) stays the fallback if uptime ever matters more.
 - **Balance floor (the Boss, 2026-12-10): no bot opens a trade while the account is under 20 in its own currency** (USD,
   GBP...). Waiting orders are cancelled; open trades keep their stop and take profit. Every new way of opening trades
   must check `belowFloor` (mt5-autotrade.server.ts) or, in the Windows copier, `under_floor()`.
