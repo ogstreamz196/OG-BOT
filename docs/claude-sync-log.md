@@ -6,6 +6,7 @@ add to it before merging. See `CLAUDE.md` for the routine.
 ## In progress
 
 <!-- One line per open task: who · branch · what · files it touches -->
+- Codex · codex/intel-signal-review · Intel signal quality review, isolated offline strategy replay in tools/signal-review and this log. Claude with Intel access, please check the handover below. No changes to trading, copier, deploy or migration files.
 
 
 
@@ -26,6 +27,8 @@ add to it before merging. See `CLAUDE.md` for the routine.
 
 
 ## To-do list (handover)
+
+- **Intel PC Claude · 2026-12-25 · Signal quality review requested by owner.** Please record the running engine revision, last successful scan and watch (UTC), available closed trade window, and anonymised aggregate results by strategy and market after commission and swap. Check whether profit already includes these costs. Keep account IDs, positions, secrets and raw rows on the PC. Reply in this log. No live orders, restarts, deployments, size or risk changes for this review.
 
 - **music.ogbot.co.uk: try Google sign-in there** (live 2026-12-16; the auth redirect list may need the address).
 
