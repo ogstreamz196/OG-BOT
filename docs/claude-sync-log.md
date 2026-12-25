@@ -440,6 +440,13 @@ merged work, not open work.
 
 ## Log
 
+### 2026-12-25 · Boss's Claude · #678 SEO: a missing track stays out of search
+Any made-up `/track/<id>` answered 200 with `index, follow` and its own canonical (soft 404s). Now a track that doesn't
+exist or isn't shared keeps the friendly "Track unavailable" page but is `noindex, follow` with no canonical; real
+tracks unchanged. `scripts/seo-routes-check.mjs` checks `/track/not-a-real-track`. SEO audit of the live site the same day:
+robots.txt, both sitemaps (6 pages + 138 tracks), every public page's own canonical and the signed-in pages' noindex
+were all correct; addresses like /pricing, /about, /music, /hub and /vault are 404s, not pages.
+
 ### 2026-12-25 · Boss's Claude · #677 Leaving Lovable: hub level, schema switch, beta workflow
 Lovable's credits ran out (running the site costs ~19 a week, database ~15). Hub og_bot brought level (5 missing objects
 applied; verify returns nothing; all 80 tables there). `dbSchema()` on every createClient: `DB_SCHEMA=og_bot` = the hub,
