@@ -4,7 +4,7 @@
 //
 //   node site-server.mjs          run it (the scheduled task "OG B0T site" does this at start-up)
 //
-// Every 5 minutes it asks GitHub for the newest build (release `intel-site` on ogstreamz196/OG-BOT, made by
+// Every 5 minutes it downloads intel-site.json from the GitHub release `intel-site` on ogstreamz196/OG-BOT, made by
 // .github/workflows/intel-site.yml from every code merge), installs it beside the running one, switches over and checks
 // /welcome answers. A version that won't start, or crashes three times in three minutes, is rolled back and never tried
 // again. Secrets live only in site.env next to this file (the Boss types them in once; never in git or chat).
@@ -36,15 +36,6 @@ export function parseEnv(text) {
   return out;
 }
 
-/** The build's zip and its version from a GitHub release. Pure + tested. */
-export function pickBuild(release) {
-  const assets = Array.isArray(release?.assets) ? release.assets : [];
-  const zip = assets.find((a) => a?.name === "intel-site.zip");
-  const info = assets.find((a) => a?.name === "intel-site.json");
-  if (!zip || !info) return null;
-  return { zip: zip.browser_download_url, info: info.browser_download_url };
-}
-
 /** A safe version name (the commit it was built from). Pure + tested. */
 export const cleanVersion = (v) => (/^[0-9a-f]{7,40}$/.test(String(v ?? "")) ? String(v) : null);
 
@@ -66,7 +57,7 @@ function main() {
   const VERSIONS = path.join(DIR, "versions");
   const LOGS = path.join(DIR, "logs");
   const STATE = path.join(DIR, "state.json");
-  const API = process.env.OG_SITE_API || "https://api.github.com";
+  const BASE = process.env.OG_SITE_BASE || `https://github.com/${REPO}/releases/download/${TAG}`;
   fs.mkdirSync(VERSIONS, { recursive: true });
   fs.mkdirSync(LOGS, { recursive: true });
 
@@ -226,15 +217,10 @@ function main() {
   }
 
   async function check() {
-    const res = await fetch(`${API}/repos/${REPO}/releases/tags/${TAG}`, {
-      headers: { "User-Agent": "og-site-server", Accept: "application/vnd.github+json" },
-      signal: AbortSignal.timeout(30_000),
-    });
-    if (!res.ok) throw new Error(`GitHub ${res.status}`);
-    const build = pickBuild(await res.json());
-    if (!build) throw new Error("no build in the release yet");
-    const info = await (await fetch(build.info, { headers: { "User-Agent": "og-site-server" }, redirect: "follow" })).json();
+    // Direct release links: no GitHub API, so no rate limit and no key (the repo is public).
+    const info = await (await fetch(`${BASE}/intel-site.json`, { headers: { "User-Agent": "og-site-server" }, redirect: "follow", signal: AbortSignal.timeout(30_000) })).json();
     const version = cleanVersion(info?.version);
+    const build = { zip: `${BASE}/intel-site.zip` };
     const s = readState();
     if (!version || version === s.current || (s.bad || []).includes(version)) return;
     log(`new build ${version}: installing`);
