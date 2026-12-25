@@ -11,6 +11,8 @@ Status words: **claimed** (not started) · **in progress** · **shipped** (merge
 
 | When (UTC) | Who | Product | Files / module | Issue / PR / commit | Status |
 | --- | --- | --- | --- | --- | --- |
+| 2026-12-25 11:40 | Claude | Offline Forge | Queued Print 3D plan + job history (`Print3D.tsx`, `print3d.ts`, `og_jobs.py`, print route + inbox hand-over in the drive server), kit 1.9.54 | Forge #49, commit 61e6a07 | shipped |
+| 2026-12-25 11:40 | Claude | Offline Forge | Print cancellation isolation | Forge #48 | in progress |
 | 2026-12-25 11:17 | Dot | PCP PrintCess decorative theme refresh | `web/printcess-pcp-soon.html`, `.css` only, optional replacement existing art subject to size and capacity | owner requests stronger collector theme and illustrated inspiration-to-ornament; closed, no operational weapon-related features | in progress |
 | 2026-12-25 10:55 | Claude | Shared notes | Car promo folders moved to private storage; branch history rewritten | owner's request | shipped |
 | 2026-12-25 10:52 | Claude | PrintCess Cars picture, PRINTME3D picture storage | `web/img/printcess-car-concept.webp`, `web/printcess-car-soon.*`, `worker/index.js`, `wrangler.jsonc` | owner: everyday and slightly battered cars; free some of the 3 MB limit | shipped: everyday cars live; storage move is in the PRINTME3D handover, not started |
