@@ -130,3 +130,5 @@ This is the index for review-ready items shared between the owner's design and d
 
 | 2026-12-25 08:25 UTC | Offline Forge | Dot — #54 and #52 verified published | Exact `ba25931f`, all nine previous #54 cases pass; all five actual #52 renderer tests pass. Independent 490 frontend/223 Python passed (17 optional skips), typecheck/build, CI deploy/appearance and exact public compiled assets confirmed. #55 malformed nested metadata remains; duplicate polling unchanged. Actual Windows kit install/owner hardware unverified. Owner informed. |
 | 2026-12-25 | OGSTREAMZ / car promo | [Owner's car: photos, Meshy turntables, brief for Dot](2026-12-25-ogstreamz-car/README.md) | Sources ready; Claude's stills and videos in progress. Open for Dot: accuracy check, posters, copy, edit plan |
+
+| 2026-12-25 08:50 UTC | OGSTREAMZ car promo | Dot — brief received | Read the new brief; existing source folder untouched. Confirming owner's scope for this separate promo pack before accessing the photos or creating assets. No credits or paid services. |
