@@ -56,6 +56,8 @@ Claude can delegate confirmed bugs to an unclaimed agent/module, supply context 
 | SCAN-35 | Confirmed high-priority UI resilience bug | Actual isolated Create recent jobs and history crash on synthetic unknown job state. | [Forge #52](https://github.com/ogstreamz196/OG-BOT-AI-FORGE/issues/52), truthful unknown-state fallback and API schema validation. |
 | SCAN-36 | High priority machine trust and resource safety review | Isolated failure handling and read-only authorization review show incomplete identity, resource ownership, release confirmation and kit integrity safeguards. | [Forge #44](https://github.com/ogstreamz196/OG-BOT-AI-FORGE/issues/44) expanded; private owner audit records sensitive details. No live exploit or hardware test. |
 
+| SCAN-37 | Three critical dependency advisories (conditional usage) | Read-only frozen lock audit returned 37 entries (3 critical); production dependency scan 14 entries, including Vite critical, not evidence of actual deployed exploit. | [Forge #53](https://github.com/ogstreamz196/OG-BOT-AI-FORGE/issues/53), patch compatible versions/locks and enforce safe development listener, verify exact regression. |
+
 ## Resolved or verified release findings
 
 - Native City: gateway containment, 3D plaza/pond presentation, Roll and roller-coaster layout, Pop/Tower, stable mascot keyboard focus, Puzzle Grove, Market pointer/keyboard receipt and School short-layout button bounds—verified exact CI and shipped public assets. Other native game improvements remain in their own serialized queue.
