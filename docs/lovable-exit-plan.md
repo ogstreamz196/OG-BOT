@@ -12,18 +12,22 @@ Lovable secrets form (today) or the Cloudflare and Supabase dashboards
 
 - **Step 1 done:** the hub's `og_bot` has every migration (5 missing objects added, `supabase/hub/10_catchup_2026_12_25.sql`;
   `verify_migrations.sql` returns nothing) and all 80 live tables. The data is still Lovable's: copied on switch day.
-- **Step 3 started:** the site already builds as a Cloudflare Worker (nitro `cloudflare-module`). One setting,
-  `DB_SCHEMA` / `VITE_DB_SCHEMA` (`src/integrations/supabase/db-schema.ts`, every `createClient` passes `db: dbSchema()`),
-  points it at the hub's `og_bot`; unset = `public` (today's Lovable site, unchanged). `.github/workflows/beta-cloudflare.yml`
-  builds every code merge and deploys Worker `og-bot-beta` to **beta.ogbot.co.uk** against the hub.
+- **Step 3 started:** one setting, `DB_SCHEMA` / `VITE_DB_SCHEMA` (`src/integrations/supabase/db-schema.ts`, every
+  `createClient` passes `db: dbSchema()`), points the site at the hub's `og_bot`; unset = `public` (today's Lovable site).
+- **Hosting decided (the Boss, 2026-12-25: "Yes build it on my Intel, change the rule"): the Intel PC, not Workers Paid.**
+  `.github/workflows/intel-site.yml` builds every code merge for a normal computer (release `intel-site`); the OG B0T
+  SITE SERVER (`tools/site-server`) runs it at `C:\OG-SITE`, updates within 5 minutes, rolls back a bad build. Cloudflare
+  Tunnel (free) carries **beta.ogbot.co.uk** to it now, ogbot.co.uk on switch day. Workers Paid stays the fallback.
 - **Running Lovable now costs ~19 credits a week** (database ~15). Keep it alive until switch day.
 
-### The Boss's clicks for beta (each value straight into the dashboard, never chat)
+### The Boss's clicks for beta (each value straight into the dashboard or site.env, never chat)
 
-1. **Cloudflare → Workers & Pages → Plans:** Workers Paid ($5 a month). The site's server is too big for the free CPU limit.
-2. **GitHub → OG-BOT → Settings → Secrets → Actions:** `CLOUDFLARE_API_TOKEN` (the same token as the Forge's is fine if it
-   can edit Workers on the account and custom domains on ogbot.co.uk). The next code merge deploys beta by itself.
-3. **Cloudflare → Workers → og-bot-beta → Settings → Variables and secrets** (after the first deploy), as secrets:
+1. **Cloudflare → Zero Trust → Networks → Tunnels → Create a tunnel** (Cloudflared), name `og-bot-intel`. Copy the
+   token from the install command it shows (the long text after `install`). Then **Public hostname**: subdomain `beta`,
+   domain `ogbot.co.uk`, service `HTTP` `127.0.0.1:8787`. Save.
+2. **On the Intel:** download and double-click `INSTALL-OG-SITE.bat` (tools/site-server in the repo). It installs Node,
+   the site server and the tunnel (paste the token when asked), and opens `site.env` in Notepad.
+3. **site.env** (Notepad, step 2), these values:
    `SUPABASE_SERVICE_ROLE_KEY` = the hub's secret key (OGSTREAMZ hub → Project settings → API keys), `OG_HUB_SERVICE_KEY`
    (same value), and copies of Lovable's: `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `PAYMENTS_LIVE_WEBHOOK_SECRET`,
    `SIGNALS_BOT_TOKEN`, `SIGNALS_CHANNEL_ID`, `OG_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET`, `TELEGRAM_CREDENTIAL_KEY`,
@@ -31,7 +35,7 @@ Lovable secrets form (today) or the Cloudflare and Supabase dashboards
    `OG_ENGINE_LOCAL_SECRET`, `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET`, `GOOGLE_OAUTH_REFRESH_TOKEN`,
    `PERPLEXITY_API_KEY`, and the shared free AI keys (`FREE_GROQ_API_KEY`, `FREE_OPENROUTER_API_KEY`,
    `FREE_POLLINATIONS_API_KEY`, each with `_2`, `FREE_GEMINI_API_KEY_1`, `PAID_GEMINI_F196`). Beta must not answer the
-   real Telegram or Stripe webhooks until switch day: they stay pointed at ogbot.co.uk.
+   real Telegram or Stripe webhooks until switch day: they stay pointed at ogbot.co.uk. Nothing for GitHub: the build needs no secrets.
 
 ### Still Claude's (step 4, Lovable-only pieces to replace)
 
