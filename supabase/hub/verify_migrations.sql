@@ -98,6 +98,7 @@ expected(kind, name, tbl, from_file) as (values
   ('column', 'sender_worker', 'trade_signals', 'hub/01_drift_from_live.sql'),
   ('column', 'density', 'user_preferences', '20260621122011_a8016f1a-cf7c-4df6-a1fd-2eb167725500.sql'),
   ('column', 'foul_intensity', 'user_preferences', '20260917215937_f7468e17-e90d-4763-857b-ad679c5c41c5.sql'),
+  ('column', 'foul_level', 'user_preferences', '20261226120000_foul_level.sql'),
   ('column', 'messenger_mode', 'user_preferences', '20260627113126_d140c88e-fcd2-46ca-9b72-edaf788f3685.sql'),
   ('column', 'og_memory', 'user_preferences', '20261019180000_4b7e2c1a-9d3f-4e6b-8a51-0c2f7d9e3b16.sql'),
   ('column', 'text_scale', 'user_preferences', '20260621122011_a8016f1a-cf7c-4df6-a1fd-2eb167725500.sql'),

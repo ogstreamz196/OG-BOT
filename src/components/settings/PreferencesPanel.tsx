@@ -2,10 +2,13 @@ import { useEffect, useState } from "react";
 import { SlidersHorizontal, Minus, Plus, Crown } from "lucide-react";
 import { toast } from "sonner";
 import { Link } from "@tanstack/react-router";
+import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
+import { clampFoulLevel, FOUL_LEVEL_MAX, FOUL_LEVEL_NAMES } from "@/lib/foul-level";
 import { Button } from "@/components/ui/button";
 import {
   useFoulIntensity,
+  useFoulLevel,
   useFoulMouth,
   useSetFoulIntensity,
   useSetFoulMouth,
@@ -33,6 +36,10 @@ export function PreferencesPanel() {
   const { user } = useAuth();
   const { foulMouth, isLoading } = useFoulMouth();
   const setFoulMouth = useSetFoulMouth();
+  const foulLevel = useFoulLevel();
+  // Where the thumb is while it's being dragged; saved when they let go.
+  const [dragLevel, setDragLevel] = useState<number | null>(null);
+  const shownLevel = dragLevel ?? foulLevel.level;
   const { intensity } = useFoulIntensity();
   const setIntensity = useSetFoulIntensity();
   const { isVip: proOrTrial, isDev } = useRole();
@@ -120,6 +127,27 @@ export function PreferencesPanel() {
           onCheckedChange={(v) => setFoulMouth.mutate(v)}
         />
       </SettingRow>
+
+      {isVip && foulMouth && (
+        <SettingRow
+          label={`How savage: ${FOUL_LEVEL_NAMES[shownLevel - 1]}`}
+          hint="How hard OG B0T cusses you back. It starts savage and only gets worse."
+        >
+          <Slider
+            aria-label="How savage OG B0T is with you"
+            className="w-32"
+            min={1}
+            max={FOUL_LEVEL_MAX}
+            step={1}
+            value={[shownLevel]}
+            disabled={foulLevel.isLoading || foulLevel.save.isPending}
+            onValueChange={([v]) => setDragLevel(clampFoulLevel(v))}
+            onValueCommit={([v]) =>
+              foulLevel.save.mutate(clampFoulLevel(v), { onSettled: () => setDragLevel(null) })
+            }
+          />
+        </SettingRow>
+      )}
 
       <Segmented<string>
         label="Language in your songs"
