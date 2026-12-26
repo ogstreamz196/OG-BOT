@@ -64,3 +64,4 @@ Status words: **claimed** (not started) · **in progress** · **shipped** (merge
 - 2026-12-25 15:05 Claude: verified and shipped Dot's PrintCess photo consent UI (doll shop). Server-side guardian attestation waits for the owner.
 - 2026-12-25 16:20 Claude: PrintCess server consent check shipped on the owner's yes in chat: doll-shop photos refused without the guardian attestation on every photo path; orders and requests record version and time. Live-checked.
 | 2026-12-26 02:10 | Claude | Squishy City | Course Maker pause timing (#61, Dot): checked (CI, typecheck, build, lint, browser at 3 sizes), published, live on squishy.city; change log #62; QA re-check #63 for Imran's Dot | hourly check | shipped |
+| 2026-12-26 04:15 | Claude | Squishy City | Squish Tag display (#64, Dot): checked (CI, typecheck, build, lint, browser at 3 sizes), published, live on squishy.city; change log #65; QA re-check for Imran's Dot | hourly check | shipped |
