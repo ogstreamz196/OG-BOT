@@ -101,3 +101,46 @@ test("Intel mirror reads only closed trades and does not export ticket, ID or ra
   assert.equal(report.atOrBelowMinus30, 2);
   assert.doesNotMatch(JSON.stringify(report), /private|secret/);
 });
+
+import { practiceReport } from "./practice.mjs";
+test("paper candidate ignores duplicate moves, withheld setups, and late training outcomes", (t) => {
+  const dir = mkdtempSync(join(tmpdir(), "practice-fixture-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  mkdirSync(join(dir, "Database"));
+  const db = new DatabaseSync(join(dir, "Database", "signals.db"));
+  db.exec(
+    "CREATE TABLE signal_shadows(key TEXT, market TEXT,direction TEXT,timeframe TEXT,created_at TEXT,closed_at TEXT,outcome TEXT,pips REAL,pip REAL,entry REAL,stop REAL,reason TEXT)",
+  );
+  const insert = db.prepare(
+    "INSERT INTO signal_shadows VALUES(?,?,'BUY','5M',?,?,?, ?,1,100,99,?)",
+  );
+  const at = Date.parse(split);
+  const stamp = (ms) => new Date(ms).toISOString();
+  for (const market of ["A", "B"]) {
+    for (let i = 1; i <= 30; i++) {
+      const ms = at - i * 6 * 3600000;
+      insert.run(
+        String(i),
+        market,
+        stamp(ms),
+        stamp(market === "B" && i === 1 ? at + 1 : ms + 60000),
+        "win",
+        1,
+        "practice",
+      );
+    }
+    insert.run("first", market, stamp(at), stamp(at + 60000), "loss", -1, "practice");
+    insert.run("later", market, stamp(at + 10000), stamp(at + 80000), "win", 1, "practice");
+    insert.run("blocked", market, stamp(at + 3600000), stamp(at + 3680000), "win", 1, "floor");
+  }
+  db.close();
+  const report = practiceReport(dir, split, stamp(at + 86400000));
+  assert.equal(report.coverage.groups_with_30, 1);
+  assert.deepEqual(
+    report.watchlist.map((r) => r.market),
+    ["A"],
+  );
+  assert.equal(report.results[0].signals, 2);
+  assert.equal(report.results[1].signals, 1);
+  assert.equal(report.results[1].stressed_mean_r, -1.05);
+});
