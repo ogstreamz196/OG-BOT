@@ -244,7 +244,12 @@ async function battleAnswer(
   turn: { role: "user"; content: string },
   speaker: string | null,
   bond: { note: string; friend: boolean } = { note: "", friend: false },
+  profileId?: string,
+  localOnly = false,
 ): Promise<string | null> {
+  const { foulLevelFor } = await import("@/lib/foul-access.server");
+  // A friend never gets more than the usual.
+  const foulLevel = bond.friend ? 1 : await foulLevelFor(admin, profileId);
   const lex = await import("@/lib/battle-lexicon.server");
   const slang = await lex.learnedSlangBlock(admin);
   const { fetchAiChat } = await import("@/lib/ai-endpoint.server");
@@ -270,7 +275,7 @@ async function battleAnswer(
       ],
     },
     `telegram-group:${chatId}`,
-    { foulMouth: true, freeOnly: true, feature: "group_battle" },
+    { foulMouth: true, foulLevel, localOnly, freeOnly: true, feature: "group_battle" },
   ).catch(() => null);
   const response = reply?.response;
   if (!response?.ok) return null;
@@ -364,7 +369,12 @@ export async function groupBattleTurn(
     });
     return { kind: "slow", seconds };
   }
-  if (await overLimit(admin, chatId)) return { kind: "quiet" };
+  // The hourly limit is for the online models: the Boss's Intel is free, so it carries on past it.
+  const over = await overLimit(admin, chatId);
+  if (over) {
+    const { localFoulOnline } = await import("@/lib/local-foul.server");
+    if (!(await localFoulOnline())) return { kind: "quiet" };
+  }
 
   // Everything they've said since OG B0T last answered them, in one turn.
   const backlog = said
@@ -406,8 +416,8 @@ export async function groupBattleTurn(
     name,
     text: pending.map((l) => l.content).join("\n"),
   });
-  const answer = await battleAnswer(admin, chatId, history, turn, name, bond);
-  if (!answer) return busyNotice(chatId);
+  const answer = await battleAnswer(admin, chatId, history, turn, name, bond, opts.profileId, over);
+  if (!answer) return over ? { kind: "quiet" } : busyNotice(chatId);
   await saveLine(admin, chatId, {
     role: "bot",
     name: "OG B0T",

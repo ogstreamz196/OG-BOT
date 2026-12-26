@@ -2823,6 +2823,7 @@ export type Database = {
           created_at: string
           density: string
           foul_intensity: number
+          foul_level: number
           foul_mouth: boolean
           messenger_mode: string
           og_memory: boolean
@@ -2835,6 +2836,7 @@ export type Database = {
           created_at?: string
           density?: string
           foul_intensity?: number
+          foul_level?: number
           foul_mouth?: boolean
           messenger_mode?: string
           og_memory?: boolean
@@ -2846,6 +2848,7 @@ export type Database = {
           created_at?: string
           density?: string
           foul_intensity?: number
+          foul_level?: number
           foul_mouth?: boolean
           messenger_mode?: string
           og_memory?: boolean

@@ -196,13 +196,7 @@ export function calibrateAward(
   // actual bite (3+) starts earning.
   if (score < 3) return 0;
   const drops =
-    score <= 4
-      ? [1, 2]
-      : score <= 6
-        ? [2, 3, 4]
-        : score <= 8
-          ? [4, 5, 6, 7]
-          : [7, 8, 9, 10];
+    score <= 4 ? [1, 2] : score <= 6 ? [2, 3, 4] : score <= 8 ? [4, 5, 6, 7] : [7, 8, 9, 10];
   const index = Math.min(drops.length - 1, Math.floor(random() * drops.length));
   return drops[index] ?? 0;
 }
@@ -455,7 +449,16 @@ export const postCommunityMessage = createServerFn({ method: "POST" })
           // paid Gemini, which answered whenever the swearing model took over
           // 5 seconds and came back polite (the Boss, 2026-11-24: "the Battle
           // Zone doesn't insult me like it's meant to").
-          { foulMouth: !!useFoul, freeOnly: true, feature: "battle_zone" },
+          {
+            foulMouth: !!useFoul,
+            foulLevel: useFoul
+              ? await (
+                  await import("@/lib/foul-access.server")
+                ).foulLevelFor(supabaseAdmin, context.userId)
+              : 1,
+            freeOnly: true,
+            feature: "battle_zone",
+          },
         );
         if (res.ok) {
           const json = (await res.json().catch(() => ({}))) as {

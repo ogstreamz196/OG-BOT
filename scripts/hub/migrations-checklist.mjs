@@ -13,8 +13,9 @@
 // anything Lovable changed outside the migrations. Read only.
 import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 
-const root = new URL("../..", import.meta.url).pathname;
+const root = fileURLToPath(new URL("../..", import.meta.url));
 const migDir = join(root, "supabase/migrations");
 const files = readdirSync(migDir)
   .filter((f) => f.endsWith(".sql"))
@@ -44,9 +45,7 @@ const R = {
   createTable: rx(`^create (?:unlogged )?table (?:if not exists )?${qualified}${id}`),
   dropTable: rx(`^drop table (?:if exists )?${qualified}${id}`),
   renameTable: rx(`^alter table (?:if exists )?(?:only )?${qualified}${id} rename to ${id}`),
-  addColumn: rx(
-    `^alter table (?:if exists )?(?:only )?${qualified}${id} (.*)$`,
-  ),
+  addColumn: rx(`^alter table (?:if exists )?(?:only )?${qualified}${id} (.*)$`),
   createFn: rx(`^create (?:or replace )?function ${qualified}${id}\\s*\\(`),
   dropFn: rx(`^drop function (?:if exists )?${qualified}${id}`),
   createIndex: rx(
@@ -138,9 +137,13 @@ for (const f of files) {
       // ALTER TABLE t ADD COLUMN …, DROP COLUMN …, RENAME COLUMN a TO b
       const t = q(m, 1);
       const rest = m[3];
-      for (const a of rest.matchAll(new RegExp(String.raw`add column (?:if not exists )?${id}`, "gi")))
+      for (const a of rest.matchAll(
+        new RegExp(String.raw`add column (?:if not exists )?${id}`, "gi"),
+      ))
         add("column", (a[1] ?? a[2]).toLowerCase(), t);
-      for (const d of rest.matchAll(new RegExp(String.raw`drop column (?:if exists )?${id}`, "gi"))) {
+      for (const d of rest.matchAll(
+        new RegExp(String.raw`drop column (?:if exists )?${id}`, "gi"),
+      )) {
         const c = (d[1] ?? d[2]).toLowerCase();
         drop((v) => v.kind === "column" && v.name === c && v.table === t);
       }

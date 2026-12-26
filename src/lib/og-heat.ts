@@ -24,6 +24,11 @@ const POLITE = /\b(please|thanks|thank you|cheers|appreciate|kindly)\b/i;
 const SERIOUS =
   /\b(sad|depressed|depression|anxious|anxiety|died|passed away|funeral|grief|lonely|suicid\w*|self[- ]harm|crying|scared|stressed|panic|hospital|cancer|abuse)\b/i;
 
+/** Sad or serious: no cussing back. */
+export function isSerious(text: string): boolean {
+  return SERIOUS.test(text ?? "");
+}
+
 /** A message that swears or comes at the bot. */
 export function isCuss(text: string): boolean {
   const t = text ?? "";

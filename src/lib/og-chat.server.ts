@@ -147,7 +147,7 @@ export async function runOgChat(
   // Foul-mouth is normally VIP-only. While the dev-controlled
   // free_access_all flag is ON (and not past its optional expiry), every
   // signed-in user gets it too (same rule as Telegram, see foul-access.server).
-  const { freeAccessOn, foulAllowed } = await import("@/lib/foul-access.server");
+  const { freeAccessOn, foulAllowed, foulLevelFor } = await import("@/lib/foul-access.server");
   const freeAccess = freeAccessOn((freeRes.data ?? []) as { key: string; value: unknown }[]);
   const trialEnds = (rawProfile as { vip_trial_ends_at?: string | null }).vip_trial_ends_at;
   // The same rule as Telegram (foulAllowed): PRO, the Boss and developers,
@@ -341,6 +341,10 @@ export async function runOgChat(
     ];
     const aiOpts = {
       foulMouth: data.mode === "og" && !!foulMouth,
+      foulLevel: foulMouth ? await foulLevelFor(supabaseAdmin, context.userId) : 1,
+      onlineOnly:
+        !!(tradeNote || footballNote || research) ||
+        !!(data.language && !/^english$/i.test(data.language)),
       smart: true,
       feature: "website_chat",
     };

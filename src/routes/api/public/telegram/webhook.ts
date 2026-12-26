@@ -331,7 +331,8 @@ async function handleCallbackQuery(cq: {
   // Unlink Telegram from the menu, with a confirm step (the Boss, 2026-12-06).
   if ((menuKey === "unlink" || menuKey === "unlinkyes") && privateChat) {
     const admin = await loadAdmin();
-    const { unlinkTelegramChat, UNLINK_CONFIRM_TEXT } = await import("@/lib/telegram-unlink.server");
+    const { unlinkTelegramChat, UNLINK_CONFIRM_TEXT } =
+      await import("@/lib/telegram-unlink.server");
     if (menuKey === "unlink") {
       await answer("");
       await screen(chatHere, UNLINK_CONFIRM_TEXT, {
@@ -1452,7 +1453,7 @@ async function runChatAI(
     /\b(coin|coins|balance|vip|pro|vault|song|songs|track|tracks|account|subscription|plan|bought|purchase|refund|paid|pay|wallet|referr|cashback|expire|status|my id|username)\b/i.test(
       userText,
     );
-  const { foulAccess } = await import("@/lib/foul-access.server");
+  const { foulAccess, foulLevelFor } = await import("@/lib/foul-access.server");
   const [profileRes, foul, siteRes, historyRes, dossier, promo, sportsBlock] = await Promise.all([
     admin
       .from("profiles")
@@ -1615,6 +1616,8 @@ async function runChatAI(
     ];
     const aiOpts = {
       foulMouth,
+      foulLevel: foulMouth ? await foulLevelFor(admin, profileId) : 1,
+      onlineOnly: !!(footballBlock || research),
       smart: true,
       feature: group ? "telegram_group_chat" : "telegram_chat",
     };
@@ -2536,13 +2539,11 @@ export const Route = createFileRoute("/api/public/telegram/webhook")({
             if (!sg.looksLikeListing(body)) {
               const sgAdmin = await loadAdmin();
               if (typeof updateId === "number") {
-                const { error: dup } = await sgAdmin
-                  .from("telegram_processed_updates")
-                  .insert({
-                    update_id: updateId,
-                    chat_id: SPORTS_GUIDE_CHAT_ID,
-                    kind: "sports_group",
-                  });
+                const { error: dup } = await sgAdmin.from("telegram_processed_updates").insert({
+                  update_id: updateId,
+                  chat_id: SPORTS_GUIDE_CHAT_ID,
+                  kind: "sports_group",
+                });
                 if (dup?.code === "23505") return Response.json({ ok: true, duplicate: true });
               }
               return await handleSportsGroupChat(sgAdmin, sgPost as GroupMessage);
@@ -2677,7 +2678,8 @@ async function handleTelegramUpdate(
 
     // A button from the old signals bar (📈 Signals → BTC / Holding / Back):
     // the new bar goes in first, then the tap does what it said.
-    if (oldSignalBarButton(trimmed)) await setKeys(chat_id, MAIN_KEYS_TEXT, await mainKeys(chat_id));
+    if (oldSignalBarButton(trimmed))
+      await setKeys(chat_id, MAIN_KEYS_TEXT, await mainKeys(chat_id));
     if (trimmed === BACK_BUTTON) {
       await tidyScreens(chat_id);
       return Response.json({ ok: true, menu: "back" });
@@ -2727,7 +2729,8 @@ async function handleTelegramUpdate(
     }
     if (trimmed === MENU || /^\/menu\b/i.test(trimmed) || OLD_MENU_BUTTONS.has(trimmed)) {
       // An old category keyboard gets swapped back to the normal bottom bar first.
-      if (OLD_MENU_BUTTONS.has(trimmed)) await setKeys(chat_id, MAIN_KEYS_TEXT, await mainKeys(chat_id));
+      if (OLD_MENU_BUTTONS.has(trimmed))
+        await setKeys(chat_id, MAIN_KEYS_TEXT, await mainKeys(chat_id));
       const { foulAccess } = await import("@/lib/foul-access.server");
       const foul = await foulAccess(admin, linkedProfile.id, roles);
       await screen(chat_id, MENU_TEXT, {
