@@ -444,6 +444,12 @@ merged work, not open work.
 
 ## Log
 
+### 2026-12-26 · Boss's Claude · Forge songs: the owner's songs open in OFFLINE FORGE's music video maker
+The Boss: "music videos from music tracks created on ogbot.co.uk or the music app". New read-only `GET /api/public/forge-songs`
+(`src/lib/forge-songs.server.ts`): checks the Forge's own Google sign-in, only the owner's two accounts, and lists their
+finished songs with one-hour links. `song-audio` can now be read by other pages (the ticket is still what lets you in).
+Nothing on the site looks different. No migration, no new secret. Publish ogbot.co.uk after the merge.
+
 ### 2026-12-26 · Boss's Claude · #684 OG Music's store listing, and Google Play news on Telegram
 The Boss: "link it so i get updates on my telegram about my listings". The PC engine reads the public store pages hourly and
 messages him (`play-listings.ts`, AGENTS.md). OG Music's listing text, graphics and screenshots are in
