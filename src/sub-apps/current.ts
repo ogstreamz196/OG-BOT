@@ -2,6 +2,7 @@
 // sub app mode (the welcome page and the signed-in area) render only in the browser, so the server
 // never needs to know: on the server this is always null and OG B0T renders as before.
 import { useEffect, useMemo, useState } from "react";
+import { Capacitor } from "@capacitor/core";
 import { detectSubApp, PREVIEW_COOKIE, previewParam } from "./detect";
 import type { SubApp } from "./registry";
 
@@ -30,6 +31,14 @@ export function currentSubApp(): SubApp | null {
     })(),
     search,
   });
+}
+
+/**
+ * Whether the app wears the main site's frame (features.mainShell). Its phone app never does: that frame
+ * links to the rest of OG B0T, so it gets the app's own header and tabs.
+ */
+export function hasMainShell(app: SubApp): boolean {
+  return !!app.features.mainShell && !Capacitor.isNativePlatform();
 }
 
 /** The current sub app for a component (it doesn't change while the page is open). */

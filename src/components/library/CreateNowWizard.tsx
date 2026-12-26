@@ -1,3 +1,4 @@
+import { Capacitor } from "@capacitor/core";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowLeft,
@@ -248,10 +249,10 @@ export function CreateNowWizard({
   const toggle = (list: string[], v: string) =>
     list.includes(v) ? list.filter((x) => x !== v) : [...list, v];
 
-  // The store apps are rated 17+ / Mature: 18+ asks once that the listener is an adult (Roast Tracks only, the
-  // website is unchanged). Remembered on this device.
+  // The store apps are rated 17+ / Mature: 18+ asks once that the listener is an adult (Roast Tracks and the
+  // OG Music phone app; the website is unchanged). Remembered on this device.
   const adultOk = () => {
-    if (!subApp) return true;
+    if (!subApp && !(anySubApp && Capacitor.isNativePlatform())) return true;
     try {
       if (localStorage.getItem("og_adult_ok") === "1") return true;
     } catch {

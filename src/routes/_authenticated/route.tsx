@@ -5,7 +5,7 @@ import { AppShell } from "@/components/layout/AppShell";
 import { SignInTracker } from "@/components/auth/SignInTracker";
 import { TrackReadyListener } from "@/components/library/TrackReadyListener";
 import { RoyaltyCelebration } from "@/components/celebration/RoyaltyCelebration";
-import { useSubApp } from "@/sub-apps/current";
+import { hasMainShell, useSubApp } from "@/sub-apps/current";
 import { SubAppShell } from "@/sub-apps/SubAppShell";
 
 // Floating OG Bot widget removed site-wide. The full chat lives on /messenger.
@@ -42,7 +42,7 @@ export const Route = createFileRoute("/_authenticated")({
     // A sub app (SUB-APPS, e.g. Roast Tracks) gets its own header and tabs around the same pages.
     // OG Music (features.mainShell) keeps the main site's own frame, so it looks exactly like ogbot.co.uk.
     const subApp = useSubApp();
-    if (subApp && !subApp.features.mainShell)
+    if (subApp && !hasMainShell(subApp))
       return (
         <SubAppShell app={subApp}>
           <TrackReadyListener userId={user.id} />

@@ -41,6 +41,8 @@ export type SubApp = {
    * browser (the manifest below), like OG Signals (the Boss, 2026-12-04: "Website + installable web app").
    */
   nativeShell: boolean;
+  /** false: Android only, no iOS project yet. */
+  iosShell?: boolean;
   /** The installable web app's manifest (swapped in on the app's pages), when it has its own. */
   manifest?: string;
   /** The signed-in tabs. */
@@ -249,19 +251,20 @@ export const OG_SIGNALS: SubApp = {
  * OG Music (the Boss, 2026-12-16: "Clone another version called music.ogbot.co.uk and it should match the
  * original from site including nasheeds"). OG B0T's music hub on its own address, exactly as on the main
  * site (Nasheed, the clean PG, 18+): only the header, tabs and start page are the sub app's. Website you
- * can install, no store apps (the main OG B0T app already has the music on the stores).
+ * can install, and an Android app (the Boss, 2026-12-26: "make the ogbot music apk for google playstore").
+ * The Android app wears the sub app's own header and tabs (hasMainShell, current.ts), never the main frame.
  */
 export const OG_MUSIC: SubApp = {
   id: "og-music",
   name: "OG B0T Music",
   shortName: "OG Music",
   host: "music.ogbot.co.uk",
-  // Web only: kept for the day it gets store apps (never reuse them for anything else).
   appId: "og.bot.music",
   iosBundleId: "uk.co.ogbot.music",
   accent: "#ef4444",
   tagline: "AI songs with real vocals, Nasheed to 18+",
-  nativeShell: false,
+  nativeShell: true,
+  iosShell: false,
   manifest: "/manifests/og-music.webmanifest",
   tabs: ROAST_TRACKS.tabs,
   landingCopy: {
@@ -291,7 +294,7 @@ export const OG_MUSIC: SubApp = {
   home: "/library",
   pages: ROAST_TRACKS.pages,
   features: { noNasheed: false, miniPlayer: true, mainShell: true },
-  revenuecat: { android: "", ios: "" },
+  revenuecat: { android: "goog_KVgyGzIPGWxyuIklYPxiLcHijTR", ios: "" },
 };
 
 /**

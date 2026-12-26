@@ -185,7 +185,7 @@ async function upsertSubscriptionRow(subscription: any, env: StripeEnv) {
   return userId;
 }
 
-async function assignOgVipId(userId: string, ctx: Record<string, unknown>) {
+export async function assignOgVipId(userId: string, ctx: Record<string, unknown>) {
   const supabase = await getAdminClient();
   const { data, error } = await (supabase as any).rpc("assign_og_vip_id", { p_user: userId });
   if (error) log("error", "OG VIP ID assign failed", { userId, err: error.message, ...ctx });

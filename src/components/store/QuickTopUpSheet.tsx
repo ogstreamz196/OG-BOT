@@ -20,6 +20,7 @@ import {
 } from "@/lib/payments.functions";
 import { CURRENCY_SYMBOL, COIN_PACKS, CUSTOM_COIN_UNIT } from "@/lib/coin-packs";
 import { purchaseStoreName } from "@/lib/revenuecat";
+import { PURCHASE_PENDING } from "@/lib/revenuecat-keys";
 import { useRevenueCat } from "@/components/revenuecat/RevenueCatProvider";
 import { cn } from "@/lib/utils";
 
@@ -56,12 +57,8 @@ export function QuickTopUpSheet({
 
   const short = Math.max(0, Math.ceil(needed - balance));
 
-  async function buyNative(productId: string) {
-    if (rc.loading) {
-      toast.info(`Connecting to ${purchaseStoreName()}…`);
-      return;
-    }
-    const pkg = rc.offerings?.current?.availablePackages.find((p) => {
+  const findPackage = (productId: string) =>
+    rc.offerings?.current?.availablePackages.find((p) => {
       const a = p as unknown as {
         identifier: string;
         product?: { identifier?: string };
@@ -70,6 +67,15 @@ export function QuickTopUpSheet({
       const pid = (a.product?.identifier ?? a.webBillingProduct?.identifier ?? "").split(":")[0];
       return a.identifier === productId || pid === productId;
     });
+  // Not every phone app sells the smallest pack; the button only shows where it can be bought.
+  const starterSold = !native || !!findPackage("coins_5");
+
+  async function buyNative(productId: string) {
+    if (rc.loading) {
+      toast.info(`Connecting to ${purchaseStoreName()}…`);
+      return;
+    }
+    const pkg = findPackage(productId);
     if (!pkg) {
       toast.error(
         `This pack isn't available from ${purchaseStoreName()} yet — please try again soon.`,
@@ -78,7 +84,8 @@ export function QuickTopUpSheet({
     }
     const ok = await rc.purchasePackage(pkg);
     if (ok) {
-      toast.success("O.G CA$H added — carry on where you left off.");
+      if (ok === "credited") toast.success("O.G CA$H added — carry on where you left off.");
+      else toast.info(PURCHASE_PENDING);
       onOpenChange(false);
     }
   }
@@ -129,28 +136,30 @@ export function QuickTopUpSheet({
           </DialogHeader>
 
           <div className="space-y-2">
-            <button
-              type="button"
-              disabled={busy !== null}
-              onClick={() => void buy("starter")}
-              className={cn(
-                "flex w-full items-center justify-between rounded-xl border border-primary/50 bg-primary/10 px-4 py-3 text-left transition hover:bg-primary/15",
-                busy && "opacity-60",
-              )}
-            >
-              <span>
-                <span className="flex items-center gap-1.5 text-sm font-black">
-                  <Sparkles className="h-3.5 w-3.5 text-primary" />
-                  {CUSTOM_COIN_UNIT.coins} O.G CA$H
+            {starterSold && (
+              <button
+                type="button"
+                disabled={busy !== null}
+                onClick={() => void buy("starter")}
+                className={cn(
+                  "flex w-full items-center justify-between rounded-xl border border-primary/50 bg-primary/10 px-4 py-3 text-left transition hover:bg-primary/15",
+                  busy && "opacity-60",
+                )}
+              >
+                <span>
+                  <span className="flex items-center gap-1.5 text-sm font-black">
+                    <Sparkles className="h-3.5 w-3.5 text-primary" />
+                    {CUSTOM_COIN_UNIT.coins} O.G CA$H
+                  </span>
+                  <span className="text-xs text-muted-foreground">Quickest top-up</span>
                 </span>
-                <span className="text-xs text-muted-foreground">Quickest top-up</span>
-              </span>
-              <span className="flex items-center gap-2 text-sm font-black tabular-nums">
-                {busy === "starter" ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-                {CURRENCY_SYMBOL}
-                {(CUSTOM_COIN_UNIT.priceCents / 100).toFixed(2)}
-              </span>
-            </button>
+                <span className="flex items-center gap-2 text-sm font-black tabular-nums">
+                  {busy === "starter" ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+                  {CURRENCY_SYMBOL}
+                  {(CUSTOM_COIN_UNIT.priceCents / 100).toFixed(2)}
+                </span>
+              </button>
+            )}
 
             {QUICK_PACKS.map((p) => (
               <button

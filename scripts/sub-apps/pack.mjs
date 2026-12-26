@@ -108,13 +108,14 @@ const PLATFORM = {
   ios: { project: "ios", native: "@capacitor/ios", other: "android" },
 };
 
-/** The two zips for one sub app: { "<id>-android.zip": Buffer, "<id>-ios.zip": Buffer }. */
+/** The zips for one sub app, one per phone project it has: { "<id>-android.zip": Buffer, "<id>-ios.zip": Buffer }. */
 export function packSubApp(id) {
   const app = join(ROOT, "SUB-APPS", id);
   const pkg = JSON.parse(readFileSync(join(app, "package.json"), "utf8"));
   const deps = Object.keys(pkg.dependencies ?? {});
   const out = {};
   for (const [platform, cfg] of Object.entries(PLATFORM)) {
+    if (!existsSync(join(app, cfg.project))) continue; // e.g. OG Music is Android only
     const top = `${id}-${platform}`;
     const files = [];
     const add = (name, data, mode) => files.push({ name: `${top}/${name}`, data, mode });
@@ -179,7 +180,7 @@ is made from the OG-BOT repo (SUB-APPS/${id}) on every publish.
 export function packAll(outDir) {
   const written = [];
   for (const e of readdirSync(join(ROOT, "SUB-APPS"), { withFileTypes: true })) {
-    if (!e.isDirectory() || !existsSync(join(ROOT, "SUB-APPS", e.name, "app.json"))) continue;
+    if (!e.isDirectory() || !existsSync(join(ROOT, "SUB-APPS", e.name, "package.json"))) continue; // web only
     const dir = join(outDir, e.name, "repos");
     mkdirSync(dir, { recursive: true });
     for (const [name, data] of Object.entries(packSubApp(e.name))) {
