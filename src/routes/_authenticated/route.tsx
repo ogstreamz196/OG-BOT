@@ -13,7 +13,11 @@ import { SubAppShell } from "@/sub-apps/SubAppShell";
 
 export const Route = createFileRoute("/_authenticated")({
   ssr: false,
-  head: () => ({ meta: [{ name: "robots", content: "noindex, nofollow" }] }),
+  // Members' pages stay out of search. The bare address doesn't say so: links to it count for /welcome, its canonical.
+  head: ({ matches }) =>
+    (matches[matches.length - 1]?.pathname ?? "/") === "/"
+      ? {}
+      : { meta: [{ name: "robots", content: "noindex, nofollow" }] },
   // Shown (also in the server's first HTML) while the app starts and checks the
   // sign-in, instead of a blank background on slow phones.
   pendingComponent: () => (
