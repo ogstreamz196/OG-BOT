@@ -61,7 +61,7 @@ function PolicyPage() {
           </h1>
           <p className="max-w-3xl text-lg leading-relaxed text-muted-foreground">
             This policy explains how OG Studio (&quot;we&quot;, &quot;us&quot;) handles information
-            in the OG B0T app and on{" "}
+            in the OG B0T and OG Music apps and on{" "}
             <a
               href="https://ogbot.co.uk"
               className="font-semibold text-primary underline-offset-4 hover:underline"
@@ -69,7 +69,7 @@ function PolicyPage() {
               ogbot.co.uk
             </a>
             . It applies whether you use the website or the installed Android or iOS app. Last
-            updated: 28 September 2026.
+            updated: 26 December 2026.
           </p>
         </header>
 
@@ -103,8 +103,10 @@ function PolicyPage() {
             <p>
               <strong className="text-foreground">O.G CA$H &amp; payments:</strong> an in-app coin
               balance and transaction ledger records generations, unlocks, referral rewards, and
-              purchases. Card payments are processed by Stripe; we receive your email, purchase
-              amount, and payment status — never your full card number.
+              purchases. Card payments on the website are processed by Stripe; we receive your email,
+              purchase amount, and payment status — never your full card number. Purchases in the
+              phone apps are handled by Google Play or the App Store; we receive what you bought
+              and when, never your payment details.
             </p>
             <p>
               <strong className="text-foreground">Minimal account security data:</strong> sign-in
@@ -160,7 +162,12 @@ function PolicyPage() {
               </li>
               <li>
                 <strong className="text-foreground">Stripe</strong> — payment processing for O.G CA$H
-                packs, subscriptions, and track unlocks.
+                packs, subscriptions, and track unlocks bought on the website.
+              </li>
+              <li>
+                <strong className="text-foreground">Google Play, App Store &amp; RevenueCat</strong> —
+                purchases made in the phone apps. RevenueCat gets your account identifier and what
+                you bought, so we can add it to your account.
               </li>
               <li>
                 <strong className="text-foreground">Telegram</strong> — delivering bot notifications
