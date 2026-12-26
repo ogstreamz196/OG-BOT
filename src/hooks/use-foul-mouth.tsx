@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { toast } from "sonner";
+import { clampFoulLevel } from "@/lib/foul-level";
 
 /**
  * Single source of truth for the per-user "foul mouth" preference.
@@ -147,4 +148,37 @@ export function useSetFoulIntensity() {
       qc.invalidateQueries({ queryKey: foulIntensityQueryKey(uid) });
     },
   });
+}
+
+/** 1 (today's savage) to 4 (no mercy): how hard OG B0T cusses this member back (foul-level.ts). */
+export function useFoulLevel() {
+  const { user } = useAuth();
+  const uid = user?.id ?? null;
+  const qc = useQueryClient();
+  const key = ["user-preferences", "foul_level", uid ?? "anon"] as const;
+  const query = useQuery({
+    queryKey: key,
+    enabled: !!uid,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("user_preferences")
+        .select("foul_level")
+        .eq("user_id", uid!)
+        .maybeSingle();
+      if (error) throw new Error(error.message);
+      return clampFoulLevel(data?.foul_level);
+    },
+  });
+  const save = useMutation({
+    mutationFn: async (next: number) => {
+      if (!uid) throw new Error("Sign in required");
+      const { error } = await supabase
+        .from("user_preferences")
+        .upsert({ user_id: uid, foul_level: clampFoulLevel(next) }, { onConflict: "user_id" });
+      if (error) throw new Error(error.message);
+    },
+    onError: () => toast.error("Couldn't save that. Try again."),
+    onSettled: () => qc.invalidateQueries({ queryKey: key }),
+  });
+  return { level: query.data ?? 1, isLoading: query.isLoading, save };
 }

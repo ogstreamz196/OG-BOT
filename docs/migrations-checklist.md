@@ -40,7 +40,7 @@ here changes any data: the check only reads.
 
 ## What's expected
 
-537 objects in total: 96 columns, 115 functions, 92 indexes, 119 access rules, 81 tables, 34 triggers. Columns made inside a `create table` are covered by the
+538 objects in total: 97 columns, 115 functions, 92 indexes, 119 access rules, 81 tables, 34 triggers. Columns made inside a `create table` are covered by the
 table itself; the columns listed are the ones added to a table later.
 
 ## By migration
@@ -272,4 +272,5 @@ a later migration aren't listed under the earlier one).
 - [ ] `20261210010000_cloud_cron_waits_for_pc.sql`: no lasting objects (data, access or settings changes only)
 - [ ] `20261210140000_mt5_trades_strategy.sql`: column `strategy` on `mt5_trades`, index `mt5_trades_strategy_closed_idx` on `mt5_trades`
 - [ ] `20261221090000_mt5_trades_fib_zone.sql`: column `fib_zone` on `mt5_trades`
+- [ ] `20261226120000_foul_level.sql`: column `foul_level` on `user_preferences`
 - [ ] `hub/01_drift_from_live.sql`: table `ai_key_failures`, table `community_history_clears`, table `generation_attempts`, table `ledgerly_settings`, table `telegram_worker_bots`, table `telegram_worker_updates`, table `vault_webhook_settings`, table `vip_expiry_reminders`, column `guest_id` on `community_messages`, column `vip_name_confirmed_at` on `profiles`, column `orchestration` on `songs`, column `orchestration_due_at` on `songs`, column `orchestration_attempts` on `songs`, column `sender_worker` on `trade_signals`, index `ai_key_failures_pending_idx` on `ai_key_failures`, index `community_messages_guest_idx` on `community_messages`, index `community_messages_user_created_idx` on `community_messages`, index `generation_attempts_created_idx` on `generation_attempts`, index `generation_attempts_user_idx` on `generation_attempts`, index `songs_orchestration_due_idx` on `songs`, function `og_vip_id_for`, function `admin_has_vault_pass`, function `claim_due_orchestrations`, function `grant_vault_pass`, function `list_community_songs`, function `sync_owner_track_bonus`, function `on_late_track_bonus`, function `on_paid_track_bonus`, function `on_prepaid_task_bonus`, function `purchase_owner_track`, function `set_telegram_worker`, function `set_vault_pass_admin`, trigger `generation_attempts_updated` on `generation_attempts`, trigger `late_track_bonus` on `songs`, trigger `paid_track_bonus` on `unlocked_songs`, trigger `prepaid_task_bonus` on `songs`, trigger `trg_referral_cashback_on_burn` on `coin_transactions`, policy `own attempts insert` on `generation_attempts`, policy `own attempts select` on `generation_attempts`, policy `own attempts update` on `generation_attempts`

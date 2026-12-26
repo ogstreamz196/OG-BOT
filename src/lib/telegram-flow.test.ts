@@ -177,6 +177,7 @@ vi.mock("@/lib/telegram-signin.server", () => ({
   telegramSignInLinker: () => async (path: string) => `https://ogbot.co.uk${path}`,
 }));
 vi.mock("@/lib/foul-access.server", () => ({
+  foulLevelFor: async () => 1,
   foulAccess: async () => ({ allowed: who.foulAllowed, on: who.foulAllowed && who.foulOn }),
   setFoulMouth: async (_a: unknown, _id: string, on: boolean) => {
     who.foulOn = on;
