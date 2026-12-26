@@ -448,6 +448,9 @@ merged work, not open work.
 The Boss: "link it so i get updates on my telegram about my listings". The PC engine reads the public store pages hourly and
 messages him (`play-listings.ts`, AGENTS.md). OG Music's listing text, graphics and screenshots are in
 `SUB-APPS/og-music/store`, with nothing about OG VAULT (his rule). The sub apps' "Coins" tab now reads O.G CA$H. No migration.
+Also SEO (the Boss: "fix seo"): `/` no longer says noindex/nofollow (canonical stays /welcome), and music.ogbot.co.uk has its own
+title, copy and canonical. The sitemaps for ogbot.co.uk, shared tracks and Carrom had never been sent to Google: submitted in
+Search Console on 2026-12-26 and read (6, 138 and 4 pages).
 
 ### 2026-12-26 · Boss's Claude · #683 OG Music for Android, and app-store purchases credited
 The Boss: "make the ogbot music apk for google playstore with foul mouth settings", "set up google and revcat billing for

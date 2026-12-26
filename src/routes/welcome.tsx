@@ -39,7 +39,8 @@ import { PrintingCard } from "@/components/home/PrintingCard";
 import masterLogo from "@/assets/og-bot-master-logo-900.webp";
 import { ModeCard } from "@/components/welcome/ModeCard";
 import { OgPowers } from "@/components/welcome/OgPowers";
-import { SHARE_IMAGE } from "@/lib/seo";
+import { SHARE_IMAGE, WELCOME_HEAD } from "@/lib/seo";
+import { onMusicHost } from "@/lib/seo-host";
 import { WelcomeBackdrop } from "@/components/layout/WelcomeBackdrop";
 import { BackgroundMusicHeaderControl } from "@/components/PersistentBackgroundMusic";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
@@ -84,6 +85,8 @@ function OgBotLogo({ className = "h-8 w-8" }: { className?: string }) {
   );
 }
 
+const welcomeHead = () => (onMusicHost() ? WELCOME_HEAD.music : WELCOME_HEAD.main);
+
 export const Route = createFileRoute("/welcome")({
   ssr: false,
   // Crawlers get the landing copy as HTML; people get the real page on load.
@@ -91,29 +94,17 @@ export const Route = createFileRoute("/welcome")({
   component: WelcomePage,
   head: () => ({
     meta: [
-      { title: "OG B0T | AI Diss Track Maker & Battle Zone" },
-      {
-        name: "description",
-        content:
-          "Create a personalised AI diss track or song with OG B0T, then step into Battle Zone for savage cuss battles. Make music, trade disses and earn O.G CA$H.",
-      },
-      { property: "og:title", content: "OG B0T | AI Diss Track Maker & Battle Zone" },
-      {
-        property: "og:description",
-        content:
-          "Create a personalised AI diss track or song with OG B0T, then step into Battle Zone for savage cuss battles. Make music, trade disses and earn O.G CA$H.",
-      },
+      { title: welcomeHead().title },
+      { name: "description", content: welcomeHead().description },
+      { property: "og:title", content: welcomeHead().title },
+      { property: "og:description", content: welcomeHead().description },
+      { name: "twitter:title", content: welcomeHead().title },
+      { name: "twitter:description", content: welcomeHead().description },
       { property: "og:image", content: SHARE_IMAGE },
       { property: "og:image:width", content: "1200" },
       { property: "og:image:height", content: "630" },
       { property: "og:image:alt", content: "OG B0T Battle Zone badge" },
       { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:title", content: "OG B0T | AI Diss Track Maker & Battle Zone" },
-      {
-        name: "twitter:description",
-        content:
-          "Create a personalised AI diss track or song with OG B0T, then step into Battle Zone for savage cuss battles. Make music, trade disses and earn O.G CA$H.",
-      },
       { name: "twitter:image", content: SHARE_IMAGE },
     ],
   }),

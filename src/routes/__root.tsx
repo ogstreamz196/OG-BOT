@@ -37,6 +37,7 @@ import { RevenueCatBridge } from "@/components/revenuecat/RevenueCatBridge";
 import { registerAppServiceWorker } from "@/lib/register-sw";
 import { TrackReadyNotifier } from "@/components/TrackReadyNotifier";
 import { canonicalFor, SHARE_IMAGE, SITE_URL, siteJsonLd } from "@/lib/seo";
+import { onMusicHost } from "@/lib/seo-host";
 
 function NotFoundComponent() {
   return (
@@ -88,7 +89,7 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
   head: ({ matches }) => {
     const pathname = matches[matches.length - 1]?.pathname ?? "/";
-    const canonical = canonicalFor(pathname);
+    const canonical = canonicalFor(pathname, onMusicHost());
     return {
       meta: [
         { charSet: "utf-8" },

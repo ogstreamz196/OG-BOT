@@ -9,6 +9,7 @@ export const PLAY_APPS = [
   { id: "uk.co.ogbot.carrom", name: "O.G Carrom" },
   { id: "com.ogstreamz196.why", name: "Why?" },
   { id: "og.bot", name: "OG B0T" },
+  { id: "uk.co.padelrival.app", name: "Padel Rival" },
 ] as const;
 
 export const storePage = (id: string) => `https://play.google.com/store/apps/details?id=${id}`;
