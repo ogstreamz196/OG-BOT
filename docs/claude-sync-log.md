@@ -7,6 +7,11 @@ add to it before merging. See `CLAUDE.md` for the routine.
 
 <!-- One line per open task: who · branch · what · files it touches -->
 
+- Boss's Claude (GPD4) · `claude/android-icon-listing` · **2026-12-26** · OG BOT's Google Play rejection (icon didn't match the
+  listing). Ready, waiting for the Boss: launcher icon and opening screens made from the store icon, version 1.1.1 (13), new
+  listing text and pictures in `store/`. App and listing only, no website change. Files: `android/`, `capacitor.config.ts`
+  (`android.backgroundColor`), `scripts/brand/android-launcher-icon.py`, `store/`. Nothing sent to Google.
+
 
 
 

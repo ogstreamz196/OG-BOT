@@ -21,6 +21,8 @@ const config: CapacitorConfig = {
   },
   android: {
     allowMixedContent: false,
+    // Dark while the site loads, like the opening screen (it flashed white).
+    backgroundColor: "#040812",
   },
   ios: {
     contentInset: "always",
