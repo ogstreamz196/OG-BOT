@@ -632,6 +632,41 @@ const backtestTickSafe = () =>
 setTimeout(backtestTickSafe, 3 * 60_000).unref();
 setInterval(backtestTickSafe, 6 * 60 * 60_000).unref();
 
+// Google Play listing news (the Boss, 2026-12-26: "link it so i get updates on my telegram about my listings"): the
+// public store pages, once an hour, on this PC. Nothing here touches the signals or the trades.
+const LISTINGS_FILE = path.join(DIR, "play-listings.json");
+async function listingsTick() {
+  const { checkListings } = await import("../../src/lib/play-listings");
+  let book = {};
+  try {
+    book = JSON.parse(readFileSync(LISTINGS_FILE, "utf8"));
+  } catch {
+    /* first run */
+  }
+  const r = await checkListings(
+    book,
+    async (url) => {
+      const res = await fetch(url, { signal: AbortSignal.timeout(20_000) });
+      return { status: res.status, html: await res.text() };
+    },
+    async (text) => {
+      const res = await fetch(`${SITE}/api/public/boss-alert`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-og-engine-key": config.engineKey },
+        body: JSON.stringify({ text }),
+        signal: AbortSignal.timeout(20_000),
+      });
+      return res.ok;
+    },
+  );
+  writeFileSync(LISTINGS_FILE, JSON.stringify(r.book));
+  if (r.told) log(`listings: told the Boss ${r.told} thing(s)`);
+}
+const listingsTickSafe = () =>
+  void listingsTick().catch((e) => log(`listings: ${(e as Error).message}`));
+setTimeout(listingsTickSafe, 2 * 60_000).unref();
+setInterval(listingsTickSafe, 60 * 60_000).unref();
+
 // Practice: nonstop, a few markets at a time, while this PC's MT5 is giving prices.
 void (async () => {
   const { localMt5, setLocalNames } = await import("../../src/lib/local-mt5");

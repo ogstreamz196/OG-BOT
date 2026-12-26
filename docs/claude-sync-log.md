@@ -162,8 +162,9 @@ not built yet; the newest hand-over goes first. Formerly "Planned". -->
 
 <!-- Whoever finishes a session updates this so the other Claude can pick up. -->
 
-- **OG Music on Google Play (2026-12-26, #683):** the Android app and purchase crediting are in; it's going to Internal
-  testing only. Production, the store listing and the RevenueCat service-account file are the Boss's call.
+- **OG Music on Google Play (2026-12-26, #683, #684):** on Internal testing (1.0.0). Six products live in Play and linked in
+  RevenueCat, listing saved as a draft (`SUB-APPS/og-music/store/LISTING.md`). Left for the Boss: reviewer login, content
+  rating terms, the RevenueCat service-account file, sending it for review.
 
 - **Owner visual correction (2026-12-24, #674):** restore original flat member nav/active color, Signals display font and panel arrangement, Settings avatar/name/status/inline balance and bare rounded Music filter pills. Keep only measured full values/labels, wrap, 44/56px targets, focus and popover bounds. Existing actions/roles/native data and SEO untouched. [Full](https://github.com/ogstreamz196/OG-BOT/actions/runs/51652726462), [comparison](https://github.com/ogstreamz196/OG-BOT/actions/runs/51652726403) and all four strict visual runs green at reviewed source. [Independent original/previous/restored images](https://github.com/ogstreamz196/OG-BOT/actions/runs/51652726403/artifacts/17795042740) approved; final exact checks include original Settings nav negative gutter diagnostic, no actual page overflow. Root coordinates publication separately.
 
@@ -442,6 +443,11 @@ merged work, not open work.
   progress).
 
 ## Log
+
+### 2026-12-26 · Boss's Claude · #684 OG Music's store listing, and Google Play news on Telegram
+The Boss: "link it so i get updates on my telegram about my listings". The PC engine reads the public store pages hourly and
+messages him (`play-listings.ts`, AGENTS.md). OG Music's listing text, graphics and screenshots are in
+`SUB-APPS/og-music/store`, with nothing about OG VAULT (his rule). The sub apps' "Coins" tab now reads O.G CA$H. No migration.
 
 ### 2026-12-26 · Boss's Claude · #683 OG Music for Android, and app-store purchases credited
 The Boss: "make the ogbot music apk for google playstore with foul mouth settings", "set up google and revcat billing for

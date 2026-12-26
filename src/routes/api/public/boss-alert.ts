@@ -4,7 +4,7 @@ import { z } from "zod";
 /**
  * A plain message to the Boss on Telegram from OG B0T (the Boss, 2026-12-26: "link it so i get updates on
  * my telegram about my listings"): Google Play releases, reviews and rejections. Only the database can call
- * it, with the scheduler's own token, the same as new-user-alert.
+ * it, with the scheduler's own token (the same as new-user-alert), or the Boss's paired OG SIGNAL ENGINE.
  */
 export const Route = createFileRoute("/api/public/boss-alert")({
   server: {
@@ -13,7 +13,12 @@ export const Route = createFileRoute("/api/public/boss-alert")({
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
         const token = request.headers.get("x-ogbot-retry-token") ?? "";
         const { data: ok } = await supabaseAdmin.rpc("verify_song_retry_token", { p_token: token });
-        if (!ok) return new Response("Forbidden", { status: 403 });
+        if (!ok) {
+          const engineKey = request.headers.get("x-og-engine-key");
+          const { engineKeyOk } = await import("@/lib/signal-engine.server");
+          if (!engineKey || !(await engineKeyOk(supabaseAdmin, engineKey)))
+            return new Response("Forbidden", { status: 403 });
+        }
         const parsed = z
           .object({ text: z.string().trim().min(1).max(3000) })
           .safeParse(await request.json().catch(() => null));

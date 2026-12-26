@@ -107,7 +107,7 @@ export const ROAST_TRACKS: SubApp = {
   nativeShell: true,
   tabs: [
     { to: "/library", label: "Create", icon: "music" },
-    { to: "/store", label: "Coins", icon: "coins" },
+    { to: "/store", label: "O.G CA$H", icon: "coins" },
     { to: "/profile", label: "Account", icon: "account" },
   ],
   landingCopy: {
