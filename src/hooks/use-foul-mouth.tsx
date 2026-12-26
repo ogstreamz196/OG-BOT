@@ -170,6 +170,8 @@ export function useFoulLevel() {
     },
   });
   const save = useMutation({
+    // One save at a time, in order, so quick changes end on the last one picked.
+    scope: { id: "foul-level" },
     mutationFn: async (next: number) => {
       if (!uid) throw new Error("Sign in required");
       const { error } = await supabase

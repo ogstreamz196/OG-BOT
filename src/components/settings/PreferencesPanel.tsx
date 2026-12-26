@@ -135,12 +135,13 @@ export function PreferencesPanel() {
         >
           <Slider
             aria-label="How savage OG B0T is with you"
-            className="w-32"
+            aria-valuetext={FOUL_LEVEL_NAMES[shownLevel - 1]}
+            className="w-32 py-3 [&_[role=slider]]:h-6 [&_[role=slider]]:w-6 [&_[role=slider]]:border-2 [&_[role=slider]]:border-white [&_[role=slider]]:bg-primary"
             min={1}
             max={FOUL_LEVEL_MAX}
             step={1}
             value={[shownLevel]}
-            disabled={foulLevel.isLoading || foulLevel.save.isPending}
+            disabled={foulLevel.isLoading}
             onValueChange={([v]) => setDragLevel(clampFoulLevel(v))}
             onValueCommit={([v]) =>
               foulLevel.save.mutate(clampFoulLevel(v), { onSettled: () => setDragLevel(null) })
