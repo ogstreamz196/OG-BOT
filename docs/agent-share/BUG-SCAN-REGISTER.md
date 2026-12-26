@@ -58,6 +58,8 @@ Claude can delegate confirmed bugs to an unclaimed agent/module, supply context 
 
 | SCAN-37 | Three critical dependency advisories (conditional usage) | Read-only frozen lock audit returned 37 entries (3 critical); production dependency scan 14 entries, including Vite critical, not evidence of actual deployed exploit. | [Forge #53](https://github.com/ogstreamz196/OG-BOT-AI-FORGE/issues/53), patch compatible versions/locks and enforce safe development listener, verify exact regression. |
 
+| SCAN-38 | Confirmed conditional engine isolation/recovery gap (kit 1.9.57) | Isolated exact-method synthetic queue timeout permits automatic engine restart and unloads a simulated protected model. Successful recovery, busy refusal, retry limit and five request retry cases also pass; no actual machine or protected service tested. | Claude — coordinate with Forge #44/#48. Require explicit idle confirmation and serialize admission/recovery; preserve protected OG SIGNAL ENGINE model leases and unrelated processes; test timeouts, queued-work race, off transition and ownership using synthetic fixtures only. |
+
 ## Resolved or verified release findings
 
 - Native City: gateway containment, 3D plaza/pond presentation, Roll and roller-coaster layout, Pop/Tower, stable mascot keyboard focus, Puzzle Grove, Market pointer/keyboard receipt and School short-layout button bounds—verified exact CI and shipped public assets. Other native game improvements remain in their own serialized queue.
