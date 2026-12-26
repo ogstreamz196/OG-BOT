@@ -128,7 +128,7 @@ export function PreferencesPanel() {
         />
       </SettingRow>
 
-      {isVip && foulMouth && (
+      {isVip && foulMouth && foulLevel.ready && (
         <SettingRow
           label={`How savage: ${FOUL_LEVEL_NAMES[shownLevel - 1]}`}
           hint="How hard OG B0T cusses you back. It starts savage and only gets worse."

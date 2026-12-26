@@ -147,6 +147,7 @@ describe("each sub app's folder in SUB-APPS matches the web side", () => {
       expect(cap).toContain(`appendUserAgent: "OGSubApp/${app.id}"`);
       const gradle = readFileSync(`${dir}/android/app/build.gradle`, "utf8");
       expect(gradle).toContain(`applicationId "${app.appId}"`);
+      if (app.iosShell === false) return;
       const ios = readFileSync(`${dir}/ios/App/App.xcodeproj/project.pbxproj`, "utf8");
       expect(ios).toContain(`PRODUCT_BUNDLE_IDENTIFIER = ${app.iosBundleId};`);
     });
@@ -179,6 +180,8 @@ describe("OG Music looks exactly like the main site", () => {
     expect(ROAST_TRACKS.features.mainShell).toBeFalsy();
     const on = { hostname: "music.ogbot.co.uk", search: "" };
     expect(mainSiteRedirect(OG_MUSIC, { ...on, pathname: "/messenger" })).toBe("https://ogbot.co.uk/messenger");
+    // Never out of the phone app: the rest of OG B0T isn't in it.
+    expect(mainSiteRedirect(OG_MUSIC, { ...on, pathname: "/messenger", native: true })).toBeNull();
     expect(mainSiteRedirect(OG_MUSIC, { ...on, pathname: "/" })).toBeNull();
     expect(mainSiteRedirect(OG_MUSIC, { hostname: "ogbot.co.uk", pathname: "/messenger" })).toBeNull();
     expect(mainSiteRedirect(ROAST_TRACKS, { hostname: ROAST_TRACKS.host, pathname: "/messenger" })).toBeNull();

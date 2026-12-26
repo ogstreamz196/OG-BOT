@@ -85,6 +85,7 @@ import { Route as AuthenticatedAdminWebhooksRouteImport } from './routes/_authen
 import { Route as AuthenticatedBuyCoinsIndexRouteImport } from './routes/_authenticated/buy-coins.index'
 import { Route as AuthenticatedBuyCoinsReturnRouteImport } from './routes/_authenticated/buy-coins.return'
 import { Route as AuthenticatedLibrarySongIdRouteImport } from './routes/_authenticated/library.$songId'
+import { Route as ApiPublicBossAlertRouteImport } from './routes/api/public/boss-alert'
 import { Route as ApiPublicCopierAppRouteImport } from './routes/api/public/copier-app'
 import { Route as ApiPublicCopierConnectRouteImport } from './routes/api/public/copier-connect'
 import { Route as ApiPublicCopierLinkRouteImport } from './routes/api/public/copier-link'
@@ -96,6 +97,7 @@ import { Route as ApiPublicGafferCheckRouteImport } from './routes/api/public/ga
 import { Route as ApiPublicLiveBoardRouteImport } from './routes/api/public/live-board'
 import { Route as ApiPublicNewUserAlertRouteImport } from './routes/api/public/new-user-alert'
 import { Route as ApiPublicOgcashRouteImport } from './routes/api/public/ogcash'
+import { Route as ApiPublicRevenuecatRouteImport } from './routes/api/public/revenuecat'
 import { Route as ApiPublicSignalEngineRouteImport } from './routes/api/public/signal-engine'
 import { Route as ApiPublicSignalScanRouteImport } from './routes/api/public/signal-scan'
 import { Route as ApiPublicSongAudioRouteImport } from './routes/api/public/song-audio'
@@ -520,6 +522,11 @@ const AuthenticatedLibrarySongIdRoute =
     path: '/library/$songId',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const ApiPublicBossAlertRoute = ApiPublicBossAlertRouteImport.update({
+  id: '/api/public/boss-alert',
+  path: '/api/public/boss-alert',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicCopierAppRoute = ApiPublicCopierAppRouteImport.update({
   id: '/api/public/copier-app',
   path: '/api/public/copier-app',
@@ -573,6 +580,11 @@ const ApiPublicNewUserAlertRoute = ApiPublicNewUserAlertRouteImport.update({
 const ApiPublicOgcashRoute = ApiPublicOgcashRouteImport.update({
   id: '/api/public/ogcash',
   path: '/api/public/ogcash',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicRevenuecatRoute = ApiPublicRevenuecatRouteImport.update({
+  id: '/api/public/revenuecat',
+  path: '/api/public/revenuecat',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiPublicSignalEngineRoute = ApiPublicSignalEngineRouteImport.update({
@@ -763,6 +775,7 @@ export interface FileRoutesByFullPath {
   '/admin/webhooks': typeof AuthenticatedAdminWebhooksRoute
   '/buy-coins/return': typeof AuthenticatedBuyCoinsReturnRoute
   '/library/$songId': typeof AuthenticatedLibrarySongIdRoute
+  '/api/public/boss-alert': typeof ApiPublicBossAlertRoute
   '/api/public/copier-app': typeof ApiPublicCopierAppRoute
   '/api/public/copier-connect': typeof ApiPublicCopierConnectRoute
   '/api/public/copier-link': typeof ApiPublicCopierLinkRoute
@@ -774,6 +787,7 @@ export interface FileRoutesByFullPath {
   '/api/public/live-board': typeof ApiPublicLiveBoardRoute
   '/api/public/new-user-alert': typeof ApiPublicNewUserAlertRoute
   '/api/public/ogcash': typeof ApiPublicOgcashRoute
+  '/api/public/revenuecat': typeof ApiPublicRevenuecatRoute
   '/api/public/signal-engine': typeof ApiPublicSignalEngineRoute
   '/api/public/signal-scan': typeof ApiPublicSignalScanRoute
   '/api/public/song-audio': typeof ApiPublicSongAudioRoute
@@ -871,6 +885,7 @@ export interface FileRoutesByTo {
   '/admin/webhooks': typeof AuthenticatedAdminWebhooksRoute
   '/buy-coins/return': typeof AuthenticatedBuyCoinsReturnRoute
   '/library/$songId': typeof AuthenticatedLibrarySongIdRoute
+  '/api/public/boss-alert': typeof ApiPublicBossAlertRoute
   '/api/public/copier-app': typeof ApiPublicCopierAppRoute
   '/api/public/copier-connect': typeof ApiPublicCopierConnectRoute
   '/api/public/copier-link': typeof ApiPublicCopierLinkRoute
@@ -882,6 +897,7 @@ export interface FileRoutesByTo {
   '/api/public/live-board': typeof ApiPublicLiveBoardRoute
   '/api/public/new-user-alert': typeof ApiPublicNewUserAlertRoute
   '/api/public/ogcash': typeof ApiPublicOgcashRoute
+  '/api/public/revenuecat': typeof ApiPublicRevenuecatRoute
   '/api/public/signal-engine': typeof ApiPublicSignalEngineRoute
   '/api/public/signal-scan': typeof ApiPublicSignalScanRoute
   '/api/public/song-audio': typeof ApiPublicSongAudioRoute
@@ -981,6 +997,7 @@ export interface FileRoutesById {
   '/_authenticated/admin/webhooks': typeof AuthenticatedAdminWebhooksRoute
   '/_authenticated/buy-coins/return': typeof AuthenticatedBuyCoinsReturnRoute
   '/_authenticated/library/$songId': typeof AuthenticatedLibrarySongIdRoute
+  '/api/public/boss-alert': typeof ApiPublicBossAlertRoute
   '/api/public/copier-app': typeof ApiPublicCopierAppRoute
   '/api/public/copier-connect': typeof ApiPublicCopierConnectRoute
   '/api/public/copier-link': typeof ApiPublicCopierLinkRoute
@@ -992,6 +1009,7 @@ export interface FileRoutesById {
   '/api/public/live-board': typeof ApiPublicLiveBoardRoute
   '/api/public/new-user-alert': typeof ApiPublicNewUserAlertRoute
   '/api/public/ogcash': typeof ApiPublicOgcashRoute
+  '/api/public/revenuecat': typeof ApiPublicRevenuecatRoute
   '/api/public/signal-engine': typeof ApiPublicSignalEngineRoute
   '/api/public/signal-scan': typeof ApiPublicSignalScanRoute
   '/api/public/song-audio': typeof ApiPublicSongAudioRoute
@@ -1091,6 +1109,7 @@ export interface FileRouteTypes {
     | '/admin/webhooks'
     | '/buy-coins/return'
     | '/library/$songId'
+    | '/api/public/boss-alert'
     | '/api/public/copier-app'
     | '/api/public/copier-connect'
     | '/api/public/copier-link'
@@ -1102,6 +1121,7 @@ export interface FileRouteTypes {
     | '/api/public/live-board'
     | '/api/public/new-user-alert'
     | '/api/public/ogcash'
+    | '/api/public/revenuecat'
     | '/api/public/signal-engine'
     | '/api/public/signal-scan'
     | '/api/public/song-audio'
@@ -1199,6 +1219,7 @@ export interface FileRouteTypes {
     | '/admin/webhooks'
     | '/buy-coins/return'
     | '/library/$songId'
+    | '/api/public/boss-alert'
     | '/api/public/copier-app'
     | '/api/public/copier-connect'
     | '/api/public/copier-link'
@@ -1210,6 +1231,7 @@ export interface FileRouteTypes {
     | '/api/public/live-board'
     | '/api/public/new-user-alert'
     | '/api/public/ogcash'
+    | '/api/public/revenuecat'
     | '/api/public/signal-engine'
     | '/api/public/signal-scan'
     | '/api/public/song-audio'
@@ -1308,6 +1330,7 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/webhooks'
     | '/_authenticated/buy-coins/return'
     | '/_authenticated/library/$songId'
+    | '/api/public/boss-alert'
     | '/api/public/copier-app'
     | '/api/public/copier-connect'
     | '/api/public/copier-link'
@@ -1319,6 +1342,7 @@ export interface FileRouteTypes {
     | '/api/public/live-board'
     | '/api/public/new-user-alert'
     | '/api/public/ogcash'
+    | '/api/public/revenuecat'
     | '/api/public/signal-engine'
     | '/api/public/signal-scan'
     | '/api/public/song-audio'
@@ -1381,6 +1405,7 @@ export interface RootRouteChildren {
   TrackSongIdRoute: typeof TrackSongIdRoute
   DotlovableOauthConsentRoute: typeof DotlovableOauthConsentRoute
   Char91DotmcpChar93InvokeToolToolRoute: typeof Char91DotmcpChar93InvokeToolToolRoute
+  ApiPublicBossAlertRoute: typeof ApiPublicBossAlertRoute
   ApiPublicCopierAppRoute: typeof ApiPublicCopierAppRoute
   ApiPublicCopierConnectRoute: typeof ApiPublicCopierConnectRoute
   ApiPublicCopierLinkRoute: typeof ApiPublicCopierLinkRoute
@@ -1392,6 +1417,7 @@ export interface RootRouteChildren {
   ApiPublicLiveBoardRoute: typeof ApiPublicLiveBoardRoute
   ApiPublicNewUserAlertRoute: typeof ApiPublicNewUserAlertRoute
   ApiPublicOgcashRoute: typeof ApiPublicOgcashRoute
+  ApiPublicRevenuecatRoute: typeof ApiPublicRevenuecatRoute
   ApiPublicSignalEngineRoute: typeof ApiPublicSignalEngineRoute
   ApiPublicSignalScanRoute: typeof ApiPublicSignalScanRoute
   ApiPublicSongAudioRoute: typeof ApiPublicSongAudioRoute
@@ -1940,6 +1966,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedLibrarySongIdRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/api/public/boss-alert': {
+      id: '/api/public/boss-alert'
+      path: '/api/public/boss-alert'
+      fullPath: '/api/public/boss-alert'
+      preLoaderRoute: typeof ApiPublicBossAlertRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/copier-app': {
       id: '/api/public/copier-app'
       path: '/api/public/copier-app'
@@ -2015,6 +2048,13 @@ declare module '@tanstack/react-router' {
       path: '/api/public/ogcash'
       fullPath: '/api/public/ogcash'
       preLoaderRoute: typeof ApiPublicOgcashRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/revenuecat': {
+      id: '/api/public/revenuecat'
+      path: '/api/public/revenuecat'
+      fullPath: '/api/public/revenuecat'
+      preLoaderRoute: typeof ApiPublicRevenuecatRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/signal-engine': {
@@ -2309,6 +2349,7 @@ const rootRouteChildren: RootRouteChildren = {
   TrackSongIdRoute: TrackSongIdRoute,
   DotlovableOauthConsentRoute: DotlovableOauthConsentRoute,
   Char91DotmcpChar93InvokeToolToolRoute: Char91DotmcpChar93InvokeToolToolRoute,
+  ApiPublicBossAlertRoute: ApiPublicBossAlertRoute,
   ApiPublicCopierAppRoute: ApiPublicCopierAppRoute,
   ApiPublicCopierConnectRoute: ApiPublicCopierConnectRoute,
   ApiPublicCopierLinkRoute: ApiPublicCopierLinkRoute,
@@ -2320,6 +2361,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicLiveBoardRoute: ApiPublicLiveBoardRoute,
   ApiPublicNewUserAlertRoute: ApiPublicNewUserAlertRoute,
   ApiPublicOgcashRoute: ApiPublicOgcashRoute,
+  ApiPublicRevenuecatRoute: ApiPublicRevenuecatRoute,
   ApiPublicSignalEngineRoute: ApiPublicSignalEngineRoute,
   ApiPublicSignalScanRoute: ApiPublicSignalScanRoute,
   ApiPublicSongAudioRoute: ApiPublicSongAudioRoute,

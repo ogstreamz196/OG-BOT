@@ -15,7 +15,6 @@ import storeArt from "@/assets/og-bot-store.webp";
 import musicHubArt from "@/assets/musichub-hero.jpg";
 import trackWall from "@/assets/wallpaper/track-280.webp";
 import storeWall from "@/assets/wallpaper/store-280.webp";
-import vaultWall from "@/assets/wallpaper/vault-280.webp";
 import { modeArt } from "@/assets/mode-art";
 import { DodgyLogo } from "@/components/welcome/DodgyLogo";
 import { ModeCard } from "@/components/welcome/ModeCard";
@@ -33,13 +32,13 @@ const POINT_ICONS = {
   bell: Bell,
 } as const;
 
-// Music-only side art for the wide-screen 3D backdrop (track, store, vault), so the margins never show
-// the battle, signals or sports cards that don't belong in the music app.
+// Music-only side art for the wide-screen 3D backdrop (track and store), so the margins never show
+// the battle, signals, sports or Vault cards that don't belong in the music app.
 const MUSIC_CARDS: readonly WallpaperCard[] = [
   { src: trackWall, side: "left", top: 12, size: 150, tilt: 14, depth: 1.0 },
   { src: storeWall, side: "right", top: 16, size: 140, tilt: -14, depth: 0.8 },
   { src: trackWall, side: "left", top: 54, size: 120, tilt: 10, depth: 0.6 },
-  { src: vaultWall, side: "right", top: 58, size: 124, tilt: -12, depth: 0.7 },
+  { src: trackWall, side: "right", top: 58, size: 124, tilt: -12, depth: 0.7 },
   { src: storeWall, side: "left", top: 88, size: 100, tilt: 16, depth: 0.5 },
 ];
 

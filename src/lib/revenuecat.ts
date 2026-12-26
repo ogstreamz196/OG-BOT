@@ -13,6 +13,7 @@ import type {
 } from "@revenuecat/purchases-capacitor";
 import { Capacitor } from "@capacitor/core";
 import { currentSubApp } from "@/sub-apps/current";
+import { RC_PUBLIC_ANDROID_KEY } from "@/lib/revenuecat-keys";
 
 type RCWebModule = typeof import("@revenuecat/purchases-js");
 type PurchasesWebInstance = Awaited<ReturnType<RCWebModule["Purchases"]["configure"]>>;
@@ -28,7 +29,7 @@ const loadWeb = (): Promise<RCWebModule> => import("@revenuecat/purchases-js");
 // are simply unavailable on that platform.
 const env = import.meta.env as Record<string, string | undefined>;
 const RC_ANDROID_API_KEY =
-  env.VITE_REVENUECAT_ANDROID_KEY?.trim() || "goog_dIqlVeXWmOVtTicDbLnkWOkNUTb";
+  env.VITE_REVENUECAT_ANDROID_KEY?.trim() || RC_PUBLIC_ANDROID_KEY;
 const RC_IOS_API_KEY = env.VITE_REVENUECAT_IOS_KEY?.trim() || "";
 const RC_WEB_API_KEY = env.VITE_REVENUECAT_WEB_KEY?.trim() || "";
 

@@ -466,7 +466,7 @@ function SettingsPage() {
               </Button>
               <Button asChild variant="outline">
                 <Link to="/purchase-history">
-                  <Receipt className="mr-2 h-4 w-4" /> Card receipts
+                  <Receipt className="mr-2 h-4 w-4" /> Receipts
                 </Link>
               </Button>
             </div>
@@ -623,7 +623,7 @@ const SECTIONS: {
     id: "profile",
     short: "Profile",
     title: "Profile & identity",
-    about: "How you show up, your PRO ID, Vault login and Telegram link.",
+    about: "How you show up, your PRO ID, sign-in name and Telegram link.",
     icon: <UserRound className="h-3.5 w-3.5" />,
     chip: "border-violet-400/40 bg-violet-500/15",
   },

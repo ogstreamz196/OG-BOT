@@ -162,6 +162,9 @@ not built yet; the newest hand-over goes first. Formerly "Planned". -->
 
 <!-- Whoever finishes a session updates this so the other Claude can pick up. -->
 
+- **OG Music on Google Play (2026-12-26, #683):** the Android app and purchase crediting are in; it's going to Internal
+  testing only. Production, the store listing and the RevenueCat service-account file are the Boss's call.
+
 - **Owner visual correction (2026-12-24, #674):** restore original flat member nav/active color, Signals display font and panel arrangement, Settings avatar/name/status/inline balance and bare rounded Music filter pills. Keep only measured full values/labels, wrap, 44/56px targets, focus and popover bounds. Existing actions/roles/native data and SEO untouched. [Full](https://github.com/ogstreamz196/OG-BOT/actions/runs/51652726462), [comparison](https://github.com/ogstreamz196/OG-BOT/actions/runs/51652726403) and all four strict visual runs green at reviewed source. [Independent original/previous/restored images](https://github.com/ogstreamz196/OG-BOT/actions/runs/51652726403/artifacts/17795042740) approved; final exact checks include original Settings nav negative gutter diagnostic, no actual page overflow. Root coordinates publication separately.
 
 - **Owner visual correction (2026-12-24, #672):** original shared mode card stacked/large row artwork proportions, spacing/typography and branding restored. Keep only measured complete descriptions, 44px floor (original larger targets retained), wrap and keyboard focus. Actual first two public CTA still visible at 390; original/previous/restored real public and compact fixture comparisons pass, all six first-row actual painted art captures byte-identical original/restored. [Full CI](https://github.com/ogstreamz196/OG-BOT/actions/runs/51649814040), [visual](https://github.com/ogstreamz196/OG-BOT/actions/runs/51649814010), [independent comparison](https://github.com/ogstreamz196/OG-BOT/actions/runs/51649814010/artifacts/17793383014) green. Existing actions/access/SEO untouched; root coordinates production release.
@@ -439,6 +442,16 @@ merged work, not open work.
   progress).
 
 ## Log
+
+### 2026-12-26 · Boss's Claude · #683 OG Music for Android, and app-store purchases credited
+The Boss: "make the ogbot music apk for google playstore with foul mouth settings", "set up google and revcat billing for
+music store items". New Android app `og.bot.music` (SUB-APPS/og-music/android, 1.0.0 (1)) that opens music.ogbot.co.uk with
+its own header and tabs; its upload key is only on the Boss's Intel (C:\OG-ANDROID\keys). Purchases in every phone app are
+now credited by the server after asking RevenueCat (`store-purchases.server.ts`), once each; before this nothing credited
+them. `/api/public/boss-alert` messages the Boss on Telegram (Google Play listing news). The savage slider hides itself
+until its column exists; `user_preferences.foul_level` was added to the live database directly on 2026-12-26, and the
+migration in #682 is safe to run again. Waiting on the Boss: the Google service-account file in RevenueCat and
+`REVENUECAT_WEBHOOK_AUTH`. iOS for OG Music isn't built.
 
 ### 2026-12-25 · Boss's Claude · #679 The website on the Intel PC (OG B0T SITE SERVER)
 The Boss chose his Intel over Workers Paid ("Yes build it on my Intel, change the rule"); CLAUDE.md rule changed. Every

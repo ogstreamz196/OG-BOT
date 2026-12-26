@@ -2201,7 +2201,7 @@ function LibraryPage() {
                   )}
                 </div>
                 <p className="mt-4 font-display text-xl font-black leading-tight sm:text-2xl">
-                  {activeJobs.length > 0 ? "Generating your first track…" : "Your vault is empty"}
+                  {activeJobs.length > 0 ? "Generating your first track…" : "Your library is empty"}
                 </p>
                 <p className="mt-2 text-sm leading-relaxed text-muted-foreground sm:text-base">
                   {activeJobs.length > 0

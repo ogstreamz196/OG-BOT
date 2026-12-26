@@ -42,6 +42,7 @@ import {
 } from "@/lib/payments.functions";
 import { Capacitor } from "@capacitor/core";
 import { useRevenueCat } from "@/components/revenuecat/RevenueCatProvider";
+import { PURCHASE_PENDING } from "@/lib/revenuecat-keys";
 import { StripeCheckoutDialog } from "@/components/payments/StripeCheckoutDialog";
 import { getStripeEnvironment } from "@/lib/stripe";
 import { useProfile } from "@/hooks/use-profile";
@@ -458,9 +459,11 @@ export function CoinStore({
 
                               const success = await rcPurchase(pkg);
                               if (success) {
-                                toast.success(
-                                  "Purchase successful! Your account has been credited.",
-                                );
+                                if (success === "credited")
+                                  toast.success(
+                                    "Purchase successful! Your account has been credited.",
+                                  );
+                                else toast.info(PURCHASE_PENDING);
                                 navigate({ to: "/store" });
                               }
                             } catch (e) {
@@ -671,7 +674,7 @@ export function CoinStore({
                   Browse member unlocks
                 </span>
                 <span className="og-st-muted mt-1 block text-sm">
-                  Sports Guide, the OG Vault and more.
+                  {isNativeApp ? "Extras for PRO members." : "Sports Guide, the OG Vault and more."}
                 </span>
               </span>
               <span aria-hidden className="og-store-feature__go og-st-purple">
@@ -742,10 +745,16 @@ export function CoinStore({
               />
             ))}
           </div>
-          <CustomAmount onBuy={(units) => pickSelection({ type: "custom", units })} />
+          {/* The app stores only sell fixed packs. */}
+          {!isNativeApp && (
+            <CustomAmount onBuy={(units) => pickSelection({ type: "custom", units })} />
+          )}
           <p className="og-st-muted mt-4 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-center text-xs">
-            <Lock className="h-3 w-3" /> Secure checkout · Apple Pay · Google Pay · Card · O.G CA$H
-            never expire
+            <Lock className="h-3 w-3" />{" "}
+            {isNativeApp
+              ? `Billed securely through ${nativeStoreName}`
+              : "Secure checkout · Apple Pay · Google Pay · Card"}{" "}
+            · O.G CA$H never expire
           </p>
         </section>
 

@@ -85,8 +85,10 @@ export function musicAppRedirect(
  */
 export function mainSiteRedirect(
   app: SubApp,
-  s: { hostname?: string | null; pathname: string; search?: string | null },
+  s: { hostname?: string | null; pathname: string; search?: string | null; native?: boolean },
 ): string | null {
+  // The phone app is only this app: the rest of OG B0T isn't in it, and signing in is per address.
+  if (s.native) return null;
   const path = s.pathname.replace(/\/+$/, "") || "/";
   if (!app.features.mainShell || (s.hostname ?? "").toLowerCase() !== app.host || path === "/") return null;
   return `https://ogbot.co.uk${path}${s.search ?? ""}`;

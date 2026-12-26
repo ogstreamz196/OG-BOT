@@ -168,6 +168,7 @@ export function useFoulLevel() {
       if (error) throw new Error(error.message);
       return clampFoulLevel(data?.foul_level);
     },
+    retry: 1,
   });
   const save = useMutation({
     // One save at a time, in order, so quick changes end on the last one picked.
@@ -182,5 +183,6 @@ export function useFoulLevel() {
     onError: () => toast.error("Couldn't save that. Try again."),
     onSettled: () => qc.invalidateQueries({ queryKey: key }),
   });
-  return { level: query.data ?? 1, isLoading: query.isLoading, save };
+  // The slider only shows once the saved level has loaded (never on a database without the column yet).
+  return { level: query.data ?? 1, isLoading: query.isLoading, ready: query.isSuccess, save };
 }

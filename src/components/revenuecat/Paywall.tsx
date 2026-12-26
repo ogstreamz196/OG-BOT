@@ -5,6 +5,7 @@ import { Capacitor } from "@capacitor/core";
 import { toast } from "sonner";
 import { useRevenueCat } from "./RevenueCatProvider";
 import { showCustomerCenter, restorePurchases } from "@/lib/revenuecat";
+import { PURCHASE_PENDING } from "@/lib/revenuecat-keys";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -42,7 +43,7 @@ function SubscriptionLegal({ storeName }: { storeName: string }) {
 }
 
 function RestoreButton() {
-  const { refreshInfo } = useRevenueCat();
+  const { refreshInfo, creditPurchases } = useRevenueCat();
   const [busy, setBusy] = useState(false);
   return (
     <Button
@@ -55,6 +56,7 @@ function RestoreButton() {
         try {
           const info = await restorePurchases();
           await refreshInfo();
+          await creditPurchases();
           const active = info?.entitlements?.active ?? {};
           toast[Object.keys(active).length > 0 ? "success" : "info"](
             Object.keys(active).length > 0
@@ -171,7 +173,8 @@ export function Paywall() {
     setPurchasing(pkg.identifier);
     try {
       const success = await purchasePackage(pkg);
-      if (success) toast.success("Welcome to PRO!");
+      if (success === "credited") toast.success("Welcome to PRO!");
+      else if (success) toast.info(PURCHASE_PENDING);
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Purchase failed or cancelled.");
     } finally {

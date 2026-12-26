@@ -1,7 +1,8 @@
 # OG B0T Music (music.ogbot.co.uk)
 
 The main site's music hub on its own address, exactly as on ogbot.co.uk (Nasheed, clean PG, 18+).
-Web only (an installable web app), like OG Signals. Registry entry: `OG_MUSIC` in `src/sub-apps/registry.ts`.
+An installable web app, and an Android app (`og.bot.music`, "OG Music") that opens it. No iOS app yet.
+Registry entry: `OG_MUSIC` in `src/sub-apps/registry.ts`.
 Preview on any address with `?subapp=og-music` (`?subapp=off` ends it).
 
 ## Connect the address (the Boss, once)
@@ -13,3 +14,29 @@ Preview on any address with `?subapp=og-music` (`?subapp=off` ends it).
    from then on, opening Music (`/library`) on ogbot.co.uk goes to music.ogbot.co.uk (never in the phone app).
 
 Signing in is per address (like signals.ogbot.co.uk): members sign in once on music.ogbot.co.uk.
+
+## The Android app
+
+- Android Studio: **File → Open** → `SUB-APPS/og-music/android`. It opens https://music.ogbot.co.uk/library with the
+  `OGSubApp/og-music` tag, so publishing the website updates the app. In the app it has its own header and
+  the Create, Coins and Account tabs; on the web it keeps the main site's look.
+- Version 1.0.0 (1). Raise `versionCode` in `android/app/build.gradle` and `app.json` for every upload.
+- Signed release: set `OG_MUSIC_SIGNING` to a properties file (`storeFile`, `storePassword`, `keyAlias`, `keyPassword`)
+  and run `gradlew bundleRelease`. The upload key is kept on the Boss's Intel PC, never in the repo.
+- Foul Mouth, the savage slider and "Language in your songs" are under **Account → Settings → Preferences**.
+- Vault, trading and card checkout stay out of the app (`src/lib/native-policy.ts`).
+
+## Buying in the app
+
+Google Play sells it, RevenueCat reports it, and the server credits it after asking RevenueCat itself
+(`src/lib/store-purchases.server.ts`), never on the phone's word. Each purchase counts once.
+
+| Google Play product | What | Price |
+|---|---|---|
+| `coins_50`, `coins_100`, `coins_240`, `coins_600` | O.G CA$H packs | £4.99, £9.99, £19.99, £39.99 |
+| `og_vip_monthly` (base plan `ogvipregular`) | OG B0T PRO monthly | £4.99 |
+| `og_vip_yearly` (base plan `ogvipyearly`) | OG B0T PRO yearly | £50 |
+
+Still the Boss's to add: the Google service-account file in RevenueCat, and `REVENUECAT_WEBHOOK_AUTH` (the webhook
+`/api/public/revenuecat` refuses everything until it's set; without it, purchases sync when the app is opened).
+A refund ends PRO but doesn't take O.G CA$H back.
