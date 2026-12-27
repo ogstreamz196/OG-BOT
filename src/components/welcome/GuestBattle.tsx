@@ -98,7 +98,7 @@ export function GuestBattle({ onNeedAccount }: { onNeedAccount: () => void }) {
 
   const { data, isLoading } = useQuery({
     queryKey: ["guest-battle", guestId],
-    queryFn: () => listFn({ data: { guestId: guestId! } }),
+    queryFn: () => listFn({ data: { guestId: guestId!, adult: true } }),
     enabled: !!guestId,
     refetchInterval: 8000,
   });
@@ -153,7 +153,7 @@ export function GuestBattle({ onNeedAccount }: { onNeedAccount: () => void }) {
     const content = text.trim();
     setSending(true);
     try {
-      const res = await postFn({ data: { guestId, content } });
+      const res = await postFn({ data: { guestId, content, adult: true } });
       if (!res.ok) {
         if (res.reason === "limit") onNeedAccount();
         else toast("OG B0T's swamped — try again in a minute.");

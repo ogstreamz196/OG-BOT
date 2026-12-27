@@ -1,13 +1,11 @@
 // OG Signals: the live board (see components/signals/SignalsBoard.tsx).
-import { createFileRoute, redirect } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { Capacitor } from "@capacitor/core";
+import { ComingBackSoonPage } from "@/components/ComingBackSoon";
 import { SignalsBoard } from "@/components/signals/SignalsBoard";
 
 export const Route = createFileRoute("/_authenticated/signals")({
-  // Website only: trading signals stay out of the phone apps (store rules).
-  beforeLoad: () => {
-    if (typeof window !== "undefined" && Capacitor.isNativePlatform()) throw redirect({ to: "/" });
-  },
+  // Website only: trading signals stay out of the phone apps (store rules): paused, "Coming back soon".
   head: () => ({
     meta: [
       { title: "OG Signals | OG B0T" },
@@ -19,5 +17,6 @@ export const Route = createFileRoute("/_authenticated/signals")({
       { property: "og:type", content: "website" },
     ],
   }),
-  component: SignalsBoard,
+  component: () =>
+    Capacitor.isNativePlatform() ? <ComingBackSoonPage name="OG Signals" /> : <SignalsBoard />,
 });

@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
+import { useIsNativeApp } from "@/hooks/use-signals-portal";
 import { sendTrackToMyTelegram } from "@/lib/telegram-track.functions";
 import { cn } from "@/lib/utils";
 
@@ -58,7 +59,9 @@ export function SendToTelegramButton({
   const linked = useTelegramLinked();
   const send = useServerFn(sendTrackToMyTelegram);
   const [busy, setBusy] = useState(false);
-  if (!linked) return null;
+  // Paused in the phone app (native-policy.ts).
+  const phone = useIsNativeApp();
+  if (!linked || phone !== false) return null;
 
   async function go() {
     setBusy(true);

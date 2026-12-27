@@ -14,6 +14,9 @@ add to it before merging. See `CLAUDE.md` for the routine.
 
 
 
+- Pocket Claude (GPD4) · `claude/ages-and-app-pause` · **2026-12-27** · Under-18 and 18+ versions, Telegram and signals
+  paused in the phone app, Savage Pass. No migration. **Edge function generate-lyrics changed** (new _shared/age.ts).
+  Next: 18+ insult videos for PRO on the forge.
 - Boss's Claude · **started 2026-12-25** · Leaving Lovable: the whole site onto Cloudflare + the hub, jobs onto the Intel
   PC (the Boss, 2026-12-25: "lovable has finished credits, can you now make everything on my intel and alternative
   cloudflare ect"). Running ogbot.co.uk on Lovable cost ~19 credits in the week to 2026-12-25 (database ~15, network ~3,

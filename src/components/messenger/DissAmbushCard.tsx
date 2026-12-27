@@ -11,6 +11,7 @@ import { chargeDissTrack, refundDissTrack } from "@/lib/diss-track.functions";
 import { DISS_STYLES, DISS_TRACK_COST, DISS_TRACK_PRICE_GBP, collectAmmo } from "@/lib/diss-ambush";
 import type { OgChatMessage } from "@/lib/og-messenger.functions";
 import { newId } from "@/lib/copy-text";
+import { useAge } from "@/hooks/use-age";
 
 export function DissAmbushCard({
   balance,
@@ -33,6 +34,8 @@ export function DissAmbushCard({
   const navigate = useNavigate();
   const qc = useQueryClient();
   const canAfford = balance >= DISS_TRACK_COST;
+  // Under 18 (and the phone app): the same insults, no swearing.
+  const { explicitSongs: savage } = useAge();
 
   async function cook() {
     if (busy) return;
@@ -54,15 +57,17 @@ export function DissAmbushCard({
           language: "English",
           vocal: "Male voice",
           targetDurationSec: 120,
-          foulMouth: true,
-          foulIntensity: 3,
-          mode: "og",
+          foulMouth: savage,
+          foulIntensity: savage ? 3 : 0,
+          mode: savage ? "og" : "safe",
+          ...(savage ? {} : { pgStyle: "insults" }),
           personalDetails: ammo.slice(0, 500),
           subjectName: name.slice(0, 60),
         },
       });
       const lyrics = (lyr?.lyrics ?? "").toString();
-      if (lyrErr || !lyrics) throw new Error("OG B0T choked on the bars — O.G CA$H returned, try again.");
+      if (lyrErr || !lyrics)
+        throw new Error("OG B0T choked on the bars — O.G CA$H returned, try again.");
       const { data: row, error: insErr } = await supabase
         .from("songs")
         .insert({
@@ -72,16 +77,26 @@ export function DissAmbushCard({
           style: `${style}, diss track`,
           lyrics,
           status: "draft",
-          foul_mouth: true,
-          foul_intensity: 3,
+          foul_mouth: savage,
+          foul_intensity: savage ? 3 : 0,
         } as never)
         .select("id")
         .single();
       if (insErr || !row?.id) throw new Error("Couldn't save the track — O.G CA$H returned.");
       const { data: gen, error: genErr } = await supabase.functions.invoke("suno-generate", {
-        body: { song_id: row.id, prompt: title, lyrics, title, style: `${style}, diss track`, language: "English", vocal: "Male voice", target_duration_sec: 120 },
+        body: {
+          song_id: row.id,
+          prompt: title,
+          lyrics,
+          title,
+          style: `${style}, diss track`,
+          language: "English",
+          vocal: "Male voice",
+          target_duration_sec: 120,
+        },
       });
-      if (genErr || gen?.accepted === false) throw new Error("Studio's busy — O.G CA$H returned, try again soon.");
+      if (genErr || gen?.accepted === false)
+        throw new Error("Studio's busy — O.G CA$H returned, try again soon.");
       charged = false; // track started; charge stands
       onResolve(`🔥 Cooking your ${style} diss track now. Brace yourself.`);
       toast.success("Your diss track is cooking");
@@ -117,7 +132,9 @@ export function DissAmbushCard({
             onClick={() => setStyle(s)}
             className={cn(
               "rounded-full border px-2.5 py-1 text-xs font-bold",
-              style === s ? "border-destructive bg-destructive text-destructive-foreground" : "border-border bg-background/60",
+              style === s
+                ? "border-destructive bg-destructive text-destructive-foreground"
+                : "border-border bg-background/60",
             )}
           >
             {s}
@@ -131,20 +148,33 @@ export function DissAmbushCard({
             Cook it — {DISS_TRACK_COST} O.G CA$H
           </Button>
         ) : (
-          <Button onClick={() => navigate({ to: "/buy-coins" })} variant="destructive" className="w-full">
-            <CreditCard className="h-4 w-4" /> Get {DISS_TRACK_COST} O.G CA$H — {DISS_TRACK_PRICE_GBP}
+          <Button
+            onClick={() => navigate({ to: "/buy-coins" })}
+            variant="destructive"
+            className="w-full"
+          >
+            <CreditCard className="h-4 w-4" /> Get {DISS_TRACK_COST} O.G CA$H —{" "}
+            {DISS_TRACK_PRICE_GBP}
           </Button>
         )}
         {canAfford && (
-          <Button onClick={() => navigate({ to: "/buy-coins" })} variant="outline" className="w-full" disabled={busy}>
-            <CreditCard className="h-4 w-4" /> Top up — {DISS_TRACK_PRICE_GBP} for {DISS_TRACK_COST} O.G CA$H
+          <Button
+            onClick={() => navigate({ to: "/buy-coins" })}
+            variant="outline"
+            className="w-full"
+            disabled={busy}
+          >
+            <CreditCard className="h-4 w-4" /> Top up — {DISS_TRACK_PRICE_GBP} for {DISS_TRACK_COST}{" "}
+            O.G CA$H
           </Button>
         )}
         <Button
           variant="ghost"
           className="w-full"
           disabled={busy}
-          onClick={() => onResolve("Bottled it? Fine — keep talking, I'm saving all this ammo for later. 😈")}
+          onClick={() =>
+            onResolve("Bottled it? Fine — keep talking, I'm saving all this ammo for later. 😈")
+          }
         >
           <MessageCircle className="h-4 w-4" /> Keep chatting for now
         </Button>

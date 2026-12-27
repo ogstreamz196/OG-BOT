@@ -11,6 +11,7 @@ import { sanitizeLyrics } from "../_shared/lyrics-sanitize.ts";
 import { languageLyricNotes } from "../_shared/language-guide.ts";
 import { lyricIntensityIssue } from "../_shared/lyric-intensity.ts";
 import { envKey } from "../_shared/key-names.ts";
+import { isAdult } from "../_shared/age.ts";
 
 const PAID_GEMINI_F196 = envKey("PAID_GEMINI_F196") ?? "";
 const GEMINI_MODEL = Deno.env.get("GEMINI_MODEL") ?? "gemini-3.8-flash";
@@ -157,8 +158,11 @@ Deno.serve(async (req) => {
       .eq("user_id", user.id)
       .maybeSingle();
     const prefRow = pref as { foul_mouth?: boolean; foul_intensity?: number } | null;
+    // Swearing is for 18+ accounts only (src/lib/age-mode.ts). The group is in app_metadata, which members can't edit.
+    const adult = await isAdult(admin, user);
     const requestedFoulMouth =
-      typeof body.foulMouth === "boolean" ? body.foulMouth : (prefRow?.foul_mouth ?? false);
+      adult &&
+      (typeof body.foulMouth === "boolean" ? body.foulMouth : (prefRow?.foul_mouth ?? false));
     const rawIntensity =
       typeof body.foulIntensity === "number" ? body.foulIntensity : prefRow?.foul_intensity;
     const foulIntensity = Math.max(
@@ -169,7 +173,7 @@ Deno.serve(async (req) => {
     const foulMouth = !isNasheed && requestedFoulMouth && foulIntensity > 0;
     // A sub app's PG style (SUB-APPS, the Boss 2026-12-02: Roast Tracks' PG "still insults but doesn't
     // swear"). Only for a PG song; OG B0T's own PG stays fully clean.
-    const pgInsults = !foulMouth && !isNasheed && body.pgStyle === "insults";
+    const pgInsults = !foulMouth && !isNasheed && (body.pgStyle === "insults" || (!adult && body.foulMouth === true));
 
     // Default personal context: weave the user's display_name + artist_bio from
     // their profile so lyrics feel personal without the user having to retype

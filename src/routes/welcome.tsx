@@ -47,6 +47,8 @@ import { BackgroundMusicHeaderControl } from "@/components/PersistentBackgroundM
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { CommunityShowcase } from "@/components/welcome/CommunityShowcase";
 import { GuestBattle } from "@/components/welcome/GuestBattle";
+import { AgeDialog } from "@/components/age/AgeDialog";
+import { AGE_CLOSED, askAge, useAge } from "@/hooks/use-age";
 import {
   GuestStudio,
   guestCreationAvailable,
@@ -1131,24 +1133,64 @@ function PrimaryActions({ className = "" }: { className?: string }) {
 
 /** Battle Zone opens as its own popup so the page stays clean. */
 function BattleModal() {
+  const age = useAge();
+  const waiting = useRef(false);
   const [open, setOpen] = useState(false);
   useEffect(() => {
-    const on = () => setOpen(true);
+    // On the website, someone we haven't asked yet gets the birthday screen first (age-mode.ts).
+    const on = () => {
+      if (age.band || age.phone) return setOpen(true);
+      waiting.current = true;
+      askAge();
+    };
+    const asked = () => {
+      if (waiting.current) setOpen(true);
+      waiting.current = false;
+    };
     window.addEventListener(OPEN_BATTLE, on);
-    return () => window.removeEventListener(OPEN_BATTLE, on);
-  }, []);
+    window.addEventListener(AGE_CLOSED, asked);
+    return () => {
+      window.removeEventListener(OPEN_BATTLE, on);
+      window.removeEventListener(AGE_CLOSED, asked);
+    };
+  }, [age.band, age.phone]);
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogContent className="flex max-h-[94dvh] w-[calc(100vw-1rem)] max-w-xl flex-col overflow-hidden border-0 bg-transparent p-0 shadow-none">
-        <DialogTitle className="sr-only">Battle Zone — cuss OG B0T</DialogTitle>
-        <GuestBattle
-          onNeedAccount={() => {
-            setOpen(false);
-            setTimeout(openAuthFromBattle, 150);
-          }}
-        />
-      </DialogContent>
-    </Dialog>
+    <>
+      <AgeDialog />
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent className="flex max-h-[94dvh] w-[calc(100vw-1rem)] max-w-xl flex-col overflow-hidden border-0 bg-transparent p-0 shadow-none">
+          <DialogTitle className="sr-only">Battle Zone — cuss OG B0T</DialogTitle>
+          {age.savage ? (
+            <GuestBattle
+              onNeedAccount={() => {
+                setOpen(false);
+                setTimeout(openAuthFromBattle, 150);
+              }}
+            />
+          ) : (
+            <div className="space-y-3 rounded-2xl border border-border bg-card p-6 text-center">
+              <h2 className="font-display text-xl font-black">Cuss OG B0T one to one</h2>
+              <p className="text-sm text-muted-foreground">
+                {age.band === "child"
+                  ? "OG B0T is for people aged 13 and over."
+                  : "Sign in and trade insults with OG B0T in your own private chat."}
+              </p>
+              {age.band !== "child" && (
+                <Button
+                  className="min-h-11 w-full"
+                  onClick={() => {
+                    setOpen(false);
+                    setTimeout(openAuthFromBattle, 150);
+                  }}
+                >
+                  Sign in to cuss OG B0T
+                </Button>
+              )}
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }
 

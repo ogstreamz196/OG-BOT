@@ -31,6 +31,8 @@ import {
 } from "@/lib/trade-signal";
 import { ogErrorMessage } from "@/lib/og-error-message";
 import { DISS_DONE, DISS_MARKER, stripMarker } from "@/lib/diss-ambush";
+import { askAge, useAge, useSavagePass } from "@/hooks/use-age";
+import { SavagePassButton } from "@/components/age/SavagePassButton";
 import { DissAmbushCard } from "@/components/messenger/DissAmbushCard";
 import { transcribeOgAudio } from "@/lib/og-transcribe.functions";
 import { postCommunityMessage } from "@/lib/community.functions";
@@ -181,7 +183,10 @@ export function OgChat({
   const { isVip, isDev } = useRole();
   // Foul mouth only counts for members allowed it (PRO, trial, free access,
   // the Boss and developers: the server's foulAllowed rule) with it switched on.
-  const canFoul = isVip || isDev;
+  // 18+ on the website only (age-mode.ts); a Savage Pass counts too.
+  const age = useAge();
+  const pass = useSavagePass(age.savage);
+  const canFoul = age.savage && (isVip || isDev || pass);
   const badge = useMemberBadge();
   // shareLive removed: Loner Mode is enforced by the page mounting OgChat.
   const postCommunity = useServerFn(postCommunityMessage);
@@ -531,6 +536,7 @@ export function OgChat({
   }
 
   async function toggleFoul() {
+    if (!age.savage) return askAge();
     if (!canFoul) {
       setVipPromoOpen(true);
       return;
@@ -627,7 +633,8 @@ export function OgChat({
   const balance = profile?.coin_balance ?? 0;
   const isOut = false;
   const foulActive = canFoul && foulMouth;
-  const mode = foulActive ? "og" : "safe";
+  // The under-18 version still cusses, without swearing (TEEN_CUSS_NOTE).
+  const mode = foulActive || !age.savage ? "og" : "safe";
 
   return (
     <div
@@ -705,9 +712,7 @@ export function OgChat({
           >
             <span className="hidden items-center gap-1.5 text-muted-foreground sm:mr-auto sm:inline-flex">
               <OgAvatar size={18} />
-              <span className="font-semibold">
-                {balance} O.G CA$H
-              </span>
+              <span className="font-semibold">{balance} O.G CA$H</span>
             </span>
             {/* OG/Safe mode toggle removed — Foul Mouth is the single tone control. */}
             <label className="relative inline-flex h-8 items-center rounded-lg border border-amber-400/50 bg-amber-400/10 px-2 text-[0.7rem] font-bold text-amber-600 dark:text-amber-300 sm:hidden">
@@ -1210,6 +1215,7 @@ function VipFoulPromo({
           >
             Get OG B0T PRO · from £4.99
           </a>
+          <SavagePassButton onDone={() => onOpenChange(false)} />
           <button
             type="button"
             onClick={() => onOpenChange(false)}
