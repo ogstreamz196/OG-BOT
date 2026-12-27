@@ -51,13 +51,41 @@ export function crashedOut(crashTimes, now, previous) {
   return Boolean(previous) && recent.length >= CRASHES;
 }
 
+/** The read-only GitHub key in site.env that lets this PC download builds while the repo is private. */
+export const KEY_NAME = "GITHUB_UPDATE_KEY";
+
+/** What the website itself gets from site.env: everything except the update key, which only this updater needs. Pure + tested. */
+export function siteEnv(all) {
+  const { [KEY_NAME]: _key, ...rest } = all;
+  return rest;
+}
+
+/** Fetch one file of the rolling release. With a key: GitHub's API, which works on a private repo. Without: the public
+ *  link. The key only ever goes to api.github.com (fetch drops it when GitHub redirects to its storage). Tested. */
+export async function releaseFile(name, { key = "", base = "", get = fetch, timeoutMs = 30_000 } = {}) {
+  const ask = async (url, headers = {}, ms = timeoutMs) => {
+    const res = await get(url, { headers: { "User-Agent": "og-site-server", ...headers }, redirect: "follow", signal: AbortSignal.timeout(ms) });
+    if (res.ok) return res;
+    if (key && !base && [401, 403, 404].includes(res.status)) throw new Error(`GitHub refused the update key (${res.status}): check ${KEY_NAME} in site.env`);
+    if (!key && !base && res.status === 404) throw new Error(`no build found (404): a private repo needs ${KEY_NAME} in site.env`);
+    throw new Error(`${name}: download ${res.status}`);
+  };
+  if (base || !key) return ask(`${base || `https://github.com/${REPO}/releases/download/${TAG}`}/${name}`);
+  const api = `https://api.github.com/repos/${REPO}/releases`;
+  const auth = { Authorization: `Bearer ${key}`, "X-GitHub-Api-Version": "2022-11-28" };
+  const release = await (await ask(`${api}/tags/${TAG}`, { ...auth, Accept: "application/vnd.github+json" }, 30_000)).json();
+  const id = Number((release.assets || []).find((a) => a.name === name && a.state !== "starter")?.id);
+  if (!id) throw new Error(`${name} isn't in the release yet`);
+  return ask(`${api}/assets/${id}`, { ...auth, Accept: "application/octet-stream" });
+}
+
 // ── the running server ──
 function main() {
   const DIR = path.dirname(fileURLToPath(import.meta.url));
   const VERSIONS = path.join(DIR, "versions");
   const LOGS = path.join(DIR, "logs");
   const STATE = path.join(DIR, "state.json");
-  const BASE = process.env.OG_SITE_BASE || `https://github.com/${REPO}/releases/download/${TAG}`;
+  const BASE = process.env.OG_SITE_BASE || "";
   fs.mkdirSync(VERSIONS, { recursive: true });
   fs.mkdirSync(LOGS, { recursive: true });
 
@@ -85,6 +113,7 @@ function main() {
       return {};
     }
   };
+  const download = (name, timeoutMs) => releaseFile(name, { key: env()[KEY_NAME] || "", base: BASE, timeoutMs });
   const PORT = Number(env().PORT || 8787);
   // A site left running by an earlier site server (killed, or Windows restarted the task) would hold the port.
   const PIDFILE = path.join(DIR, "site.pid");
@@ -113,7 +142,7 @@ function main() {
     stopping = false;
     child = spawn(process.execPath, [entry], {
       cwd: path.join(VERSIONS, version),
-      env: { ...process.env, ...env(), NODE_ENV: "production", PORT: String(PORT), NITRO_PORT: String(PORT), HOST: "127.0.0.1", NITRO_HOST: "127.0.0.1" },
+      env: { ...process.env, ...siteEnv(env()), NODE_ENV: "production", PORT: String(PORT), NITRO_PORT: String(PORT), HOST: "127.0.0.1", NITRO_HOST: "127.0.0.1" },
       stdio: ["ignore", out, out],
       windowsHide: true,
     });
@@ -178,15 +207,14 @@ function main() {
     return false;
   }
 
-  async function install(version, zipUrl) {
+  async function install(version) {
     const dest = path.join(VERSIONS, version);
     if (fs.existsSync(path.join(dest, "server", "index.mjs"))) return;
     const tmp = dest + ".part";
     fs.rmSync(tmp, { recursive: true, force: true });
     fs.mkdirSync(tmp, { recursive: true });
     const zip = path.join(VERSIONS, version + ".zip");
-    const res = await fetch(zipUrl, { headers: { "User-Agent": "og-site-server" }, redirect: "follow" });
-    if (!res.ok) throw new Error(`download ${res.status}`);
+    const res = await download("intel-site.zip", 10 * 60_000);
     fs.writeFileSync(zip, Buffer.from(await res.arrayBuffer()));
     // Windows 10+ has tar.exe, which reads zip; elsewhere unzip.
     let ok = spawnSync("tar", ["-xf", zip, "-C", tmp], { windowsHide: true }).status === 0;
@@ -217,14 +245,12 @@ function main() {
   }
 
   async function check() {
-    // Direct release links: no GitHub API, so no rate limit and no key (the repo is public).
-    const info = await (await fetch(`${BASE}/intel-site.json`, { headers: { "User-Agent": "og-site-server" }, redirect: "follow", signal: AbortSignal.timeout(30_000) })).json();
+    const info = await (await download("intel-site.json")).json();
     const version = cleanVersion(info?.version);
-    const build = { zip: `${BASE}/intel-site.zip` };
     const s = readState();
     if (!version || version === s.current || (s.bad || []).includes(version)) return;
     log(`new build ${version}: installing`);
-    await install(version, build.zip);
+    await install(version);
     const was = running;
     await stop();
     trial = version;
