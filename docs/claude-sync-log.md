@@ -7,6 +7,10 @@ add to it before merging. See `CLAUDE.md` for the routine.
 
 <!-- One line per open task: who · branch · what · files it touches -->
 
+- Boss's Claude (GPD4) · `claude/app-private-chat-words` · **2026-12-27** · The phone app stops promising the Battle Zone, O.G CA$H
+  for insults and Foul Mouth (it's a private, no-swearing chat there). Words live in `src/lib/app-cuss-copy.ts`; the website is
+  unchanged. Files: welcome, home, `OgPowers`, PRO teaser, trial popup, Coin Store, `PortalLinks`, `mode-art.ts`.
+
 
 
 

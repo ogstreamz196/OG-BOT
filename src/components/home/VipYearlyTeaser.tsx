@@ -3,6 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { Capacitor } from "@capacitor/core";
 import { Crown } from "lucide-react";
 import { useRole } from "@/hooks/use-role";
+import { perksForApp } from "@/lib/app-cuss-copy";
 import { CURRENCY_SYMBOL, VIP_PLAN, VIP_PLAN_YEARLY } from "@/lib/coin-packs";
 
 const PERKS = [
@@ -55,15 +56,19 @@ export function VipYearlyTeaser() {
           >
             {daysLeft
               ? `Your free PRO ends in ${daysLeft} ${daysLeft === 1 ? "day" : "days"}`
-              : "Let OG B0T off the leash"}
+              : native
+                ? "Get everything OG B0T makes"
+                : "Let OG B0T off the leash"}
           </h2>
           <p className="mt-2 max-w-xl text-sm text-foreground/85 sm:text-base">
             {daysLeft
               ? "Keep everything you've been using. Lock in a whole year and forget about it."
-              : "Unfiltered cussing, faster replies and every style in the studio. One payment covers the year."}
+              : native
+                ? "Faster replies and every style in the studio. One payment covers the year."
+                : "Unfiltered cussing, faster replies and every style in the studio. One payment covers the year."}
           </p>
           <ul className="mt-4 flex flex-wrap gap-2">
-            {PERKS.map((p) => (
+            {perksForApp(PERKS, native).map((p) => (
               <li
                 key={p}
                 className="rounded-full border border-white/12 bg-white/5 px-3 py-1 text-xs font-semibold text-foreground/90 sm:text-sm"

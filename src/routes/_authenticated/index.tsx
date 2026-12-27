@@ -54,6 +54,7 @@ import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { ModeCard } from "@/components/welcome/ModeCard";
+import { APP_CUSS_CARD } from "@/lib/app-cuss-copy";
 import { OgPowers } from "@/components/welcome/OgPowers";
 import { useCarromLink } from "@/hooks/use-carrom-link";
 import { useSignalsPortal } from "@/hooks/use-signals-portal";
@@ -133,6 +134,7 @@ const EXAMPLE_PROMPTS: PromptIdea[] = [
 ];
 
 function DashboardHome() {
+  const native = useIsNativeApp() === true;
   // Telegram is paused in the phone app (native-policy.ts).
   const phone = useIsNativeApp() !== false;
   const { user } = useAuth();
@@ -331,18 +333,20 @@ function DashboardHome() {
               compact
               tone="crimson"
               className="og-rise"
-              image={modeArt.battleZone}
-              imageAlt="OG B0T Battle Zone badge"
-              eyebrow="Live now"
-              live
-              badge={isVip ? "PRO unlocked" : "Free entry"}
-              title="Battle Zone"
-              description={
-                isVip
-                  ? "Cuss OG B0T. Bank O.G CA$H for every hit."
-                  : "Cuss OG B0T. PRO lets him swear back."
-              }
-              cta="Enter Battle Zone"
+              {...(native
+                ? { ...APP_CUSS_CARD, badge: "Free entry" }
+                : {
+                    image: modeArt.battleZone,
+                    imageAlt: "OG B0T Battle Zone badge",
+                    eyebrow: "Live now",
+                    live: true,
+                    badge: isVip ? "PRO unlocked" : "Free entry",
+                    title: "Battle Zone",
+                    description: isVip
+                      ? "Cuss OG B0T. Bank O.G CA$H for every hit."
+                      : "Cuss OG B0T. PRO lets him swear back.",
+                    cta: "Enter Battle Zone",
+                  })}
               onClick={() => navigate({ to: "/messenger", search: { live: true } })}
             />
             <ModeCard
