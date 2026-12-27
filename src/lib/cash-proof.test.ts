@@ -23,6 +23,22 @@ describe("cash proof", () => {
       member: "none",
     });
   });
+  it("shows a refund saved under another type as a refund of the same charge", () => {
+    const spend = { ...row, type: "generation", amount: -5, reference: "ogcash:app:order-1" };
+    for (const reference of [
+      `cash_refund:${row.user_id}:${spend.reference}`,
+      `video_refund:${spend.reference}`,
+    ]) {
+      const back = proofRow({ ...spend, type: "lyric_video_unlock", amount: 5, reference });
+      expect(back.kind).toBe("refund");
+      expect(back.ref).toBe(proofRow(spend).ref);
+    }
+    // Rows sealed before this keep their exact shape.
+    expect(proofRow({ ...row, type: "refund", reference: "cancel:edit:1:2" }).ref).not.toBe(
+      proofRow({ ...row, reference: "edit:1:2" }).ref,
+    );
+    expect(proofRow({ ...row, type: "lyric_video_unlock" }).kind).toBe("lyric_video_unlock");
+  });
   it("only takes a record id as a cursor", () => {
     expect(cleanCursor(row.id)).toBe(row.id);
     for (const v of ["", null, 5, "x),id.gt.(", `${row.id} `]) expect(cleanCursor(v)).toBeNull();
