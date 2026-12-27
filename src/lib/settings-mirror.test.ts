@@ -90,9 +90,12 @@ describe("settings kept on the PC (the Boss, 2026-12-27)", () => {
     s.down = true;
     expect(await m.refresh()).toBe(false);
     s.down = false;
-    clock.now = MAX_AGE_MS + 1;
     db.set("sw", { key: "sw", value: "off", updated_at: T(2) });
-    expect(await read("sw")).toBe("off");
+    expect(await read("sw")).toBe("off"); // straight away, not when the last good check gets old
+    expect(await m.refresh()).toBe(true);
+    clock.now = MAX_AGE_MS + 1;
+    db.set("sw", { key: "sw", value: "on", updated_at: T(3) });
+    expect(await read("sw")).toBe("on");
   });
 
   it("never undoes a switch the Boss tapped a moment ago", async () => {
