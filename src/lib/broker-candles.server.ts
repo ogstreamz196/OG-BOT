@@ -25,6 +25,8 @@ export async function brokerCandles(
       if (mine.length) return mine;
     }
     if (!hubMetaApiSet()) return [];
+    // Signals off and nothing live: no cloud reads from the PC's timers (signals-off.ts).
+    if (await (await import("./signals-off.server")).engineIsQuiet()) return [];
     const now = Date.now();
     if (now < restUntil || brokerMarketShut(symbol, now)) return [];
     const r = await hubFunction<unknown>(
