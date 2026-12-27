@@ -79,7 +79,11 @@ async function creditCoinsForSession(session: any, env: StripeEnv) {
     return;
   }
 
-  if (session?.payment_status && session.payment_status !== "paid") {
+  if (
+    session?.payment_status &&
+    session.payment_status !== "paid" &&
+    session.payment_status !== "no_payment_required"
+  ) {
     log("info", "ignoring unpaid session", {
       sessionId: session.id,
       status: session.payment_status,

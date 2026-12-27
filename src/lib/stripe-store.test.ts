@@ -132,3 +132,10 @@ it("retries a failed token save and only audits after a winning save", async () 
   expect(from.mock.calls.filter(([table]) => table === "boss_audit_log")).toHaveLength(1);
   expect(item.stock_sold).toBe(1);
 });
+
+it("credits a coin pack when no payment is required and skips unpaid sessions", async () => {
+  await deliver("waiting", "pack", "unpaid");
+  expect(coins).toBe(0);
+  await deliver("free", "pack", "no_payment_required");
+  expect(coins).toBe(5);
+});
