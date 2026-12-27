@@ -452,15 +452,15 @@ merged work, not open work.
 
 ## Log
 
-### 2026-12-27 · Codex Cloud · #695 CODEX-1 refund safety
-Twelve concurrent requests paid once in each mocked refund path. TypeScript and 13 focused tests passed.
-See docs/CODEX-1.md for ledger reporting, the browser write inventory and the separate video branch review.
-The proposed SQL stays outside the migration runner pending owner approval. No live tests or deployment.
-
 ### 2026-12-27 · Boss's Claude · #691 An old switch value is never used when a settings check fails
 Found by Dot (SCAN-47 in the shared notes), and right: if the PC noticed a check had failed, #690 still used its own copy of
 the settings for up to 90 seconds, so a switch just turned off could still read as on. Now the moment a check fails, or takes
 over 10 seconds, every read goes to the cloud until a check works again. Tested. No migration.
+
+### 2026-12-27 · Codex Cloud · #695 CODEX-1 refund safety
+Twelve concurrent requests paid once in each mocked refund path. TypeScript and 13 focused tests passed.
+See docs/CODEX-1.md for ledger reporting, the browser write inventory and the separate video branch review.
+The proposed SQL stays outside the migration runner pending owner approval. No live tests or deployment.
 
 ### 2026-12-27 · Boss's Claude · #690 The engine reads its settings from the PC, daily copies while off
 The Boss: "move the signal engine fully to my intel it doesnt need to query database, just the odd daily synch". Measured
