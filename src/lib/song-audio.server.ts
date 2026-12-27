@@ -4,6 +4,7 @@
 // Callers check the person may have the full song first.
 import { SITE_URL } from "./seo";
 import { songAudioUrl } from "./song-audio-link";
+import { isSongsFile } from "./song-file";
 
 type Admin = any;
 
@@ -30,6 +31,7 @@ export async function fullSongUrl(
     return songAudioUrl(secret, SITE_URL, song.id, ttlSeconds, name);
   if (!song.audio_path) return null;
   if (/^https?:\/\//.test(song.audio_path)) return song.audio_path;
+  if (!isSongsFile(song.id, song.audio_path)) return null;
   const { data } = await admin.storage
     .from("song-files")
     .createSignedUrl(song.audio_path, ttlSeconds, name ? { download: name } : undefined);
@@ -48,7 +50,7 @@ export async function fullSongUrls(
   for (const s of songs) {
     if (s.drive_audio_id && secret)
       out.set(s.id, await songAudioUrl(secret, SITE_URL, s.id, ttlSeconds));
-    else if (s.audio_path) stored.push(s);
+    else if (isSongsFile(s.id, s.audio_path)) stored.push(s);
   }
   if (stored.length) {
     const { data } = await admin.storage.from("song-files").createSignedUrls(

@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { isSongsFile } from "@/lib/song-file";
 
 // Streams a full song from the Boss's Google Drive, for a signed, expiring
 // ticket (?t=, see src/lib/song-audio-link.ts). Range requests pass through
@@ -45,7 +46,7 @@ async function serve(request: Request, head: boolean) {
   }
 
   // The stored copy, while it's still there.
-  if (song.audio_path && !/^https?:\/\//.test(song.audio_path)) {
+  if (song.audio_path && isSongsFile(song.id, song.audio_path)) {
     const { data } = await supabaseAdmin.storage
       .from("song-files")
       .createSignedUrl(song.audio_path, 600, ticket.d ? { download: ticket.d } : undefined);

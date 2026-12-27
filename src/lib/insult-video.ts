@@ -26,18 +26,32 @@ export type VideoJob = {
   pct: number;
   note: string;
   refunded: boolean;
+  /** The member offered it for the community section of our YouTube channel, and what the Boss said. */
+  share?: "asked" | "posted" | "no";
 };
 
-export const jobPath = (user: string, song: string) => `insult-videos/${user}/${song}.json`;
-export const filmPath = (user: string, song: string) => `insult-videos/${user}/${song}.mp4`;
+/**
+ * The server-only file store. Not the songs' one: members can edit the file path on their own song row, and that store's
+ * links are made from it, so a film kept there could be reached without paying.
+ */
+export const VIDEO_BUCKET = "og-bot-tokens";
+
+/** Every attempt has its own files, so something late from an old attempt can't touch a newer one. */
+export type Attempt = Pick<VideoJob, "user" | "song" | "n">;
+export const jobPath = (a: Attempt) => `insult-videos/${a.user}/${a.song}_${a.n}.json`;
+export const filmPath = (a: Attempt) => `insult-videos/${a.user}/${a.song}_${a.n}.mp4`;
+export const attemptId = (a: Attempt) => `${a.user}_${a.song}_${a.n}`;
 export const QUEUE = "insult-videos/queue";
-/** The queue's marker names the member and the song, so the queue is read with one listing. */
-export const markPath = (user: string, song: string) => `${QUEUE}/${user}_${song}.json`;
+/** The queue's marker names the attempt, so the queue is read with one listing. */
+export const markPath = (a: Attempt) => `${QUEUE}/${attemptId(a)}.json`;
+
+export const OFFERS = "insult-videos/offers";
+export const offerPath = (a: Attempt) => `${OFFERS}/${attemptId(a)}.json`;
 
 const UUID = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
-export function readMark(name: string): { user: string; song: string } | null {
-  const m = new RegExp(`^(${UUID})_(${UUID})\\.json$`).exec(name);
-  return m ? { user: m[1], song: m[2] } : null;
+export function readMark(name: string): Attempt | null {
+  const m = new RegExp(`^(${UUID})_(${UUID})_([1-9][0-9]{0,5})\\.json$`).exec(name);
+  return m ? { user: m[1], song: m[2], n: Number(m[3]) } : null;
 }
 
 export const waiting = (s: VideoState | undefined) => s === "queued" || s === "making";

@@ -1,24 +1,34 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { DEV_EMAIL } from "./dev-identity";
-import { readMark, VIDEO_COST, videoRefusal } from "./insult-video";
+import { readMark, VIDEO_BUCKET, VIDEO_COST, videoRefusal } from "./insult-video";
 
 const U = "11111111-1111-4111-8111-111111111111";
 const S = "22222222-2222-4222-8222-222222222222";
 const h = vi.hoisted(() => ({ band: "adult" as string | null }));
 vi.mock("./age.server", () => ({ ageBand: async () => h.band }));
+vi.mock("./boss-role", () => ({ isBossUser: async (_: unknown, u: string) => u === "boss" }));
 vi.mock("./song-audio.server", () => ({
   fullSongUrls: async (_: unknown, rows: { id: string }[]) =>
     new Map(rows.map((r) => [r.id, `https://x/${r.id}`])),
 }));
-const { cancelVideo, forgetVideos, orderVideo, queuedJobs, readJob, viewJob } =
-  await import("./insult-video.server");
+const {
+  answerOffer,
+  cancelVideo,
+  forgetVideos,
+  offerVideo,
+  orderVideo,
+  queuedJobs,
+  readJob,
+  videoOffers,
+  viewJob,
+} = await import("./insult-video.server");
 const { answerForgeVideos } = await import("./forge-videos.server");
 
 /** A small stand-in for the database and the private file store. */
 function world(balance = 100) {
   const w = {
     balance,
-    tx: [] as { user_id: string; reference: string; amount: number }[],
+    tx: [] as { user_id: string; reference: string; amount: number; type?: string }[],
     files: new Map<string, { body: string; size: number }>(),
     roles: ["vip"],
     failUploads: false,
@@ -56,7 +66,12 @@ function world(balance = 100) {
         if (w.tx.some((t) => t.reference === a.p_reference)) return { error: null };
         if (w.balance < a.p_amount) return { error: { message: "insufficient_coins" } };
         w.balance -= a.p_amount;
-        w.tx.push({ user_id: a.p_user, reference: a.p_reference, amount: -a.p_amount });
+        w.tx.push({
+          user_id: a.p_user,
+          reference: a.p_reference,
+          amount: -a.p_amount,
+          type: "generation",
+        });
       } else {
         const twice = w.tx.some((t) => t.reference === a._reference);
         if (twice && a._type === "lyric_video_unlock")
@@ -111,7 +126,7 @@ const forge = async (admin: unknown, body?: object, user: object = owner) => {
   );
   return { status: r.status, body: (await r.json()) as any };
 };
-const id = `${U}_${S}`;
+const id = `${U}_${S}_1`;
 beforeEach(() => void (h.band = "adult"));
 
 describe("ordering", () => {
@@ -200,8 +215,8 @@ describe("the Forge", () => {
     expect(await viewJob(admin, U, S)).toMatchObject({ state: "making", pct: 40, url: null });
     expect((await forge(admin, { action: "done", id })).status).toBe(409);
     const up = await forge(admin, { action: "upload", id });
-    expect(up.body.url).toBe(`https://up/insult-videos/${U}/${S}.mp4`);
-    w.files.set(`insult-videos/${U}/${S}.mp4`, { body: "", size: 5_000_000 });
+    expect(up.body.url).toBe(`https://up/insult-videos/${U}/${S}_1.mp4`);
+    w.files.set(`insult-videos/${U}/${S}_1.mp4`, { body: "", size: 5_000_000 });
     expect((await forge(admin, { action: "done", id })).status).toBe(200);
     expect((await viewJob(admin, U, S)).url).toContain("https://signed/");
     expect((await forge(admin)).body.jobs).toEqual([]);
@@ -232,6 +247,55 @@ describe("the Forge", () => {
   });
 });
 
+describe("the review's findings (27 Dec)", () => {
+  const film = (n: number) => `insult-videos/${U}/${S}_${n}.mp4`;
+  test("a smaller payment under the same reference buys nothing and is never paid back in full", async () => {
+    const { w, admin } = world();
+    await orderVideo(admin, U, S, "cartoon");
+    w.tx[0]!.amount = -1;
+    w.balance = 99;
+    expect((await viewJob(admin, U, S)).state).toBe("cancelled");
+    expect((await forge(admin)).body.jobs).toEqual([]);
+    await forge(admin, { action: "fail", id });
+    expect(w.balance).toBe(99);
+  });
+  test("a payment that never reached the ledger makes no job", async () => {
+    const { w, admin } = world();
+    const rpc = admin.rpc;
+    admin.rpc = async (fn, a) => (fn === "deduct_coins" ? { error: null } : rpc(fn, a));
+    await expect(orderVideo(admin, U, S, "cartoon")).rejects.toThrow(/didn't go through/);
+    expect(w.files.size).toBe(0);
+  });
+  test("paid back at the same moment it was delivered: no video, no offer, and a new order works", async () => {
+    const { w, admin } = world();
+    const j = await orderVideo(admin, U, S, "cartoon");
+    await forge(admin, { action: "claim", id });
+    w.files.set(film(1), { body: "", size: 5_000_000 });
+    await forge(admin, { action: "done", id });
+    w.tx.push({ user_id: U, reference: `video_refund:${j.ref}`, amount: VIDEO_COST });
+    w.balance += VIDEO_COST;
+    expect(await viewJob(admin, U, S)).toMatchObject({ state: "cancelled", url: null });
+    await expect(offerVideo(admin, U, S, true)).rejects.toThrow(/finished/);
+    expect((await orderVideo(admin, U, S, "clay")).n).toBe(2);
+    expect(w.balance).toBe(100 - VIDEO_COST);
+  });
+  test("something late from an old attempt never touches the new one", async () => {
+    const { w, admin } = world();
+    await orderVideo(admin, U, S, "cartoon");
+    await cancelVideo(admin, U, S);
+    await orderVideo(admin, U, S, "comic");
+    for (const action of ["claim", "progress", "upload", "done", "fail"])
+      expect((await forge(admin, { action, id })).status).toBe(409);
+    expect(await readJob(admin, U, S)).toMatchObject({ n: 2, state: "queued", look: "comic" });
+    expect(w.balance).toBe(100 - VIDEO_COST);
+    const up = await forge(admin, { action: "upload", id: `${U}_${S}_2` });
+    expect(up.body.url).toBe(`https://up/${film(2)}`);
+  });
+  test("films are never kept in the songs' file store, whose links members can point elsewhere", () => {
+    expect(VIDEO_BUCKET).not.toBe("song-files");
+  });
+});
+
 test("a deleted account's videos go too", async () => {
   const { w, admin } = world();
   await orderVideo(admin, U, S, "cartoon");
@@ -239,8 +303,45 @@ test("a deleted account's videos go too", async () => {
   expect(w.files.size).toBe(0);
 });
 test("names and words", () => {
-  expect(readMark(`${id}.json`)).toEqual({ user: U, song: S });
+  expect(readMark(`${id}.json`)).toEqual({ user: U, song: S, n: 1 });
   expect(readMark("../../x.json")).toBeNull();
   expect(videoRefusal({ lyrics: "you daft melt, raise your game" })).toBeNull();
   expect(videoRefusal({ lyrics: "" })).toMatch(/no lyrics/);
+});
+
+describe("offering a video for our channel", () => {
+  async function finished() {
+    const x = world();
+    await orderVideo(x.admin, U, S, "cartoon");
+    await expect(offerVideo(x.admin, U, S, true)).rejects.toThrow(/finished/);
+    await forge(x.admin, { action: "claim", id });
+    x.w.files.set(`insult-videos/${U}/${S}_1.mp4`, { body: "", size: 5_000_000 });
+    await forge(x.admin, { action: "done", id });
+    return x;
+  }
+  test("nothing is offered until the member says so, and they can take it back", async () => {
+    const { admin } = await finished();
+    expect(await videoOffers(admin, "boss")).toEqual([]);
+    await offerVideo(admin, U, S, true);
+    expect(await videoOffers(admin, "boss")).toMatchObject([{ id, title: "Your trainers" }]);
+    await offerVideo(admin, U, S, false);
+    expect(await videoOffers(admin, "boss")).toEqual([]);
+    await expect(answerOffer(admin, "boss", id, "posted")).rejects.toThrow(/took this one back/);
+  });
+  test("only the Boss sees and answers offers", async () => {
+    const { admin } = await finished();
+    await offerVideo(admin, U, S, true);
+    await expect(videoOffers(admin, U)).rejects.toThrow(/Boss/);
+    await expect(answerOffer(admin, U, id, "posted")).rejects.toThrow(/Boss/);
+    await answerOffer(admin, "boss", id, "no");
+    expect((await viewJob(admin, U, S)).share).toBe("no");
+    expect(await videoOffers(admin, "boss")).toEqual([]);
+    await expect(offerVideo(admin, U, S, true)).rejects.toThrow(/can't go/);
+  });
+  test("a deleted account's offer goes too", async () => {
+    const { w, admin } = await finished();
+    await offerVideo(admin, U, S, true);
+    await forgetVideos(admin, U);
+    expect([...w.files.keys()]).toEqual([]);
+  });
 });

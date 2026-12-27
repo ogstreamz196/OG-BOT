@@ -1,5 +1,6 @@
 import { cached } from "@/lib/server-cache";
 import { createFileRoute } from "@tanstack/react-router";
+import { isSongsFile } from "@/lib/song-file";
 import { timingSafeEqual } from "crypto";
 import { buildSystemPrompt, detectSongIntent } from "@/lib/og-persona.server";
 import { pickCatchphrases, catchphraseNote, toneFor } from "@/lib/og-catchphrases.server";
@@ -104,7 +105,9 @@ async function sendTrackAudio(chat_id: number, songId: string) {
   const { fullSongUrl } = await import("@/lib/song-audio.server");
   const signed = full
     ? { signedUrl: await fullSongUrl(admin, song, 600) }
-    : (await admin.storage.from("song-files").createSignedUrl(path, 600)).data;
+    : isSongsFile(song.id, path)
+      ? (await admin.storage.from("song-files").createSignedUrl(path, 600)).data
+      : null;
   const { telegramSignInLinker } = await import("@/lib/telegram-signin.server");
   const unlockUrl = await telegramSignInLinker(admin, me.id)(`/library/${song.id}`);
   const title = song.title || "OG B0T track";
@@ -1684,10 +1687,14 @@ async function runChatAI(
     }
     // Remember anything lasting the member just told us (never blocks the
     // reply). Memory only ever learns from private chat.
-    if (!group)
-      void import("@/lib/og-memory.server").then((m) =>
-        m.learnFromMessage(admin as never, profileId, userText, memories),
+    if (!group) {
+      const { keepAlive } = await import("@/lib/keep-alive.server");
+      await keepAlive(
+        import("@/lib/og-memory.server").then((m) =>
+          m.learnFromMessage(admin as never, profileId, userText, memories),
+        ),
       );
+    }
     if (foulMouth && !firstReply) {
       // The touch of swearing that fits their level (og-heat.ts).
       const { flavourForLevel } = await import("@/lib/og-persona.server");

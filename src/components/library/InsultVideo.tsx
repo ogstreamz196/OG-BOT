@@ -9,7 +9,12 @@ import { Progress } from "@/components/ui/progress";
 import { useAge } from "@/hooks/use-age";
 import { useRole } from "@/hooks/use-role";
 import { VIDEO_COST, VIDEO_LOOKS, VIDEO_WAIT_DAYS, type VideoLook } from "@/lib/insult-video";
-import { cancelInsultVideo, myInsultVideo, orderInsultVideo } from "@/lib/insult-video.functions";
+import {
+  cancelInsultVideo,
+  myInsultVideo,
+  offerInsultVideo,
+  orderInsultVideo,
+} from "@/lib/insult-video.functions";
 
 /** A one-minute cartoon video of the member's own track (insult-video.ts). 18+ on the website, PRO only. */
 export function InsultVideo({
@@ -28,6 +33,7 @@ export function InsultVideo({
   const load = useServerFn(myInsultVideo);
   const order = useServerFn(orderInsultVideo);
   const cancel = useServerFn(cancelInsultVideo);
+  const offer = useServerFn(offerInsultVideo);
   const [look, setLook] = useState<VideoLook>("cartoon");
   const [agreed, setAgreed] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -71,7 +77,7 @@ export function InsultVideo({
           </h2>
           <p className="text-sm text-muted-foreground">
             OG B0T turns the first minute of this track into a cartoon music video with made-up
-            characters. Only you can see it.
+            characters. Only you can see it, unless you offer it for our YouTube channel.
           </p>
         </div>
       </div>
@@ -176,6 +182,34 @@ export function InsultVideo({
               <Download className="h-4 w-4" /> Download
             </a>
           </Button>
+          {v.share === "posted" ? (
+            <p role="status" className="text-sm">
+              It's in the community section of our YouTube channel. Want it taken down? Message us.
+            </p>
+          ) : v.share === "no" ? (
+            <p role="status" className="text-sm">
+              This one can't go on our YouTube channel. It's still yours to keep here.
+            </p>
+          ) : (
+            <label className="flex min-h-11 cursor-pointer items-start gap-3 text-sm">
+              <Checkbox
+                checked={v.share === "asked"}
+                disabled={busy}
+                onCheckedChange={(c) =>
+                  void act(
+                    () => offer({ data: { songId, on: c === true } }),
+                    c === true ? "Sent. We'll watch it first" : "Taken back",
+                  )
+                }
+                className="mt-0.5"
+              />
+              <span>
+                Put it in the community section of OGSTREAMZ's YouTube channel. Anyone could watch
+                it, so nobody's real name can be in it. We watch every video first and don't post
+                them all. Your name and email aren't shown.
+              </span>
+            </label>
+          )}
         </div>
       )}
     </section>

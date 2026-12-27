@@ -2,9 +2,16 @@
 // only the owner's own Forge sign-in gets in. No email or name is ever sent; a job is a song and its words.
 import { forgeHeaders, forgeOwner, LINK_SECONDS } from "./forge-songs.server";
 import { endJob, payment, queuedJobs, readJob, saveJob } from "./insult-video.server";
-import { filmPath, readMark, VIDEO_SECONDS, videoRefusal, waiting } from "./insult-video";
+import {
+  attemptId,
+  filmPath,
+  readMark,
+  VIDEO_BUCKET,
+  VIDEO_SECONDS,
+  videoRefusal,
+  waiting,
+} from "./insult-video";
 
-const BUCKET = "song-files";
 const MIN_BYTES = 100_000;
 
 type Ask = { action?: string; id?: string; pct?: number; note?: string };
@@ -26,7 +33,7 @@ export async function answerForgeVideos(
     if (request.method === "GET") return say({ jobs: await forgeList(admin) });
     const ask = (await request.json().catch(() => ({}))) as Ask;
     const who = readMark(`${ask.id}.json`);
-    const j = who && (await readJob(admin, who.user, who.song));
+    const j = who && (await readJob(admin, who.user, who.song, who.n));
     if (!j || !waiting(j.state)) return say({ error: "That video isn't waiting any more." }, 409);
     if (ask.action === "fail") {
       await endJob(admin, j, "failed", "The engine couldn't make this one.");
@@ -41,19 +48,19 @@ export async function answerForgeVideos(
       await saveJob(admin, { ...j, state: "making", pct });
       return say({ ok: true });
     }
-    const path = filmPath(j.user, j.song);
+    const path = filmPath(j);
     if (ask.action === "upload") {
       const { data, error } = await admin.storage
-        .from(BUCKET)
+        .from(VIDEO_BUCKET)
         .createSignedUploadUrl(path, { upsert: true });
       if (error || !data) throw new Error(error?.message ?? "no upload link");
       return say({ url: data.signedUrl });
     }
     if (ask.action === "done") {
       const { data } = await admin.storage
-        .from(BUCKET)
+        .from(VIDEO_BUCKET)
         .list(`insult-videos/${j.user}`, { search: j.song });
-      const film = (data ?? []).find((f: { name: string }) => f.name === `${j.song}.mp4`);
+      const film = (data ?? []).find((f: { name: string }) => path.endsWith(`/${f.name}`));
       if (!film || Number(film.metadata?.size ?? 0) < MIN_BYTES)
         return say({ error: "The video isn't uploaded yet." }, 409);
       await saveJob(admin, { ...j, state: "done", pct: 100 });
@@ -81,6 +88,10 @@ async function forgeList(admin: any) {
   const urls = await fullSongUrls(admin, data ?? [], LINK_SECONDS);
   const out = [];
   for (const j of jobs) {
+    if ((await payment(admin, j.user, j.ref)) !== "paid") {
+      await saveJob(admin, { ...j, state: "cancelled" });
+      continue;
+    }
     const s = (data ?? []).find(
       (x: { id: string; user_id: string }) => x.id === j.song && x.user_id === j.user,
     );
@@ -94,7 +105,7 @@ async function forgeList(admin: any) {
       continue;
     }
     out.push({
-      id: `${j.user}_${j.song}`,
+      id: attemptId(j),
       title: s.title?.trim() || "Untitled",
       lyrics: (s.lyrics ?? "").slice(0, 6000),
       look: j.look,

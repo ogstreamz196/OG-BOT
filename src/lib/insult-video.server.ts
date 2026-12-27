@@ -1,35 +1,53 @@
-import { createHash } from "crypto";
+import { createHmac } from "crypto";
 import {
+  attemptId,
   filmPath,
   jobPath,
   markPath,
+  offerPath,
+  OFFERS,
   overdue,
   QUEUE,
   readMark,
+  VIDEO_BUCKET,
   VIDEO_COST,
   videoRefusal,
   waiting,
+  type Attempt,
   type VideoJob,
   type VideoLook,
 } from "./insult-video";
 
-const BUCKET = "song-files";
 const PRO_ROLES = ["vip", "admin", "boss", "dev"];
 
-/** One payment reference per attempt. deduct_coins takes a UUID reference only once, so a double tap pays once. */
+/**
+ * One payment reference per attempt. deduct_coins takes a UUID reference only once, so a double tap pays once. Made with
+ * the server's key: members can call deduct_coins themselves, so nobody may be able to work out a reference first.
+ */
 export function videoRef(song: string, n: number): string {
-  const h = createHash("sha256").update(`insult-video:${song}:${n}`).digest("hex");
+  const h = createHmac("sha256", process.env.SUPABASE_SERVICE_ROLE_KEY ?? "")
+    .update(`insult-video:${song}:${n}`)
+    .digest("hex");
   return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20, 32)}`;
 }
 
-const store = (admin: any) => admin.storage.from(BUCKET);
+const store = (admin: any) => admin.storage.from(VIDEO_BUCKET);
 
-/** The job, null when there's none. Throws when it can't be read, so a hiccup never charges twice. */
-export async function readJob(admin: any, user: string, song: string): Promise<VideoJob | null> {
+/** The newest attempt, or the one asked for; null when there's none. Throws when it can't be read, so a hiccup never charges twice. */
+export async function readJob(
+  admin: any,
+  user: string,
+  song: string,
+  attempt?: number,
+): Promise<VideoJob | null> {
   const { data, error } = await store(admin).list(`insult-videos/${user}`, { search: song });
   if (error) throw new Error("The video list couldn't be read. Try again.");
-  if (!(data ?? []).some((f: { name: string }) => f.name === `${song}.json`)) return null;
-  const file = await store(admin).download(jobPath(user, song));
+  const all = ((data ?? []) as { name: string }[])
+    .flatMap((f) => readMark(`${user}_${f.name}`) ?? [])
+    .filter((a) => a.song === song && (attempt === undefined || a.n === attempt));
+  if (!all.length) return null;
+  const n = Math.max(...all.map((a) => a.n));
+  const file = await store(admin).download(jobPath({ user, song, n }));
   if (file.error || !file.data) throw new Error("The video couldn't be read. Try again.");
   return JSON.parse(await file.data.text()) as VideoJob;
 }
@@ -46,9 +64,9 @@ async function put(admin: any, path: string, value: unknown): Promise<void> {
 
 /** Saves the job; the queue holds a marker only while it's waiting. */
 export async function saveJob(admin: any, j: VideoJob): Promise<VideoJob> {
-  await put(admin, jobPath(j.user, j.song), j);
-  if (waiting(j.state)) await put(admin, markPath(j.user, j.song), {});
-  else await store(admin).remove([markPath(j.user, j.song)]);
+  await put(admin, jobPath(j), j);
+  if (waiting(j.state)) await put(admin, markPath(j), {});
+  else await store(admin).remove([markPath(j)]);
   return j;
 }
 
@@ -56,16 +74,22 @@ export async function saveJob(admin: any, j: VideoJob): Promise<VideoJob> {
 const REFUND_TYPE = "lyric_video_unlock";
 
 type Paid = "paid" | "refunded" | "unpaid";
+/**
+ * The ledger decides, not the job: a refund that happens at the same moment as a delivery always wins. Only the exact
+ * price counts, so a smaller payment under the same reference is no payment and is never "given back" in full.
+ */
 export async function payment(admin: any, user: string, ref: string): Promise<Paid> {
   const { data, error } = await admin
     .from("coin_transactions")
-    .select("reference, amount")
+    .select("reference, amount, type")
     .eq("user_id", user)
     .in("reference", [ref, `video_refund:${ref}`]);
   if (error) throw new Error("The payment couldn't be checked. Try again.");
-  const rows = (data ?? []) as { reference: string; amount: number }[];
+  const rows = (data ?? []) as { reference: string; amount: number; type: string }[];
   if (rows.some((r) => r.reference === `video_refund:${ref}`)) return "refunded";
-  return rows.some((r) => r.reference === ref && Number(r.amount) < 0) ? "paid" : "unpaid";
+  const ours = (r: (typeof rows)[number]) =>
+    r.reference === ref && r.type === "generation" && Number(r.amount) === -VIDEO_COST;
+  return rows.some(ours) ? "paid" : "unpaid";
 }
 
 /** Ends a job that won't be made and gives the O.G CA$H back, once. */
@@ -94,17 +118,20 @@ export type VideoView = {
   pct: number;
   note: string;
   url: string | null;
+  share?: VideoJob["share"];
 };
 
 export async function viewJob(admin: any, user: string, song: string): Promise<VideoView> {
   let j = await readJob(admin, user, song);
   if (j && overdue(j)) j = await endJob(admin, j, "failed", "It took too long to make.");
   if (!j) return { state: "none", pct: 0, note: "", url: null };
+  if ((waiting(j.state) || j.state === "done") && (await payment(admin, user, j.ref)) !== "paid")
+    return { state: "cancelled", pct: 0, note: "", url: null };
   const url =
     j.state === "done"
-      ? ((await store(admin).createSignedUrl(filmPath(user, song), 3600)).data?.signedUrl ?? null)
+      ? ((await store(admin).createSignedUrl(filmPath(j), 3600)).data?.signedUrl ?? null)
       : null;
-  return { state: j.state, pct: j.pct, note: j.note, url };
+  return { state: j.state, pct: j.pct, note: j.note, url, share: j.share };
 }
 
 export async function orderVideo(
@@ -139,7 +166,12 @@ export async function orderVideo(
   if (no) throw new Error(no);
 
   const had = await readJob(admin, user, songId);
-  if (had && (waiting(had.state) || had.state === "done")) return had;
+  if (
+    had &&
+    (waiting(had.state) || had.state === "done") &&
+    (await payment(admin, user, had.ref)) === "paid"
+  )
+    return had;
   const n = (had?.n ?? 0) + 1;
   const ref = videoRef(songId, n);
   const { error } = await admin.rpc("deduct_coins", {
@@ -153,6 +185,8 @@ export async function orderVideo(
         ? `Not enough O.G CA$H. A video costs ${VIDEO_COST}.`
         : "Couldn't take the O.G CA$H, try again.",
     );
+  if ((await payment(admin, user, ref)) !== "paid")
+    throw new Error("The payment didn't go through. Try again.");
   const job: VideoJob = {
     song: songId,
     user,
@@ -184,11 +218,89 @@ export async function forgetVideos(admin: any, user: string): Promise<void> {
     if (!names.length) return;
     await store(admin).remove([
       ...names.map((n) => `insult-videos/${user}/${n}`),
-      ...names.filter((n) => n.endsWith(".json")).map((n) => `${QUEUE}/${user}_${n}`),
+      ...names
+        .filter((n) => n.endsWith(".json"))
+        .flatMap((n) => [`${QUEUE}/${user}_${n}`, `${OFFERS}/${user}_${n}`]),
     ]);
   } catch (e) {
     console.warn("videos not removed", (e as Error).message);
   }
+}
+
+/** The member offers a finished video for our channel, or takes the offer back. Nothing is posted by itself. */
+export async function offerVideo(
+  admin: any,
+  user: string,
+  song: string,
+  on: boolean,
+): Promise<void> {
+  const j = await readJob(admin, user, song);
+  if (!j || j.state !== "done" || (await payment(admin, user, j.ref)) !== "paid")
+    throw new Error("The video isn't finished yet.");
+  if (j.share === "posted")
+    throw new Error("It's already on the channel. Message us to take it down.");
+  if (j.share === "no") throw new Error("This one can't go on the channel.");
+  if (!on) {
+    await store(admin).remove([offerPath(j)]);
+    await put(admin, jobPath(j), { ...j, share: undefined });
+    return;
+  }
+  const { ageBand } = await import("./age.server");
+  if ((await ageBand(admin, user)) !== "adult")
+    throw new Error("Videos aren't available on this account.");
+  await put(admin, jobPath(j), { ...j, share: "asked" });
+  await put(admin, offerPath(j), {});
+}
+
+async function bossOnly(admin: any, user: string): Promise<void> {
+  const { isBossUser } = await import("./boss-role");
+  if (!(await isBossUser(admin, user))) throw new Error("Only the Boss can do that.");
+}
+
+export type VideoOffer = { id: string; title: string; url: string };
+
+/** What members offered, oldest first, for the Boss to watch before anything goes on the channel. */
+export async function videoOffers(admin: any, boss: string): Promise<VideoOffer[]> {
+  await bossOnly(admin, boss);
+  const { data, error } = await store(admin).list(OFFERS, {
+    limit: 50,
+    sortBy: { column: "created_at", order: "asc" },
+  });
+  if (error) throw new Error("The offers couldn't be loaded. Try again.");
+  const marks = ((data ?? []) as { name: string }[]).flatMap((f) => readMark(f.name) ?? []);
+  if (!marks.length) return [];
+  const { data: songs } = await admin
+    .from("songs")
+    .select("id, title")
+    .in(
+      "id",
+      marks.map((m) => m.song),
+    );
+  const out = await Promise.all(
+    marks.map(async (m) => {
+      const j = await readJob(admin, m.user, m.song, m.n).catch(() => null);
+      if (j?.state !== "done" || j.share !== "asked") return null;
+      if ((await payment(admin, m.user, j.ref).catch(() => "unpaid")) !== "paid") return null;
+      const url = (await store(admin).createSignedUrl(filmPath(m), 3600)).data?.signedUrl;
+      const title = (songs ?? []).find((s: { id: string }) => s.id === m.song)?.title?.trim();
+      return url ? { id: attemptId(m), title: title || "Untitled", url } : null;
+    }),
+  );
+  return out.filter((o): o is VideoOffer => !!o);
+}
+
+export async function answerOffer(
+  admin: any,
+  boss: string,
+  id: string,
+  share: "posted" | "no",
+): Promise<void> {
+  await bossOnly(admin, boss);
+  const who = readMark(`${id}.json`);
+  const j = who && (await readJob(admin, who.user, who.song, who.n));
+  if (!who || !j || j.share !== "asked") throw new Error("The member took this one back.");
+  await put(admin, jobPath(who), { ...j, share });
+  await store(admin).remove([offerPath(who)]);
 }
 
 /** Everything waiting, oldest first. */
@@ -200,7 +312,7 @@ export async function queuedJobs(admin: any): Promise<VideoJob[]> {
   if (error) throw new Error("The video queue couldn't be read.");
   const marks = ((data ?? []) as { name: string }[]).flatMap((f) => readMark(f.name) ?? []);
   const jobs = await Promise.all(
-    marks.map((m) => readJob(admin, m.user, m.song).catch(() => null)),
+    marks.map((m: Attempt) => readJob(admin, m.user, m.song, m.n).catch(() => null)),
   );
   return jobs.filter((j): j is VideoJob => !!j && waiting(j.state)).sort((a, b) => a.at - b.at);
 }
