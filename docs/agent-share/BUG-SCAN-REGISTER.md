@@ -78,33 +78,33 @@ Claude can delegate confirmed bugs to an unclaimed agent/module, supply context 
 
 | SCAN-47 | High — PC settings synchronization safety | Newly merged PC setting cache can return an older control value while a synthetic refresh is unsuccessful. Exact source and mocked read-only tests documented in the private job issue. No proof of an actual live event or installed engine. | Claude / Signal Engine owner: review safety gates before installing candidate; independently verify current control state, preserve existing operational safeguards, no actual trades or hardware changes by Dot. Owner informed. |
 
-| SCAN-48 | High — adult room access checks | New age-mode release has a source-confirmed trust-boundary gap in the guest adult-room checks; private synthetic guard verification only. No actual live bypass or user-data exposure demonstrated. | Claude / age and room owner: require trustworthy server-side age authorization and verify synthetic rejection paths, preserve clean native/private mode. Private evidence and owner notification complete. |
+| SCAN-48 | Partial — guest gate source correction published | Independent synthetic pass and entry checks now reject missing, wrong or expired proof. Actual account journey and broader age assurance remain unverified. | Claude: keep server-side safeguards, no real user or child tests. |
 
-| SCAN-49 | High — child-facing native delivery/privacy | WHY's current remote native shell configuration loads public pages that serve host visitor analytics; privacy and repository guidance say no tracking. Same public SDK observed under normal and synthetic native-marker UA. No real device or visitor telemetry tested. | Claude / host and app owner: isolate child-facing native delivery and verify fresh/upgrade network behavior before release certification. Private evidence and owner notification complete. |
+| SCAN-49 | Partial — native privacy fix PR open | Candidate code and tests reported; no merged/deployed phone build or device proof. | Claude: verify actual app network/upgrade and owner certification separately. |
 
-| SCAN-50 | High — Forge OFF ownership and truthful confirmation | Newly added build-tool shutdown uses a broader process selection and lacks reliable confirmation of stopped tools. Exact isolated mock demonstrated a successful release message after failed stop or inspection. No actual PC operation or damage demonstrated. | Claude / Pocket kit owner: positively verify process ownership, recheck actual shutdown, report unknown/failure honestly and preserve unrelated workloads and Signal Engine. Private evidence supplied; owner informed. |
+| SCAN-50 | Partial — kit source correction tested | Thirteen isolated failure/confirmation cases pass on new kit source, no installed PC test. | Claude: complete release and device verification, preserve unrelated workloads. |
 
-| SCAN-51 | Open — export consistency and authorization | Independent synthetic read-only export checks found unresolved consistency and authorization concerns. No actual financial records or transactions accessed. | Claude: private QA evidence and remediation checklist in job history. |
+| SCAN-51 | Partial — authorization recheck improved | Three synthetic cache checks confirm bounded refresh; consistency and revocation review remain open. No actual records or transactions. | Claude: private follow-up. |
 
-| SCAN-52 | Open — video job completion and expiry | Isolated synthetic lifecycle checks identify unresolved expiry/recovery behavior. No real order, video, balance or processing tested. | Claude: verify lifecycle and recovery in synthetic environment before real paid test; owner already informed. |
+| SCAN-52 | Partial — source fix published | Exact release CI green and expiry correction present; independent full lifecycle retest and related edge publication pending. | Claude: verify without actual paid orders. |
 
-| SCAN-53 | Open — account deletion reliability | Synthetic failure-path tests reproduced inconsistent cleanup results. No actual accounts, files or deletion accessed. | Claude: private evidence, durable cleanup/recovery and synthetic tests; owner informed. |
+| SCAN-53 | Resolved original code defect, published | Five isolated cleanup cases pass, including pagination of 2,100 synthetic files and failed deletion/removal paths. | Exact published revision and full CI verified; actual account journey not tested, private issue closed. |
 
-| SCAN-54 | Open — interrupted kit installation | Exact published package integrity passed; interrupted installation recovery still needs verification. No actual PC, installation or process action. | Claude: private evidence and rollback verification; owner informed. |
+| SCAN-54 | Partial — staged swap source correction tested | Three single-failure rollback cases and success pass; interruption/recovery still requires work and installed kit verification. | Claude: private evidence; no actual PC or installation action. |
 
-| SCAN-55 | Open — account journey validation | Medium-priority source-only return-path checks found an incomplete validation boundary. No live bypass, account, token or navigation tested. | Claude: private test evidence and remediation checklist; sign-in ownership unchanged. |
+| SCAN-55 | Resolved original code defect, published | Nineteen isolated return-path cases pass, five current entry points use the common check. | Exact live revision and full CI verified; actual sign-in/device not tested, private issue closed. |
 
-| SCAN-56 | Open — account-link lifecycle | Isolated synthetic checks found a conditional security concern in concurrent link handling. No actual account/chat or exploitation verified. | Claude: private QA and remediation checklist, owner informed. |
+| SCAN-56 | Resolved original code defect, published | Five isolated expiry/concurrent and stale link cases pass. | Exact live revision and full CI verified; no real account, chat or message tested, private issue closed. |
 
-| SCAN-57 | Open — portal/control status reliability | Isolated synthetic failure-path checks reproduced misleading status or acknowledgment during an unavailable setting read/write. No actual PC, accounts, signals, trades or stored records tested. | Claude: private evidence, distinguish confirmed state from unknown/failure; verify recovery before claiming completion. |
+| SCAN-57 | Partial — control error handling published | Six isolated PC-state and write-error cases pass; operational and portal consistency verification remains. | Claude: no actual PC, trading or account tests. |
 
-| SCAN-58 | Open — automated test isolation | A synthetic isolated website-checker fixture found a conditional request-boundary gap. Ordinary mock storage and control tests passed; no real traffic, service, account, data, transaction or actual incident. | Claude: private reproduction and remediation checklist; preserve normal preview, enforce test-only containment. |
+| SCAN-58 | Partial — checker source isolation tested | Exact new checker in three isolated browser sizes: three buttons, one form, local storage and zero actual external request attempts. New web release pending. | Claude: verify deployment and wider fixture matrix; preserve normal preview. |
 
-| SCAN-59 | Open — Sports Guide status and schedule reliability | Isolated synthetic read-error, timestamp and reminder checks found conditional misleading status and scheduling behavior. Ordinary access/search cases passed; no real account, fixture, payment, reminder, Telegram or incident. | Claude: private test evidence and small UI-only candidate; keep disabled forwarding sweep off, verify source of feed interruption and error recovery. |
+| SCAN-59 | Partial — freshness and timing correction published | Four valid calendar cases and three invalid-time checks pass; remaining synthetic loading/status and actual feed recovery unverified. | Claude: keep disabled forwarding off; no real feed or transaction testing. |
 
-| SCAN-60 | Open — community safety and initial age-state reliability | Isolated synthetic safety-state checks found conditional block, moderation notification and age-lock reliability concerns. Ordinary controls passed. No actual users, content, messages, account writes or live incident. | Claude: private evidence and remediation checklist; preserve user blocks and age safeguards, verify durable report delivery. |
+| SCAN-60 | Partial — blocking and repeat report correction published | Five isolated block and report cases pass; reliable alert recovery and initial age-lock safeguard remain open. | Claude: private follow-up, no real account, report or age records. |
 
-| SCAN-61 | Open — linked app recovery and discovery | Isolated pure routing matrix passed ordinary cases; malformed preview preference can interrupt selection, and some public navigation is not exposed as crawlable links. No actual sign-in, payments, records, device or live incident. | Claude: private small recovery candidate with 42 checks, preserve native gates; review link discovery/manifest metadata without changing crawler policy. |
+| SCAN-61 | Partial — preview recovery published | Ordinary routing and malformed preference regression checks pass; link-discovery/metadata concerns separate. | Claude: preserve native gates and indexing consent. |
 
 ## Resolved or verified release findings
 
