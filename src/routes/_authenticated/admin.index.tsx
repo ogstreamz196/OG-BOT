@@ -94,11 +94,15 @@ function AdminDashboard() {
           </section>
 
           <section data-boss-section="Every switch" className="scroll-mt-36 space-y-3">
-            <SectionHeading
-              title="Every switch"
-              desc="What each one does on and off, and where it lives. Tap Open to change it."
-            />
-            <EverySwitch />
+            <details>
+              <summary className="min-h-[44px] cursor-pointer py-2 text-lg">
+                Every switch
+                <span className="block text-xs text-muted-foreground">
+                  What each one does on and off, and where it lives
+                </span>
+              </summary>
+              <EverySwitch />
+            </details>
           </section>
         </div>
       </div>
@@ -142,7 +146,7 @@ const STUCK_MINUTES = 20;
 
 /** Problems worth a look right now. Counts only; each row links to where it is fixed. */
 function NeedsAttention() {
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, dataUpdatedAt, refetch } = useQuery({
     queryKey: ["boss", "needs-attention"],
     refetchInterval: 60_000,
     queryFn: async () => {
@@ -160,6 +164,8 @@ function NeedsAttention() {
           .in("status", ["pending", "processing"])
           .lt("generation_started_at", stuckBefore),
       ]);
+      const error = failed.error ?? stuck.error;
+      if (error) throw error;
       return { failed: failed.count ?? 0, stuck: stuck.count ?? 0 };
     },
   });
@@ -182,18 +188,47 @@ function NeedsAttention() {
     },
   ].filter((i) => i.count > 0);
 
+  // One sentence for the whole page, worked out from the list under it. A failed check is never "all clear".
+  const sentence = isLoading
+    ? "Checking…"
+    : isError
+      ? "The check didn't work."
+      : items.length === 0
+        ? "Nothing needs you."
+        : `${items.length} ${items.length === 1 ? "thing needs" : "things need"} you.`;
+
   return (
     <section className="space-y-3">
-      <SectionHeading title="Needs your attention" desc="Checked every minute" />
+      <SectionHeading
+        title={sentence}
+        desc={
+          dataUpdatedAt
+            ? `Songs checked at ${new Date(dataUpdatedAt).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}, then every minute`
+            : "Checked every minute"
+        }
+      />
       <div className="overflow-hidden rounded-xl border border-border bg-card/80">
         {isLoading ? (
           <div className="flex items-center gap-2 px-4 py-4 text-sm text-muted-foreground">
             <Loader2 className="h-4 w-4 animate-spin" /> Checking…
           </div>
+        ) : isError ? (
+          <div className="flex flex-wrap items-center gap-3 px-4 py-3 text-sm">
+            <AlertTriangle className="h-4 w-4 shrink-0 text-amber-400" />
+            <span className="min-w-0 flex-1">
+              There may be failed songs. Nobody knows until the check works.
+            </span>
+            <button
+              type="button"
+              onClick={() => void refetch()}
+              className="min-h-[44px] rounded-xl border border-border px-4 font-semibold transition hover:border-primary/50"
+            >
+              Check again
+            </button>
+          </div>
         ) : items.length === 0 ? (
           <div className="flex items-center gap-2 px-4 py-4 text-sm">
-            <CheckCircle2 className="h-4 w-4 text-emerald-400" /> All clear. Nothing needs you right
-            now.
+            <CheckCircle2 className="h-4 w-4 text-emerald-400" /> No failed or stuck songs.
           </div>
         ) : (
           items.map(({ key, count, label, tab, Icon }, i) => (
@@ -207,7 +242,12 @@ function NeedsAttention() {
               )}
             >
               <Icon className="h-4 w-4 shrink-0 text-amber-400" />
-              <span className="min-w-0 flex-1 text-sm">{label(count)}</span>
+              <span className="min-w-0 flex-1 text-sm">
+                {i === 0 && (
+                  <span className="block text-xs text-muted-foreground">Do this first</span>
+                )}
+                {label(count)}
+              </span>
               <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
             </Link>
           ))
