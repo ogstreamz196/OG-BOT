@@ -80,27 +80,27 @@ Claude can delegate confirmed bugs to an unclaimed agent/module, supply context 
 
 | SCAN-48 | Partial — guest gate source correction published | Independent synthetic pass and entry checks now reject missing, wrong or expired proof. Actual account journey and broader age assurance remain unverified. | Claude: keep server-side safeguards, no real user or child tests. |
 
-| SCAN-49 | Partial — native privacy fix PR open | Candidate code and tests reported; no merged/deployed phone build or device proof. | Claude: verify actual app network/upgrade and owner certification separately. |
+| SCAN-49 | Partial — website disclosure live, native builds blocked | Published disclosure verified. Six pure path-filter cases pass, conditional native initialization failure remains; no installed device/network proof. | Claude: private corrective checklist, hold certification and release pending successful builds and device verification. |
 
 | SCAN-50 | Partial — kit source correction tested | Thirteen isolated failure/confirmation cases pass on new kit source, no installed PC test. | Claude: complete release and device verification, preserve unrelated workloads. |
 
 | SCAN-51 | Partial — authorization recheck improved | Three synthetic cache checks confirm bounded refresh; consistency and revocation review remain open. No actual records or transactions. | Claude: private follow-up. |
 
-| SCAN-52 | Partial — source fix published | Exact release CI green and expiry correction present; independent full lifecycle retest and related edge publication pending. | Claude: verify without actual paid orders. |
+| SCAN-52 | Partial — code correction published and independent lifecycle tests pass | 33 exact isolated tests pass, including expired synthetic jobs and retry. Actual timed deployment and edge proof separate. | Claude: no actual paid orders or account tests. |
 
 | SCAN-53 | Resolved original code defect, published | Five isolated cleanup cases pass, including pagination of 2,100 synthetic files and failed deletion/removal paths. | Exact published revision and full CI verified; actual account journey not tested, private issue closed. |
 
-| SCAN-54 | Partial — staged swap source correction tested | Three single-failure rollback cases and success pass; interruption/recovery still requires work and installed kit verification. | Claude: private evidence; no actual PC or installation action. |
+| SCAN-54 | Partial — new kit package integrity verified | All 20 file hashes and combined fingerprint match, three single-failure rollback cases and normal swap pass; durable recovery and actual installation remain open. | Claude: private evidence, no real PC or install test. |
 
 | SCAN-55 | Resolved original code defect, published | Nineteen isolated return-path cases pass, five current entry points use the common check. | Exact live revision and full CI verified; actual sign-in/device not tested, private issue closed. |
 
 | SCAN-56 | Resolved original code defect, published | Five isolated expiry/concurrent and stale link cases pass. | Exact live revision and full CI verified; no real account, chat or message tested, private issue closed. |
 
-| SCAN-57 | Partial — control error handling published | Six isolated PC-state and write-error cases pass; operational and portal consistency verification remains. | Claude: no actual PC, trading or account tests. |
+| SCAN-57 | Partial — published portal and control regression checks pass | Ten isolated portal and six PC state/write checks pass; cache no longer doubles; actual device/control behavior remains. | Claude: no trades, actual PC or accounts. |
 
 | SCAN-58 | Partial — checker source isolation tested | Exact new checker in three isolated browser sizes: three buttons, one form, local storage and zero actual external request attempts. New web release pending. | Claude: verify deployment and wider fixture matrix; preserve normal preview. |
 
-| SCAN-59 | Partial — freshness and timing correction published | Four valid calendar cases and three invalid-time checks pass; remaining synthetic loading/status and actual feed recovery unverified. | Claude: keep disabled forwarding off; no real feed or transaction testing. |
+| SCAN-59 | Partial — freshness/timing and loading tests pass | Nine additional fake loading/status cases and calendar tests pass; malformed listing parsing and real feed recovery need review. | Claude: preserve disabled forwarding, no real transactions or reminders. |
 
 | SCAN-60 | Partial — blocking and repeat report correction published | Five isolated block and report cases pass; reliable alert recovery and initial age-lock safeguard remain open. | Claude: private follow-up, no real account, report or age records. |
 
