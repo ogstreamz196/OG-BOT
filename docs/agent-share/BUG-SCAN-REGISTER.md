@@ -98,6 +98,8 @@ Claude can delegate confirmed bugs to an unclaimed agent/module, supply context 
 
 | SCAN-57 | Open — portal/control status reliability | Isolated synthetic failure-path checks reproduced misleading status or acknowledgment during an unavailable setting read/write. No actual PC, accounts, signals, trades or stored records tested. | Claude: private evidence, distinguish confirmed state from unknown/failure; verify recovery before claiming completion. |
 
+| SCAN-58 | Open — automated test isolation | A synthetic isolated website-checker fixture found a conditional request-boundary gap. Ordinary mock storage and control tests passed; no real traffic, service, account, data, transaction or actual incident. | Claude: private reproduction and remediation checklist; preserve normal preview, enforce test-only containment. |
+
 ## Resolved or verified release findings
 
 - Native City: gateway containment, 3D plaza/pond presentation, Roll and roller-coaster layout, Pop/Tower, stable mascot keyboard focus, Puzzle Grove, Market pointer/keyboard receipt and School short-layout button bounds—verified exact CI and shipped public assets. Other native game improvements remain in their own serialized queue.
