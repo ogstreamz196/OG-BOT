@@ -37,11 +37,23 @@ Lovable secrets form (today) or the Cloudflare and Supabase dashboards
    `FREE_POLLINATIONS_API_KEY`, each with `_2`, `FREE_GEMINI_API_KEY_1`, `PAID_GEMINI_F196`). Beta must not answer the
    real Telegram or Stripe webhooks until switch day: they stay pointed at ogbot.co.uk. Nothing for GitHub: the build needs no secrets.
 
+4. **Hub sign-in** (OGSTREAMZ hub → Authentication): **URL Configuration** → Redirect URLs, add `https://beta.ogbot.co.uk/**`
+   (and `https://ogbot.co.uk/**`, `https://music.ogbot.co.uk/**` for switch day). Google is already on there.
+   **Sign In / Providers** → "Allow anonymous sign-ins" is off (checked 2026-12-27): the website's guest tracks need it on.
+   It is a setting for every app on the hub, so check the other apps' rules treat a guest as nobody first.
+
+**Where it stands, 2026-12-27:** beta.ogbot.co.uk answers 530 (Cloudflare knows the address, nothing is running behind it), so
+step 2 on the Intel is what's missing. The Intel build is published and current.
+
 ### Still Claude's (step 4, Lovable-only pieces to replace)
 
-- `LOVABLE_API_KEY` (Lovable's AI gateway) and `LOVABLE_SEND_URL` / `src/routes/lovable/email` (login emails):
-  swap for the shared free AI keys and Resend.
-- `@lovable.dev/cloud-auth-js` (Google sign-in) → the hub's own Google sign-in.
+- [x] Lovable's AI gateway: gone from the code (checked 2026-12-27). `LOVABLE_API_KEY` is only the connector gateway's
+  fallback now, unused once each service's own key is in `site.env`.
+- [x] Google sign-in (2026-12-27): `src/integrations/supabase/hub-auth.ts`. A site built with `VITE_DB_SCHEMA=og_bot` (the
+  Intel build) uses the hub's own Google sign-in; Lovable's site still uses Lovable's. New members' profiles come from
+  `bootstrapUser`, so `ensure_member()` isn't needed in the browser.
+- Login emails: on the hub Supabase sends them itself, so `src/routes/lovable/email` is simply unused there. Needs Resend's
+  SMTP details in the hub's dashboard (the Boss's click below); until then Supabase's own sender allows only a few an hour.
 - The cron jobs in Lovable's database (pg_cron → site routes) → the Intel engine, Cloudflare cron as the fallback.
 - Song files in Lovable's storage → R2.
 
