@@ -17,6 +17,7 @@ import {
   uuidFromHex,
   type AppEntry,
 } from "./og-cash";
+import { creditRefund, refundRefs } from "./cash-refund.server";
 import { isBossUser } from "./boss-role";
 
 type Admin = any;
@@ -162,38 +163,38 @@ export async function cashRefund(
   const order = cleanOrderId(input.order_id);
   if (!order) return { ok: false as const, reason: "bad_order_id" };
   const reference = refOf(app.id, order);
-  const { data: spent } = await admin
+  const { data: spent, error } = await admin
     .from("coin_transactions")
     .select("user_id, amount")
     .eq("reference", reference)
     .eq("type", "generation")
-    .limit(1);
+    .limit(2);
+  if (error || spent?.length > 1) return { ok: false as const, reason: "failed" };
   const row = (spent as { user_id: string; amount: number }[] | null)?.[0];
-  if (!row) return { ok: false as const, reason: "no_such_order" };
-  const refundRef = `ogcash-refund:${reference}`;
-  const { data: back } = await admin
-    .from("coin_transactions")
-    .select("id")
-    .eq("reference", refundRef)
-    .limit(1);
-  if (Array.isArray(back) && back.length)
+  if (!row || !(row.amount < 0)) return { ok: false as const, reason: "no_such_order" };
+  try {
+    const refundedBefore = await hasRefund(admin, row.user_id, reference);
+    const result = refundedBefore
+      ? { refunded: false, balance: undefined }
+      : await creditRefund(admin.rpc.bind(admin), row.user_id, -row.amount, reference);
     return {
       ok: true as const,
-      refunded: false,
-      balance: (await balanceOf(admin, row.user_id)) ?? 0,
+      refunded: result.refunded,
+      balance: result.balance ?? (await balanceOf(admin, row.user_id)) ?? 0,
     };
-  const { data, error } = await admin.rpc("credit_coin_transaction", {
-    _user_id: row.user_id,
-    _amount: Math.abs(Number(row.amount)),
-    _type: "refund",
-    _reference: refundRef,
-  });
-  if (error) return { ok: false as const, reason: "failed" };
-  return {
-    ok: true as const,
-    refunded: true,
-    balance: Number((data as { balance?: number } | null)?.balance ?? 0),
-  };
+  } catch {
+    return { ok: false as const, reason: "failed" };
+  }
+}
+
+async function hasRefund(admin: Admin, user: string, reference: string) {
+  const { data, error } = await admin
+    .from("coin_transactions")
+    .select("id")
+    .eq("user_id", user)
+    .in("reference", refundRefs(user, reference));
+  if (error || !data) throw new Error("Refund check failed");
+  return data.length > 0;
 }
 
 /* ── Pay page receipts ─────────────────────────────────────────────────────── */
@@ -273,13 +274,20 @@ export async function claimReceipt(
     return { ok: false as const, reason: "bad_receipt" };
   // Paid and not refunded?
   const reference = refOf(app.id, r.o);
-  const { data: rows } = await admin
+  const { data: rows, error: lookupError } = await admin
     .from("coin_transactions")
-    .select("type")
-    .in("reference", [reference, `ogcash-refund:${reference}`]);
-  const types = ((rows as { type: string }[] | null) ?? []).map((x) => x.type);
-  if (!types.includes("generation") || types.includes("refund"))
+    .select("user_id, amount")
+    .eq("type", "generation")
+    .eq("reference", reference)
+    .limit(2);
+  if (lookupError || rows?.length !== 1 || rows[0].amount !== -r.u)
     return { ok: false as const, reason: "not_paid" };
+  try {
+    if (await hasRefund(admin, rows[0].user_id, reference))
+      return { ok: false as const, reason: "not_paid" };
+  } catch {
+    return { ok: false as const, reason: "not_paid" };
+  }
   // Once only: the marker row's key is unique.
   const { error } = await admin.from("site_content").insert({
     key: `cash.claimed.${app.id}.${sha(r.o).slice(0, 32)}`,
