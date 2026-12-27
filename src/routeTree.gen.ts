@@ -86,6 +86,7 @@ import { Route as AuthenticatedBuyCoinsIndexRouteImport } from './routes/_authen
 import { Route as AuthenticatedBuyCoinsReturnRouteImport } from './routes/_authenticated/buy-coins.return'
 import { Route as AuthenticatedLibrarySongIdRouteImport } from './routes/_authenticated/library.$songId'
 import { Route as ApiPublicBossAlertRouteImport } from './routes/api/public/boss-alert'
+import { Route as ApiPublicCashProofRouteImport } from './routes/api/public/cash-proof'
 import { Route as ApiPublicCopierAppRouteImport } from './routes/api/public/copier-app'
 import { Route as ApiPublicCopierConnectRouteImport } from './routes/api/public/copier-connect'
 import { Route as ApiPublicCopierLinkRouteImport } from './routes/api/public/copier-link'
@@ -528,6 +529,11 @@ const ApiPublicBossAlertRoute = ApiPublicBossAlertRouteImport.update({
   path: '/api/public/boss-alert',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicCashProofRoute = ApiPublicCashProofRouteImport.update({
+  id: '/api/public/cash-proof',
+  path: '/api/public/cash-proof',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicCopierAppRoute = ApiPublicCopierAppRouteImport.update({
   id: '/api/public/copier-app',
   path: '/api/public/copier-app',
@@ -782,6 +788,7 @@ export interface FileRoutesByFullPath {
   '/buy-coins/return': typeof AuthenticatedBuyCoinsReturnRoute
   '/library/$songId': typeof AuthenticatedLibrarySongIdRoute
   '/api/public/boss-alert': typeof ApiPublicBossAlertRoute
+  '/api/public/cash-proof': typeof ApiPublicCashProofRoute
   '/api/public/copier-app': typeof ApiPublicCopierAppRoute
   '/api/public/copier-connect': typeof ApiPublicCopierConnectRoute
   '/api/public/copier-link': typeof ApiPublicCopierLinkRoute
@@ -893,6 +900,7 @@ export interface FileRoutesByTo {
   '/buy-coins/return': typeof AuthenticatedBuyCoinsReturnRoute
   '/library/$songId': typeof AuthenticatedLibrarySongIdRoute
   '/api/public/boss-alert': typeof ApiPublicBossAlertRoute
+  '/api/public/cash-proof': typeof ApiPublicCashProofRoute
   '/api/public/copier-app': typeof ApiPublicCopierAppRoute
   '/api/public/copier-connect': typeof ApiPublicCopierConnectRoute
   '/api/public/copier-link': typeof ApiPublicCopierLinkRoute
@@ -1006,6 +1014,7 @@ export interface FileRoutesById {
   '/_authenticated/buy-coins/return': typeof AuthenticatedBuyCoinsReturnRoute
   '/_authenticated/library/$songId': typeof AuthenticatedLibrarySongIdRoute
   '/api/public/boss-alert': typeof ApiPublicBossAlertRoute
+  '/api/public/cash-proof': typeof ApiPublicCashProofRoute
   '/api/public/copier-app': typeof ApiPublicCopierAppRoute
   '/api/public/copier-connect': typeof ApiPublicCopierConnectRoute
   '/api/public/copier-link': typeof ApiPublicCopierLinkRoute
@@ -1119,6 +1128,7 @@ export interface FileRouteTypes {
     | '/buy-coins/return'
     | '/library/$songId'
     | '/api/public/boss-alert'
+    | '/api/public/cash-proof'
     | '/api/public/copier-app'
     | '/api/public/copier-connect'
     | '/api/public/copier-link'
@@ -1230,6 +1240,7 @@ export interface FileRouteTypes {
     | '/buy-coins/return'
     | '/library/$songId'
     | '/api/public/boss-alert'
+    | '/api/public/cash-proof'
     | '/api/public/copier-app'
     | '/api/public/copier-connect'
     | '/api/public/copier-link'
@@ -1342,6 +1353,7 @@ export interface FileRouteTypes {
     | '/_authenticated/buy-coins/return'
     | '/_authenticated/library/$songId'
     | '/api/public/boss-alert'
+    | '/api/public/cash-proof'
     | '/api/public/copier-app'
     | '/api/public/copier-connect'
     | '/api/public/copier-link'
@@ -1418,6 +1430,7 @@ export interface RootRouteChildren {
   DotlovableOauthConsentRoute: typeof DotlovableOauthConsentRoute
   Char91DotmcpChar93InvokeToolToolRoute: typeof Char91DotmcpChar93InvokeToolToolRoute
   ApiPublicBossAlertRoute: typeof ApiPublicBossAlertRoute
+  ApiPublicCashProofRoute: typeof ApiPublicCashProofRoute
   ApiPublicCopierAppRoute: typeof ApiPublicCopierAppRoute
   ApiPublicCopierConnectRoute: typeof ApiPublicCopierConnectRoute
   ApiPublicCopierLinkRoute: typeof ApiPublicCopierLinkRoute
@@ -1986,6 +1999,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicBossAlertRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/cash-proof': {
+      id: '/api/public/cash-proof'
+      path: '/api/public/cash-proof'
+      fullPath: '/api/public/cash-proof'
+      preLoaderRoute: typeof ApiPublicCashProofRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/copier-app': {
       id: '/api/public/copier-app'
       path: '/api/public/copier-app'
@@ -2370,6 +2390,7 @@ const rootRouteChildren: RootRouteChildren = {
   DotlovableOauthConsentRoute: DotlovableOauthConsentRoute,
   Char91DotmcpChar93InvokeToolToolRoute: Char91DotmcpChar93InvokeToolToolRoute,
   ApiPublicBossAlertRoute: ApiPublicBossAlertRoute,
+  ApiPublicCashProofRoute: ApiPublicCashProofRoute,
   ApiPublicCopierAppRoute: ApiPublicCopierAppRoute,
   ApiPublicCopierConnectRoute: ApiPublicCopierConnectRoute,
   ApiPublicCopierLinkRoute: ApiPublicCopierLinkRoute,

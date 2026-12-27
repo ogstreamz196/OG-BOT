@@ -453,6 +453,11 @@ merged work, not open work.
 
 ## Log
 
+### 2026-12-27 · Pocket Claude · #697 A read-only O.G CA$H ledger for OG Apps
+The owner's new app manager (apps.ogbot.co.uk, HUB-1 in the shared notes) keeps a sealed copy of every O.G CA$H record, so a
+changed, missing or doubled one shows up. It reads through `/api/public/cash-proof` (hub admin key, like gaffer-check). Members
+and payment references leave only as one-way hashes (`src/lib/cash-proof.ts`). It can't write anything. No migration.
+
 - **Boss's Claude · 2026-12-27 · #696** · The Intel site updater can download its builds from a private repo: `GITHUB_UPDATE_KEY` in site.env (read-only, OG-BOT only) goes through GitHub's API; without a key it still uses the public link. The website process never receives the key. Setup copies the files next to it instead of downloading them. The PC keeps its old `C:\OG-SITE\site-server.mjs` until setup is run there once: do that before the repo goes private. Not tested on the Intel or against a private repo.
 
 ### 2026-12-27 · Boss's Claude · #694 The phone app only promises what it has
