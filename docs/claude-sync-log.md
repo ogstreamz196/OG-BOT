@@ -5,6 +5,8 @@ add to it before merging. See `CLAUDE.md` for the routine.
 
 ## In progress
 
+- Codex Cloud · codex/cash-safety · CODEX-1 refunds, songs permissions draft and video review.
+
 <!-- One line per open task: who · branch · what · files it touches -->
 
 
