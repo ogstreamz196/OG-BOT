@@ -163,7 +163,7 @@ not built yet; the newest hand-over goes first. Formerly "Planned". -->
 <!-- Whoever finishes a session updates this so the other Claude can pick up. -->
 
 - **Signals are switched off (2026-12-27, #689):** posting off and the copier paused, so the PC makes no price, news or
-  practice calls until the Boss turns posting back on. Any new repeating signal job must check `signals-off.server.ts`.
+  practice calls until the Boss turns posting back on (#690: it also reads its settings from its own memory). Any new repeating signal job must check `signals-off.server.ts`.
 
 - **OG Music on Google Play (2026-12-26, #683, #684):** on Internal testing (1.0.0). Six products live in Play and linked in
   RevenueCat, listing saved as a draft (`SUB-APPS/og-music/store/LISTING.md`). Left for the Boss: reviewer login, content
@@ -446,6 +446,13 @@ merged work, not open work.
   progress).
 
 ## Log
+
+### 2026-12-27 · Boss's Claude · #690 The engine reads its settings from the PC, daily copies while off
+The Boss: "move the signal engine fully to my intel it doesnt need to query database, just the odd daily synch". Measured
+before: about 35 cloud requests every 22 seconds (some 137,000 a day), most of them the same settings read again. New
+`settings-mirror.ts` (details in AGENTS.md); trade reads, scans and copies rest while signals are off. Live signals and trades
+stay in the cloud, because members' apps read them. The Telegram card says "Signals are off, so nothing is being scanned"
+instead of warning that the scan stopped. No migration.
 
 ### 2026-12-27 · Boss's Claude · #689 Signals off means off; CoDUB checks every 10 minutes
 The Boss, after Supabase said its free allowance was used up (1.08 million hub function calls of 500,000): "dont do any

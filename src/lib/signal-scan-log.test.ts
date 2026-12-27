@@ -58,6 +58,7 @@ describe("scan log", () => {
         ]),
       );
     const lines = scanStatus(log, NOW);
+    expect(scanStatus(log, NOW, false).at(-1)).toBe("Signals are off, so nothing is being scanned.");
     expect(lines[0]).toMatch(/Last signal: none/);
     expect(lines.join("\n")).toMatch(/Best: BTCUSD 5m at 60%/);
     expect(lines.join("\n")).toMatch(/Last hour, mostly: setup under the confidence floor \(20\)/);

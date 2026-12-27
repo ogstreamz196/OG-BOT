@@ -864,7 +864,7 @@ export async function loadBoard(admin: Admin, now = Date.now()): Promise<Board |
       rebate,
       month: monthNet,
     };
-    return { group: cfg.group, status: scanStatus(log, now), account, frameMax: cfg.frameMax };
+    return { group: cfg.group, status: scanStatus(log, now, cfg.group.posting), account, frameMax: cfg.frameMax };
   } catch {
     return undefined;
   }
