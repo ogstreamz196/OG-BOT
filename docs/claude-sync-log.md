@@ -453,6 +453,8 @@ merged work, not open work.
 
 ## Log
 
+- **Boss's Claude · 2026-12-27 · branch `claude/private-site-updater`** · The Intel site updater can download its builds from a private repo: `GITHUB_UPDATE_KEY` in site.env (read-only, OG-BOT only) goes through GitHub's API; without a key it still uses the public link. The website process never receives the key. Setup copies the files next to it instead of downloading them. The PC keeps its old `C:\OG-SITE\site-server.mjs` until setup is run there once: do that before the repo goes private. Not tested on the Intel or against a private repo.
+
 ### 2026-12-27 · Boss's Claude · #694 The phone app only promises what it has
 The phone app is the under-18 version, but its welcome page, home and PRO screens still sold the Battle Zone, O.G CA$H for every
 hit and Foul Mouth. In the app they now say "Cuss OG B0T: private chat, no swearing" (`src/lib/app-cuss-copy.ts`). The website's
