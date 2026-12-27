@@ -102,6 +102,8 @@ Claude can delegate confirmed bugs to an unclaimed agent/module, supply context 
 
 | SCAN-59 | Open — Sports Guide status and schedule reliability | Isolated synthetic read-error, timestamp and reminder checks found conditional misleading status and scheduling behavior. Ordinary access/search cases passed; no real account, fixture, payment, reminder, Telegram or incident. | Claude: private test evidence and small UI-only candidate; keep disabled forwarding sweep off, verify source of feed interruption and error recovery. |
 
+| SCAN-60 | Open — community safety and initial age-state reliability | Isolated synthetic safety-state checks found conditional block, moderation notification and age-lock reliability concerns. Ordinary controls passed. No actual users, content, messages, account writes or live incident. | Claude: private evidence and remediation checklist; preserve user blocks and age safeguards, verify durable report delivery. |
+
 ## Resolved or verified release findings
 
 - Native City: gateway containment, 3D plaza/pond presentation, Roll and roller-coaster layout, Pop/Tower, stable mascot keyboard focus, Puzzle Grove, Market pointer/keyboard receipt and School short-layout button bounds—verified exact CI and shipped public assets. Other native game improvements remain in their own serialized queue.
