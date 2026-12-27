@@ -20,7 +20,12 @@ export type SubAppSignals = {
 function cookieValue(cookie: string | null | undefined, name: string): string | null {
   for (const part of (cookie ?? "").split(";")) {
     const [k, ...v] = part.trim().split("=");
-    if (k === name) return decodeURIComponent(v.join("="));
+    if (k !== name) continue;
+    try {
+      return decodeURIComponent(v.join("="));
+    } catch {
+      return null; // a damaged cookie is no preview, not a broken page
+    }
   }
   return null;
 }
@@ -90,6 +95,7 @@ export function mainSiteRedirect(
   // The phone app is only this app: the rest of OG B0T isn't in it, and signing in is per address.
   if (s.native) return null;
   const path = s.pathname.replace(/\/+$/, "") || "/";
-  if (!app.features.mainShell || (s.hostname ?? "").toLowerCase() !== app.host || path === "/") return null;
+  if (!app.features.mainShell || (s.hostname ?? "").toLowerCase() !== app.host || path === "/")
+    return null;
   return `https://ogbot.co.uk${path}${s.search ?? ""}`;
 }

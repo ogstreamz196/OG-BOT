@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Capacitor } from "@capacitor/core";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
+import { sameSitePath } from "@/lib/safe-next";
 import { Button } from "@/components/ui/button";
 
 export function AppReturn() {
@@ -34,7 +35,7 @@ export function AppReturn() {
   const raw =
     typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("next") : null;
   // Signed in: straight to the Music hub (its red Create button), unless a page asked.
-  const next = raw?.startsWith("/") && !raw.startsWith("//") ? raw : "/library";
+  const next = sameSitePath(raw) ?? "/library";
 
   useEffect(() => {
     if (native && session) window.location.replace(next);

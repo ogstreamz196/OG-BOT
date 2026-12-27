@@ -44,6 +44,7 @@ export async function pcPanel(admin: Admin, ask?: "shutdown" | "restart"): Promi
   const lines = [
     "🖥️ OG SIGNAL ENGINE",
     engineSummary(b, s.stopped, s.paired),
+    s.stopKnown ? "" : "⚠️ Couldn't read whether the connection is on or off. Tap Refresh.",
     `Last heartbeat: ${ago(b?.at)}`,
     b?.scan ? `Scan: ${ago(b.scan.at)}${b.scan.ok ? "" : " ⚠️ failed"}` : "",
     b?.watch ? `Watch: ${ago(b.watch.at)}${b.watch.ok ? "" : " ⚠️ failed"}` : "",

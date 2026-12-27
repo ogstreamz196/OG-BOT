@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { sameSitePath } from "@/lib/safe-next";
 
 /**
  * In the Android app, when the phone browser hands an ogbot.co.uk link back
@@ -22,8 +23,7 @@ export function NativeAppLinkBridge() {
               u.pathname !== "/app-return"
             )
               return;
-            const next = u.searchParams.get("next");
-            const destination = next?.startsWith("/") && !next.startsWith("//") ? next : "/";
+            const destination = sameSitePath(u.searchParams.get("next")) ?? "/";
             const accessToken = u.searchParams.get("access_token");
             const refreshToken = u.searchParams.get("refresh_token");
             if (accessToken && refreshToken) {

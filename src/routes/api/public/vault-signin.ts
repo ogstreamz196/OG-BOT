@@ -92,7 +92,8 @@ export const Route = createFileRoute("/api/public/vault-signin")({
           fail(email);
           return json({ ok: false, action: "wrong_password" }, 401);
         }
-        const linkCode = `t_${randomBytes(16).toString("hex")}`;
+        const { newLinkToken } = await import("@/lib/telegram-link-token");
+        const linkCode = newLinkToken();
         await db.from("profiles").update({ telegram_link_token: linkCode }).eq("id", made.user.id);
         return json({
           ok: true,

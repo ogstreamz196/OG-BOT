@@ -2,6 +2,7 @@ import { createHmac } from "crypto";
 import {
   attemptId,
   filmPath,
+  FORGET,
   jobPath,
   markPath,
   offerPath,
@@ -18,6 +19,7 @@ import {
   type VideoLook,
 } from "./insult-video";
 
+export const TOO_LONG = "It took too long to make.";
 const PRO_ROLES = ["vip", "admin", "boss", "dev"];
 
 /**
@@ -123,7 +125,7 @@ export type VideoView = {
 
 export async function viewJob(admin: any, user: string, song: string): Promise<VideoView> {
   let j = await readJob(admin, user, song);
-  if (j && overdue(j)) j = await endJob(admin, j, "failed", "It took too long to make.");
+  if (j && overdue(j)) j = await endJob(admin, j, "failed", TOO_LONG);
   if (!j) return { state: "none", pct: 0, note: "", url: null };
   if ((waiting(j.state) || j.state === "done") && (await payment(admin, user, j.ref)) !== "paid")
     return { state: "cancelled", pct: 0, note: "", url: null };
@@ -210,21 +212,91 @@ export async function cancelVideo(admin: any, user: string, song: string): Promi
   return endJob(admin, j, "cancelled", "");
 }
 
-/** A deleted account's videos go with it. Never stops the deletion. */
-export async function forgetVideos(admin: any, user: string): Promise<void> {
-  try {
-    const { data } = await store(admin).list(`insult-videos/${user}`, { limit: 1000 });
-    const names = ((data ?? []) as { name: string }[]).map((f) => f.name);
-    if (!names.length) return;
-    await store(admin).remove([
-      ...names.map((n) => `insult-videos/${user}/${n}`),
-      ...names
-        .filter((n) => n.endsWith(".json"))
-        .flatMap((n) => [`${QUEUE}/${user}_${n}`, `${OFFERS}/${user}_${n}`]),
-    ]);
-  } catch (e) {
-    console.warn("videos not removed", (e as Error).message);
+const forgetPath = (user: string) => `${FORGET}/${user}.json`;
+/** Longer than an upload link lives, so a film the Forge was still sending is caught as well. */
+const FORGET_FOR_MS = 3 * 3_600_000;
+
+/** Every video file of one account, however many. Throws when they can't be listed. */
+async function videoFiles(admin: any, user: string): Promise<string[]> {
+  const names: string[] = [];
+  for (let offset = 0; ; offset += 1000) {
+    const { data, error } = await store(admin).list(`insult-videos/${user}`, {
+      limit: 1000,
+      offset,
+    });
+    if (error) throw new Error("The videos couldn't be listed.");
+    names.push(...((data ?? []) as { name: string }[]).map((f) => f.name));
+    if ((data ?? []).length < 1000) break;
   }
+  return [
+    ...names.map((n) => `insult-videos/${user}/${n}`),
+    ...names
+      .filter((n) => n.endsWith(".json"))
+      .flatMap((n) => [`${QUEUE}/${user}_${n}`, `${OFFERS}/${user}_${n}`]),
+  ];
+}
+
+async function removeVideos(admin: any, user: string): Promise<void> {
+  const files = await videoFiles(admin, user);
+  for (let i = 0; i < files.length; i += 500) {
+    const { error } = await store(admin).remove(files.slice(i, i + 500));
+    if (error) throw new Error("The videos couldn't be removed.");
+  }
+}
+
+/**
+ * Deletes an account, and its videos with it. The account goes first, so a deletion that fails loses nothing; a note is
+ * left before that, so files that can't be removed now are removed by the timed job (finishForgetting).
+ */
+export async function deleteAccountAndVideos(admin: any, user: string): Promise<void> {
+  const files = await videoFiles(admin, user).catch(() => {
+    throw new Error("The account couldn't be deleted just now. Nothing was removed. Try again.");
+  });
+  if (files.length) await put(admin, forgetPath(user), {});
+  const { error } = await admin.auth.admin.deleteUser(user);
+  if (error) {
+    if (files.length) await store(admin).remove([forgetPath(user)]);
+    throw new Error(error.message);
+  }
+  if (files.length)
+    await removeVideos(admin, user).catch((e) =>
+      console.error("videos left for the timed job", (e as Error).message),
+    );
+}
+
+/** The timed job: removes what's left of deleted accounts' videos. Never touches an account that still exists. */
+export async function finishForgetting(admin: any, now = Date.now()): Promise<number> {
+  const { data, error } = await store(admin).list(FORGET, { limit: 100 });
+  if (error) throw new Error("The list of deleted accounts couldn't be read.");
+  let done = 0;
+  for (const f of (data ?? []) as { name: string; created_at?: string }[]) {
+    const user = /^([0-9a-f-]{36})\.json$/.exec(f.name)?.[1];
+    if (!user) continue;
+    const { data: found, error: gone } = await admin.auth.admin.getUserById(user);
+    if (found?.user || gone?.status !== 404) continue;
+    try {
+      await removeVideos(admin, user);
+      if (now - Date.parse(f.created_at ?? "") > FORGET_FOR_MS) {
+        const { error: kept } = await store(admin).remove([forgetPath(user)]);
+        if (!kept) done++;
+      }
+    } catch (e) {
+      console.error("videos still to remove", (e as Error).message);
+    }
+  }
+  return done;
+}
+
+/** Ends the orders that waited too long and gives the O.G CA$H back, whether or not the member comes back to look. */
+export async function endOverdue(admin: any, now = Date.now()): Promise<number> {
+  let ended = 0;
+  for (const j of await queuedJobs(admin)) {
+    if (!overdue(j, now)) continue;
+    await endJob(admin, j, "failed", TOO_LONG)
+      .then(() => ended++)
+      .catch((e) => console.error("overdue video not refunded yet", (e as Error).message));
+  }
+  return ended;
 }
 
 /** The member offers a finished video for our channel, or takes the offer back. Nothing is posted by itself. */

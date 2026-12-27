@@ -25,26 +25,15 @@ import {
   ArenaTyping,
   heatTier,
 } from "@/components/battle/Arena";
-import { newId } from "@/lib/copy-text";
+import { guestAdultPass } from "@/hooks/use-age";
+import { guestId as deviceGuestId } from "@/lib/guest-id";
 
-const GUEST_KEY = "og-guest-id";
 const CLEARED_KEY = "og-guest-cleared-at";
 const HIDDEN_KEY = "og-bz-hidden";
 
 function useGuestId() {
   const [id, setId] = useState<string | null>(null);
-  useEffect(() => {
-    try {
-      let g = localStorage.getItem(GUEST_KEY);
-      if (!g) {
-        g = newId();
-        localStorage.setItem(GUEST_KEY, g);
-      }
-      setId(g);
-    } catch {
-      setId(newId());
-    }
-  }, []);
+  useEffect(() => setId(deviceGuestId()), []);
   return id;
 }
 
@@ -98,13 +87,14 @@ export function GuestBattle({ onNeedAccount }: { onNeedAccount: () => void }) {
 
   const { data, isLoading } = useQuery({
     queryKey: ["guest-battle", guestId],
-    queryFn: () => listFn({ data: { guestId: guestId!, adult: true } }),
+    queryFn: () => listFn({ data: { guestId: guestId!, pass: guestAdultPass() ?? "" } }),
     enabled: !!guestId,
     refetchInterval: 8000,
   });
   const { data: extras, isLoading: extrasLoading } = useQuery({
     queryKey: ["guest-battle-extras"],
-    queryFn: () => extrasFn(),
+    queryFn: () => extrasFn({ data: { guestId: guestId!, pass: guestAdultPass() ?? "" } }),
+    enabled: !!guestId,
     staleTime: 60_000,
   });
 
@@ -153,7 +143,7 @@ export function GuestBattle({ onNeedAccount }: { onNeedAccount: () => void }) {
     const content = text.trim();
     setSending(true);
     try {
-      const res = await postFn({ data: { guestId, content, adult: true } });
+      const res = await postFn({ data: { guestId, content, pass: guestAdultPass() ?? "" } });
       if (!res.ok) {
         if (res.reason === "limit") onNeedAccount();
         else toast("OG B0T's swamped — try again in a minute.");

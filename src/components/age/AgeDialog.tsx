@@ -14,8 +14,9 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { supabase } from "@/integrations/supabase/client";
 import { AGE_CLOSED, ASK_AGE, saveGuestAge, useAge } from "@/hooks/use-age";
-import { cleanBirthday, recordFor } from "@/lib/age-mode";
-import { setMyAge } from "@/lib/age.functions";
+import { cleanBirthday } from "@/lib/age-mode";
+import { setGuestAge, setMyAge } from "@/lib/age.functions";
+import { guestId } from "@/lib/guest-id";
 
 const LATER_KEY = "og:age-later";
 const FIELDS = [
@@ -31,6 +32,7 @@ const FIELDS = [
 export function AgeDialog({ auto = false }: { auto?: boolean }) {
   const { band, guest, ready } = useAge();
   const save = useServerFn(setMyAge);
+  const saveGuest = useServerFn(setGuestAge);
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [v, setV] = useState({ d: "", m: "", y: "" });
@@ -69,8 +71,11 @@ export function AgeDialog({ auto = false }: { auto?: boolean }) {
     if (!b) return void toast.error("That date doesn't look right.");
     setBusy(true);
     try {
-      if (guest) saveGuestAge(recordFor(b));
-      else {
+      if (guest) {
+        const id = guestId();
+        const { record, pass } = await saveGuest({ data: { ...b, guestId: id } });
+        saveGuestAge(record, pass, id);
+      } else {
         const { result } = await save({ data: b });
         await supabase.auth.refreshSession();
         if (result === "locked")

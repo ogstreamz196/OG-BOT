@@ -32,6 +32,7 @@ import { onHub, signInOnHub } from "@/integrations/supabase/hub-auth";
 import { getDeviceId } from "@/lib/device-id";
 import { checkDeviceAccountAllowed } from "@/lib/device-limit.functions";
 import { supabase } from "@/integrations/supabase/client";
+import { sameSitePath } from "@/lib/safe-next";
 import { toast } from "sonner";
 import { ogBotLogo } from "@/assets/ogbot-logo";
 import { modeArt } from "@/assets/mode-art";
@@ -129,10 +130,8 @@ const PENDING_REF_KEY = "og_pending_ref";
 
 function safeRelativeNext(): string | null {
   if (typeof window === "undefined") return null;
-  const raw = new URLSearchParams(window.location.search).get("next");
+  const raw = sameSitePath(new URLSearchParams(window.location.search).get("next"));
   if (!raw) return null;
-  // Same-origin relative path only.
-  if (!raw.startsWith("/") || raw.startsWith("//")) return null;
   // Legacy or auth-only paths would 404 or loop after sign-in — send home.
   const path = raw.split(/[?#]/)[0].replace(/\/+$/, "").toLowerCase();
   const legacy = [

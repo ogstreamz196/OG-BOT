@@ -139,7 +139,19 @@ export const Route = createFileRoute("/api/public/sports-guide-reminders")({
         } catch (e) {
           console.error("[vip] expiry reminders failed", e);
         }
-        return Response.json({ ok: true, sent, removed, expired, vipReminded });
+        // Insult videos, once an hour: refund orders that waited too long, and finish clearing deleted accounts' files.
+        const { cached } = await import("@/lib/server-cache");
+        const videos = await cached("video-housekeeping", 3_600_000, async () => {
+          const v = await import("@/lib/insult-video.server");
+          return {
+            ended: await v.endOverdue(supabaseAdmin),
+            cleared: await v.finishForgetting(supabaseAdmin),
+          };
+        }).catch((e) => {
+          console.error("[videos] housekeeping failed", e);
+          return null;
+        });
+        return Response.json({ ok: true, sent, removed, expired, vipReminded, videos });
       },
     },
   },

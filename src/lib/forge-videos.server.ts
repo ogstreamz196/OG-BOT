@@ -1,10 +1,11 @@
 // The members' insult videos, for OFFLINE FORGE to make. Same door as the owner's songs (forge-songs.server.ts):
 // only the owner's own Forge sign-in gets in. No email or name is ever sent; a job is a song and its words.
 import { forgeHeaders, forgeOwner, LINK_SECONDS } from "./forge-songs.server";
-import { endJob, payment, queuedJobs, readJob, saveJob } from "./insult-video.server";
+import { endJob, payment, queuedJobs, readJob, saveJob, TOO_LONG } from "./insult-video.server";
 import {
   attemptId,
   filmPath,
+  overdue,
   readMark,
   VIDEO_BUCKET,
   VIDEO_SECONDS,
@@ -35,6 +36,10 @@ export async function answerForgeVideos(
     const who = readMark(`${ask.id}.json`);
     const j = who && (await readJob(admin, who.user, who.song, who.n));
     if (!j || !waiting(j.state)) return say({ error: "That video isn't waiting any more." }, 409);
+    if (overdue(j)) {
+      await endJob(admin, j, "failed", TOO_LONG);
+      return say({ error: "That video waited too long, so it was refunded." }, 409);
+    }
     if (ask.action === "fail") {
       await endJob(admin, j, "failed", "The engine couldn't make this one.");
       return say({ ok: true });
@@ -74,7 +79,15 @@ export async function answerForgeVideos(
 }
 
 async function forgeList(admin: any) {
-  const jobs = await queuedJobs(admin);
+  const jobs = [];
+  for (const j of await queuedJobs(admin)) {
+    // Too old to start: the O.G CA$H goes back instead.
+    if (overdue(j))
+      await endJob(admin, j, "failed", TOO_LONG).catch((e) =>
+        console.error("overdue video not refunded yet", (e as Error).message),
+      );
+    else jobs.push(j);
+  }
   if (!jobs.length) return [];
   const { fullSongUrls } = await import("./song-audio.server");
   const { data, error } = await admin

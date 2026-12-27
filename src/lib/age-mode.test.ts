@@ -70,7 +70,7 @@ describe("the under-18 and 18+ versions", () => {
   it("the server guards the shared room and never streams unchecked words to under-18s", () => {
     const room = readFileSync("src/lib/community.functions.ts", "utf8");
     expect(room.match(/await adultsOnly\(/g)?.length).toBe(3);
-    expect(room.match(/guestAdult\(d\?\.adult\)/g)?.length).toBe(2);
+    expect(room.match(/await guestAdult\(data\.guestId, data\.pass\);/g)?.length).toBe(3);
     expect(readFileSync("src/lib/og-chat.server.ts", "utf8")).toContain(
       "if (!savage) onDelta = undefined",
     );

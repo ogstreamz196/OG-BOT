@@ -14,6 +14,8 @@ export async function sendTelegramText(chatId: number, html: string): Promise<bo
 export function eventInstant(postedAtIso: string, hhmm: string): Date {
   const [h, m] = hhmm.split(":").map(Number);
   const posted = new Date(postedAtIso);
+  if (Number.isNaN(posted.getTime()) || !(h >= 0 && h < 24 && m >= 0 && m < 60))
+    throw new Error("This post has no kick-off time we can read");
   const londonDate = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/London" }).format(posted);
   const build = (dateStr: string) => {
     // Interpret as London time by measuring the offset at that moment.
@@ -31,7 +33,12 @@ export function eventInstant(postedAtIso: string, hhmm: string): Date {
     return new Date(guess.getTime() - offsetH * 3600_000);
   };
   let at = build(londonDate);
-  if (at.getTime() < posted.getTime() - 3600_000) at = new Date(at.getTime() + 24 * 3600_000);
+  if (at.getTime() < posted.getTime() - 3600_000) {
+    // The next day's date, not 24 hours on: the clocks can change in between.
+    const next = new Date(`${londonDate}T12:00:00Z`);
+    next.setUTCDate(next.getUTCDate() + 1);
+    at = build(next.toISOString().slice(0, 10));
+  }
   return at;
 }
 

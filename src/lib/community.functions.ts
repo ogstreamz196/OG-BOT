@@ -813,9 +813,10 @@ export const claimGuestBattleMessages = createServerFn({ method: "POST" })
 
 export const GUEST_MESSAGE_LIMIT = 5;
 
-/** A visitor's age group is on their device (use-age.ts), so the page has to say they're 18+. */
-function guestAdult(v: unknown): void {
-  if (v !== true) throw new Error("The Battle Zone isn't available here.");
+/** Visitors need the pass the server gave them with their date of birth; the page's word isn't enough. */
+async function guestAdult(guestId: string, pass: string): Promise<void> {
+  const { guestPassOk } = await import("./guest-age.server");
+  if (!guestPassOk(guestId, pass)) throw new Error("The Battle Zone isn't available here.");
 }
 
 function guestIdSchema(v: unknown): string {
@@ -837,11 +838,12 @@ async function guestSince(admin: any, guestId: string): Promise<string> {
 
 /** Public: guest view of the Battle Zone from their first message onward. */
 export const listGuestBattleMessages = createServerFn({ method: "POST" })
-  .validator((d: { guestId: string; adult: true }) => {
-    guestAdult(d?.adult);
-    return { guestId: guestIdSchema(d?.guestId) };
-  })
+  .validator((d: { guestId: string; pass: string }) => ({
+    guestId: guestIdSchema(d?.guestId),
+    pass: String(d?.pass ?? ""),
+  }))
   .handler(async ({ data }) => {
+    await guestAdult(data.guestId, data.pass);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const since = await guestSince(supabaseAdmin, data.guestId);
     const [{ data: rows }, { count }] = await Promise.all([
@@ -885,14 +887,14 @@ export const listGuestBattleMessages = createServerFn({ method: "POST" })
  * (score_tenths on their lines) until they join and claim them.
  */
 export const postGuestBattleMessage = createServerFn({ method: "POST" })
-  .validator((d: { guestId: string; content: string; adult: true }) => {
-    guestAdult(d?.adult);
+  .validator((d: { guestId: string; content: string; pass: string }) => {
     const content = String(d?.content ?? "").trim();
     if (!content) throw new Error("Message required");
     if (content.length > 400) throw new Error("Keep it under 400 characters");
-    return { guestId: guestIdSchema(d?.guestId), content };
+    return { guestId: guestIdSchema(d?.guestId), content, pass: String(d?.pass ?? "") };
   })
   .handler(async ({ data }) => {
+    await guestAdult(data.guestId, data.pass);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { count } = await supabaseAdmin
       .from("community_messages")
@@ -993,18 +995,24 @@ async function guestPurse(admin: AdminClient, guestId: string): Promise<number> 
 }
 
 /** Public: roast of the day and the top roasters, for the guest Battle Zone. */
-export const getGuestBattleExtras = createServerFn({ method: "GET" }).handler(async () => {
-  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  const [roast, board] = await Promise.all([
-    loadRoastOfTheDay(supabaseAdmin),
-    loadBattleBoard(supabaseAdmin, null),
-  ]);
-  // Guests see names and wins only, never member ids.
-  return {
-    roast: roast.roast,
-    rows: board.rows.map((r, i) => ({ ...r, userId: `rank-${i}` })),
-  };
-});
+export const getGuestBattleExtras = createServerFn({ method: "POST" })
+  .validator((d: { guestId: string; pass: string }) => ({
+    guestId: guestIdSchema(d?.guestId),
+    pass: String(d?.pass ?? ""),
+  }))
+  .handler(async ({ data }) => {
+    await guestAdult(data.guestId, data.pass);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const [roast, board] = await Promise.all([
+      loadRoastOfTheDay(supabaseAdmin),
+      loadBattleBoard(supabaseAdmin, null),
+    ]);
+    // Guests see names and wins only, never member ids.
+    return {
+      roast: roast.roast,
+      rows: board.rows.map((r, i) => ({ ...r, userId: `rank-${i}` })),
+    };
+  });
 
 /**
  * How long someone counts as still in the Battle Zone after their last line.
@@ -1223,10 +1231,12 @@ export const clearCommunityMessages = createServerFn({ method: "POST" })
 export const listMyCommunityBlocks = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
-    const { data } = await context.supabase
+    const { data, error } = await context.supabase
       .from("community_blocks" as never)
       .select("blocked_id")
       .eq("blocker_id", context.userId);
+    // Never "nobody": the room holds other people's messages back until it knows.
+    if (error) throw new Error("Couldn't check who you've blocked. Try again.");
     return { blocked: ((data ?? []) as { blocked_id: string }[]).map((r) => r.blocked_id) };
   });
 
@@ -1265,16 +1275,21 @@ export const reportCommunityMessage = createServerFn({ method: "POST" })
       .eq("id", data.messageId)
       .maybeSingle();
     if (!msg) throw new Error("Message not found");
-    const { error } = await supabaseAdmin.from("community_reports" as never).upsert(
-      {
-        reporter_id: context.userId,
-        message_id: msg.id,
-        reported_user_id: msg.user_id,
-        reason: data.reason,
-      } as never,
-      { onConflict: "reporter_id,message_id", ignoreDuplicates: true } as never,
-    );
+    const { data: fresh, error } = await supabaseAdmin
+      .from("community_reports" as never)
+      .upsert(
+        {
+          reporter_id: context.userId,
+          message_id: msg.id,
+          reported_user_id: msg.user_id,
+          reason: data.reason,
+        } as never,
+        { onConflict: "reporter_id,message_id", ignoreDuplicates: true } as never,
+      )
+      .select("id");
     if (error) throw new Error(error.message);
+    // The same person reporting the same message again: it's saved, and the Boss has been told.
+    if (!(fresh as unknown[] | null)?.length) return { ok: true };
     try {
       const { data: roles } = await supabaseAdmin
         .from("user_roles")
@@ -1291,9 +1306,12 @@ export const reportCommunityMessage = createServerFn({ method: "POST" })
         const text = `<b>🚩 Battle Zone report</b>\nFrom: ${esc(msg.display_name || "OG member")}\n“${esc(String(msg.content).slice(0, 300))}”\nReview and remove within 24h if abusive.`;
         const { telegramApi } = await import("@/lib/telegram-api.server");
         const chats = [...new Set((bosses ?? []).map((b) => b.telegram_chat_id).filter(Boolean))];
-        await Promise.all(
-          chats.map((chat_id) => telegramApi("sendMessage", { chat_id, text, parse_mode: "HTML" })),
+        const tell = (chat_id: unknown) =>
+          telegramApi("sendMessage", { chat_id, text, parse_mode: "HTML" });
+        const got = await Promise.all(
+          chats.map(async (c) => (await tell(c))?.ok || (await tell(c))?.ok),
         );
+        if (!got.some(Boolean)) console.error("report alert reached nobody", msg.id);
       }
     } catch (e) {
       console.error("report alert failed", e);

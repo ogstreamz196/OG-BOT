@@ -31,12 +31,18 @@ async function readValue(admin: Admin, key: string): Promise<string | null> {
   return (data as { value?: string } | null)?.value ?? null;
 }
 async function writeValue(admin: Admin, key: string, value: unknown) {
-  await admin
+  const { error } = await admin
     .from("site_content")
     .upsert(
       { key, value: JSON.stringify(value), updated_at: new Date().toISOString() },
       { onConflict: "key" },
     );
+  return !error;
+}
+/** For the Boss's own controls: a save that failed is never shown as done. */
+async function mustWrite(admin: Admin, key: string, value: unknown) {
+  if (!(await writeValue(admin, key, value)))
+    throw new Error("That didn't save, so nothing changed. Try again.");
 }
 
 /** Inside the PC engine its own calls carry this process's secret (never set on the website). */
@@ -67,8 +73,17 @@ export async function writeBeat(admin: Admin, beat: EngineBeat) {
 export async function engineStopped(admin: Admin): Promise<boolean> {
   return (await readValue(admin, ENGINE_STOP_KEY)) === "true";
 }
+/** The same for a screen: null when it couldn't be read, instead of "not stopped". */
+async function engineStoppedOrUnknown(admin: Admin): Promise<boolean | null> {
+  const { data, error } = await admin
+    .from("site_content")
+    .select("value")
+    .eq("key", ENGINE_STOP_KEY)
+    .maybeSingle();
+  return error ? null : (data as { value?: string } | null)?.value === "true";
+}
 export async function setEngineStopped(admin: Admin, stop: boolean) {
-  await writeValue(admin, ENGINE_STOP_KEY, stop);
+  await mustWrite(admin, ENGINE_STOP_KEY, stop);
 }
 
 /* ── Pairing ─────────────────────────────────────────────────────────────── */
@@ -76,7 +91,10 @@ export async function setEngineStopped(admin: Admin, stop: boolean) {
 type LinkRow = { poll: string; at: number; host?: string; approved?: boolean; delivered?: boolean };
 
 /** The PC asks to pair: a code for the Boss to approve and a secret only the PC keeps for polling. */
-export async function startLink(admin: Admin, host?: unknown): Promise<{ code: string; poll: string }> {
+export async function startLink(
+  admin: Admin,
+  host?: unknown,
+): Promise<{ code: string; poll: string }> {
   const code = linkCode(randomBytes(8));
   const poll = randomBytes(24).toString("base64url");
   await writeValue(admin, ENGINE_LINK_PREFIX + sha(code), {
@@ -179,7 +197,11 @@ export async function engineBundle(): Promise<{ code: string; version: string } 
 }
 
 /** The PC starter's last update report (site_content signals.engine.update). Short text only. Never throws. */
-export async function engineReport(admin: Admin, body: unknown, keyOk: boolean): Promise<{ ok: boolean }> {
+export async function engineReport(
+  admin: Admin,
+  body: unknown,
+  keyOk: boolean,
+): Promise<{ ok: boolean }> {
   try {
     const b = (body ?? {}) as Record<string, unknown>;
     const txt = (v: unknown, n: number) => (typeof v === "string" ? v.slice(0, n) : undefined);
@@ -214,7 +236,10 @@ export function engineKeyRefused(report: string | null, host?: string): boolean 
 }
 
 /** What the website offers the PC right now: its version, or why it couldn't be built (public, no secrets). */
-export async function engineBuildStatus(): Promise<{ version: string | null; error: string | null }> {
+export async function engineBuildStatus(): Promise<{
+  version: string | null;
+  error: string | null;
+}> {
   try {
     const mod = (await import("virtual:signal-engine")) as { default: string; buildError?: string };
     if (!mod.default) return { version: null, error: mod.buildError || "not built" };
@@ -237,7 +262,7 @@ export async function sendEngineOrder(
     at: new Date().toISOString(),
     by,
   };
-  await writeValue(admin, ENGINE_CMD_KEY, order);
+  await mustWrite(admin, ENGINE_CMD_KEY, order);
   return order;
 }
 
@@ -251,9 +276,9 @@ export async function readEngineOrder(admin: Admin): Promise<EngineOrder | null>
 
 /** Everything the website, Telegram and the desktop app show about the PC. */
 export async function engineState(admin: Admin) {
-  const [beat, stopped, paired, order, helper, report] = await Promise.all([
+  const [beat, stop, paired, order, helper, report] = await Promise.all([
     readBeat(admin),
-    engineStopped(admin),
+    engineStoppedOrUnknown(admin),
     enginePaired(admin),
     readEngineOrder(admin),
     readHelper(admin).catch(() => null),
@@ -273,7 +298,9 @@ export async function engineState(admin: Admin) {
   return {
     beat,
     running: engineHolds(beat),
-    stopped,
+    stopped: stop === true,
+    /** False when the on/off switch couldn't be read: show "unknown", never "on". */
+    stopKnown: stop !== null,
     paired,
     order,
     laptop,
@@ -283,9 +310,15 @@ export async function engineState(admin: Admin) {
 
 async function readHelper(admin: Admin): Promise<import("./helper-beat").HelperBeat | null> {
   const { HELPER_KEY } = await import("./helper-beat");
-  const { data } = await admin.from("site_content").select("value").eq("key", HELPER_KEY).maybeSingle();
+  const { data } = await admin
+    .from("site_content")
+    .select("value")
+    .eq("key", HELPER_KEY)
+    .maybeSingle();
   try {
-    return JSON.parse(String((data as { value?: string } | null)?.value ?? "")) as import("./helper-beat").HelperBeat;
+    return JSON.parse(
+      String((data as { value?: string } | null)?.value ?? ""),
+    ) as import("./helper-beat").HelperBeat;
   } catch {
     return null;
   }
@@ -295,7 +328,10 @@ async function readHelper(admin: Admin): Promise<import("./helper-beat").HelperB
  * The laptop's once-a-minute check-in (helper-beat.ts). Writes at most every 30 seconds; a different laptop token is
  * only taken once the stored one has gone quiet. Never throws.
  */
-export async function helperBeat(admin: Admin, body: unknown): Promise<{ ok: boolean; reason?: string }> {
+export async function helperBeat(
+  admin: Admin,
+  body: unknown,
+): Promise<{ ok: boolean; reason?: string }> {
   const hb = await import("./helper-beat");
   const b = hb.cleanHelperBeat(body);
   if (!b) return { ok: false, reason: "bad_beat" };
@@ -303,7 +339,8 @@ export async function helperBeat(admin: Admin, body: unknown): Promise<{ ok: boo
   const tokenHash = createHash("sha256").update(b.token).digest("hex");
   const stored = await readHelper(admin).catch(() => null);
   if (!hb.helperMayWrite(stored, tokenHash)) return { ok: false, reason: "another_laptop" };
-  if (stored && stored.tokenHash === tokenHash && Date.now() - Date.parse(stored.at) < 30_000) return { ok: true };
+  if (stored && stored.tokenHash === tokenHash && Date.now() - Date.parse(stored.at) < 30_000)
+    return { ok: true };
   const next: import("./helper-beat").HelperBeat = {
     at: new Date().toISOString(),
     host: b.host,
@@ -314,6 +351,9 @@ export async function helperBeat(admin: Admin, body: unknown): Promise<{ ok: boo
   };
   const { error } = await admin
     .from("site_content")
-    .upsert({ key: hb.HELPER_KEY, value: JSON.stringify(next), updated_at: next.at }, { onConflict: "key" });
+    .upsert(
+      { key: hb.HELPER_KEY, value: JSON.stringify(next), updated_at: next.at },
+      { onConflict: "key" },
+    );
   return error ? { ok: false, reason: "not_saved" } : { ok: true };
 }

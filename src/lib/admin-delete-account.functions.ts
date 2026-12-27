@@ -27,10 +27,8 @@ export const deleteUserAccount = createServerFn({ method: "POST" })
       throw new Error("A privileged account cannot be deleted from this screen.");
     }
 
-    const { forgetVideos } = await import("./insult-video.server");
-    await forgetVideos(supabaseAdmin, data.userId);
-    const { error } = await supabaseAdmin.auth.admin.deleteUser(data.userId);
-    if (error) throw new Error(error.message);
+    const { deleteAccountAndVideos } = await import("./insult-video.server");
+    await deleteAccountAndVideos(supabaseAdmin, data.userId);
 
     await supabaseAdmin.from("boss_audit_log").insert({
       actor_id: context.userId,

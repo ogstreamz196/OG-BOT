@@ -4,6 +4,7 @@ import { readMark, VIDEO_BUCKET, VIDEO_COST, videoRefusal } from "./insult-video
 
 const U = "11111111-1111-4111-8111-111111111111";
 const S = "22222222-2222-4222-8222-222222222222";
+const note = `insult-videos/forget/${U}.json`;
 const h = vi.hoisted(() => ({ band: "adult" as string | null }));
 vi.mock("./age.server", () => ({ ageBand: async () => h.band }));
 vi.mock("./boss-role", () => ({ isBossUser: async (_: unknown, u: string) => u === "boss" }));
@@ -14,7 +15,9 @@ vi.mock("./song-audio.server", () => ({
 const {
   answerOffer,
   cancelVideo,
-  forgetVideos,
+  deleteAccountAndVideos,
+  endOverdue,
+  finishForgetting,
   offerVideo,
   orderVideo,
   queuedJobs,
@@ -32,6 +35,11 @@ function world(balance = 100) {
     files: new Map<string, { body: string; size: number }>(),
     roles: ["vip"],
     failUploads: false,
+    failList: false,
+    failRemove: false,
+    failDelete: false,
+    userGone: false,
+    madeAt: undefined as string | undefined,
     song: {
       id: S,
       user_id: U,
@@ -61,6 +69,19 @@ function world(balance = 100) {
   };
   const admin = {
     from: table,
+    auth: {
+      admin: {
+        deleteUser: async () => {
+          if (w.failDelete) return { error: { message: "try later" } };
+          w.userGone = true;
+          return { error: null };
+        },
+        getUserById: async () =>
+          w.userGone
+            ? { data: { user: null }, error: { status: 404 } }
+            : { data: { user: { id: U } }, error: null },
+      },
+    },
     rpc: async (fn: string, a: Record<string, any>) => {
       if (fn === "deduct_coins") {
         if (w.tx.some((t) => t.reference === a.p_reference)) return { error: null };
@@ -83,12 +104,20 @@ function world(balance = 100) {
     },
     storage: {
       from: () => ({
-        list: async (dir: string, o: { search?: string } = {}) => ({
-          data: [...w.files]
-            .filter(([p]) => p.startsWith(`${dir}/`) && p.includes(o.search ?? ""))
-            .map(([p, f]) => ({ name: p.slice(dir.length + 1), metadata: { size: f.size } })),
-          error: null,
-        }),
+        list: async (dir: string, o: { search?: string; limit?: number; offset?: number } = {}) =>
+          w.failList
+            ? { data: null, error: { message: "down" } }
+            : {
+                data: [...w.files]
+                  .filter(([p]) => p.startsWith(`${dir}/`) && p.includes(o.search ?? ""))
+                  .map(([p, f]) => ({
+                    name: p.slice(dir.length + 1),
+                    metadata: { size: f.size },
+                    created_at: w.madeAt,
+                  }))
+                  .slice(o.offset ?? 0, (o.offset ?? 0) + (o.limit ?? 100)),
+                error: null,
+              },
         download: async (p: string) => ({
           data: { text: async () => w.files.get(p)!.body },
           error: null,
@@ -98,7 +127,11 @@ function world(balance = 100) {
           w.files.set(p, { body: await b.text(), size: b.size });
           return { error: null };
         },
-        remove: async (ps: string[]) => (ps.forEach((p) => w.files.delete(p)), { error: null }),
+        remove: async (ps: string[]) => {
+          if (w.failRemove) return { error: { message: "down" } };
+          ps.forEach((p) => w.files.delete(p));
+          return { error: null };
+        },
         createSignedUrl: async (p: string) => ({ data: { signedUrl: `https://signed/${p}` } }),
         createSignedUploadUrl: async (p: string) => ({
           data: { signedUrl: `https://up/${p}` },
@@ -299,8 +332,72 @@ describe("the review's findings (27 Dec)", () => {
 test("a deleted account's videos go too", async () => {
   const { w, admin } = world();
   await orderVideo(admin, U, S, "cartoon");
-  await forgetVideos(admin, U);
+  await deleteAccountAndVideos(admin, U);
+  expect([...w.files.keys()]).toEqual([note]);
+  // A film the Forge was still sending lands afterwards: the timed job takes it, then its own note.
+  w.files.set(`insult-videos/${U}/${S}_1.mp4`, { body: "", size: 5 });
+  w.madeAt = new Date(Date.now() - 60_000).toISOString();
+  expect(await finishForgetting(admin)).toBe(0);
+  expect([...w.files.keys()]).toEqual([note]);
+  expect(await finishForgetting(admin, Date.now() + 4 * 3_600_000)).toBe(1);
   expect(w.files.size).toBe(0);
+});
+test("an account that can't be deleted keeps everything", async () => {
+  const { w, admin } = world();
+  await orderVideo(admin, U, S, "cartoon");
+  const before = [...w.files.keys()];
+  w.failDelete = true;
+  await expect(deleteAccountAndVideos(admin, U)).rejects.toThrow(/try later/);
+  expect([...w.files.keys()]).toEqual(before);
+  w.failDelete = false;
+  w.failList = true;
+  await expect(deleteAccountAndVideos(admin, U)).rejects.toThrow(/Nothing was removed/);
+  expect(w.userGone).toBe(false);
+});
+test("videos that can't be removed straight away are removed later, and never for a live account", async () => {
+  const { w, admin } = world();
+  await orderVideo(admin, U, S, "cartoon");
+  w.files.set(note, { body: "{}", size: 2 });
+  await finishForgetting(admin, Date.now() + 9 * 3_600_000);
+  expect((await readJob(admin, U, S))?.state).toBe("queued");
+  w.failRemove = true;
+  await deleteAccountAndVideos(admin, U);
+  expect(w.files.size).toBeGreaterThan(1);
+  w.failRemove = false;
+  await finishForgetting(admin);
+  expect([...w.files.keys()]).toEqual([note]);
+});
+test("more than 1,000 files all go", async () => {
+  const { w, admin } = world();
+  for (let i = 0; i < 2100; i++)
+    w.files.set(`insult-videos/${U}/${S}_${i + 1}.mp4`, { body: "", size: 1 });
+  await deleteAccountAndVideos(admin, U);
+  expect([...w.files.keys()]).toEqual([note]);
+});
+test("an order that waited over 7 days is refunded once, whoever looks first", async () => {
+  const old = Date.now() - 8 * 86_400_000;
+  const a = world();
+  await orderVideo(a.admin, U, S, "cartoon", old);
+  expect(await endOverdue(a.admin)).toBe(1);
+  expect(await endOverdue(a.admin)).toBe(0);
+  expect(a.w.balance).toBe(100);
+  expect((await viewJob(a.admin, U, S)).state).toBe("failed");
+
+  const b = world();
+  await orderVideo(b.admin, U, S, "cartoon", old);
+  expect((await forge(b.admin)).body.jobs).toEqual([]);
+  expect(b.w.balance).toBe(100);
+
+  for (const action of ["claim", "progress", "upload", "done"]) {
+    const c = world();
+    await orderVideo(c.admin, U, S, "cartoon", old);
+    expect((await forge(c.admin, { action, id })).status).toBe(409);
+    expect(c.w.balance).toBe(100);
+  }
+  const d = world();
+  await orderVideo(d.admin, U, S, "cartoon");
+  expect(await endOverdue(d.admin)).toBe(0);
+  expect((await forge(d.admin)).body.jobs).toHaveLength(1);
 });
 test("names and words", () => {
   expect(readMark(`${id}.json`)).toEqual({ user: U, song: S, n: 1 });
@@ -341,7 +438,7 @@ describe("offering a video for our channel", () => {
   test("a deleted account's offer goes too", async () => {
     const { w, admin } = await finished();
     await offerVideo(admin, U, S, true);
-    await forgetVideos(admin, U);
-    expect([...w.files.keys()]).toEqual([]);
+    await deleteAccountAndVideos(admin, U);
+    expect([...w.files.keys()]).toEqual([note]);
   });
 });
