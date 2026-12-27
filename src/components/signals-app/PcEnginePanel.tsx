@@ -66,12 +66,13 @@ export function PcEnginePanel() {
   const toggle = useMutation({
     mutationFn: (s: boolean) => stop({ data: { stop: s } }),
     onSuccess: refresh,
+    onError: (e: Error) => toast.error(e.message),
   });
   const send = useMutation({
     mutationFn: (cmd: "shutdown" | "restart" | "cancel" | "scan" | "update") =>
       order({ data: { cmd } }),
     onSuccess: () => {
-      toast.success("Sent. The PC picks it up within 10 seconds.");
+      toast.success("Order saved. The PC picks it up within 10 seconds.");
       refresh();
     },
     onError: (e: Error) => toast.error(e.message),
@@ -180,10 +181,10 @@ export function PcEnginePanel() {
               </div>
               {d?.paired && (
                 <label className="flex items-center gap-2 text-sm font-semibold">
-                  Connection
+                  {d.stopKnown ? "Connection" : "Connection unknown"}
                   <Switch
-                    checked={!d.stopped}
-                    disabled={toggle.isPending}
+                    checked={d.stopKnown && !d.stopped}
+                    disabled={toggle.isPending || !d.stopKnown}
                     onCheckedChange={(on) => toggle.mutate(!on)}
                   />
                 </label>

@@ -17,36 +17,38 @@ export type BoardFrame = "1H" | "15M";
 export type BoardMarket = (typeof BOARD_MARKETS)[number]["code"];
 
 export type BoardRow =
-  { code: BoardMarket; ok: true; signal: SignalSummary } | { code: BoardMarket; ok: false };
+  | { code: BoardMarket; ok: true; signal: SignalSummary }
+  | { code: BoardMarket; ok: false };
 
 export type SignalsBoard =
   | { open: false }
   | { open: true; staffOnly: boolean; frame: BoardFrame; rows: BoardRow[]; at: string };
 
 async function access(userId: string): Promise<{ open: boolean; staffOnly: boolean }> {
-  const { cached } = await import("./server-cache");
-  // Per member for 30s: the page asks once per market card.
-  return cached(`signals-access:${userId}`, 30_000, () => readAccess(userId));
-}
-
-async function readAccess(userId: string): Promise<{ open: boolean; staffOnly: boolean }> {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const { cached } = await import("./server-cache");
-  const [enabled, roles] = await Promise.all([
+  // Each kept 30s (the page asks once per market card), and never one inside the other, so a switch-off takes 30s at
+  // most. A read that fails throws: "couldn't check" is never taken as "open", and it isn't kept.
+  const [enabled, staff] = await Promise.all([
     cached("signals-portal-enabled", 30_000, async () => {
-      const { data } = await (supabaseAdmin as any)
+      const { data, error } = await (supabaseAdmin as any)
         .from("app_settings")
         .select("value")
         .eq("key", "signals_portal_enabled")
         .maybeSingle();
+      if (error) throw new Error("Couldn't check whether the signals page is open. Try again.");
       const v = (data as { value?: unknown } | null)?.value;
       return v !== false && v !== "false";
     }),
-    supabaseAdmin.from("user_roles").select("role").eq("user_id", userId),
+    cached(`signals-staff:${userId}`, 30_000, async () => {
+      const { data, error } = await supabaseAdmin
+        .from("user_roles")
+        .select("role")
+        .eq("user_id", userId);
+      if (error) throw new Error(error.message);
+      return (data ?? []).some((r: { role: string }) => ["admin", "boss", "dev"].includes(r.role));
+    }).catch(() => false),
   ]);
-  const staff = (roles.data ?? []).some((r: { role: string }) =>
-    ["admin", "boss", "dev"].includes(r.role),
-  );
   // Switched off: only the Boss's team can still look (to check it before reopening).
   return { open: enabled || staff, staffOnly: !enabled && staff };
 }

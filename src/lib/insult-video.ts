@@ -45,6 +45,9 @@ export const QUEUE = "insult-videos/queue";
 /** The queue's marker names the attempt, so the queue is read with one listing. */
 export const markPath = (a: Attempt) => `${QUEUE}/${attemptId(a)}.json`;
 
+/** One empty file per deleted account whose videos still have to go, named by the account's id. */
+export const FORGET = "insult-videos/forget";
+
 export const OFFERS = "insult-videos/offers";
 export const offerPath = (a: Attempt) => `${OFFERS}/${attemptId(a)}.json`;
 

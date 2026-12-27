@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { sameSitePath } from "@/lib/safe-next";
 
 /**
  * Landing page for the bot's buttons (see src/lib/telegram-signin.server.ts):
@@ -20,9 +21,7 @@ export const Route = createFileRoute("/tg")({
 });
 
 function safeNext(): string {
-  const raw = new URLSearchParams(window.location.search).get("next");
-  if (!raw || !raw.startsWith("/") || raw.startsWith("//")) return "/";
-  return raw;
+  return sameSitePath(new URLSearchParams(window.location.search).get("next")) ?? "/";
 }
 
 function TelegramSignIn() {

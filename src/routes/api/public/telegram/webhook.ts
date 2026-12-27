@@ -3137,13 +3137,14 @@ async function handleTelegramUpdate(
 
   let profileId: string | null = null;
 
+  const { linkTokenFresh, consumeLinkToken } = await import("@/lib/telegram-link-token");
   if (token.startsWith("t_")) {
     const { data: byToken } = await admin
       .from("profiles")
       .select("id")
       .eq("telegram_link_token", token)
       .limit(2);
-    if (!byToken || byToken.length !== 1) {
+    if (!byToken || byToken.length !== 1 || !linkTokenFresh(token)) {
       await reply(
         chat_id,
         "⚠️ That Telegram connect link has expired or was already used. Please generate/open a fresh link from OG Streamz → Settings.",
@@ -3172,15 +3173,23 @@ async function handleTelegramUpdate(
     return Response.json({ ok: true, rejected: "chat_verification_failed" }, { status: 200 });
   }
 
-  const { error: linkError } = await admin
-    .from("profiles")
-    .update({
-      telegram_chat_id: chat_id,
-      telegram_username: msg?.from?.username ?? null,
-      telegram_linked_at: new Date().toISOString(),
-      telegram_link_token: null,
-    })
-    .eq("id", profileId);
+  let linked = false;
+  let linkError: unknown = null;
+  try {
+    linked = await consumeLinkToken(admin, profileId, token, {
+      id: chat_id,
+      username: msg?.from?.username ?? null,
+    });
+  } catch (e) {
+    linkError = e;
+  }
+  if (!linkError && !linked) {
+    await reply(
+      chat_id,
+      "⚠️ That Telegram connect link has expired or was already used. Please generate/open a fresh link from OG Streamz → Settings.",
+    );
+    return Response.json({ ok: true, rejected: "link_used" });
+  }
 
   if (linkError) {
     console.error("[telegram] link failed", linkError);

@@ -62,7 +62,10 @@ describe("OG SIGNAL ENGINE on the Boss's PC", () => {
             maybeSingle: async () => ({ data: rows.has(k) ? { value: rows.get(k) } : null }),
           }),
         }),
-        upsert: async (r: { key: string; value: string }) => void rows.set(r.key, r.value),
+        upsert: async (r: { key: string; value: string }) => {
+          rows.set(r.key, r.value);
+          return { error: null };
+        },
       }),
     };
     const pair = async (host: string) => {
@@ -109,7 +112,10 @@ describe("OG SIGNAL ENGINE on the Boss's PC", () => {
         const say = (s: number, j: unknown) => res.writeHead(s).end(JSON.stringify(j));
         if (action === "link-start") return say(200, { code: "ABCD-2345", poll: "p" });
         if (action === "link-poll")
-          return say(200, approved ? { status: "ok", engineKey: "new", env: {} } : { status: "expired" });
+          return say(
+            200,
+            approved ? { status: "ok", engineKey: "new", env: {} } : { status: "expired" },
+          );
         say(req.headers["x-og-engine-key"] === "new" ? 200 : 401, { version: "v" });
       });
     });
@@ -124,7 +130,10 @@ describe("OG SIGNAL ENGINE on the Boss's PC", () => {
     writeFileSync(cfg, '{"engineKey":"old"}');
     const run = (arg: string) =>
       new Promise<number | null>((r) =>
-        spawn(process.execPath, [join(dir, "bootstrap.mjs"), arg], { stdio: "ignore" }).on("exit", r),
+        spawn(process.execPath, [join(dir, "bootstrap.mjs"), arg], { stdio: "ignore" }).on(
+          "exit",
+          r,
+        ),
       );
     expect(await run("--check")).toBe(2);
     expect(await run("--pair")).not.toBe(0);
@@ -142,7 +151,9 @@ describe("OG SIGNAL ENGINE on the Boss's PC", () => {
     expect([...(RECONNECT_BAT + RECONNECT_PS1)].every((c) => c.charCodeAt(0) < 127)).toBe(true);
     expect(RECONNECT_PS1).toContain("Run this file on the Intel PC");
     // The engine is only stopped once the PC has its new key.
-    expect(RECONNECT_PS1.indexOf("--pair")).toBeLessThan(RECONNECT_PS1.indexOf("Stop-ScheduledTask"));
+    expect(RECONNECT_PS1.indexOf("--pair")).toBeLessThan(
+      RECONNECT_PS1.indexOf("Stop-ScheduledTask"),
+    );
   });
 
   it("runs each order once, and never an old one", () => {

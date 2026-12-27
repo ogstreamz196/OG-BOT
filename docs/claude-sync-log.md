@@ -2826,3 +2826,11 @@ The Boss asked to remove Apple sign-in. The welcome page now offers only "Contin
   migration), shadow trades (`signal_shadows` migration), Boss signal report,
   timing (learned time stops, blackouts), pair checks (dollar, order flow),
   15-minute scalps, learned alert bar, AI desk daily budget, learned filters.
+
+## 2026-12-27: Dot's scan findings (SCAN-48, 51, 52, 53, 55, 56, 57, 59, 60, 61)
+- **Visitors' Battle Zone (48)**: the server works out the age group from the date of birth and signs an 18+ pass for that visitor id (90 days, `guest-age.server.ts`); all three public pages check it. Adult visitors without a pass are asked once more.
+- **Insult videos (52)**: an order older than 7 days is refunded when the Forge looks or by the timed job (hourly inside `sports-guide-reminders`); it can't be started, uploaded or finished any more.
+- **Deleting an account (53)**: the account goes first, then every video file (all pages of the list); what can't be removed is noted in `insult-videos/forget/` and finished by the timed job. A failed deletion loses nothing.
+- **Links after sign-in (55)**: one check, `safe-next.ts`. **Telegram links (56)**: one use, 24 hours. **PC engine (57)**: a failed save says so; an unreadable switch shows as unknown.
+- **Sports Guide (59)**: "couldn't load" is never "locked"; next-day kick-offs are right when the clocks change; no "Live" without a known last post. **Community (60)**: other people's messages wait until the block list is known; a repeated report doesn't message the Boss again. **61**: a damaged preview cookie is ignored. **51**: the hub key is re-checked every 5 minutes.
+- No database changes.
