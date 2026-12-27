@@ -14,10 +14,8 @@ add to it before merging. See `CLAUDE.md` for the routine.
 
 
 
-- Pocket Claude (GPD4) · `claude/music-videos` (holds `claude/insult-videos`, #693) · **2026-12-27** · 18+ insult videos for
-  PRO made on the Forge, the 18+ Videos page, videos offered for the channel, and CODEX-1's review points fixed. **Edge
-  functions to deploy**: song-url, lyric-video (only a song's own files get a link; the site already checks). No
-  migration. #692 (two age versions, Savage Pass, Telegram and signals paused in the app) is merged and published.
+- Pocket Claude (GPD4) · **2026-12-27** · **Edge functions still to deploy** after #698: song-url, lyric-video (a link is only made for a
+  song's own file; the site already checks).
 - Boss's Claude · **started 2026-12-25** · Leaving Lovable: the whole site onto Cloudflare + the hub, jobs onto the Intel
   PC (the Boss, 2026-12-25: "lovable has finished credits, can you now make everything on my intel and alternative
   cloudflare ect"). Running ogbot.co.uk on Lovable cost ~19 credits in the week to 2026-12-25 (database ~15, network ~3,
@@ -453,6 +451,10 @@ merged work, not open work.
   progress).
 
 ## Log
+
+- **Pocket Claude · 2026-12-27 · #698** · 18+ insult videos for PRO made on the Forge, the 18+ Videos page (first three films added), videos
+  offered for the channel, CODEX-1's review points fixed, and work after an answer kept (`keepAlive`: chat memory, Boss alerts, copier
+  status). Published. No migration. Not tested: a real signed-in order. The PRO / REAL OG badge no longer folds into a column.
 
 ### 2026-12-27 · Pocket Claude · #697 A read-only O.G CA$H ledger for OG Apps
 The owner's new app manager (apps.ogbot.co.uk, HUB-1 in the shared notes) keeps a sealed copy of every O.G CA$H record, so a
