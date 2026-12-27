@@ -2474,3 +2474,14 @@ main:has(.boss-ui) [data-slot="card"] {
 .text-background {
   color: oklch(0.1 0.04 265);
 }
+
+/* Windows draws scrollbars bright white on this dark site: grey ones that let the page show through.
+   Phones keep their own thin bar above. */
+@media (min-width: 768px) {
+  html {
+    scrollbar-color: oklch(1 0 0 / 0.28) oklch(0.1 0.04 265);
+  }
+  body * {
+    scrollbar-color: oklch(1 0 0 / 0.28) transparent;
+  }
+}

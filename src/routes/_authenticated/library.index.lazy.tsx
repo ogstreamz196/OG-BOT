@@ -1635,11 +1635,11 @@ function LibraryPage() {
         <div aria-hidden className="studio-rail -mx-4 mb-3 h-[3px] opacity-60 sm:-mx-5" />
         <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
           <div className="min-w-0">
-            <p className="text-[0.7rem] font-black uppercase tracking-[0.34em] text-primary/80">
+            <p className="text-[0.7rem] font-black uppercase tracking-[0.34em] text-coin">
               OG Studio · Live desk
             </p>
             <h1 className="truncate font-display text-2xl font-black leading-[1.1] tracking-[-0.02em] sm:text-4xl">
-              Hey <span className="text-gradient-brand">{firstName}</span>
+              Hey <span className="text-coin">{firstName}</span>
             </h1>
           </div>
           <div className="flex shrink-0 items-center gap-3">
