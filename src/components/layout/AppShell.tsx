@@ -69,6 +69,7 @@ function BrandLockup({ compact = false }: { compact?: boolean }) {
 const routeTitles: Record<string, string> = {
   "/": "Home",
   "/library": "Music",
+  "/videos": "Music videos",
   "/messenger": "OG B0T",
   "/buy-coins": "Buy O.G CA$H",
   "/store": "OG Store",

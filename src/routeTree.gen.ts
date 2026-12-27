@@ -54,6 +54,7 @@ import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticat
 import { Route as AuthenticatedSignalsRouteImport } from './routes/_authenticated/signals'
 import { Route as AuthenticatedSportsRouteImport } from './routes/_authenticated/sports'
 import { Route as AuthenticatedStoreRouteImport } from './routes/_authenticated/store'
+import { Route as AuthenticatedVideosRouteImport } from './routes/_authenticated/videos'
 import { Route as ApiOgChatRouteImport } from './routes/api/og-chat'
 import { Route as AuthCallbackRouteImport } from './routes/auth_.callback'
 import { Route as PortalSlugRouteImport } from './routes/portal.$slug'
@@ -95,6 +96,7 @@ import { Route as ApiPublicCopierRfsRouteImport } from './routes/api/public/copi
 import { Route as ApiPublicCopierStatusRouteImport } from './routes/api/public/copier-status'
 import { Route as ApiPublicCopyFeedRouteImport } from './routes/api/public/copy-feed'
 import { Route as ApiPublicForgeSongsRouteImport } from './routes/api/public/forge-songs'
+import { Route as ApiPublicForgeVideosRouteImport } from './routes/api/public/forge-videos'
 import { Route as ApiPublicGafferCheckRouteImport } from './routes/api/public/gaffer-check'
 import { Route as ApiPublicLiveBoardRouteImport } from './routes/api/public/live-board'
 import { Route as ApiPublicNewUserAlertRouteImport } from './routes/api/public/new-user-alert'
@@ -344,6 +346,11 @@ const AuthenticatedStoreRoute = AuthenticatedStoreRouteImport.update({
   path: '/store',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedVideosRoute = AuthenticatedVideosRouteImport.update({
+  id: '/videos',
+  path: '/videos',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const ApiOgChatRoute = ApiOgChatRouteImport.update({
   id: '/api/og-chat',
   path: '/api/og-chat',
@@ -574,6 +581,11 @@ const ApiPublicForgeSongsRoute = ApiPublicForgeSongsRouteImport.update({
   path: '/api/public/forge-songs',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicForgeVideosRoute = ApiPublicForgeVideosRouteImport.update({
+  id: '/api/public/forge-videos',
+  path: '/api/public/forge-videos',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicGafferCheckRoute = ApiPublicGafferCheckRouteImport.update({
   id: '/api/public/gaffer-check',
   path: '/api/public/gaffer-check',
@@ -758,6 +770,7 @@ export interface FileRoutesByFullPath {
   '/signals': typeof AuthenticatedSignalsRoute
   '/sports': typeof AuthenticatedSportsRoute
   '/store': typeof AuthenticatedStoreRoute
+  '/videos': typeof AuthenticatedVideosRoute
   '/api/og-chat': typeof ApiOgChatRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/portal/$slug': typeof PortalSlugRoute
@@ -797,6 +810,7 @@ export interface FileRoutesByFullPath {
   '/api/public/copier-status': typeof ApiPublicCopierStatusRoute
   '/api/public/copy-feed': typeof ApiPublicCopyFeedRoute
   '/api/public/forge-songs': typeof ApiPublicForgeSongsRoute
+  '/api/public/forge-videos': typeof ApiPublicForgeVideosRoute
   '/api/public/gaffer-check': typeof ApiPublicGafferCheckRoute
   '/api/public/live-board': typeof ApiPublicLiveBoardRoute
   '/api/public/new-user-alert': typeof ApiPublicNewUserAlertRoute
@@ -869,6 +883,7 @@ export interface FileRoutesByTo {
   '/signals': typeof AuthenticatedSignalsRoute
   '/sports': typeof AuthenticatedSportsRoute
   '/store': typeof AuthenticatedStoreRoute
+  '/videos': typeof AuthenticatedVideosRoute
   '/api/og-chat': typeof ApiOgChatRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/portal/$slug': typeof PortalSlugRoute
@@ -909,6 +924,7 @@ export interface FileRoutesByTo {
   '/api/public/copier-status': typeof ApiPublicCopierStatusRoute
   '/api/public/copy-feed': typeof ApiPublicCopyFeedRoute
   '/api/public/forge-songs': typeof ApiPublicForgeSongsRoute
+  '/api/public/forge-videos': typeof ApiPublicForgeVideosRoute
   '/api/public/gaffer-check': typeof ApiPublicGafferCheckRoute
   '/api/public/live-board': typeof ApiPublicLiveBoardRoute
   '/api/public/new-user-alert': typeof ApiPublicNewUserAlertRoute
@@ -983,6 +999,7 @@ export interface FileRoutesById {
   '/_authenticated/signals': typeof AuthenticatedSignalsRoute
   '/_authenticated/sports': typeof AuthenticatedSportsRoute
   '/_authenticated/store': typeof AuthenticatedStoreRoute
+  '/_authenticated/videos': typeof AuthenticatedVideosRoute
   '/api/og-chat': typeof ApiOgChatRoute
   '/auth_/callback': typeof AuthCallbackRoute
   '/portal/$slug': typeof PortalSlugRoute
@@ -1023,6 +1040,7 @@ export interface FileRoutesById {
   '/api/public/copier-status': typeof ApiPublicCopierStatusRoute
   '/api/public/copy-feed': typeof ApiPublicCopyFeedRoute
   '/api/public/forge-songs': typeof ApiPublicForgeSongsRoute
+  '/api/public/forge-videos': typeof ApiPublicForgeVideosRoute
   '/api/public/gaffer-check': typeof ApiPublicGafferCheckRoute
   '/api/public/live-board': typeof ApiPublicLiveBoardRoute
   '/api/public/new-user-alert': typeof ApiPublicNewUserAlertRoute
@@ -1098,6 +1116,7 @@ export interface FileRouteTypes {
     | '/signals'
     | '/sports'
     | '/store'
+    | '/videos'
     | '/api/og-chat'
     | '/auth/callback'
     | '/portal/$slug'
@@ -1137,6 +1156,7 @@ export interface FileRouteTypes {
     | '/api/public/copier-status'
     | '/api/public/copy-feed'
     | '/api/public/forge-songs'
+    | '/api/public/forge-videos'
     | '/api/public/gaffer-check'
     | '/api/public/live-board'
     | '/api/public/new-user-alert'
@@ -1209,6 +1229,7 @@ export interface FileRouteTypes {
     | '/signals'
     | '/sports'
     | '/store'
+    | '/videos'
     | '/api/og-chat'
     | '/auth/callback'
     | '/portal/$slug'
@@ -1249,6 +1270,7 @@ export interface FileRouteTypes {
     | '/api/public/copier-status'
     | '/api/public/copy-feed'
     | '/api/public/forge-songs'
+    | '/api/public/forge-videos'
     | '/api/public/gaffer-check'
     | '/api/public/live-board'
     | '/api/public/new-user-alert'
@@ -1322,6 +1344,7 @@ export interface FileRouteTypes {
     | '/_authenticated/signals'
     | '/_authenticated/sports'
     | '/_authenticated/store'
+    | '/_authenticated/videos'
     | '/api/og-chat'
     | '/auth_/callback'
     | '/portal/$slug'
@@ -1362,6 +1385,7 @@ export interface FileRouteTypes {
     | '/api/public/copier-status'
     | '/api/public/copy-feed'
     | '/api/public/forge-songs'
+    | '/api/public/forge-videos'
     | '/api/public/gaffer-check'
     | '/api/public/live-board'
     | '/api/public/new-user-alert'
@@ -1439,6 +1463,7 @@ export interface RootRouteChildren {
   ApiPublicCopierStatusRoute: typeof ApiPublicCopierStatusRoute
   ApiPublicCopyFeedRoute: typeof ApiPublicCopyFeedRoute
   ApiPublicForgeSongsRoute: typeof ApiPublicForgeSongsRoute
+  ApiPublicForgeVideosRoute: typeof ApiPublicForgeVideosRoute
   ApiPublicGafferCheckRoute: typeof ApiPublicGafferCheckRoute
   ApiPublicLiveBoardRoute: typeof ApiPublicLiveBoardRoute
   ApiPublicNewUserAlertRoute: typeof ApiPublicNewUserAlertRoute
@@ -1768,6 +1793,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedStoreRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/videos': {
+      id: '/_authenticated/videos'
+      path: '/videos'
+      fullPath: '/videos'
+      preLoaderRoute: typeof AuthenticatedVideosRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/api/og-chat': {
       id: '/api/og-chat'
       path: '/api/og-chat'
@@ -2062,6 +2094,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicForgeSongsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/forge-videos': {
+      id: '/api/public/forge-videos'
+      path: '/api/public/forge-videos'
+      fullPath: '/api/public/forge-videos'
+      preLoaderRoute: typeof ApiPublicForgeVideosRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/gaffer-check': {
       id: '/api/public/gaffer-check'
       path: '/api/public/gaffer-check'
@@ -2279,6 +2318,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedSignalsRoute: typeof AuthenticatedSignalsRoute
   AuthenticatedSportsRoute: typeof AuthenticatedSportsRoute
   AuthenticatedStoreRoute: typeof AuthenticatedStoreRoute
+  AuthenticatedVideosRoute: typeof AuthenticatedVideosRoute
   AuthenticatedIndexRoute: typeof AuthenticatedIndexRoute
   AuthenticatedAdminApiKeysRoute: typeof AuthenticatedAdminApiKeysRoute
   AuthenticatedAdminAuditRoute: typeof AuthenticatedAdminAuditRoute
@@ -2322,6 +2362,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedSignalsRoute: AuthenticatedSignalsRoute,
   AuthenticatedSportsRoute: AuthenticatedSportsRoute,
   AuthenticatedStoreRoute: AuthenticatedStoreRoute,
+  AuthenticatedVideosRoute: AuthenticatedVideosRoute,
   AuthenticatedIndexRoute: AuthenticatedIndexRoute,
   AuthenticatedAdminApiKeysRoute: AuthenticatedAdminApiKeysRoute,
   AuthenticatedAdminAuditRoute: AuthenticatedAdminAuditRoute,
@@ -2399,6 +2440,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicCopierStatusRoute: ApiPublicCopierStatusRoute,
   ApiPublicCopyFeedRoute: ApiPublicCopyFeedRoute,
   ApiPublicForgeSongsRoute: ApiPublicForgeSongsRoute,
+  ApiPublicForgeVideosRoute: ApiPublicForgeVideosRoute,
   ApiPublicGafferCheckRoute: ApiPublicGafferCheckRoute,
   ApiPublicLiveBoardRoute: ApiPublicLiveBoardRoute,
   ApiPublicNewUserAlertRoute: ApiPublicNewUserAlertRoute,

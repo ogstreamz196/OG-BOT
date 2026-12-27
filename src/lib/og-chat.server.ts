@@ -422,8 +422,11 @@ export async function runOgChat(
       );
     }
     // Remember anything lasting the member just told us (never blocks the reply).
-    void import("@/lib/og-memory.server").then((m) =>
-      m.learnFromMessage(supabaseAdmin as never, context.userId, lastUserText, memories),
+    const { keepAlive } = await import("@/lib/keep-alive.server");
+    await keepAlive(
+      import("@/lib/og-memory.server").then((m) =>
+        m.learnFromMessage(supabaseAdmin as never, context.userId, lastUserText, memories),
+      ),
     );
     if (
       data.mode === "og" &&

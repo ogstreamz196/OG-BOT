@@ -80,6 +80,7 @@ const ROUTES: RouteEntry[] = [
     guard: "auth",
     hasParam: true,
   },
+  { path: "/videos", file: "_authenticated/videos.tsx", guard: "auth" },
   { path: "/buy-coins", file: "_authenticated/buy-coins.index.tsx", guard: "auth" },
   { path: "/buy-coins/return", file: "_authenticated/buy-coins.return.tsx", guard: "auth" },
   { path: "/messenger", file: "_authenticated/messenger.tsx", guard: "auth" },

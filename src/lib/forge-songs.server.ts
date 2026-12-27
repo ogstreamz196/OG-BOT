@@ -28,8 +28,8 @@ export function forgeHeaders(request: Request): Headers {
   const origin = request.headers.get("origin") ?? "";
   if (ORIGINS.test(origin)) {
     h.set("access-control-allow-origin", origin);
-    h.set("access-control-allow-headers", "authorization");
-    h.set("access-control-allow-methods", "GET, OPTIONS");
+    h.set("access-control-allow-headers", "authorization, content-type");
+    h.set("access-control-allow-methods", "GET, POST, OPTIONS");
   }
   return h;
 }

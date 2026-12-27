@@ -8,6 +8,7 @@ import {
   Gift,
   Sparkles,
   Settings2,
+  Clapperboard,
   type LucideIcon,
 } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -32,6 +33,7 @@ import {
 import { useVipSubscription } from "@/hooks/use-vip-subscription";
 import { useRole } from "@/hooks/use-role";
 import { useAuth } from "@/hooks/use-auth";
+import { useAge } from "@/hooks/use-age";
 import { useDevMode } from "@/hooks/use-dev-mode";
 // 160px WebP of the OG-STREAMZ PRESENTZ logo (11KB), shown at 24-56px.
 import ogStreamzLogo from "@/assets/og-streamz-presentz-160.webp";
@@ -40,6 +42,7 @@ import { ogBotLogo } from "@/assets/ogbot-logo";
 type AppRoute =
   | "/"
   | "/library"
+  | "/videos"
   | "/messenger"
   | "/store"
   | "/buy-coins"
@@ -57,6 +60,8 @@ type NavItem = {
   accent?: string;
   spin?: boolean;
   adminOnly?: boolean;
+  /** 18+ on the website only. */
+  savageOnly?: boolean;
 };
 
 const primaryNav: NavItem[] = [
@@ -68,6 +73,14 @@ const primaryNav: NavItem[] = [
     badge: "Studio",
     accent: "from-fuchsia-500/40 to-amber-400/40",
     spin: true,
+  },
+  {
+    title: "Videos",
+    url: "/videos",
+    icon: Clapperboard,
+    badge: "18+",
+    accent: "from-rose-500/40 to-amber-400/40",
+    savageOnly: true,
   },
   {
     title: "OG B0T",
@@ -94,6 +107,7 @@ export function AppSidebar() {
   const { setOpenMobile, isMobile, state } = useSidebar();
   const collapsed = state === "collapsed";
   const { user } = useAuth();
+  const { savage, phone } = useAge();
   const dev = useDevMode();
   const { isAdmin, isTrial, trialEndsAt, hasVipRole } = useRole();
   const { data: vipSub } = useVipSubscription();
@@ -109,7 +123,10 @@ export function AppSidebar() {
   const isActive = (url: string) =>
     url === "/" ? pathname === "/" : pathname === url || pathname.startsWith(url + "/");
 
-  const visible = (items: NavItem[]) => items.filter((i) => !i.adminOnly || isAdmin);
+  const visible = (items: NavItem[]) =>
+    items.filter(
+      (i) => (!i.adminOnly || isAdmin) && (!i.savageOnly || savage || (isAdmin && !phone)),
+    );
 
   const renderItems = (items: NavItem[]) =>
     visible(items).map((item) => {
