@@ -446,7 +446,7 @@ merged work, not open work.
 
 ### 2026-12-27 · Boss's Claude · #688 Music heading out of blue
 Second scan of the live site after #687: 13 pages at phone width with no overflow, broken pictures or wrong wording. The Music
-page's "OG Studio · Live desk" line and the name beside "Hey" were blue text; they are silver (`text-coin`) now. No migration.
+page's "OG Studio · Live desk" line and the name beside "Hey" were blue text; they are silver (`text-coin`) now, and Windows scrollbars are dark. No migration.
 Publish after the merge.
 
 ### 2026-12-27 · Boss's Claude · #687 Every module checked on a phone, and what was wrong fixed
