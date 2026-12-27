@@ -3,7 +3,8 @@ import { Link } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
 import { modeArt } from "@/assets/mode-art";
 import { useCarromLink } from "@/hooks/use-carrom-link";
-import { useSignalsPortal } from "@/hooks/use-signals-portal";
+import { APP_CUSS_CARD } from "@/lib/app-cuss-copy";
+import { useIsNativeApp, useSignalsPortal } from "@/hooks/use-signals-portal";
 
 /** True once we know the visitor is a signed-in member (not a guest). */
 export function useSignedIn(): boolean {
@@ -28,6 +29,8 @@ const label = "text-xs font-bold leading-tight text-foreground sm:text-sm";
 /** The OG B0T portals, for members who open a shared track. */
 export function PortalLinks() {
   const signals = useSignalsPortal();
+  const native = useIsNativeApp() === true;
+  const cuss = native ? APP_CUSS_CARD.image : modeArt.battleZone;
   const carrom = useCarromLink();
   return (
     <nav aria-label="OG B0T portals" className="w-full">
@@ -37,14 +40,14 @@ export function PortalLinks() {
       <div className="grid grid-cols-3 gap-2 sm:grid-cols-5 sm:gap-3">
         <Link to="/messenger" search={{ live: true }} className={tile}>
           <img
-            src={modeArt.battleZone.src}
-            srcSet={modeArt.battleZone.srcSet}
+            src={cuss.src}
+            srcSet={cuss.srcSet}
             sizes="20vw"
             alt=""
             className={img}
             loading="lazy"
           />
-          <span className={label}>Battle Zone</span>
+          <span className={label}>{native ? APP_CUSS_CARD.title : "Battle Zone"}</span>
         </Link>
         <Link to="/library" className={tile}>
           <img

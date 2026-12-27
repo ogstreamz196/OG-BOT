@@ -1,8 +1,8 @@
 # OG B0T on the Boss's Intel PC (the Boss, 2026-12-25: "Yes build it on my Intel, change the rule"). Every code merge
 # into lovable-sync is built for a normal computer (nitro node-server) and published as the rolling GitHub release
 # `intel-site` (intel-site.zip + intel-site.json). The OG B0T SITE SERVER on the Intel (tools/site-server) picks it
-# up within 5 minutes, checks it answers and rolls back a version that doesn't. Needs no secrets: the repo is public
-# and the build holds none (they live in site.env on the Intel). Until switch day the build reads the OGSTREAMZ hub
+# up within 5 minutes, checks it answers and rolls back a version that doesn't. The build holds no secrets
+# (they live in site.env on the Intel, with the read-only key that downloads this release from the private repo). Until switch day the build reads the OGSTREAMZ hub
 # (schema og_bot) and answers on beta.ogbot.co.uk; ogbot.co.uk stays on Lovable.
 name: Intel site build
 

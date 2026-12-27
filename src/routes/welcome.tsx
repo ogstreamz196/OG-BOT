@@ -39,6 +39,7 @@ import { FamilyAppCards } from "@/components/home/FamilyAppCards";
 import { PrintingCard } from "@/components/home/PrintingCard";
 import masterLogo from "@/assets/og-bot-master-logo-900.webp";
 import { ModeCard } from "@/components/welcome/ModeCard";
+import { APP_CUSS_CARD } from "@/lib/app-cuss-copy";
 import { OgPowers } from "@/components/welcome/OgPowers";
 import { SHARE_IMAGE, WELCOME_HEAD } from "@/lib/seo";
 import { onMusicHost } from "@/lib/seo-host";
@@ -1110,6 +1111,7 @@ function MasterLogo() {
 
 /** The two main actions, used in the hero and again at the bottom of the page. */
 function PrimaryActions({ className = "" }: { className?: string }) {
+  const native = useIsNativeApp();
   return (
     <div className={`mx-auto grid w-full max-w-xl gap-3 sm:grid-cols-2 ${className}`}>
       <Button
@@ -1118,7 +1120,7 @@ function PrimaryActions({ className = "" }: { className?: string }) {
         onClick={openBattle}
         className="h-14 rounded-2xl text-base font-black uppercase tracking-wide shadow-glow"
       >
-        Enter Battle Zone
+        {native ? APP_CUSS_CARD.title : "Enter Battle Zone"}
       </Button>
       <Button
         size="lg"
@@ -1159,7 +1161,9 @@ function BattleModal() {
       <AgeDialog />
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="flex max-h-[94dvh] w-[calc(100vw-1rem)] max-w-xl flex-col overflow-hidden border-0 bg-transparent p-0 shadow-none">
-          <DialogTitle className="sr-only">Battle Zone — cuss OG B0T</DialogTitle>
+          <DialogTitle className="sr-only">
+            {age.phone ? "Cuss OG B0T" : "Battle Zone — cuss OG B0T"}
+          </DialogTitle>
           {age.savage ? (
             <GuestBattle
               onNeedAccount={() => {
@@ -1197,6 +1201,7 @@ function BattleModal() {
 function Hero() {
   const signalsPortal = useSignalsPortal();
   const carrom = useCarromLink({ guest: true });
+  const native = useIsNativeApp();
   return (
     <section className="relative mx-auto max-w-5xl px-3 pt-3 pb-8 sm:px-8 sm:pt-6 sm:pb-14">
       <MasterLogo />
@@ -1213,8 +1218,9 @@ function Hero() {
         </h1>
 
         <p className="mx-auto mt-3 max-w-xl text-sm font-medium text-foreground/85 sm:mt-4 sm:text-lg md:max-w-2xl">
-          Step into the world of OG B0T. Enter the battle, create your sound and unleash your
-          creativity. Your ideas. Your rules. No limits.
+          {native
+            ? "Step into the world of OG B0T. Trade cusses, create your sound and share it."
+            : "Step into the world of OG B0T. Enter the battle, create your sound and unleash your creativity. Your ideas. Your rules. No limits."}
         </p>
       </div>
 
@@ -1226,13 +1232,17 @@ function Hero() {
           <ModeCard
             tone="crimson"
             className="og-rise"
-            image={modeArt.battleZone}
-            imageAlt="OG B0T Battle Zone badge"
-            eyebrow="Live now"
-            live
-            title="Battle Zone"
-            description="Cuss OG B0T. Bank O.G CA$H for every hit."
-            cta="Enter Battle Zone"
+            {...(native
+              ? APP_CUSS_CARD
+              : {
+                  image: modeArt.battleZone,
+                  imageAlt: "OG B0T Battle Zone badge",
+                  eyebrow: "Live now",
+                  live: true,
+                  title: "Battle Zone",
+                  description: "Cuss OG B0T. Bank O.G CA$H for every hit.",
+                  cta: "Enter Battle Zone",
+                })}
             onClick={openBattle}
           />
           <ModeCard

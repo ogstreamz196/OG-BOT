@@ -160,7 +160,8 @@ sync. Follow this every time.
   ever see ogbot.co.uk (never the PC's address, nothing opened on the router). Every code merge is built by
   `.github/workflows/intel-site.yml` (release `intel-site`) and the PC switches to it within 5 minutes, rolling back a
   version that won't start. Keep `NITRO_PRESET=node-server vite build` working (`src/lib/site-server.test.ts`). Secrets
-  live only in `C:\OG-SITE\site.env` on the PC. Workers Paid ($5) stays the fallback if uptime ever matters more.
+  live only in `C:\OG-SITE\site.env` on the PC. That includes `GITHUB_UPDATE_KEY` (read-only, this repo only),
+  which the updater needs once the repo is private; run setup from a copy of the repo. Workers Paid ($5) stays the fallback if uptime ever matters more.
 - **Balance floor (the Boss, 2026-12-10): no bot opens a trade while the account is under 20 in its own currency** (USD,
   GBP...). Waiting orders are cancelled; open trades keep their stop and take profit. Every new way of opening trades
   must check `belowFloor` (mt5-autotrade.server.ts) or, in the Windows copier, `under_floor()`.

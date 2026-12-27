@@ -164,6 +164,9 @@ not built yet; the newest hand-over goes first. Formerly "Planned". -->
 
 <!-- Whoever finishes a session updates this so the other Claude can pick up. -->
 
+- **OG BOT on Google Play (2026-12-27, #694):** version 13 (1.1.1) is on internal testing and the app's wording matches what it
+  has. Left for the Boss: listing, age and trader forms, a test purchase, then the send for review.
+
 - **Signals are switched off (2026-12-27, #689):** posting off and the copier paused, so the PC makes no price, news or
   practice calls until the Boss turns posting back on (#690: it also reads its settings from its own memory). Any new repeating signal job must check `signals-off.server.ts`.
 
@@ -448,6 +451,18 @@ merged work, not open work.
   progress).
 
 ## Log
+
+### 2026-12-27 · Pocket Claude · #697 A read-only O.G CA$H ledger for OG Apps
+The owner's new app manager (apps.ogbot.co.uk, HUB-1 in the shared notes) keeps a sealed copy of every O.G CA$H record, so a
+changed, missing or doubled one shows up. It reads through `/api/public/cash-proof` (hub admin key, like gaffer-check). Members
+and payment references leave only as one-way hashes (`src/lib/cash-proof.ts`). It can't write anything. No migration.
+
+- **Boss's Claude · 2026-12-27 · #696** · The Intel site updater can download its builds from a private repo: `GITHUB_UPDATE_KEY` in site.env (read-only, OG-BOT only) goes through GitHub's API; without a key it still uses the public link. The website process never receives the key. Setup copies the files next to it instead of downloading them. The PC keeps its old `C:\OG-SITE\site-server.mjs` until setup is run there once: do that before the repo goes private. Not tested on the Intel or against a private repo.
+
+### 2026-12-27 · Boss's Claude · #694 The phone app only promises what it has
+The phone app is the under-18 version, but its welcome page, home and PRO screens still sold the Battle Zone, O.G CA$H for every
+hit and Foul Mouth. In the app they now say "Cuss OG B0T: private chat, no swearing" (`src/lib/app-cuss-copy.ts`). The website's
+text is unchanged (the Boss: "leave website as it is"). Needed before OG BOT goes to Google for review. No migration.
 
 ### 2026-12-27 · Boss's Claude · #691 An old switch value is never used when a settings check fails
 Found by Dot (SCAN-47 in the shared notes), and right: if the PC noticed a check had failed, #690 still used its own copy of
