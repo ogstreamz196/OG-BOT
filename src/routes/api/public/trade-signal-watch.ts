@@ -44,7 +44,14 @@ export const Route = createFileRoute("/api/public/trade-signal-watch")({
           // Each pass also guards the Boss's MT5 positions: the stop is the
           // bot's own (never at Vantage), closed at market when it's hit.
           const { guardHiddenStops } = await import("@/lib/mt5-autotrade.server");
-          const passes = await repeatWithin(
+          // Signals off with nothing live (signals-off.ts): nothing to watch or follow, so those reads rest. Every
+          // tenth minute still runs in full, so the last closed cards get tidied.
+          const off = await import("@/lib/signals-off.server");
+          const quiet = await off.signalsAreQuiet();
+          const resting =
+            quiet && (await off.pricesAreQuiet()) && new Date(startedAt).getUTCMinutes() % 10 !== 0;
+          const idlePass = { active: 0, events: 0, mt5Open: 0, manualOpen: 0, eaOn: false };
+          const passes = resting ? [idlePass] : await repeatWithin(
             async () => {
               const r = await watchSignals();
               // Closed trades leave the signals chat as soon as they're done (the Boss, 2026-12-01).
@@ -77,7 +84,7 @@ export const Route = createFileRoute("/api/public/trade-signal-watch")({
           const events = passes.reduce((n, p) => n + p.events, 0);
           // Every 10 minutes: the Boss's trades $1 or more in profit are banked (the Boss, 2026-12-02).
           const { bankProfitsSweep } = await import("@/lib/mt5-autotrade.server");
-          const banked = await bankProfitsSweep(supabaseAdmin).catch(() => 0);
+          const banked = resting ? 0 : await bankProfitsSweep(supabaseAdmin).catch(() => 0);
           // Everything after the passes runs side by side against one deadline, so the run ends
           // inside the 50 seconds pg_net waits (they used to run one after another and timed out
           // about 40 times an hour). A job not done by then says "late" and runs again next minute.
@@ -91,8 +98,6 @@ export const Route = createFileRoute("/api/public/trade-signal-watch")({
           // schedule; at most it waits a few minutes for its turn.
           const { heavyTurn, backupDue } = await import("@/lib/cron-turns");
           const turn = heavyTurn(startedAt);
-          // Signals off with nothing live: no HFT lab either (signals-off.ts; the spreads check it themselves).
-          const quiet = await (await import("@/lib/signals-off.server")).signalsAreQuiet();
           const [
             tidied,
             copyTally,
@@ -114,15 +119,20 @@ export const Route = createFileRoute("/api/public/trade-signal-watch")({
             copyCard,
           ] = await Promise.all([
             // Closed trades leave the signals chat a few minutes after they close (the Boss, 2026-12-01).
-            job(
-              async () => (await import("@/lib/trade-signal-tracker.server")).tidyClosedCards(),
-              0,
-            ),
+            resting
+              ? Promise.resolve(0)
+              : job(
+                  async () => (await import("@/lib/trade-signal-tracker.server")).tidyClosedCards(),
+                  0,
+                ),
             // The Copy Trader B0T takes over the tally as soon as it's set up.
-            job(
-              async () => (await import("@/lib/signal-chat.server")).ensureCopyTally(supabaseAdmin),
-              "failed",
-            ),
+            resting
+              ? Promise.resolve("signals off")
+              : job(
+                  async () =>
+                    (await import("@/lib/signal-chat.server")).ensureCopyTally(supabaseAdmin),
+                  "failed",
+                ),
             // Step-by-step notes a Claude queued for a member's Telegram.
             job(
               async () =>
@@ -136,11 +146,13 @@ export const Route = createFileRoute("/api/public/trade-signal-watch")({
               "failed",
             ),
             // The Boss's MT5 trades: fills and closes (the copy bot announces them).
-            job(
-              async () =>
-                (await import("@/lib/mt5-autotrade.server")).followAutoTrades(supabaseAdmin),
-              0,
-            ),
+            resting
+              ? Promise.resolve(0)
+              : job(
+                  async () =>
+                    (await import("@/lib/mt5-autotrade.server")).followAutoTrades(supabaseAdmin),
+                  0,
+                ),
             // The Boss's one-off test trade, when one was asked for.
             job(
               async () =>

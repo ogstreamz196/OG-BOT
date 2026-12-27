@@ -50,7 +50,7 @@ async function loadState(admin: Admin): Promise<BackupState> {
 async function saveState(admin: Admin, s: BackupState) {
   await admin
     .from("site_content")
-    .upsert({ key: STATE_KEY, value: JSON.stringify(s) }, { onConflict: "key" });
+    .upsert({ key: STATE_KEY, value: JSON.stringify(s), updated_at: new Date().toISOString() }, { onConflict: "key" });
 }
 
 /** Sends rows to the hub's backup copy. Throws when the hub says no. */

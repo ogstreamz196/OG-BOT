@@ -285,7 +285,11 @@ export async function maybeSportsGroupBanter(admin: Admin, now = Date.now()): Pr
     if (!ok) return "failed: send";
     await admin
       .from("site_content")
-      .upsert({ key: BANTER_KEY, value: new Date(now).toISOString() }, { onConflict: "key" });
+      .upsert({
+        key: BANTER_KEY,
+        value: new Date(now).toISOString(),
+        updated_at: new Date().toISOString(),
+      }, { onConflict: "key" });
     return "posted";
   } catch {
     return "failed";

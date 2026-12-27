@@ -182,7 +182,11 @@ export async function maybeSignalsChatNudge(admin: Admin, now = Date.now()): Pro
     await admin
       .from("site_content")
       .upsert(
-        { key: CHAT_KEY, value: JSON.stringify({ at: new Date(now).toISOString(), id }) },
+        {
+        key: CHAT_KEY,
+        value: JSON.stringify({ at: new Date(now).toISOString(), id }),
+        updated_at: new Date().toISOString(),
+      },
         { onConflict: "key" },
       );
     // A signal straight after the message (the Boss, 2026-12-02: "let it do the message and give signal
@@ -190,7 +194,11 @@ export async function maybeSignalsChatNudge(admin: Admin, now = Date.now()): Pro
     const { HOURLY_FORCE_KEY } = await import("./signal-broadcast.server");
     await admin
       .from("site_content")
-      .upsert({ key: HOURLY_FORCE_KEY, value: new Date(now).toISOString() }, { onConflict: "key" })
+      .upsert({
+        key: HOURLY_FORCE_KEY,
+        value: new Date(now).toISOString(),
+        updated_at: new Date().toISOString(),
+      }, { onConflict: "key" })
       .then(
         () => undefined,
         () => undefined,

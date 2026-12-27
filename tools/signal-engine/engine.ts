@@ -59,6 +59,7 @@ const { Route: scanRoute } = await import("../../src/routes/api/public/signal-sc
 const { Route: watchRoute } = await import("../../src/routes/api/public/trade-signal-watch");
 const { supabaseAdmin } = await import("../../src/integrations/supabase/client.server");
 const eng = await import("../../src/lib/signal-engine.server");
+const { signalsAreQuiet, pricesAreQuiet } = await import("../../src/lib/signals-off.server");
 const { SupabaseClient } = await import("@supabase/supabase-js");
 
 type Handler = (ctx: { request: Request }) => Promise<Response>;
@@ -226,10 +227,14 @@ async function beat() {
   }
 }
 
-async function loop(every: number, fn: () => Promise<void>) {
+async function loop(every: number, fn: () => Promise<void>, quietEvery = every) {
   for (;;) {
     const t = Date.now();
     if (!paused) await fn();
+    if (quietEvery !== every && (await pricesAreQuiet())) {
+      await new Promise((r) => setTimeout(r, Math.max(1_000, quietEvery - (Date.now() - t))));
+      continue;
+    }
     await new Promise((r) => setTimeout(r, Math.max(1_000, every - (Date.now() - t))));
   }
 }
@@ -403,6 +408,7 @@ store = await startLocalStore({
   admin: supabaseAdmin,
   periods: [7, 30, 90],
   retired: [...RETIRED_MARKETS],
+  quiet: pricesAreQuiet,
 }).catch((e) => {
   log(`local database failed: ${(e as Error).message}`);
   return null;
@@ -413,9 +419,20 @@ store = await startLocalStore({
 try {
   const proto = SupabaseClient.prototype as unknown as { from: (rel: string) => unknown };
   const before = proto.from;
+  // Every other setting is read from the PC too (settings-mirror.ts): one small check every 15 seconds (30 while the
+  // signals are off) picks up what the website or Telegram changed.
+  const settings = (await import("../../src/lib/settings-mirror")).newMirror(
+    () => before.call(supabaseAdmin, "site_content") as never,
+  );
+  await settings.refresh();
+  let looks = 0;
+  setInterval(() => {
+    void pricesAreQuiet().then((q) => (looks++ % 2 && q ? false : settings.refresh()));
+  }, 15_000).unref();
+  setInterval(() => log(`settings: ${JSON.stringify(settings.stats())}`), 60 * 60_000).unref();
   proto.from = function (this: unknown, rel: string) {
     if (rel !== "site_content") return before.call(this, rel);
-    return held.heldTable(heldStore, () => before.call(this, rel));
+    return held.heldTable(heldStore, () => settings.table(() => before.call(this, rel)));
   };
   heldCloud = () => before.call(supabaseAdmin, "site_content");
   setInterval(() => void flushHeldNow(), held.FLUSH_MS).unref();
@@ -431,6 +448,7 @@ cloudCopy = await startCloudCopy({
   log,
   cloud: (rel) => (SupabaseClient.prototype as any).from.call(supabaseAdmin, rel),
   isSecretKey,
+  quiet: pricesAreQuiet,
 }).catch((e) => {
   log(`cloud copy failed: ${(e as Error).message}`);
   return null;
@@ -489,7 +507,11 @@ try {
   log(`codub worker: ${(e as Error).message}`);
 }
 await beat();
-setInterval(() => void beat(), BEAT_EVERY_MS);
+// Every 30 seconds; every 60 while the signals are off (it counts as gone after 150).
+let beats = 0;
+setInterval(() => {
+  void pricesAreQuiet().then((q) => (beats++ % 2 && q ? undefined : beat()));
+}, BEAT_EVERY_MS);
 setInterval(() => void checkUpdate(), UPDATE_EVERY_MS);
 // Self-fixing counters (self-fix.ts, below).
 let scanFails = 0;
@@ -501,8 +523,13 @@ let lastRestartAt = Date.now();
 void loop(WATCH_EVERY_MS, async () => {
   lastWatch = await timed("watch", runWatch);
   watchFails = lastWatch.ok ? 0 : watchFails + 1;
-});
+}, 60_000);
 void loop(SCAN_EVERY_MS, async () => {
+  if (await signalsAreQuiet()) {
+    lastScan = { at: new Date().toISOString(), ok: true, ms: 0, note: "signals off" };
+    scanFails = 0;
+    return;
+  }
   lastScan = await timed("scan", runScan);
   scanFails = lastScan.ok ? 0 : scanFails + 1;
 });
@@ -605,7 +632,7 @@ const BACKTEST_PLAN: { ticker: string; frames: BtFrame[] }[] = [
 ];
 async function backtestTick() {
   // Signals off with nothing live: no practice, no back test (the Boss, 2026-12-27, signals-off.ts).
-  if (await (await import("../../src/lib/signals-off.server")).signalsAreQuiet()) return;
+  if (await signalsAreQuiet()) return;
   const { parseInstrument } = await import("../../src/lib/trade-signal");
   const { backtestMarket } = await import("../../src/lib/trade-signal-backtest");
   const { saveBacktest } = await import("../../src/lib/trade-signal-tracker.server");
@@ -678,7 +705,6 @@ void (async () => {
   const { buildTradeSignal } = await import("../../src/lib/trade-signal-context.server");
   const { recordShadow } = await import("../../src/lib/signal-shadows.server");
   const { practiceScan } = await import("../../src/lib/signal-broadcast.server");
-  const { signalsAreQuiet } = await import("../../src/lib/signals-off.server");
   const { engineConfig } = await import("../../src/lib/engine-config.server");
   let list: string[] = [];
   let listAt = 0;
