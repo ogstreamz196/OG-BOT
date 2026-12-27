@@ -447,6 +447,11 @@ merged work, not open work.
 
 ## Log
 
+### 2026-12-27 · Boss's Claude · #691 An old switch value is never used when a settings check fails
+Found by Dot (SCAN-47 in the shared notes), and right: if the PC noticed a check had failed, #690 still used its own copy of
+the settings for up to 90 seconds, so a switch just turned off could still read as on. Now the moment a check fails, or takes
+over 10 seconds, every read goes to the cloud until a check works again. Tested. No migration.
+
 ### 2026-12-27 · Boss's Claude · #690 The engine reads its settings from the PC, daily copies while off
 The Boss: "move the signal engine fully to my intel it doesnt need to query database, just the odd daily synch". Measured
 before: about 35 cloud requests every 22 seconds (some 137,000 a day), most of them the same settings read again. New
