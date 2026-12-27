@@ -1,0 +1,26 @@
+[
+  {
+    "profile": "portrait",
+    "actual_swipe_score": 1,
+    "natural_result_score": "1",
+    "elapsed_simulation_steps_to_result": 1791,
+    "page_errors": [],
+    "blocked_or_missing": []
+  },
+  {
+    "profile": "landscape",
+    "actual_swipe_score": 1,
+    "natural_result_score": "1",
+    "elapsed_simulation_steps_to_result": 1791,
+    "page_errors": [],
+    "blocked_or_missing": []
+  },
+  {
+    "profile": "desktop",
+    "actual_swipe_score": 1,
+    "natural_result_score": "1",
+    "elapsed_simulation_steps_to_result": 1791,
+    "page_errors": [],
+    "blocked_or_missing": []
+  }
+]
