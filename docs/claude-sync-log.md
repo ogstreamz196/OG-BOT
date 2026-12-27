@@ -5,8 +5,6 @@ add to it before merging. See `CLAUDE.md` for the routine.
 
 ## In progress
 
-- Codex Cloud · codex/cash-safety · CODEX-1 refunds, songs permissions draft and video review.
-
 <!-- One line per open task: who · branch · what · files it touches -->
 
 
@@ -164,6 +162,8 @@ not built yet; the newest hand-over goes first. Formerly "Planned". -->
   first piece. Waiting on the Boss (low on credits) and an empty repo.
 
 ## Where things stand (handover)
+
+- **#695, CODEX-1** awaits owner review. Move MusicDesk unlocking to an authorized server action before considering the draft song grants.
 
 <!-- Whoever finishes a session updates this so the other Claude can pick up. -->
 
@@ -451,6 +451,11 @@ merged work, not open work.
   progress).
 
 ## Log
+
+### 2026-12-27 · Codex Cloud · #695 CODEX-1 refund safety
+Twelve concurrent requests paid once in each mocked refund path. TypeScript and 13 focused tests passed.
+See docs/CODEX-1.md for ledger reporting, the browser write inventory and the separate video branch review.
+The proposed SQL stays outside the migration runner pending owner approval. No live tests or deployment.
 
 ### 2026-12-27 · Boss's Claude · #691 An old switch value is never used when a settings check fails
 Found by Dot (SCAN-47 in the shared notes), and right: if the PC noticed a check had failed, #690 still used its own copy of
