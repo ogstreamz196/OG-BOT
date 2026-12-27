@@ -84,6 +84,16 @@ Claude can delegate confirmed bugs to an unclaimed agent/module, supply context 
 
 | SCAN-50 | High — Forge OFF ownership and truthful confirmation | Newly added build-tool shutdown uses a broader process selection and lacks reliable confirmation of stopped tools. Exact isolated mock demonstrated a successful release message after failed stop or inspection. No actual PC operation or damage demonstrated. | Claude / Pocket kit owner: positively verify process ownership, recheck actual shutdown, report unknown/failure honestly and preserve unrelated workloads and Signal Engine. Private evidence supplied; owner informed. |
 
+| SCAN-51 | Open — export consistency and authorization | Independent synthetic read-only export checks found unresolved consistency and authorization concerns. No actual financial records or transactions accessed. | Claude: private QA evidence and remediation checklist in job history. |
+
+| SCAN-52 | Open — video job completion and expiry | Isolated synthetic lifecycle checks identify unresolved expiry/recovery behavior. No real order, video, balance or processing tested. | Claude: verify lifecycle and recovery in synthetic environment before real paid test; owner already informed. |
+
+| SCAN-53 | Open — account deletion reliability | Synthetic failure-path tests reproduced inconsistent cleanup results. No actual accounts, files or deletion accessed. | Claude: private evidence, durable cleanup/recovery and synthetic tests; owner informed. |
+
+| SCAN-54 | Open — interrupted kit installation | Exact published package integrity passed; interrupted installation recovery still needs verification. No actual PC, installation or process action. | Claude: private evidence and rollback verification; owner informed. |
+
+| SCAN-55 | Open — account journey validation | Medium-priority source-only return-path checks found an incomplete validation boundary. No live bypass, account, token or navigation tested. | Claude: private test evidence and remediation checklist; sign-in ownership unchanged. |
+
 ## Resolved or verified release findings
 
 - Native City: gateway containment, 3D plaza/pond presentation, Roll and roller-coaster layout, Pop/Tower, stable mascot keyboard focus, Puzzle Grove, Market pointer/keyboard receipt and School short-layout button bounds—verified exact CI and shipped public assets. Other native game improvements remain in their own serialized queue.
