@@ -474,7 +474,7 @@ the settings for up to 90 seconds, so a switch just turned off could still read 
 over 10 seconds, every read goes to the cloud until a check works again. Tested. No migration.
 
 ### 2026-12-27 · Claude (GPD4) · #695 merged, refunds pay once
-Merged CODEX-1. Refund rows now show as "Refund" to members. The older repeats came from the database function refund_generation_charge; the fix is in docs/proposed-migrations/20261227160000_refund_once.sql, tested on a throwaway PostgreSQL, not applied: it waits for the owner.
+Merged CODEX-1. Refund rows now show as "Refund" to members. The older repeats came from the database function refund_generation_charge; the fix is supabase/migrations/20261227160000_refund_once.sql, tested on a throwaway PostgreSQL. The owner said yes on 27 Dec; Lovable applies it.
 
 ### 2026-12-27 · Codex Cloud · #695 CODEX-1 refund safety
 Twelve concurrent requests paid once in each mocked refund path. TypeScript and 13 focused tests passed.

@@ -1,10 +1,10 @@
--- PROPOSED, NOT APPLIED. Needs the owner's yes. Outside the migration runner on purpose.
+-- Refunds pay once. The owner said yes on 27 Dec 2026. Lovable applies it; safe to run twice.
 --
 -- Why: a charge under a bare song id is taken once, but every failed try gave it back again. Nothing in
 -- refund_generation_charge looked at what had already been returned.
 -- What changes: a refund never returns more than was charged under that reference. The same call again pays nothing and
 -- returns the balance, as before. A new charge under the same reference can be refunded again. No old row is touched.
--- Tested by refund_once.check.mjs in this folder. To undo: run the old definition in
+-- Tested by docs/proposed-migrations/refund_once.check.mjs. To undo: run the old definition in
 -- supabase/migrations/20260622170019_eef8b474-662f-4877-9a95-a1301ad33c56.sql.
 CREATE OR REPLACE FUNCTION public.refund_generation_charge(p_user uuid, p_amount integer, p_reference text)
 RETURNS integer
@@ -64,3 +64,7 @@ BEGIN
   RETURN new_balance;
 END;
 $$;
+
+-- Same access as before: the server only.
+REVOKE ALL ON FUNCTION public.refund_generation_charge(uuid, integer, text) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.refund_generation_charge(uuid, integer, text) TO service_role;

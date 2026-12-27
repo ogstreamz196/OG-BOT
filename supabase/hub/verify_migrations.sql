@@ -188,7 +188,7 @@ expected(kind, name, tbl, from_file) as (values
   ('function', 'referral_owed_hundredths', '', '20261012040000_3c9e1f7a-5b26-4d8e-a1f4-8e2b6d0c7a35.sql'),
   ('function', 'referral_rate_pct', '', '20261012040000_3c9e1f7a-5b26-4d8e-a1f4-8e2b6d0c7a35.sql'),
   ('function', 'refund_chat_image_edit', '', '20261004153427_68e5c1a9-1d5a-4a27-943c-71eda461c811.sql'),
-  ('function', 'refund_generation_charge', '', '20260622170019_eef8b474-662f-4877-9a95-a1301ad33c56.sql'),
+  ('function', 'refund_generation_charge', '', '20261227160000_refund_once.sql'),
   ('function', 'regenerate_og_bot_token', '', '20260610215037_473cd62f-a999-46dd-a36d-174cda453098.sql'),
   ('function', 'restore_instant_refund_clawback', '', '20261011230000_4e2b9c71-6a1d-4f3e-9b58-0c7d2e8a1f64.sql'),
   ('function', 'reverse_referral_rewards_for_refund', '', '20261012010000_b52e7c1a-93d4-4f68-8a1e-6f0d4c3b9e27.sql'),

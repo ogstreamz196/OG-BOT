@@ -23,7 +23,7 @@ This addresses repeat payouts. The original generation debit does not prove a di
 
 ### The real repeats (Claude, 27 Dec 2026)
 
-The repeats already in the ledger did not use the two paths above. They came through the database function refund_generation_charge: a charge under a bare song id is taken once, while each failed try gave it back again. [The proposed fix](proposed-migrations/20261227160000_refund_once.sql) never returns more than was charged. It is not applied and needs the owner's yes. Its check runs twelve refunds at the same moment on a throwaway PostgreSQL.
+The repeats already in the ledger did not use the two paths above. They came through the database function refund_generation_charge: a charge under a bare song id is taken once, while each failed try gave it back again. [The fix](../supabase/migrations/20261227160000_refund_once.sql) never returns more than was charged. The owner said yes on 27 Dec. Its check runs twelve refunds at the same moment on a throwaway PostgreSQL.
 
 Members see these rows as "Refund" (src/lib/refund-row.ts). Use isRefundRow wherever refunds are labelled or counted.
 
