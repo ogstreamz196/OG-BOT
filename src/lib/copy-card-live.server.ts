@@ -76,6 +76,9 @@ export async function refreshCopyCard(admin: Admin, now = Date.now()): Promise<s
     const why = liveCardDue(ref, m.ran, now);
     if (why) return why;
     m.ran = now;
+    // Signals off with nothing live: nothing on it moves, so no redraw and no balance reads (signals-off.ts). It
+    // keeps the last balance shown; opening the card or tapping a button still draws it fresh.
+    if (await (await import("./signals-off.server")).pricesAreQuiet()) return "signals off";
     const { mainCard } = await import("./copy-settings-bot.server");
     const panel = await mainCard(admin);
     const shown = JSON.stringify([panel.text, panel.reply_markup]);

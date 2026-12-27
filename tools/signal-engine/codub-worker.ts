@@ -2,7 +2,8 @@
 // over to my Intel. Like u said earlier it works like my signal engine. If its powered off then the send to claude
 // button on telegram responds with status message asking me to do it manually or turn on Intel").
 //
-// Every 20 seconds it checks in with CoDUB (codub-api `pc_poll`, signed with the hub key the engine already holds):
+// Every 10 minutes (the Boss, 2026-12-27: "do codub checks every 10mins"; was 20 seconds) and straight after each
+// build, it checks in with CoDUB (codub-api `pc_poll`, signed with the hub key the engine already holds):
 // that check-in is how the Telegram bot knows the Intel is on. When a job is waiting it gets the full Claude prompt,
 // clones the repository into its own folder, runs Claude Code headless there (one job at a time, with a time limit),
 // and reports how it went (`pc_report`). Claude itself marks the idea in review, builds, merges and marks it complete.
@@ -24,7 +25,8 @@ import {
 import { hostname } from "node:os";
 import path from "node:path";
 
-export const POLL_MS = 20_000;
+export const POLL_MS = 10 * 60_000;
+const RETRY_MS = 2 * 60_000;
 const HUB = "https://zqwngcndkxgxuwqyxihi.supabase.co";
 const KEEP_DAYS = 2;
 export const SETTINGS_FILE = "C:\\ProgramData\\CoDUB\\codub-worker.json";
@@ -265,6 +267,7 @@ export function startCodubWorker(o: {
     await report(r.ok, r.note, r.pr);
   }
 
+  let retry: ReturnType<typeof setTimeout> | null = null;
   async function tick() {
     const s = read();
     const claude = findClaude(s);
@@ -282,10 +285,18 @@ export function startCodubWorker(o: {
           .catch((e) => o.log(`codub worker: job ${job.id}: ${(e as Error).message}`))
           .finally(() => {
             busy = null;
+            void tick(); // the next idea straight away, not in 10 minutes
           });
       }
     } catch (e) {
       state = `offline: ${(e as Error).message}`.slice(0, 120);
+      // Offline for a moment (or the hub key isn't here yet): again in 2 minutes, not 10.
+      if (!retry)
+        retry = setTimeout(() => {
+          retry = null;
+          void tick();
+        }, RETRY_MS);
+      retry.unref?.();
     }
   }
 

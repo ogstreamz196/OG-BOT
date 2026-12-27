@@ -604,6 +604,8 @@ const BACKTEST_PLAN: { ticker: string; frames: BtFrame[] }[] = [
   { ticker: "SOL", frames: ["1H", "15M"] },
 ];
 async function backtestTick() {
+  // Signals off with nothing live: no practice, no back test (the Boss, 2026-12-27, signals-off.ts).
+  if (await (await import("../../src/lib/signals-off.server")).signalsAreQuiet()) return;
   const { parseInstrument } = await import("../../src/lib/trade-signal");
   const { backtestMarket } = await import("../../src/lib/trade-signal-backtest");
   const { saveBacktest } = await import("../../src/lib/trade-signal-tracker.server");
@@ -676,6 +678,7 @@ void (async () => {
   const { buildTradeSignal } = await import("../../src/lib/trade-signal-context.server");
   const { recordShadow } = await import("../../src/lib/signal-shadows.server");
   const { practiceScan } = await import("../../src/lib/signal-broadcast.server");
+  const { signalsAreQuiet } = await import("../../src/lib/signals-off.server");
   const { engineConfig } = await import("../../src/lib/engine-config.server");
   let list: string[] = [];
   let listAt = 0;
@@ -683,7 +686,7 @@ void (async () => {
   for (;;) {
     try {
       const local = localMt5();
-      if (paused || !local) {
+      if (paused || !local || (await signalsAreQuiet())) {
         await new Promise((r) => setTimeout(r, 30_000));
         continue;
       }

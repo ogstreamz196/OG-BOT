@@ -162,6 +162,9 @@ not built yet; the newest hand-over goes first. Formerly "Planned". -->
 
 <!-- Whoever finishes a session updates this so the other Claude can pick up. -->
 
+- **Signals are switched off (2026-12-27, #689):** posting off and the copier paused, so the PC makes no price, news or
+  practice calls until the Boss turns posting back on. Any new repeating signal job must check `signals-off.server.ts`.
+
 - **OG Music on Google Play (2026-12-26, #683, #684):** on Internal testing (1.0.0). Six products live in Play and linked in
   RevenueCat, listing saved as a draft (`SUB-APPS/og-music/store/LISTING.md`). Left for the Boss: reviewer login, content
   rating terms, the RevenueCat service-account file, sending it for review.
@@ -443,6 +446,14 @@ merged work, not open work.
   progress).
 
 ## Log
+
+### 2026-12-27 · Boss's Claude · #689 Signals off means off; CoDUB checks every 10 minutes
+The Boss, after Supabase said its free allowance was used up (1.08 million hub function calls of 500,000): "dont do any
+signal calls when its turned off via telegram or anywhere", "do codub checks every 10mins", "news feeds off if signal is
+off". The off switch only stopped posting; the PC's practice, spread readings, news and CoDUB check carried on, about
+16,500 calls a day. New `signals-off.ts` / `signals-off.server.ts`: with posting and EA MODE off and nothing live, they all
+stop (details in AGENTS.md). Position reads, orders, the loss cap and hidden stops carry on. `POLL_MS` in
+`codub-worker.ts` is 10 minutes (was 20 s), straight after each build, and 2 minutes after a failed check. No migration.
 
 ### 2026-12-27 · Boss's Claude · #688 Music heading out of blue
 Second scan of the live site after #687: 13 pages at phone width with no overflow, broken pictures or wrong wording. The Music

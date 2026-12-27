@@ -91,6 +91,8 @@ export const Route = createFileRoute("/api/public/trade-signal-watch")({
           // schedule; at most it waits a few minutes for its turn.
           const { heavyTurn, backupDue } = await import("@/lib/cron-turns");
           const turn = heavyTurn(startedAt);
+          // Signals off with nothing live: no HFT lab either (signals-off.ts; the spreads check it themselves).
+          const quiet = await (await import("@/lib/signals-off.server")).signalsAreQuiet();
           const [
             tidied,
             copyTally,
@@ -169,7 +171,7 @@ export const Route = createFileRoute("/api/public/trade-signal-watch")({
             ),
             // The HFT lab: every strategy and hold time scored on 1-second prices
             // at Vantage's cost. Measures only, never posts.
-            turn === "microlab"
+            turn === "microlab" && !quiet
               ? job(
                   async () =>
                     (await import("@/lib/micro-scalp.server")).maybeRunMicroLab(supabaseAdmin),

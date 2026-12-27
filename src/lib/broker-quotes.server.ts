@@ -39,6 +39,8 @@ export type Quote = { bid: number; ask: number; mid: number; spread: number };
 
 const quoteCache = new Map<string, { exp: number; value: Quote | null }>();
 const THROTTLE_MS = 2 * 60_000;
+const CLOUD_EMPTY_MS = 10 * 60_000;
+const cloudEmpty = new Map<string, number>();
 let throttledUntil = 0;
 
 /**
@@ -78,6 +80,9 @@ export async function brokerQuote(market: string): Promise<Quote | null> {
   // MetaApi's rate limit (429): every quote waits it out instead of making it worse.
   if (throttledUntil > Date.now()) return null;
   if (!metaApiConfigured()) return null;
+  // The PC's own MT5 answers but has no price for this market, and the cloud had none either: the cloud is asked
+  // again after 10 minutes, not every minute (the Boss, 2026-12-27, Supabase usage).
+  if (local && (cloudEmpty.get(market) ?? 0) > Date.now()) return null;
   const res = await metaApi<{ bid?: number; ask?: number }>(
     `/symbols/${encodeURIComponent(brokerSymbol(market))}/current-price`,
     { timeoutMs: 2_500 },
@@ -94,6 +99,7 @@ export async function brokerQuote(market: string): Promise<Quote | null> {
     res.ok && bid > 0 && ask >= bid && (ask - bid) / bid < 0.02
       ? { bid, ask, mid: (bid + ask) / 2, spread: ask - bid }
       : null;
+  if (local && !value) cloudEmpty.set(market, Date.now() + CLOUD_EMPTY_MS);
   quoteCache.set(market, { exp: Date.now() + (value ? 5_000 : 30_000), value });
   return value;
 }
@@ -230,6 +236,7 @@ async function setting(admin: Admin, key: string): Promise<string | null> {
 /** Records each signal market's spread at Vantage (once a minute, from the watcher). Never throws. */
 export async function recordSpreads(admin: Admin, now = Date.now()): Promise<string> {
   try {
+    if (await (await import("./signals-off.server")).pricesAreQuiet()) return "signals off";
     // The markets the account trades (scannedMarkets), one after another so MetaApi isn't hit all at once.
     const quotes: (readonly [string, Quote | null])[] = [];
     for (const m of scannedMarkets()) quotes.push([m, await brokerQuote(m)] as const);
