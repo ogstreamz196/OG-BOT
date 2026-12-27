@@ -1,0 +1,26 @@
+import { createHash } from "crypto";
+
+// What the OG Apps manager may read of the O.G CA$H ledger, to keep a sealed copy and spot tampering. Members and
+// payment references leave only as one-way hashes: never a name, an email, a user id or a Stripe id.
+export type LedgerRow = {
+  id: string;
+  user_id: string | null;
+  amount: number | string;
+  type: string;
+  reference: string | null;
+  created_at: string;
+};
+const hash = (kind: string, v: string) =>
+  createHash("sha256").update(`ogcash-proof:${kind}:${v}`).digest("hex");
+
+export const memberHash = (userId: string) => hash("member", userId);
+export const proofRow = (r: LedgerRow) => ({
+  id: r.id,
+  at: r.created_at,
+  kind: r.type,
+  amount: String(r.amount),
+  member: r.user_id ? memberHash(r.user_id) : "none",
+  ref: r.reference ? hash("ref", r.reference) : "",
+});
+export const cleanCursor = (v: unknown) =>
+  typeof v === "string" && /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(v) ? v : null;
