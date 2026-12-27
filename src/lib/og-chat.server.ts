@@ -152,7 +152,19 @@ export async function runOgChat(
   const trialEnds = (rawProfile as { vip_trial_ends_at?: string | null }).vip_trial_ends_at;
   // The same rule as Telegram (foulAllowed): PRO, the Boss and developers,
   // the free trial, or free access.
-  const isVip = foulAllowed(roles, trialEnds, freeAccess);
+  // 18+ and on the website only; everyone else gets the under-18 version (age-mode.ts).
+  const { savageAllowed, TEEN_CUSS_NOTE } = await import("@/lib/age-mode");
+  const { ageBand } = await import("@/lib/age.server");
+  const { savagePassUntil } = await import("@/lib/savage-pass.server");
+  const [band, pass] = await Promise.all([
+    ageBand(supabaseAdmin, context.userId),
+    savagePassUntil(supabaseAdmin, context.userId),
+  ]);
+  if (band === "child") throw new Error("OG B0T is for people aged 13 and over.");
+  const savage = savageAllowed(band, nativeApp);
+  const isVip = savage && (foulAllowed(roles, trialEnds, freeAccess) || !!pass);
+  // Never stream unchecked words to the under-18 version: they get the reply once it's been cleaned.
+  if (!savage) onDelta = undefined;
 
   // TV and app help is always answered clean (tv-help.ts), foul mouth or not.
   const { isTvHelpChat } = await import("@/lib/tv-help");
@@ -215,9 +227,10 @@ export async function runOgChat(
     foulMouth,
     firstReply,
     level,
-    bossScript: personaMap.get("og_persona.script") ?? null,
-    bossVoice: personaMap.get("og_persona.voice") ?? null,
-    bossDictionary: personaMap.get("og_persona.dictionary") ?? null,
+    // The Boss's own script and words are written for adults.
+    bossScript: savage ? (personaMap.get("og_persona.script") ?? null) : null,
+    bossVoice: savage ? (personaMap.get("og_persona.voice") ?? null) : null,
+    bossDictionary: savage ? (personaMap.get("og_persona.dictionary") ?? null) : null,
     learnedInsults,
     language: effectiveLanguage,
     user: userCtx,
@@ -257,7 +270,7 @@ export async function runOgChat(
       : "";
   // In the phone app: no trading content at all (store rules), whatever else the prompt says.
   const nativeAppNote = nativeApp
-    ? "\n\nPHONE APP (Google Play / App Store): this member is in the OG B0T phone app. Trading signals, market calls, entries, stops, targets, market bias, signal results, brokers and trading-account or copy-trading links are NOT part of the app. If they ask for any of that, say in one line, in your voice, that signals aren't in the app, and move on. Never give a trading call or a broker link here. The same goes for OG VAULT, the Vault Pass, IPTV or streaming logins, and installing apps from outside the app store (APKs, Downloader codes, sideloading): those aren't in the app either, so point them to ogbot.co.uk on the web in one line."
+    ? "\n\nPHONE APP (Google Play / App Store): this member is in the OG B0T phone app. Trading signals, market calls, entries, stops, targets, market bias, signal results, brokers and trading-account or copy-trading links are NOT part of the app. If they ask for any of that, say in one line, in your voice, that signals aren't in the app, and move on. Never give a trading call or a broker link here. The same goes for OG VAULT, the Vault Pass, IPTV or streaming logins, and installing apps from outside the app store (APKs, Downloader codes, sideloading): those aren't in the app either, so point them to ogbot.co.uk on the web in one line. Telegram and OG Signals are paused in the app: if asked, say they're coming back soon."
     : "";
   const system =
     baseSystem +
@@ -272,7 +285,8 @@ export async function runOgChat(
     resultsNote +
     // Last, so it outranks the roast instructions above for OG B0T's friends.
     bond.note +
-    nativeAppNote;
+    nativeAppNote +
+    (savage ? "" : TEEN_CUSS_NOTE);
 
   // 1b. Learn fresh insults from the latest user message (fire-and-forget upsert).
   let newlyLearned: string[] = [];

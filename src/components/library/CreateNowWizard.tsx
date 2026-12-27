@@ -1,4 +1,5 @@
 import { Capacitor } from "@capacitor/core";
+import { askAge, useAge } from "@/hooks/use-age";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowLeft,
@@ -230,7 +231,9 @@ export function CreateNowWizard({
   // OG B0T's chat foul mouth (the PRO switch in Settings).
   const ratingSaving = !guestMode && setFoulIntensity.isPending;
   const [intensityLocal, setIntensityLocal] = useState<number | null>(null);
-  const intensity = intensityLocal ?? (guestMode ? 0 : savedIntensity);
+  const age = useAge();
+  const hideExplicit = !anySubApp && age.phone;
+  const intensity = age.explicitSongs ? (intensityLocal ?? (guestMode ? 0 : savedIntensity)) : 0;
   // The 18+ button always mirrors the slider so they can never disagree.
   const foulMouth = intensity > 0;
   const isNasheed = styles.includes("Nasheed");
@@ -249,25 +252,11 @@ export function CreateNowWizard({
   const toggle = (list: string[], v: string) =>
     list.includes(v) ? list.filter((x) => x !== v) : [...list, v];
 
-  // The store apps are rated 17+ / Mature: 18+ asks once that the listener is an adult (Roast Tracks and the
-  // OG Music phone app; the website is unchanged). Remembered on this device.
+  // 18+ songs are for 18+ accounts (age-mode.ts); someone we haven't asked yet gets the birthday screen.
   const adultOk = () => {
-    if (!subApp && !(anySubApp && Capacitor.isNativePlatform())) return true;
-    try {
-      if (localStorage.getItem("og_adult_ok") === "1") return true;
-    } catch {
-      /* no storage: ask each time */
-    }
-    const ok = window.confirm(
-      "18+ mode has strong language and no filter. Tap OK to confirm you're 18 or over.",
-    );
-    if (ok)
-      try {
-        localStorage.setItem("og_adult_ok", "1");
-      } catch {
-        /* fine */
-      }
-    return ok;
+    if (age.explicitSongs) return true;
+    if (!age.band) askAge();
+    return false;
   };
 
   const selectRating = (explicit: boolean) => {
@@ -793,32 +782,35 @@ export function CreateNowWizard({
                             : "Clean, family safe"}
                         </span>
                       </button>
-                      <button
-                        type="button"
-                        aria-pressed={foulMouth}
-                        disabled={ratingSaving || isNasheed}
-                        onClick={() => selectRating(true)}
-                        className={cn(
-                          "flex flex-col items-center gap-1.5 rounded-xl border px-3 py-3 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:opacity-60",
-                          foulMouth
-                            ? "border-destructive bg-destructive/20"
-                            : "border-border bg-background hover:border-destructive/40",
-                        )}
-                      >
-                        <img
-                          src={rating18Img}
-                          alt="18 — adults only rating certificate"
-                          loading="lazy"
-                          width={56}
-                          height={56}
+                      {/* Hidden from under-18s and in OG BOT's own phone app. */}
+                      {(age.explicitSongs || (!age.band && !hideExplicit)) && (
+                        <button
+                          type="button"
+                          aria-pressed={foulMouth}
+                          disabled={ratingSaving || isNasheed}
+                          onClick={() => selectRating(true)}
                           className={cn(
-                            "h-14 w-14 object-contain transition",
-                            foulMouth ? "opacity-100" : "opacity-50 saturate-50",
+                            "flex flex-col items-center gap-1.5 rounded-xl border px-3 py-3 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:opacity-60",
+                            foulMouth
+                              ? "border-destructive bg-destructive/20"
+                              : "border-border bg-background hover:border-destructive/40",
                           )}
-                        />
-                        <span className="text-sm font-bold">18+ rated</span>
-                        <span className="text-xs text-muted-foreground">Explicit, no filter</span>
-                      </button>
+                        >
+                          <img
+                            src={rating18Img}
+                            alt="18 — adults only rating certificate"
+                            loading="lazy"
+                            width={56}
+                            height={56}
+                            className={cn(
+                              "h-14 w-14 object-contain transition",
+                              foulMouth ? "opacity-100" : "opacity-50 saturate-50",
+                            )}
+                          />
+                          <span className="text-sm font-bold">18+ rated</span>
+                          <span className="text-xs text-muted-foreground">Explicit, no filter</span>
+                        </button>
+                      )}
                     </div>
 
                     {!isNasheed && foulMouth && (

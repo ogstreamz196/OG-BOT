@@ -33,6 +33,7 @@ import {
 
 import { ogBotLogo } from "@/assets/ogbot-logo";
 import { useRole } from "@/hooks/use-role";
+import { useAge, useSavagePass } from "@/hooks/use-age";
 
 export const Route = createFileRoute("/_authenticated/messenger")({
   component: MessengerPage,
@@ -66,19 +67,24 @@ export const Route = createFileRoute("/_authenticated/messenger")({
 
 function MessengerPage() {
   const { live: initialLive } = Route.useSearch();
-  const { mode, isReady } = useMessengerMode();
+  const { mode: savedMode, isReady: modeReady } = useMessengerMode();
+  // The Battle Zone room swears: 18+ on the website only (age-mode.ts). Everyone else cusses OG B0T one to one.
+  const age = useAge();
+  const pass = useSavagePass(age.savage);
+  const mode: MessengerMode = age.savage ? savedMode : "loner";
+  const isReady = modeReady && age.ready;
   const setMode = useSetMessengerMode();
   const { foulMouth: foulChoice } = useFoulMouth();
   const { isVip, isDev } = useRole();
   // The red foul-mouth look only when the member really has it (the server's rule).
-  const foulMouth = (isVip || isDev) && foulChoice;
+  const foulMouth = age.savage && (isVip || isDev || pass) && foulChoice;
   const { user } = useAuth();
   const uid = user?.id ?? null;
   const [greetOpen, setGreetOpen] = useState(false);
 
   // One-time bootstrap: ?live=1 deep-link wins over saved pref on first load.
   useEffect(() => {
-    if (!isReady) return;
+    if (!isReady || !age.savage) return;
     if (initialLive && mode !== "community") {
       setMode.mutate("community");
       markGreeted(uid);
@@ -86,7 +92,7 @@ function MessengerPage() {
     }
     if (shouldGreet(uid)) setGreetOpen(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isReady]);
+  }, [isReady, age.savage]);
 
   const isCommunity = mode === "community";
   const [pendingMode, setPendingMode] = useState<MessengerMode | null>(null);
@@ -269,32 +275,34 @@ function MessengerPage() {
             </div>
 
             {/* Mode toggle — Loner ↔ Community. Switch label states what tapping will DO. */}
-            <button
-              type="button"
-              onClick={requestSwitch}
-              disabled={setMode.isPending || !isReady}
-              role="switch"
-              aria-checked={isCommunity}
-              aria-label={
-                isCommunity
-                  ? "Go Private (leave the OG Battle Zone)"
-                  : "Go to Battle Zone (leave Private Mode)"
-              }
-              className={`group flex h-8 shrink-0 items-center justify-center gap-1 rounded-full border px-2 text-[0.7rem] font-bold uppercase transition-all active:scale-95 disabled:cursor-not-allowed disabled:opacity-60 sm:h-9 sm:px-3 sm:text-xs ${
-                isCommunity
-                  ? "border-cyan-400/50 bg-cyan-500/15 text-cyan-100 shadow-[0_0_24px_-6px_rgba(34,211,238,0.6)] hover:bg-cyan-500/25"
-                  : "border-primary/40 bg-primary/10 text-primary shadow-[0_0_24px_-6px_oklch(0.7_0.2_25/0.6)] hover:bg-primary/20"
-              }`}
-            >
-              {isCommunity ? (
-                <Users className="h-3.5 w-3.5 text-cyan-300" />
-              ) : (
-                <MessageCircle className="h-3.5 w-3.5 text-primary" />
-              )}
-              <span className="whitespace-nowrap leading-tight">
-                {setMode.isPending ? "Saving…" : isCommunity ? "Go Private" : "Go to Battle Zone"}
-              </span>
-            </button>
+            {age.savage && (
+              <button
+                type="button"
+                onClick={requestSwitch}
+                disabled={setMode.isPending || !isReady}
+                role="switch"
+                aria-checked={isCommunity}
+                aria-label={
+                  isCommunity
+                    ? "Go Private (leave the OG Battle Zone)"
+                    : "Go to Battle Zone (leave Private Mode)"
+                }
+                className={`group flex h-8 shrink-0 items-center justify-center gap-1 rounded-full border px-2 text-[0.7rem] font-bold uppercase transition-all active:scale-95 disabled:cursor-not-allowed disabled:opacity-60 sm:h-9 sm:px-3 sm:text-xs ${
+                  isCommunity
+                    ? "border-cyan-400/50 bg-cyan-500/15 text-cyan-100 shadow-[0_0_24px_-6px_rgba(34,211,238,0.6)] hover:bg-cyan-500/25"
+                    : "border-primary/40 bg-primary/10 text-primary shadow-[0_0_24px_-6px_oklch(0.7_0.2_25/0.6)] hover:bg-primary/20"
+                }`}
+              >
+                {isCommunity ? (
+                  <Users className="h-3.5 w-3.5 text-cyan-300" />
+                ) : (
+                  <MessageCircle className="h-3.5 w-3.5 text-primary" />
+                )}
+                <span className="whitespace-nowrap leading-tight">
+                  {setMode.isPending ? "Saving…" : isCommunity ? "Go Private" : "Go to Battle Zone"}
+                </span>
+              </button>
+            )}
           </header>
 
           <div className="relative flex min-h-0 flex-1 flex-col">

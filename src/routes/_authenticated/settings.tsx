@@ -45,6 +45,7 @@ import { BossControls } from "@/components/settings/BossControls";
 import { MemoryCard } from "@/components/settings/MemoryCard";
 import { SettingRow, SettingsCard } from "@/components/settings/SettingsCard";
 import { SettingsOverview, SettingsSectionNav } from "@/components/settings/SettingsOverview";
+import { ComingBackSoonCard } from "@/components/ComingBackSoon";
 import { TelegramConnectCard } from "@/components/profile/TelegramConnectCard";
 import { DeleteMyAccount } from "@/components/DeleteMyAccount";
 import { copyText } from "@/lib/copy-text";
@@ -375,7 +376,8 @@ function SettingsPage() {
           {extras.data?.og_vip_id && <OgVipIdCard id={extras.data.og_vip_id} />}
           {/* The Vault Pass (IPTV logins, apps outside the store) stays out of the phone apps. */}
           {!native && <OgVaultPassCard />}
-          <TelegramConnectCard />
+          {/* Telegram and signals are paused in the phone app (native-policy.ts). */}
+          {native ? <ComingBackSoonCard /> : <TelegramConnectCard />}
         </Group>
 
         {/* 2. VIP, coins & invites */}
@@ -647,7 +649,8 @@ const SECTIONS: {
     id: "remote",
     short: "Remote files",
     title: "Remote files",
-    about: "Reach the PC where your bot runs: move files, and view and control its screen from your phone.",
+    about:
+      "Reach the PC where your bot runs: move files, and view and control its screen from your phone.",
     icon: <HardDrive className="h-3.5 w-3.5" />,
     chip: "border-sky-400/40 bg-sky-500/15",
   },

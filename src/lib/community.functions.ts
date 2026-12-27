@@ -241,6 +241,13 @@ export function streakBonus(days: number): number {
   return 0;
 }
 
+/** The shared room swears, so it's for 18+ only (age-mode.ts). */
+async function adultsOnly(admin: AdminClient, userId: string): Promise<void> {
+  const { ageBand } = await import("@/lib/age.server");
+  if ((await ageBand(admin, userId)) !== "adult")
+    throw new Error("The Battle Zone isn't available on this account.");
+}
+
 /** Post a user message to the community + trigger a short OG Bot reply. */
 export const postCommunityMessage = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -252,6 +259,7 @@ export const postCommunityMessage = createServerFn({ method: "POST" })
   })
   .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    await adultsOnly(supabaseAdmin, context.userId);
     const useFoul = data.foulMouth !== false;
 
     // Everything the clapback needs loads at once: the poster's name, the
@@ -805,6 +813,11 @@ export const claimGuestBattleMessages = createServerFn({ method: "POST" })
 
 export const GUEST_MESSAGE_LIMIT = 5;
 
+/** A visitor's age group is on their device (use-age.ts), so the page has to say they're 18+. */
+function guestAdult(v: unknown): void {
+  if (v !== true) throw new Error("The Battle Zone isn't available here.");
+}
+
 function guestIdSchema(v: unknown): string {
   const s = String(v ?? "");
   if (!/^[A-Za-z0-9-]{16,64}$/.test(s)) throw new Error("Invalid guest id");
@@ -824,7 +837,10 @@ async function guestSince(admin: any, guestId: string): Promise<string> {
 
 /** Public: guest view of the Battle Zone from their first message onward. */
 export const listGuestBattleMessages = createServerFn({ method: "POST" })
-  .validator((d: { guestId: string }) => ({ guestId: guestIdSchema(d?.guestId) }))
+  .validator((d: { guestId: string; adult: true }) => {
+    guestAdult(d?.adult);
+    return { guestId: guestIdSchema(d?.guestId) };
+  })
   .handler(async ({ data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const since = await guestSince(supabaseAdmin, data.guestId);
@@ -869,7 +885,8 @@ export const listGuestBattleMessages = createServerFn({ method: "POST" })
  * (score_tenths on their lines) until they join and claim them.
  */
 export const postGuestBattleMessage = createServerFn({ method: "POST" })
-  .validator((d: { guestId: string; content: string }) => {
+  .validator((d: { guestId: string; content: string; adult: true }) => {
+    guestAdult(d?.adult);
     const content = String(d?.content ?? "").trim();
     if (!content) throw new Error("Message required");
     if (content.length > 400) throw new Error("Keep it under 400 characters");
@@ -1133,6 +1150,7 @@ export const listCommunityMessages = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    await adultsOnly(supabaseAdmin, context.userId);
     const since = await joinedAt(supabaseAdmin, context.userId);
     let q = supabaseAdmin
       .from("community_messages")
@@ -1158,6 +1176,7 @@ export const listOlderCommunityMessages = createServerFn({ method: "POST" })
   })
   .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    await adultsOnly(supabaseAdmin, context.userId);
     const since = await joinedAt(supabaseAdmin, context.userId);
     // Composite cursor on (created_at, id) avoids dropping/duplicating rows
     // that share the exact same created_at timestamp.

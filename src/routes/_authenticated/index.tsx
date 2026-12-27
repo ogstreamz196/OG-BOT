@@ -38,6 +38,7 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 
 import { useAuth } from "@/hooks/use-auth";
+import { useIsNativeApp } from "@/hooks/use-signals-portal";
 import { useDevMode } from "@/hooks/use-dev-mode";
 import { useProfile } from "@/hooks/use-profile";
 import { useRole } from "@/hooks/use-role";
@@ -132,6 +133,8 @@ const EXAMPLE_PROMPTS: PromptIdea[] = [
 ];
 
 function DashboardHome() {
+  // Telegram is paused in the phone app (native-policy.ts).
+  const phone = useIsNativeApp() !== false;
   const { user } = useAuth();
   const dev = useDevMode();
   const { data: profile } = useProfile();
@@ -159,7 +162,7 @@ function DashboardHome() {
     tg.data?.state === "verified" || !!(tg.data as { linked?: boolean } | undefined)?.linked;
   const emailDone = !!user?.email && !user.email.toLowerCase().endsWith("@ogstreamz.app");
   const nameDone = isValidUsername(profile?.display_name ?? "");
-  const profileDone = nameDone && emailDone && tgDone;
+  const profileDone = nameDone && emailDone && (tgDone || phone);
   // "Say hi" = any message from this user in web chat (stored on this device) or via Telegram.
   const [webHi, setWebHi] = useState(false);
   useEffect(() => {
@@ -537,7 +540,11 @@ function DashboardHome() {
               <CardContent className="space-y-3">
                 <ChecklistItem
                   done={profileDone}
-                  label="Complete your profile (username, email & Telegram)"
+                  label={
+                    phone
+                      ? "Complete your profile (username & email)"
+                      : "Complete your profile (username, email & Telegram)"
+                  }
                   to="/settings"
                 />
                 <ChecklistItem done={hasSongs} label="Create your first song" to="/library" />
@@ -678,6 +685,7 @@ function AskOgCta() {
 }
 
 function ContinuityDemo() {
+  const phone = useIsNativeApp() !== false;
   return (
     <section className="relative overflow-hidden rounded-[2rem] border-2 border-white/15 bg-card/55 p-6 shadow-[0_18px_50px_-20px_rgba(80,60,255,0.35)] backdrop-blur-xl sm:p-8">
       <div
@@ -712,7 +720,7 @@ function ContinuityDemo() {
           </span>
         </div>
         <ChatBubbleCard
-          channel="MusicHub · Telegram"
+          channel={phone ? "MusicHub" : "MusicHub · Telegram"}
           icon={<Smartphone className="h-4 w-4" />}
           userMsg="Drill. Make it dark."
           botMsg="Got it — using the late nights / big dreams hook from earlier. Generating now."
@@ -720,8 +728,8 @@ function ContinuityDemo() {
         />
       </div>
       <p className="relative mt-5 text-center text-xs text-muted-foreground sm:text-sm">
-        Every OG B0T — web, Messenger, Telegram, MusicHub — shares the same memory. Pick up exactly
-        where you left off.
+        Every OG B0T — web, Messenger, {phone ? "" : "Telegram, "}MusicHub — shares the same memory.
+        Pick up exactly where you left off.
       </p>
     </section>
   );

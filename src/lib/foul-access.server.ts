@@ -42,7 +42,9 @@ export type FoulAccess = {
 };
 
 export async function foulAccess(admin: any, userId: string, roles: string[]): Promise<FoulAccess> {
-  const [settings, profile, pref] = await Promise.all([
+  const { ageBand } = await import("./age.server");
+  const { savagePassUntil } = await import("./savage-pass.server");
+  const [settings, profile, pref, band, pass] = await Promise.all([
     cached("free-access-flags", 30_000, async () => {
       const { data } = await admin
         .from("app_settings")
@@ -52,10 +54,15 @@ export async function foulAccess(admin: any, userId: string, roles: string[]): P
     }),
     admin.from("profiles").select("vip_trial_ends_at").eq("id", userId).maybeSingle(),
     admin.from("user_preferences").select("foul_mouth").eq("user_id", userId).maybeSingle(),
+    ageBand(admin, userId),
+    savagePassUntil(admin, userId),
   ]);
+  // Under 18: never (age-mode.ts). Not asked yet: Telegram keeps its own rule until they open the website.
+  if (band === "teen" || band === "child") return { allowed: false, on: false };
   const trialEnds = (profile.data as { vip_trial_ends_at?: string | null } | null)
     ?.vip_trial_ends_at;
-  const allowed = foulAllowed(roles, trialEnds, freeAccessOn(settings));
+  const allowed =
+    foulAllowed(roles, trialEnds, freeAccessOn(settings)) || (band === "adult" && !!pass);
   const choice = (pref.data as { foul_mouth?: boolean } | null)?.foul_mouth;
   return { allowed, on: allowed && (choice ?? true) };
 }
