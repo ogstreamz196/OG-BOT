@@ -4,6 +4,7 @@
 // download the one universal zip (the same for everyone, no token inside: the bot
 // shows a code and connects itself from this page, ConnectBotPanel), link Telegram,
 // or (advanced) take a token and a ready config.ini instead.
+import { noEndDate } from "@/lib/days-left";
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -337,8 +338,8 @@ export function MyCopierPage() {
               <div className="self-center rounded-2xl border border-emerald-500/30 bg-background/60 p-2 backdrop-blur">
                 <RingGauge
                   value={Math.min(100, (c.daysLeft / 30) * 100)}
-                  label={`${c.daysLeft} day${c.daysLeft === 1 ? "" : "s"}`}
-                  sub="left"
+                  label={noEndDate(c.daysLeft) ? "No end" : `${c.daysLeft} day${c.daysLeft === 1 ? "" : "s"}`}
+                  sub={noEndDate(c.daysLeft) ? "date" : "left"}
                   tone={c.daysLeft <= 3 ? "amber" : "emerald"}
                 />
               </div>

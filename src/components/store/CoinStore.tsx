@@ -697,7 +697,7 @@ export function CoinStore({
               </span>
               <span className="og-st-muted mt-1 block text-sm">
                 {CURRENCY_SYMBOL}
-                {(bestPack.priceCents / 100).toFixed(2)} · {(bestPerCoin * 100).toFixed(1)}p a O.G CA$H
+                {(bestPack.priceCents / 100).toFixed(2)} · {(bestPerCoin * 100).toFixed(1)}p per O.G CA$H
                 {bestSave > 0 ? ` · save ${bestSave}%` : ""}
               </span>
             </span>

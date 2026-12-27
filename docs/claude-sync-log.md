@@ -444,6 +444,17 @@ merged work, not open work.
 
 ## Log
 
+### 2026-12-27 · Boss's Claude · #687 Every module checked on a phone, and what was wrong fixed
+The Boss: "check each module on ogbot and make the improvements and tweaks as u seee fit." Every page opened signed in at
+375 px. Fixed: **members stay signed in when they open Music** (a signed-in member was sent to music.ogbot.co.uk, where they
+are signed out; now only visitors go there); the picked timeframe and market on OG Signals were blank white pills (text in the
+see-through page colour: `.text-background` is now solid site-wide); the Sports Guide hides fixtures that are over and says
+"Last update 8 November" instead of "Live" once it has been quiet for two days, also before anyone buys it (**its Telegram feed
+has posted nothing since 8 Nov 2026**: the Boss needs to check TeleFeed / the bot in that group); "26667 days left" reads "No
+end date"; the phone header no longer runs off the edge (next-track button from 430 px); store wording "p per O.G CA$H" and no
+"OG Coins"; British dates and full song names on Home. New `src/lib/days-left.ts`, `upcomingListing`/`quietSince` in
+`sports-listing.ts`, tested. No migration, no new secret. tsc, 1,726 vitest and build pass. Publish after the merge.
+
 ### 2026-12-27 · Boss's Claude · Leaving Lovable: Google sign-in ready for the Intel
 The Boss: prepare ogbot.co.uk's move to the Intel, no switch-over. On the Intel build (`VITE_DB_SCHEMA=og_bot`) the Google
 button uses the hub's own sign-in (`src/integrations/supabase/hub-auth.ts`); on today's site it is unchanged. The plan lists

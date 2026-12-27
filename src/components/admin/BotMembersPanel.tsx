@@ -1,3 +1,4 @@
+import { daysLeftText } from "@/lib/days-left";
 import { useMemo, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -97,7 +98,7 @@ export function BotMembersPanel() {
                     ? "Switched off"
                     : r.state === "expired"
                       ? "Ran out"
-                      : `${r.daysLeft} day${r.daysLeft === 1 ? "" : "s"} left`}
+                      : daysLeftText(r.daysLeft)}
                   {" · "}
                   {formatKeyExpiry(r.expiresAt)}
                   {r.mt5 ? ` · MT5 ${r.mt5}` : ""}

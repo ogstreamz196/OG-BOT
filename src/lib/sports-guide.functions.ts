@@ -18,6 +18,8 @@ export type SportsGuideHub = {
   telegramLinked: boolean;
   posts: SportsGuidePost[];
   reminders: string[]; // post ids
+  /** When the newest listing came in: shown before buying too, so nobody unlocks a quiet guide unawares. */
+  latestAt: string | null;
 };
 
 export const getSportsGuideHub = createServerFn({ method: "GET" })
@@ -55,7 +57,23 @@ export const getSportsGuideHub = createServerFn({ method: "GET" })
       posts = (p.data ?? []) as SportsGuidePost[];
       reminders = (r.data ?? []).map((x) => x.post_id);
     }
+    let latestAt: string | null = posts[0]?.posted_at ?? null;
+    if (!latestAt) {
+      try {
+        const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+        const { data } = await supabaseAdmin
+          .from("sports_guide_posts")
+          .select("posted_at")
+          .order("posted_at", { ascending: false })
+          .limit(1)
+          .maybeSingle();
+        latestAt = data?.posted_at ?? null;
+      } catch {
+        /* unknown: say nothing */
+      }
+    }
     return {
+      latestAt,
       owned: !!owned,
       coinPrice: item.data?.coin_price ?? null,
       balance: Number(profile.data?.coin_balance ?? 0),

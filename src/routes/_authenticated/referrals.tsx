@@ -578,7 +578,7 @@ function ReferralsPage() {
                     </div>
                   </div>
                   <div className="shrink-0 text-right text-[0.7rem] text-muted-foreground">
-                    <div>{when.toLocaleDateString()}</div>
+                    <div>{when.toLocaleDateString("en-GB")}</div>
                     <div>{when.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</div>
                   </div>
                 </div>

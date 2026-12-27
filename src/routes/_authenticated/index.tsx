@@ -857,15 +857,22 @@ function RecentRow({ song }: { song: RecentSong }) {
         <div className="min-w-0 flex-1">
           <p className="truncate text-base font-semibold">{title}</p>
           <p className="truncate text-sm text-muted-foreground">
-            {new Date(song.created_at).toLocaleDateString()}
+            {new Date(song.created_at).toLocaleDateString("en-GB", {
+              day: "numeric",
+              month: "short",
+              year: "numeric",
+            })}
           </p>
         </div>
-        <Badge
-          variant="outline"
-          className="shrink-0 border-white/10 bg-white/[0.04] text-sm capitalize"
-        >
-          {song.status}
-        </Badge>
+        {/* A finished song needs no label; the title gets the room. */}
+        {song.status !== "completed" && (
+          <Badge
+            variant="outline"
+            className="shrink-0 border-white/10 bg-white/[0.04] text-sm capitalize"
+          >
+            {song.status}
+          </Badge>
+        )}
         <ArrowRight className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-primary" />
       </Link>
     </li>

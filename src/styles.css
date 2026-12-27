@@ -2468,3 +2468,9 @@ main:has(.boss-ui) [data-slot="card"] {
 @media (prefers-reduced-motion: reduce) {
   .og-draw, .og-ping { animation: none; }
 }
+
+/* --background is see-through (the wallpaper shows behind every page), so words in that colour were
+   invisible: the picked timeframe and market on OG Signals were blank white pills. Solid for text. */
+.text-background {
+  color: oklch(0.1 0.04 265);
+}
