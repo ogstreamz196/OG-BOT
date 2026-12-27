@@ -1,3 +1,4 @@
+import { daysLeftText } from "@/lib/days-left";
 import { useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -22,7 +23,7 @@ const stateText = (r: BossKeyRow) =>
     ? "Off"
     : r.state === "expired"
       ? "Ran out"
-      : `${r.daysLeft} day${r.daysLeft === 1 ? "" : "s"} left`;
+      : daysLeftText(r.daysLeft);
 
 /**
  * OG SIGNAL BOT tokens (the Boss, 2026-11-21: "pair user accounts to bot

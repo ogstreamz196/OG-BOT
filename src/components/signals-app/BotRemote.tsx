@@ -3,6 +3,7 @@
 // thing to fix first (with its fix), and their settings. The same card on /signals (compact: settings fold
 // away) and at the top of the Bot page. Reads the shared "my-copier" query, so both stay in step with the
 // Copy Trader B0T's pinned status in Telegram.
+import { daysLeftText } from "@/lib/days-left";
 import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -193,7 +194,7 @@ export function BotRemote({
                   c.daysLeft <= 3 ? "text-amber-300" : "text-muted-foreground",
                 )}
               >
-                {c.daysLeft} day{c.daysLeft === 1 ? "" : "s"} left
+                · {daysLeftText(c.daysLeft)}
               </span>
             )}
           </p>

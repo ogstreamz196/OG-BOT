@@ -3,7 +3,15 @@ import { useDeferredValue, useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { Copy, Loader2, Lock, RefreshCw, Search, SlidersHorizontal, Tv, X } from "lucide-react";
-import { dedupe, parseListing, searchListing, type Fixture, type Listing } from "@/lib/sports-listing";
+import {
+  dedupe,
+  parseListing,
+  quietSince,
+  searchListing,
+  upcomingListing,
+  type Fixture,
+  type Listing,
+} from "@/lib/sports-listing";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -95,7 +103,16 @@ function SportsGuidePage() {
   });
 
   const words = useMemo(() => dq.toLowerCase().split(/\s+/).filter(Boolean), [dq]);
-  const listings = useMemo(() => dedupe(hub.data?.posts ?? []).map(parseListing), [hub.data?.posts]);
+  // Only what's still to come: fixtures that are over step aside.
+  const listings = useMemo(() => {
+    const now = hub.dataUpdatedAt || Date.now();
+    return dedupe(hub.data?.posts ?? [])
+      .map(parseListing)
+      .map((l) => upcomingListing(l, now))
+      .filter((l): l is Listing => !!l);
+  }, [hub.data?.posts, hub.dataUpdatedAt]);
+  const quiet = quietSince(hub.data?.posts[0]?.posted_at ?? hub.data?.latestAt, Date.now());
+  const quietDay = quiet?.toLocaleDateString("en-GB", { day: "numeric", month: "long" });
   const results = useMemo(
     () => listings.map((l) => searchListing(l, words)).filter((l): l is Listing => !!l),
     [listings, words],
@@ -169,6 +186,12 @@ function SportsGuidePage() {
                 {price != null ? `${price} O.G CA$H` : "—"}
               </span>
             </div>
+            {quietDay && (
+              <p className="rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm text-foreground">
+                The guide is quiet right now: the last listing came in on {quietDay}. It fills up again as soon
+                as new ones are posted.
+              </p>
+            )}
             {short ? (
               <Button asChild className="w-full bg-gradient-brand font-bold uppercase">
                 <Link to="/buy-coins">Top up O.G CA$H to unlock</Link>
@@ -212,9 +235,15 @@ function SportsGuidePage() {
         <div className="relative flex items-center gap-3 p-4 sm:gap-4 sm:p-5">
           <img src={sportsGuideIcon} alt="" className="h-16 w-16 shrink-0 rounded-2xl border-2 border-coin object-cover shadow-lg sm:h-20 sm:w-20" />
           <div className="min-w-0 flex-1">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-destructive px-2.5 py-0.5 text-[0.7rem] font-black uppercase tracking-widest text-destructive-foreground shadow">
-              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-destructive-foreground" /> Live
-            </span>
+            {quietDay ? (
+              <span className="inline-flex items-center rounded-full border border-border bg-background/70 px-2.5 py-0.5 text-[0.7rem] font-black uppercase tracking-widest text-muted-foreground">
+                Last update {quietDay}
+              </span>
+            ) : (
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-destructive px-2.5 py-0.5 text-[0.7rem] font-black uppercase tracking-widest text-destructive-foreground shadow">
+                <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-destructive-foreground" /> Live
+              </span>
+            )}
             <h1 className="mt-1 truncate font-display text-3xl font-black uppercase italic leading-none tracking-tight drop-shadow sm:text-4xl">
               Match <span className="text-coin">Centre</span>
             </h1>
@@ -305,7 +334,11 @@ function SportsGuidePage() {
               {listings.length ? "No fixtures found" : "Waiting for kick-off"}
             </p>
             <p className="text-sm text-muted-foreground">
-              {listings.length ? "Try another team, league or channel." : "New listings appear here the moment they're posted."}
+              {listings.length
+                ? "Try another team, league or channel."
+                : quietDay
+                  ? `The last listing came in on ${quietDay}, and those games are over. New ones appear here the moment they're posted.`
+                  : "New listings appear here the moment they're posted."}
             </p>
             {q && (
               <Button variant="outline" size="sm" className="mt-3" onClick={() => setQ("")}>

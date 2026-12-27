@@ -62,7 +62,7 @@ export function BackgroundMusicHeaderControl({ className = "" }: { className?: s
         type="button"
         variant="ghost"
         size="icon"
-        className="h-8 w-8 shrink-0 rounded-full hover:bg-white/5 sm:h-9 sm:w-9"
+        className="hidden h-8 w-8 shrink-0 min-[430px]:inline-flex rounded-full hover:bg-white/5 sm:h-9 sm:w-9"
         onClick={() => window.dispatchEvent(new Event(NEXT_EVENT))}
         aria-label="Play next background track"
         title="Next background track"

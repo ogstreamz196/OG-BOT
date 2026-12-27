@@ -240,7 +240,9 @@ function RootComponent() {
     if (out) window.location.assign(out);
     else void router.navigate({ href: subApp.landing, replace: true });
   }, [blocked, subApp, router]);
-  // ogbot.co.uk's music hub opens on music.ogbot.co.uk (website only, once that address is live).
+  // ogbot.co.uk's music hub opens on music.ogbot.co.uk (website only, once that address is live), but
+  // only for visitors: a sign-in belongs to one address, so sending a member there signed them out
+  // (found 2026-12-27: every Google sign-in landed on the Music site's front page, signed out).
   useEffect(() => {
     if (subApp) return;
     const to = musicAppRedirect({
@@ -249,7 +251,13 @@ function RootComponent() {
       search: window.location.search,
       native: Capacitor.isNativePlatform(),
     });
-    if (to) window.location.replace(to);
+    if (!to) return;
+    void supabase.auth
+      .getSession()
+      .then(({ data }) => {
+        if (!data.session) window.location.replace(to);
+      })
+      .catch(() => {});
   }, [subApp, pathname]);
   const bootstrapUser = useServerFn(ensureCurrentUserBootstrap);
   useTrackGuestSession();
