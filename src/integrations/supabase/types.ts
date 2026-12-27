@@ -668,6 +668,7 @@ export type Database = {
           entry: number
           error: string | null
           expires_at: string | null
+          fib_zone: string | null
           flood: boolean
           id: string
           label: string
@@ -679,6 +680,7 @@ export type Database = {
           spread_at_entry: number | null
           status: string
           stop_loss: number
+          strategy: string | null
           symbol: string
           take_profit: number
           ticket: string | null
@@ -694,6 +696,7 @@ export type Database = {
           entry: number
           error?: string | null
           expires_at?: string | null
+          fib_zone?: string | null
           flood?: boolean
           id?: string
           label: string
@@ -705,6 +708,7 @@ export type Database = {
           spread_at_entry?: number | null
           status: string
           stop_loss: number
+          strategy?: string | null
           symbol: string
           take_profit: number
           ticket?: string | null
@@ -719,6 +723,7 @@ export type Database = {
           entry?: number
           error?: string | null
           expires_at?: string | null
+          fib_zone?: string | null
           flood?: boolean
           id?: string
           label?: string
@@ -730,6 +735,7 @@ export type Database = {
           spread_at_entry?: number | null
           status?: string
           stop_loss?: number
+          strategy?: string | null
           symbol?: string
           take_profit?: number
           ticket?: string | null
