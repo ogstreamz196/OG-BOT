@@ -48,6 +48,7 @@ import { SettingsOverview, SettingsSectionNav } from "@/components/settings/Sett
 import { ComingBackSoonCard } from "@/components/ComingBackSoon";
 import { TelegramConnectCard } from "@/components/profile/TelegramConnectCard";
 import { DeleteMyAccount } from "@/components/DeleteMyAccount";
+import { isRefundRow } from "@/lib/refund-row";
 import { copyText } from "@/lib/copy-text";
 import { useMemberBadge } from "@/hooks/use-member-badge";
 
@@ -83,6 +84,7 @@ type Tx = {
 };
 
 function txLabel(type: string, ref: string | null): string {
+  if (isRefundRow(type, ref)) return "Refund";
   const t = `${type} ${ref ?? ""}`.toLowerCase();
   if (t.includes("remake") || t.includes("variation") || t.includes("reveal"))
     return "Remade track";

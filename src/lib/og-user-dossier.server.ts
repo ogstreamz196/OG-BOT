@@ -1,3 +1,5 @@
+import { isRefundRow } from "./refund-row";
+
 // Server-only: builds a compact, factual snapshot of ONE user's account so
 // OG Bot can answer "when does my VIP end?", "what tracks have I made?" etc.
 // Only the requesting user's own records are read. No IP, location or device
@@ -67,7 +69,7 @@ export async function loadUserDossier(admin: AnyClient, userId: string): Promise
       .limit(3),
     admin
       .from("coin_transactions")
-      .select("amount, type, created_at")
+      .select("amount, type, reference, created_at")
       .eq("user_id", userId)
       .order("created_at", { ascending: false })
       .limit(5),
@@ -146,7 +148,7 @@ export async function loadUserDossier(admin: AnyClient, userId: string): Promise
   // Coins
   (txs.data ?? []).forEach((t: any) =>
     lines.push(
-      `- O.G CA$H activity: ${Number(t.amount) > 0 ? "+" : ""}${t.amount} (${TX_LABEL[t.type] ?? t.type}) ${ago(t.created_at)}`,
+      `- O.G CA$H activity: ${Number(t.amount) > 0 ? "+" : ""}${t.amount} (${isRefundRow(t.type, t.reference) ? TX_LABEL.refund : (TX_LABEL[t.type] ?? t.type)}) ${ago(t.created_at)}`,
     ),
   );
 
