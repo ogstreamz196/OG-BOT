@@ -3,14 +3,17 @@
 // the same few settings about 80,000 times a day. Now it reads them from the PC, and one small check (every key's
 // time) picks up what the website or Telegram changed. Only the engine uses this (tools/signal-engine/engine.ts).
 //
-// - Reads by key (eq, in, like) come from the PC. Anything else, or a check that hasn't worked for MAX_AGE_MS, goes
-//   to the cloud exactly as asked.
+// - Reads by key (eq, in, like) come from the PC. Anything else goes to the cloud exactly as asked. So does every read
+//   from the moment a check fails, or takes longer than CHECK_MS, until one works again: an old "on" is never served
+//   when the PC couldn't see whether a switch was turned off.
 // - Writes always go to the cloud. If the website changed the same setting since the PC last looked, only the fields
 //   the engine changed are written over it, so a switch the Boss just tapped is never undone.
 // Kept in memory only: some settings hold keys, which never go on the PC's disk.
 
 /** Older than this since the last good check: ask the cloud instead. */
 export const MAX_AGE_MS = 90_000;
+/** A check that hasn't answered by now counts as failed until it does. */
+export const CHECK_MS = 10_000;
 /** The API gives at most this many rows at once: more settings than this and the PC stops keeping them. */
 const MAX_ROWS = 1000;
 
@@ -67,6 +70,14 @@ export function newMirror(cloud: () => Builder, clock: () => number = Date.now) 
   const fresh = () => clock() - checkedAt < MAX_AGE_MS;
 
   async function check(): Promise<boolean> {
+    const slow = setTimeout(() => (checkedAt = -Infinity), CHECK_MS);
+    const ok = await look();
+    clearTimeout(slow);
+    if (!ok) checkedAt = -Infinity;
+    return ok;
+  }
+
+  async function look(): Promise<boolean> {
     const startTick = ++tick;
     // Written by the engine after this check began: the PC's own copy is the newer one.
     const mineNewer = (k: string) => (wrote.get(k) ?? 0) > startTick;
@@ -213,7 +224,7 @@ export function newMirror(cloud: () => Builder, clock: () => number = Date.now) 
               let q = b()[op](...args);
               for (const [m, a] of calls) q = q[m](...a);
               const r = (await q) as Result;
-              if (!(await refresh())) checkedAt = -Infinity;
+              await refresh();
               return r;
             }),
         ]),
