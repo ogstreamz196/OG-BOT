@@ -47,7 +47,7 @@ Delete your account: https://ogbot.co.uk/delete-account
 | Privacy policy | https://ogbot.co.uk/policy |
 | Ads / Advertising ID | No / No |
 | Government / Financial / Health | No / None / None |
-| Sign in details | Restricted: give Google a test member's username and password (the Boss types it) |
+| Sign in details | Restricted. Tester account for OG BOT and OG Music: username `ogtester`, email `Tester@my.app` (the Boss creates it and types the password, which is never written here). Give Google the username: the email only signs in once its confirmation link has been opened. Padel Rival, Why? and Shehzadi keep their own members, so each needs its own sign-up |
 | Target audience | 18 and over only, because of 18+ songs |
 | Content rating | **Saved 2026-12-26.** "All Other App Types"; users share content yes (with a report button), online content yes, digital purchases yes (no random items). Violence, sexual content and drugs: yes, but only as words in 18+ lyrics (never the focus, never pictures); swearing and sexual swear words yes, discriminatory language no; gambling, location sharing and cash rewards no |
 | Data safety | Collected: name, email, user IDs, purchase history, music files, app interactions, other user content, device ID. Shared: nothing. Encrypted: yes. Delete: https://ogbot.co.uk/delete-account |
