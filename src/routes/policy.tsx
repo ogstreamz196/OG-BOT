@@ -157,6 +157,11 @@ function PolicyPage() {
                 bot replies, and moderation.
               </li>
               <li>
+                <strong className="text-foreground">Our own video engine</strong> — if you order an
+                insult video, that track, its title and its lyrics go to our own computer to make
+                it. Your name and email don't.
+              </li>
+              <li>
                 <strong className="text-foreground">Music-generation API (Suno)</strong> — turning
                 lyrics into audio tracks.
               </li>

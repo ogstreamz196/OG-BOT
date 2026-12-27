@@ -94,6 +94,7 @@ import { Route as ApiPublicCopierRfsRouteImport } from './routes/api/public/copi
 import { Route as ApiPublicCopierStatusRouteImport } from './routes/api/public/copier-status'
 import { Route as ApiPublicCopyFeedRouteImport } from './routes/api/public/copy-feed'
 import { Route as ApiPublicForgeSongsRouteImport } from './routes/api/public/forge-songs'
+import { Route as ApiPublicForgeVideosRouteImport } from './routes/api/public/forge-videos'
 import { Route as ApiPublicGafferCheckRouteImport } from './routes/api/public/gaffer-check'
 import { Route as ApiPublicLiveBoardRouteImport } from './routes/api/public/live-board'
 import { Route as ApiPublicNewUserAlertRouteImport } from './routes/api/public/new-user-alert'
@@ -568,6 +569,11 @@ const ApiPublicForgeSongsRoute = ApiPublicForgeSongsRouteImport.update({
   path: '/api/public/forge-songs',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicForgeVideosRoute = ApiPublicForgeVideosRouteImport.update({
+  id: '/api/public/forge-videos',
+  path: '/api/public/forge-videos',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicGafferCheckRoute = ApiPublicGafferCheckRouteImport.update({
   id: '/api/public/gaffer-check',
   path: '/api/public/gaffer-check',
@@ -790,6 +796,7 @@ export interface FileRoutesByFullPath {
   '/api/public/copier-status': typeof ApiPublicCopierStatusRoute
   '/api/public/copy-feed': typeof ApiPublicCopyFeedRoute
   '/api/public/forge-songs': typeof ApiPublicForgeSongsRoute
+  '/api/public/forge-videos': typeof ApiPublicForgeVideosRoute
   '/api/public/gaffer-check': typeof ApiPublicGafferCheckRoute
   '/api/public/live-board': typeof ApiPublicLiveBoardRoute
   '/api/public/new-user-alert': typeof ApiPublicNewUserAlertRoute
@@ -901,6 +908,7 @@ export interface FileRoutesByTo {
   '/api/public/copier-status': typeof ApiPublicCopierStatusRoute
   '/api/public/copy-feed': typeof ApiPublicCopyFeedRoute
   '/api/public/forge-songs': typeof ApiPublicForgeSongsRoute
+  '/api/public/forge-videos': typeof ApiPublicForgeVideosRoute
   '/api/public/gaffer-check': typeof ApiPublicGafferCheckRoute
   '/api/public/live-board': typeof ApiPublicLiveBoardRoute
   '/api/public/new-user-alert': typeof ApiPublicNewUserAlertRoute
@@ -1014,6 +1022,7 @@ export interface FileRoutesById {
   '/api/public/copier-status': typeof ApiPublicCopierStatusRoute
   '/api/public/copy-feed': typeof ApiPublicCopyFeedRoute
   '/api/public/forge-songs': typeof ApiPublicForgeSongsRoute
+  '/api/public/forge-videos': typeof ApiPublicForgeVideosRoute
   '/api/public/gaffer-check': typeof ApiPublicGafferCheckRoute
   '/api/public/live-board': typeof ApiPublicLiveBoardRoute
   '/api/public/new-user-alert': typeof ApiPublicNewUserAlertRoute
@@ -1127,6 +1136,7 @@ export interface FileRouteTypes {
     | '/api/public/copier-status'
     | '/api/public/copy-feed'
     | '/api/public/forge-songs'
+    | '/api/public/forge-videos'
     | '/api/public/gaffer-check'
     | '/api/public/live-board'
     | '/api/public/new-user-alert'
@@ -1238,6 +1248,7 @@ export interface FileRouteTypes {
     | '/api/public/copier-status'
     | '/api/public/copy-feed'
     | '/api/public/forge-songs'
+    | '/api/public/forge-videos'
     | '/api/public/gaffer-check'
     | '/api/public/live-board'
     | '/api/public/new-user-alert'
@@ -1350,6 +1361,7 @@ export interface FileRouteTypes {
     | '/api/public/copier-status'
     | '/api/public/copy-feed'
     | '/api/public/forge-songs'
+    | '/api/public/forge-videos'
     | '/api/public/gaffer-check'
     | '/api/public/live-board'
     | '/api/public/new-user-alert'
@@ -1426,6 +1438,7 @@ export interface RootRouteChildren {
   ApiPublicCopierStatusRoute: typeof ApiPublicCopierStatusRoute
   ApiPublicCopyFeedRoute: typeof ApiPublicCopyFeedRoute
   ApiPublicForgeSongsRoute: typeof ApiPublicForgeSongsRoute
+  ApiPublicForgeVideosRoute: typeof ApiPublicForgeVideosRoute
   ApiPublicGafferCheckRoute: typeof ApiPublicGafferCheckRoute
   ApiPublicLiveBoardRoute: typeof ApiPublicLiveBoardRoute
   ApiPublicNewUserAlertRoute: typeof ApiPublicNewUserAlertRoute
@@ -2042,6 +2055,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicForgeSongsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/forge-videos': {
+      id: '/api/public/forge-videos'
+      path: '/api/public/forge-videos'
+      fullPath: '/api/public/forge-videos'
+      preLoaderRoute: typeof ApiPublicForgeVideosRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/gaffer-check': {
       id: '/api/public/gaffer-check'
       path: '/api/public/gaffer-check'
@@ -2378,6 +2398,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicCopierStatusRoute: ApiPublicCopierStatusRoute,
   ApiPublicCopyFeedRoute: ApiPublicCopyFeedRoute,
   ApiPublicForgeSongsRoute: ApiPublicForgeSongsRoute,
+  ApiPublicForgeVideosRoute: ApiPublicForgeVideosRoute,
   ApiPublicGafferCheckRoute: ApiPublicGafferCheckRoute,
   ApiPublicLiveBoardRoute: ApiPublicLiveBoardRoute,
   ApiPublicNewUserAlertRoute: ApiPublicNewUserAlertRoute,

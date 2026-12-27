@@ -1,0 +1,246 @@
+import { beforeEach, describe, expect, test, vi } from "vitest";
+import { DEV_EMAIL } from "./dev-identity";
+import { readMark, VIDEO_COST, videoRefusal } from "./insult-video";
+
+const U = "11111111-1111-4111-8111-111111111111";
+const S = "22222222-2222-4222-8222-222222222222";
+const h = vi.hoisted(() => ({ band: "adult" as string | null }));
+vi.mock("./age.server", () => ({ ageBand: async () => h.band }));
+vi.mock("./song-audio.server", () => ({
+  fullSongUrls: async (_: unknown, rows: { id: string }[]) =>
+    new Map(rows.map((r) => [r.id, `https://x/${r.id}`])),
+}));
+const { cancelVideo, forgetVideos, orderVideo, queuedJobs, readJob, viewJob } =
+  await import("./insult-video.server");
+const { answerForgeVideos } = await import("./forge-videos.server");
+
+/** A small stand-in for the database and the private file store. */
+function world(balance = 100) {
+  const w = {
+    balance,
+    tx: [] as { user_id: string; reference: string; amount: number }[],
+    files: new Map<string, { body: string; size: number }>(),
+    roles: ["vip"],
+    failUploads: false,
+    song: {
+      id: S,
+      user_id: U,
+      title: "Your trainers",
+      lyrics: "your trainers squeak, you absolute melt",
+      status: "completed",
+      unlocked: true,
+      audio_path: `${U}/a.mp3`,
+      drive_audio_id: null as string | null,
+    } as Record<string, unknown> | null,
+  };
+  const table = (name: string) => {
+    const eq: Record<string, unknown> = {};
+    const run = () => {
+      if (name === "user_roles") return w.roles.map((role) => ({ role }));
+      if (name === "songs") return w.song && (!eq.user_id || eq.user_id === U) ? [w.song] : [];
+      return w.tx.filter((t) => (eq.reference as string[]).includes(t.reference));
+    };
+    const q: any = {
+      select: () => q,
+      eq: (k: string, v: unknown) => ((eq[k] = v), q),
+      in: (k: string, v: unknown) => ((eq[k] = v), q),
+      maybeSingle: async () => ({ data: run()[0] ?? null, error: null }),
+      then: (ok: (v: unknown) => unknown) => ok({ data: run(), error: null }),
+    };
+    return q;
+  };
+  const admin = {
+    from: table,
+    rpc: async (fn: string, a: Record<string, any>) => {
+      if (fn === "deduct_coins") {
+        if (w.tx.some((t) => t.reference === a.p_reference)) return { error: null };
+        if (w.balance < a.p_amount) return { error: { message: "insufficient_coins" } };
+        w.balance -= a.p_amount;
+        w.tx.push({ user_id: a.p_user, reference: a.p_reference, amount: -a.p_amount });
+      } else {
+        const twice = w.tx.some((t) => t.reference === a._reference);
+        if (twice && a._type === "lyric_video_unlock")
+          return { error: { message: "duplicate key value violates unique constraint" } };
+        w.balance += a._amount;
+        w.tx.push({ user_id: a._user_id, reference: a._reference, amount: a._amount });
+      }
+      return { error: null };
+    },
+    storage: {
+      from: () => ({
+        list: async (dir: string, o: { search?: string } = {}) => ({
+          data: [...w.files]
+            .filter(([p]) => p.startsWith(`${dir}/`) && p.includes(o.search ?? ""))
+            .map(([p, f]) => ({ name: p.slice(dir.length + 1), metadata: { size: f.size } })),
+          error: null,
+        }),
+        download: async (p: string) => ({
+          data: { text: async () => w.files.get(p)!.body },
+          error: null,
+        }),
+        upload: async (p: string, b: Blob) => {
+          if (w.failUploads) return { error: { message: "down" } };
+          w.files.set(p, { body: await b.text(), size: b.size });
+          return { error: null };
+        },
+        remove: async (ps: string[]) => (ps.forEach((p) => w.files.delete(p)), { error: null }),
+        createSignedUrl: async (p: string) => ({ data: { signedUrl: `https://signed/${p}` } }),
+        createSignedUploadUrl: async (p: string) => ({
+          data: { signedUrl: `https://up/${p}` },
+          error: null,
+        }),
+      }),
+    },
+  };
+  return { w, admin };
+}
+const owner = {
+  email: DEV_EMAIL,
+  email_confirmed_at: "2026-01-01",
+  app_metadata: { providers: ["google"] },
+};
+const forge = async (admin: unknown, body?: object, user: object = owner) => {
+  const r = await answerForgeVideos(
+    new Request("https://ogbot.co.uk/api/public/forge-videos", {
+      method: body ? "POST" : "GET",
+      headers: { authorization: "Bearer t", origin: "https://offline.ogbot.co.uk" },
+      ...(body ? { body: JSON.stringify(body) } : {}),
+    }),
+    async () => admin,
+    (async () => Response.json(user)) as unknown as typeof fetch,
+  );
+  return { status: r.status, body: (await r.json()) as any };
+};
+const id = `${U}_${S}`;
+beforeEach(() => void (h.band = "adult"));
+
+describe("ordering", () => {
+  test("a double tap pays once", async () => {
+    const { w, admin } = world();
+    await orderVideo(admin, U, S, "cartoon");
+    await orderVideo(admin, U, S, "clay");
+    expect(w.balance).toBe(100 - VIDEO_COST);
+    expect((await queuedJobs(admin)).map((j) => j.look)).toEqual(["cartoon"]);
+  });
+  test("if saving fails after paying, trying again doesn't charge again", async () => {
+    const { w, admin } = world();
+    w.failUploads = true;
+    await expect(orderVideo(admin, U, S, "cartoon")).rejects.toThrow();
+    w.failUploads = false;
+    await orderVideo(admin, U, S, "cartoon");
+    expect(w.balance).toBe(100 - VIDEO_COST);
+  });
+  test.each([
+    ["under 18", (_: any) => void (h.band = "teen")],
+    ["age not given", (_: any) => void (h.band = null)],
+    ["not PRO", (w: any) => void (w.roles = ["user"])],
+    ["not unlocked", (w: any) => void (w.song.unlocked = false)],
+    ["not finished", (w: any) => void (w.song.status = "processing")],
+    ["not theirs", (w: any) => void (w.song = null)],
+    ["words we don't show", (w: any) => void (w.song.lyrics = "go kill yourself")],
+    ["too little O.G CA$H", (w: any) => void (w.balance = VIDEO_COST - 1)],
+  ])("%s: refused and nothing taken", async (_name, change) => {
+    const { w, admin } = world();
+    change(w);
+    const before = w.balance;
+    await expect(orderVideo(admin, U, S, "cartoon")).rejects.toThrow();
+    expect(w.balance).toBe(before);
+    expect(w.files.size).toBe(0);
+  });
+});
+
+describe("money back", () => {
+  test("cancelling gives it back once, and a new order is a new payment", async () => {
+    const { w, admin } = world();
+    await orderVideo(admin, U, S, "cartoon");
+    await cancelVideo(admin, U, S);
+    await expect(cancelVideo(admin, U, S)).rejects.toThrow();
+    expect(w.balance).toBe(100);
+    expect(await queuedJobs(admin)).toEqual([]);
+    await orderVideo(admin, U, S, "comic");
+    expect(w.balance).toBe(100 - VIDEO_COST);
+  });
+  test("two cancels at the same moment pay back once", async () => {
+    const { w, admin } = world();
+    await orderVideo(admin, U, S, "cartoon");
+    await Promise.allSettled([1, 2, 3].map(() => cancelVideo(admin, U, S)));
+    expect(w.balance).toBe(100);
+  });
+  test("not once it's being made", async () => {
+    const { admin } = world();
+    await orderVideo(admin, U, S, "cartoon");
+    await forge(admin, { action: "claim", id });
+    await expect(cancelVideo(admin, U, S)).rejects.toThrow(/already/);
+  });
+  test("a week in the queue gives it back by itself", async () => {
+    const { w, admin } = world();
+    await orderVideo(admin, U, S, "cartoon", Date.now() - 8 * 86_400_000);
+    expect((await viewJob(admin, U, S)).state).toBe("failed");
+    expect(w.balance).toBe(100);
+    await viewJob(admin, U, S);
+    expect(w.balance).toBe(100);
+  });
+});
+
+describe("the Forge", () => {
+  test("only the owner gets in", async () => {
+    const { admin } = world();
+    await orderVideo(admin, U, S, "cartoon");
+    expect((await forge(admin, undefined, { ...owner, email: "x@example.com" })).status).toBe(401);
+  });
+  test("takes a job, makes it and hands it over", async () => {
+    const { w, admin } = world();
+    await orderVideo(admin, U, S, "clay");
+    const { body } = await forge(admin);
+    expect(body.jobs).toHaveLength(1);
+    expect(body.jobs[0]).toMatchObject({ id, look: "clay", url: `https://x/${S}` });
+    expect(JSON.stringify(body)).not.toContain("@");
+    await forge(admin, { action: "claim", id });
+    await forge(admin, { action: "progress", id, pct: 40 });
+    expect(await viewJob(admin, U, S)).toMatchObject({ state: "making", pct: 40, url: null });
+    expect((await forge(admin, { action: "done", id })).status).toBe(409);
+    const up = await forge(admin, { action: "upload", id });
+    expect(up.body.url).toBe(`https://up/insult-videos/${U}/${S}.mp4`);
+    w.files.set(`insult-videos/${U}/${S}.mp4`, { body: "", size: 5_000_000 });
+    expect((await forge(admin, { action: "done", id })).status).toBe(200);
+    expect((await viewJob(admin, U, S)).url).toContain("https://signed/");
+    expect((await forge(admin)).body.jobs).toEqual([]);
+    expect(w.balance).toBe(100 - VIDEO_COST);
+  });
+  test("a job that fails is paid back once", async () => {
+    const { w, admin } = world();
+    await orderVideo(admin, U, S, "cartoon");
+    await forge(admin, { action: "fail", id });
+    expect((await forge(admin, { action: "fail", id })).status).toBe(409);
+    expect(w.balance).toBe(100);
+  });
+  test("words changed after paying, or somebody else's file: not made, paid back", async () => {
+    for (const change of [{ lyrics: "you paedo" }, { audio_path: "someone-else/a.mp3" }]) {
+      const { w, admin } = world();
+      await orderVideo(admin, U, S, "cartoon");
+      Object.assign(w.song!, change);
+      expect((await forge(admin)).body.jobs).toEqual([]);
+      expect(w.balance).toBe(100);
+    }
+  });
+  test("a job without a payment isn't made", async () => {
+    const { w, admin } = world();
+    await orderVideo(admin, U, S, "cartoon");
+    w.tx.length = 0;
+    expect((await forge(admin, { action: "claim", id })).status).toBe(409);
+    expect((await readJob(admin, U, S))?.state).toBe("cancelled");
+  });
+});
+
+test("a deleted account's videos go too", async () => {
+  const { w, admin } = world();
+  await orderVideo(admin, U, S, "cartoon");
+  await forgetVideos(admin, U);
+  expect(w.files.size).toBe(0);
+});
+test("names and words", () => {
+  expect(readMark(`${id}.json`)).toEqual({ user: U, song: S });
+  expect(readMark("../../x.json")).toBeNull();
+  expect(videoRefusal({ lyrics: "you daft melt, raise your game" })).toBeNull();
+  expect(videoRefusal({ lyrics: "" })).toMatch(/no lyrics/);
+});

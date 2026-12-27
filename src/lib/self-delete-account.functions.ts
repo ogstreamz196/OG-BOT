@@ -17,6 +17,8 @@ export const deleteMyAccount = createServerFn({ method: "POST" })
     if (roles?.some(({ role }) => role === "boss" || role === "admin" || role === "dev")) {
       throw new Error("Staff accounts must be removed by the owner.");
     }
+    const { forgetVideos } = await import("./insult-video.server");
+    await forgetVideos(supabaseAdmin, context.userId);
     const { error } = await supabaseAdmin.auth.admin.deleteUser(context.userId);
     if (error) throw new Error(error.message);
     await supabaseAdmin.from("boss_audit_log").insert({
