@@ -39,7 +39,14 @@ function fakeAdmin(rows: Rows) {
   } as never;
 }
 
-const song = { id: "s1", user_id: "me", title: "Banger", audio_path: "a.mp3", status: "completed" };
+const ID = "22222222-2222-4222-8222-222222222222";
+const song = {
+  id: ID,
+  user_id: "me",
+  title: "Banger",
+  audio_path: `11111111-1111-4111-8111-111111111111/${ID}.mp3`,
+  status: "completed",
+};
 
 describe("sendTrackToTelegram", () => {
   beforeEach(() => sendAudio.mockClear());

@@ -335,7 +335,9 @@ function PlayerCard({ song, onRefresh }: { song: FullSong; onRefresh: () => void
     try {
       const data = await buyOwnerTrack({ data: { songId: song.id } });
       if (!data?.already) {
-        toast.success(`Full track unlocked + Take 2 free · -${data?.cost ?? fullUnlockCost} O.G CA$H`);
+        toast.success(
+          `Full track unlocked + Take 2 free · -${data?.cost ?? fullUnlockCost} O.G CA$H`,
+        );
       }
       setOwnerUnlockOpen(false);
       await Promise.all([

@@ -14,7 +14,9 @@ add to it before merging. See `CLAUDE.md` for the routine.
 
 
 
-- Pocket Claude (GPD4) · `claude/insult-videos` · **2026-12-27** · 18+ insult videos for PRO, made on the Forge. No
+- Pocket Claude (GPD4) · `claude/music-videos` (holds `claude/insult-videos`, #693) · **2026-12-27** · 18+ insult videos for
+  PRO made on the Forge, the 18+ Videos page, videos offered for the channel, and CODEX-1's review points fixed. **Edge
+  functions to deploy**: song-url, lyric-video (only a song's own files get a link; the site already checks). No
   migration. #692 (two age versions, Savage Pass, Telegram and signals paused in the app) is merged and published.
 - Boss's Claude · **started 2026-12-25** · Leaving Lovable: the whole site onto Cloudflare + the hub, jobs onto the Intel
   PC (the Boss, 2026-12-25: "lovable has finished credits, can you now make everything on my intel and alternative
