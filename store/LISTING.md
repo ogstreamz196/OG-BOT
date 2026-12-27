@@ -1,6 +1,6 @@
 # OG BOT (`og.bot`): Google Play listing
 
-**Draft, 2026-12-26. Nothing here has been typed into Play Console or sent to Google.**
+**Draft, updated 2026-12-27 for the under-18 phone app (#692). Nothing here has been typed into Play Console or sent to Google.**
 
 ## Why this exists
 
@@ -16,10 +16,10 @@ store listing" (evidence: app icon en-GB, launcher icon). The bundle that was se
 ## Listing
 
 - **App name:** OG BOT
-- **Short description:** Make AI songs about anyone, or take on OG B0T in a live cuss battle.
+- **Short description:** Make AI songs about anyone, and trade playful insults with OG B0T.
 - **Category:** App, Music & Audio
 - **Contact:** ogbot196@gmail.com, https://ogbot.co.uk
-- **Graphics:** `icon-512.png` (already the draft's icon), `feature-graphic-1024x500.png`, `screenshots/` 1 to 6 in order.
+- **Graphics:** `icon-512.png` (already the draft's icon), `feature-graphic-1024x500.png`, `screenshots/` 1 to 4 in order.
   The screenshots are the live app's own signed-out screens at phone size, with a made-up song idea.
 
 ### Full description
@@ -37,17 +37,14 @@ Tell OG B0T who it's for and what the story is, pick a sound, and it writes the 
 
 Six styles are free. OG B0T PRO opens the rest.
 
-THE BATTLE ZONE
-Trade cusses with OG B0T in a live room with other players. Good lines earn a little O.G CA$H, up to a daily limit. Report or block anyone who goes too far.
-
-CHAT WITH OG B0T
-Ask for advice, song ideas or a laugh, by typing or by voice message.
+CUSS OG B0T
+Trade quick, silly insults with OG B0T in your own private chat, by typing or by voice message. It cusses back without swearing. You can ask it for advice, song ideas or a laugh too.
 
 HEAR WHAT PEOPLE MADE
 Play tracks from the community, with shuffle and repeat. When you make a song, choose whether to share it or keep it private.
 
-CLEAN OR 18+
-Pick PG for clean lyrics. 18+ has strong language, is for adults only and asks you to confirm your age.
+KEPT CLEAN
+Songs you make in this app are PG, and OG B0T doesn't swear here. You need to be 13 or over.
 
 O.G CA$H AND PRO
 New members get some free O.G CA$H to start, and there's a daily drop to claim. You also get a share when friends you invite spend theirs. You can buy more, or join OG B0T PRO. O.G CA$H is only for use in OGSTREAMZ apps and can't be cashed out.
@@ -55,7 +52,7 @@ New members get some free O.G CA$H to start, and there's a daily drop to claim. 
 OG B0T PRO renews automatically until you cancel. Cancel any time in Google Play under Payments and subscriptions.
 
 KEEP IT FUN
-Songs and replies are made with AI. No hate, no threats and no slurs. Tracks and Battle Zone messages have a Report button.
+Songs and replies are made with AI. No hate, no threats and no slurs. Community tracks have a Report button.
 
 Terms: https://ogbot.co.uk/terms
 Privacy: https://ogbot.co.uk/policy
@@ -72,7 +69,8 @@ Delete your account: https://ogbot.co.uk/delete-account
 | "zero invasive telemetry", "no device fingerprinting" | A random device token is used against free-account abuse, and `/policy` says so |
 | "fully mastered", "in seconds", "high-performance", "ultimate" | Can't be proved |
 | "Built-in background player with uninterrupted playback" | Not tested with the phone locked, so it isn't promised |
-| The old word for the battles | House wording is cuss battle |
+| The Battle Zone room and 18+ songs | Since 2026-12-27 the phone app is always the under-18 version: private chat, no swearing, PG songs (`src/lib/age-mode.ts`) |
+| The old word for the battles | House wording is cuss |
 
 Trading, OG VAULT and website card checkout stay out of the listing: the app hides them (`src/lib/native-policy.ts`).
 
@@ -83,6 +81,9 @@ Trading, OG VAULT and website card checkout stay out of the listing: the app hid
 3. Make a new production release with version 13. **Don't send the waiting "OG PRODUCTION 2" release:** it has the old icon.
 4. Paste in this name, text and pictures.
 5. Answer the open "App-level trader status and Terms of Service" declaration.
-6. Check that O.G CA$H and PRO can really be bought in this app (Play products linked in RevenueCat). If not, take the
-   buying lines out until they can.
-7. Check the app content answers still fit: strong language, user chat, AI content, microphone, in-app purchases, adults only.
+6. O.G CA$H packs, the track unlock and both memberships are active in Play Console (checked 2026-12-27) and match the
+   code. Still to do: buy one with a test account on internal testing. The two memberships are still named "OG VIP PASS".
+7. Redo the app content answers for the under-18 version: target age 13 and over, no strong language, AI content, private
+   chat, microphone, in-app purchases.
+8. The app's welcome page still says "Battle Zone, live now" and "Bank O.G CA$H for every hit", but the button opens a
+   private chat. Fix those words in the phone app first, or Google could call it misleading again.
