@@ -94,6 +94,8 @@ Claude can delegate confirmed bugs to an unclaimed agent/module, supply context 
 
 | SCAN-55 | Open — account journey validation | Medium-priority source-only return-path checks found an incomplete validation boundary. No live bypass, account, token or navigation tested. | Claude: private test evidence and remediation checklist; sign-in ownership unchanged. |
 
+| SCAN-56 | Open — account-link lifecycle | Isolated synthetic checks found a conditional security concern in concurrent link handling. No actual account/chat or exploitation verified. | Claude: private QA and remediation checklist, owner informed. |
+
 ## Resolved or verified release findings
 
 - Native City: gateway containment, 3D plaza/pond presentation, Roll and roller-coaster layout, Pop/Tower, stable mascot keyboard focus, Puzzle Grove, Market pointer/keyboard receipt and School short-layout button bounds—verified exact CI and shipped public assets. Other native game improvements remain in their own serialized queue.
