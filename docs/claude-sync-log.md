@@ -7,10 +7,6 @@ add to it before merging. See `CLAUDE.md` for the routine.
 
 <!-- One line per open task: who · branch · what · files it touches -->
 
-- Boss's Claude (GPD4) · `claude/app-private-chat-words` · **2026-12-27** · The phone app stops promising the Battle Zone, O.G CA$H
-  for insults and Foul Mouth (it's a private, no-swearing chat there). Words live in `src/lib/app-cuss-copy.ts`; the website is
-  unchanged. Files: welcome, home, `OgPowers`, PRO teaser, trial popup, Coin Store, `PortalLinks`, `mode-art.ts`.
-
 
 
 
@@ -168,6 +164,9 @@ not built yet; the newest hand-over goes first. Formerly "Planned". -->
 ## Where things stand (handover)
 
 <!-- Whoever finishes a session updates this so the other Claude can pick up. -->
+
+- **OG BOT on Google Play (2026-12-27, #694):** version 13 (1.1.1) is on internal testing and the app's wording matches what it
+  has. Left for the Boss: listing, age and trader forms, a test purchase, then the send for review.
 
 - **Signals are switched off (2026-12-27, #689):** posting off and the copier paused, so the PC makes no price, news or
   practice calls until the Boss turns posting back on (#690: it also reads its settings from its own memory). Any new repeating signal job must check `signals-off.server.ts`.
@@ -453,6 +452,11 @@ merged work, not open work.
   progress).
 
 ## Log
+
+### 2026-12-27 · Boss's Claude · #694 The phone app only promises what it has
+The phone app is the under-18 version, but its welcome page, home and PRO screens still sold the Battle Zone, O.G CA$H for every
+hit and Foul Mouth. In the app they now say "Cuss OG B0T: private chat, no swearing" (`src/lib/app-cuss-copy.ts`). The website's
+text is unchanged (the Boss: "leave website as it is"). Needed before OG BOT goes to Google for review. No migration.
 
 ### 2026-12-27 · Boss's Claude · #691 An old switch value is never used when a settings check fails
 Found by Dot (SCAN-47 in the shared notes), and right: if the PC noticed a check had failed, #690 still used its own copy of
