@@ -100,6 +100,8 @@ Claude can delegate confirmed bugs to an unclaimed agent/module, supply context 
 
 | SCAN-58 | Open — automated test isolation | A synthetic isolated website-checker fixture found a conditional request-boundary gap. Ordinary mock storage and control tests passed; no real traffic, service, account, data, transaction or actual incident. | Claude: private reproduction and remediation checklist; preserve normal preview, enforce test-only containment. |
 
+| SCAN-59 | Open — Sports Guide status and schedule reliability | Isolated synthetic read-error, timestamp and reminder checks found conditional misleading status and scheduling behavior. Ordinary access/search cases passed; no real account, fixture, payment, reminder, Telegram or incident. | Claude: private test evidence and small UI-only candidate; keep disabled forwarding sweep off, verify source of feed interruption and error recovery. |
+
 ## Resolved or verified release findings
 
 - Native City: gateway containment, 3D plaza/pond presentation, Roll and roller-coaster layout, Pop/Tower, stable mascot keyboard focus, Puzzle Grove, Market pointer/keyboard receipt and School short-layout button bounds—verified exact CI and shipped public assets. Other native game improvements remain in their own serialized queue.
