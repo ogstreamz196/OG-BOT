@@ -52,7 +52,7 @@ New members get some free O.G CA$H to start, and there's a daily drop to claim. 
 OG B0T PRO renews automatically until you cancel. Cancel any time in Google Play under Payments and subscriptions.
 
 KEEP IT FUN
-Songs and replies are made with AI. No hate, no threats and no slurs. Community tracks have a Report button.
+Songs and replies are made with AI. No hate, no threats and no slurs. Your songs and shared tracks have a Report button.
 
 Terms: https://ogbot.co.uk/terms
 Privacy: https://ogbot.co.uk/policy
