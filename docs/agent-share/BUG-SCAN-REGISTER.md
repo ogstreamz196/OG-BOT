@@ -82,6 +82,8 @@ Claude can delegate confirmed bugs to an unclaimed agent/module, supply context 
 
 | SCAN-49 | High — child-facing native delivery/privacy | WHY's current remote native shell configuration loads public pages that serve host visitor analytics; privacy and repository guidance say no tracking. Same public SDK observed under normal and synthetic native-marker UA. No real device or visitor telemetry tested. | Claude / host and app owner: isolate child-facing native delivery and verify fresh/upgrade network behavior before release certification. Private evidence and owner notification complete. |
 
+| SCAN-50 | High — Forge OFF ownership and truthful confirmation | Newly added build-tool shutdown uses a broader process selection and lacks reliable confirmation of stopped tools. Exact isolated mock demonstrated a successful release message after failed stop or inspection. No actual PC operation or damage demonstrated. | Claude / Pocket kit owner: positively verify process ownership, recheck actual shutdown, report unknown/failure honestly and preserve unrelated workloads and Signal Engine. Private evidence supplied; owner informed. |
+
 ## Resolved or verified release findings
 
 - Native City: gateway containment, 3D plaza/pond presentation, Roll and roller-coaster layout, Pop/Tower, stable mascot keyboard focus, Puzzle Grove, Market pointer/keyboard receipt and School short-layout button bounds—verified exact CI and shipped public assets. Other native game improvements remain in their own serialized queue.
