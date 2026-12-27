@@ -1,0 +1,205 @@
+{
+  "assets": {
+    "/assets/ArcadeFrame-CFBYm2vT.js": [
+      17286,
+      "80dd303cb92b2e15b1e97967c2b760f33acfe6a6937c587222094af1f9cd9db2"
+    ],
+    "/assets/AudioManager-8sSx7TmM.js": [
+      29557,
+      "19efe100a485f4464c5565e78b097944e799189a2597a4330e051c20ddbbbb12"
+    ],
+    "/assets/CodubSync-DQfpQEby.js": [
+      5702,
+      "aa001558421322c96cc3dffcedcfd9c4cbb32ba47503ab4df11530e84b3a1403"
+    ],
+    "/assets/GameLock-C55Svd0z.js": [
+      4369,
+      "190a219d90975453931b7578cd59e4fc57f2a88834e5e903f2b3dcfb7834c771"
+    ],
+    "/assets/GameShell-BbOPQl-9.js": [
+      228669,
+      "3c6370f20159ee6fc28c44162936f292599a7a6f353e312c4b5c20a4b68143a2"
+    ],
+    "/assets/HelpPill-DbkGz5Cl.js": [
+      1065,
+      "396e3d1b4567f0944bbdca9a67203fa49f163372c10aaefb719de8e62ef9011d"
+    ],
+    "/assets/Progress-Cc5UHLQI.js": [
+      20346,
+      "eb821ee1ae83806419f896cc0e1df72786b6d3fbc2087cac538c81a2c587bacd"
+    ],
+    "/assets/_slug-CDVGr1Hu.js": [
+      866,
+      "b3172fd37aa1b73791127415f5bde56d25ef575bde007bc6f8ea48b346094c8e"
+    ],
+    "/assets/codev-TDdp3aX0.js": [
+      1340,
+      "a7bfaae4740db6018daae3121424fcd08e36fdd91bac3f0fe65de0fb995df483"
+    ],
+    "/assets/creator-BxUx-hqf.js": [
+      1263,
+      "50e508b057680fe00e8349f90c25aa7d85d86bfe56378c2ad8db9040c3ef4aba"
+    ],
+    "/assets/dash-Dx3PI6PX.css": [
+      2871,
+      "8d318a0e85fa68b9f14642da05604d965682c5b612ddb13c5061c04102482022"
+    ],
+    "/assets/dash-if1shGee.js": [
+      19402,
+      "1e389603d3c974c26fd8f01d72e542c5ce2e99428a519b0e236a96b5e975fabb"
+    ],
+    "/assets/feedback-K2n4Oj7q.js": [
+      14422,
+      "320defb37afefa525d4a96d8c9f7cdbfa06d4a3aa85e3ca2c5176398a6ebe809"
+    ],
+    "/assets/glide-D9hyIQcp.js": [
+      16233,
+      "75cbe691348da76b902d2c947789ff976c4ec4f0ec0433b3dd644765fe4c7a03"
+    ],
+    "/assets/house-CC8GnY-t.js": [
+      1116,
+      "35648985e8327a5fc17a46c10ab47f1b2a3af156f3d666bb7be269b3b37a54d7"
+    ],
+    "/assets/index-Dk_Rq-li.js": [
+      343935,
+      "a7422cecf1bc98b529576a08490ab3ebdde76f8596358d51f65e99c146afffeb"
+    ],
+    "/assets/install-C51-_PC0.js": [
+      4240,
+      "5589cfbf84b26f2c792a1b1c5a217f6ed6f74777abf5f3f44c2203e7e4502112"
+    ],
+    "/assets/jsx-runtime-B-hcVAMW.js": [
+      8557,
+      "6eab4df858048a4840a5d08754d84773f3f0de0ea0c4bb58e0e0abca99d1d973"
+    ],
+    "/assets/lazyRouteComponent-kV5LSvVY.js": [
+      9980,
+      "4d53d6719cd8a5cd2928a2879f203a281b3f7cd36822f3f644a66d1c77d5b147"
+    ],
+    "/assets/locks-BCLIbA04.js": [
+      1927,
+      "29385c775b533ee5a1e4747c28f26d5ca9a38ff0b7cc7e0e574179505508994c"
+    ],
+    "/assets/pause-BT0TIR9b.js": [
+      730,
+      "a687cc89d2130cabd6310fd870344cced7eb5f46e84ef893e847d29314beb3f1"
+    ],
+    "/assets/playTips-DqfTLBCY.js": [
+      4062,
+      "bbab7f86a99e788f9ba90b7e36e4f01c62b894a2885d3ac6954ce0dd1494feb6"
+    ],
+    "/assets/plot-polish-djjSIzVQ.css": [
+      5957,
+      "e94376f2ecd848ed805904d953ec9ebcabbdaad4bad6ed6f23f7b98e49d5e748"
+    ],
+    "/assets/solo-CTc_S_wS.js": [
+      622,
+      "2886df403038df74620b7cfa401127268e627347843fb23ca9b1d9776cc0837e"
+    ],
+    "/assets/store-DnQw5CaN.js": [
+      74145,
+      "0cd7d7f2fa4226e3727dd5e1614fcf25400aa4393b92cb8e8a5090b7ecc166cf"
+    ],
+    "/assets/styles-DR33ng55.css": [
+      160714,
+      "c5dd944168e23d407053a3828f73396e83c16d5faccab1bf75de1fe3c5fe8209"
+    ],
+    "/assets/tower-cUzWvEcb.js": [
+      1482,
+      "3d8185e7ff0db091e6e956bc8d11a62f6ce4ed4030c08fd49d8c2dabce7e6952"
+    ],
+    "/assets/useMatch-MU_v6V-o.js": [
+      4123,
+      "1ff937cae52247853af9ec0252219e29d12f4a4dd97d8210b6eedaca8d876eb4"
+    ],
+    "/assets/useNavigate-B9gevKvh.js": [
+      254,
+      "d67ec1eb2b3ff2249832eb3d69c640938bbdf0778e7a70ebe2d4d7544d13e1bd"
+    ],
+    "/assets/world-2IZvQcl3.js": [
+      2012,
+      "e41edd0fd8404945a2e37793214508de5005b23017362c1119e903181cb5a087"
+    ],
+    "/assets/EndButtons-BNltnVSU.js": [
+      749,
+      "c05d95ab6279859daa5c0e32c629923efde73bfdc05bcf6205331443f8ec27a9"
+    ],
+    "/assets/Leaderboard-CdosJuhZ.js": [
+      5091,
+      "72d8107a798afc9c46fcc3aab1f02d65918257c457f667b23599fbdc4496b49c"
+    ],
+    "/assets/LevelMap-B_Z7CP4v.js": [
+      1683,
+      "79808d47aaef67777032a7dce588b585d114ecc9954036166e2006e98cfa406e"
+    ],
+    "/assets/SquishyParts-BbjBFMsP.js": [
+      10621,
+      "58bf6b03a1f31fe123819e4ff6920c138292acee9bbca2099321a843fed418bd"
+    ],
+    "/assets/codev-BgSREVD9.js": [
+      5732,
+      "66c2b98f082f23d27418c27999d9c2102ad4fba8057c36ca733ae250fd4cdf97"
+    ],
+    "/assets/fredoka-hebrew-wght-normal-DdnsCkLr.woff2": [
+      8852,
+      "ab46fdbead875af9c6e967705a149f398554e9bb0f2f50c19d13b54ea4fa3195"
+    ],
+    "/assets/fredoka-latin-ext-wght-normal-CYrqKuxd.woff2": [
+      4576,
+      "18a1723c878c0d8acc2e45a108fd62fbb976e408337804afa2908982fac13e2a"
+    ],
+    "/assets/fredoka-latin-wght-normal-DM6njrJ3.woff2": [
+      29732,
+      "99d6c78e043710d4f83ed90716779798b7b04eb690f73e0ad0e8f32d1f0e98c2"
+    ],
+    "/assets/icons-PBp7gdR9.js": [
+      13629,
+      "6d4c4f85be3e613abb3a5c1625ac6f1a9a83a38161f53d9e9715265021dd6b9c"
+    ],
+    "/assets/layout-BC_J9nQP.js": [
+      9827,
+      "4cab3b1a4c117f0bfa5f0d35b44667b0322414304ae42c801b75b23b38dcaf4e"
+    ],
+    "/assets/nunito-cyrillic-ext-wght-normal-D4X5GqEv.woff2": [
+      28928,
+      "88985ca614d50fbe06bf527b0d67703d01cab729d744e41c1b5b6bf67c3a08e5"
+    ],
+    "/assets/nunito-cyrillic-wght-normal-CY6AOgYE.woff2": [
+      20776,
+      "63b14e3ef0966785438b8947380dfbcad178cbd3c6a5ed2172672ca0d8b839ac"
+    ],
+    "/assets/nunito-latin-ext-wght-normal-CXYtwYOx.woff2": [
+      35588,
+      "2c8d792869818ecb253a46bc3c63c7013df7aac2f69291c3c85e5cdc94160960"
+    ],
+    "/assets/nunito-latin-wght-normal-BzFMHfZw.woff2": [
+      39128,
+      "ba344451eab25b217a165363b1982048a5e5830a0daf36577973955a04cac793"
+    ],
+    "/assets/nunito-vietnamese-wght-normal-U01xdrZh.woff2": [
+      13096,
+      "61e5958cf3c731423456b31739aa454317ea3bdcb205dd87090e94f632c3642b"
+    ],
+    "/assets/ogcash-BDhtGGwH.js": [
+      2133,
+      "901a6b9bfdbfd0b69aa9f351c47ce0950e35541f2f9222d36409284a7a6ec726"
+    ],
+    "/assets/together-B20F0fOh.js": [
+      3684,
+      "e189137d5ad13653b0c24fd7a1e105242b494deffdc8dcb20dffd7bcfa785e96"
+    ],
+    "/assets/tower-Bot-silE.js": [
+      4078,
+      "9bb915fe40347ebecf449074ecfea2cf8fa1a2ddaa74a309e85e708e8890b564"
+    ],
+    "/assets/useSearch-CmLwvwvn.js": [
+      218,
+      "2ce35e3749feb4fd7e0902a53f2834b43630cc45be57513a81964952ab2e6649"
+    ],
+    "/assets/with-selector-dQnI5o1Q.js": [
+      1626,
+      "7cae1d1a51ace3c7d98af7c0532956e01b9a15f98067a0c52b5ded377386af73"
+    ]
+  },
+  "errors": {}
+}

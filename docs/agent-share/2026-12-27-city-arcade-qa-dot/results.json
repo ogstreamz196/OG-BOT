@@ -1,0 +1,74 @@
+[
+  {
+    "game": "dash",
+    "profile": "portrait",
+    "portrait_rotated_to_landscape": true,
+    "pause_canvas_frozen": true,
+    "combo_white_text": true,
+    "rise_and_release": false,
+    "missing": [],
+    "blocked": [],
+    "mocked_leaderboard_reads": 1,
+    "page_errors": []
+  },
+  {
+    "game": "dash",
+    "profile": "landscape",
+    "portrait_rotated_to_landscape": false,
+    "pause_canvas_frozen": true,
+    "combo_white_text": true,
+    "rise_and_release": false,
+    "missing": [],
+    "blocked": [],
+    "mocked_leaderboard_reads": 1,
+    "page_errors": []
+  },
+  {
+    "game": "dash",
+    "profile": "desktop",
+    "portrait_rotated_to_landscape": false,
+    "pause_canvas_frozen": true,
+    "combo_white_text": true,
+    "rise_and_release": false,
+    "missing": [],
+    "blocked": [],
+    "mocked_leaderboard_reads": 1,
+    "page_errors": []
+  },
+  {
+    "game": "glide",
+    "profile": "portrait",
+    "portrait_rotated_to_landscape": true,
+    "pause_canvas_frozen": true,
+    "combo_white_text": false,
+    "rise_and_release": true,
+    "missing": [],
+    "blocked": [],
+    "mocked_leaderboard_reads": 1,
+    "page_errors": []
+  },
+  {
+    "game": "glide",
+    "profile": "landscape",
+    "portrait_rotated_to_landscape": false,
+    "pause_canvas_frozen": true,
+    "combo_white_text": false,
+    "rise_and_release": true,
+    "missing": [],
+    "blocked": [],
+    "mocked_leaderboard_reads": 1,
+    "page_errors": []
+  },
+  {
+    "game": "glide",
+    "profile": "desktop",
+    "portrait_rotated_to_landscape": false,
+    "pause_canvas_frozen": true,
+    "combo_white_text": false,
+    "rise_and_release": true,
+    "missing": [],
+    "blocked": [],
+    "mocked_leaderboard_reads": 1,
+    "page_errors": []
+  }
+]
