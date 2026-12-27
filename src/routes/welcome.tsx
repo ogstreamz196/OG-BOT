@@ -28,6 +28,7 @@ import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 
 import { lovable } from "@/integrations/lovable";
+import { onHub, signInOnHub } from "@/integrations/supabase/hub-auth";
 import { getDeviceId } from "@/lib/device-id";
 import { checkDeviceAccountAllowed } from "@/lib/device-limit.functions";
 import { supabase } from "@/integrations/supabase/client";
@@ -223,10 +224,12 @@ function useOAuthSignIn() {
               // page then sends them on to the Music hub (after-sign-in.ts).
               window.location.origin;
         if (!next && !isNativeApp) markSignInLanding();
-        const result = await lovable.auth.signInWithOAuth(provider, {
-          redirect_uri: redirectUri,
-          extraParams: provider === "google" ? { prompt: "select_account" } : undefined,
-        });
+        const result = onHub()
+          ? await signInOnHub(provider, redirectUri)
+          : await lovable.auth.signInWithOAuth(provider, {
+              redirect_uri: redirectUri,
+              extraParams: provider === "google" ? { prompt: "select_account" } : undefined,
+            });
         if (result.error) {
           const raw = (result.error.message ?? "").toLowerCase();
           const transient =

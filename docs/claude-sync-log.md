@@ -444,6 +444,11 @@ merged work, not open work.
 
 ## Log
 
+### 2026-12-27 · Boss's Claude · Leaving Lovable: Google sign-in ready for the Intel
+The Boss: prepare ogbot.co.uk's move to the Intel, no switch-over. On the Intel build (`VITE_DB_SCHEMA=og_bot`) the Google
+button uses the hub's own sign-in (`src/integrations/supabase/hub-auth.ts`); on today's site it is unchanged. The plan lists
+what's left: the Boss's clicks and the guest sign-in setting. No migration, no new secret, nothing to publish.
+
 ### 2026-12-26 · Boss's Claude · Forge songs: the owner's songs open in OFFLINE FORGE's music video maker
 The Boss: "music videos from music tracks created on ogbot.co.uk or the music app". New read-only `GET /api/public/forge-songs`
 (`src/lib/forge-songs.server.ts`): checks the Forge's own Google sign-in, only the owner's two accounts, and lists their
