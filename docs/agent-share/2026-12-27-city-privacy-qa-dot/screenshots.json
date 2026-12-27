@@ -1,0 +1,74 @@
+[
+  {
+    "filename": "portrait-top.png",
+    "sha256": "099380e9e3643e6225e5f6559fd0d4e29249a4f3505fccda0419fe94d2f88055",
+    "size": [
+      390,
+      844
+    ]
+  },
+  {
+    "filename": "portrait-stats.png",
+    "sha256": "c25d8714e55a6c575f7d7a3c37f5d38f86b1a9c76827dd84d593eaf381bd5141",
+    "size": [
+      390,
+      844
+    ]
+  },
+  {
+    "filename": "portrait-delete.png",
+    "sha256": "acf21359b71c2933c28851c5457d9535242a1335ac3377e748063ac9e130949f",
+    "size": [
+      390,
+      844
+    ]
+  },
+  {
+    "filename": "landscape-top.png",
+    "sha256": "43fdc6ae032ae79cf6ea12112f723569ab984f37845144e49c8288f2a95c2736",
+    "size": [
+      844,
+      390
+    ]
+  },
+  {
+    "filename": "landscape-stats.png",
+    "sha256": "f7ca83e0bb16c374b68fb9e8fd35127f68226c87abbd050db8be34480118bd3c",
+    "size": [
+      844,
+      390
+    ]
+  },
+  {
+    "filename": "landscape-delete.png",
+    "sha256": "3ab0b31dc96e0537441cf1754d961f6c1a14b2e8bdef5681586b80491aeb871c",
+    "size": [
+      844,
+      390
+    ]
+  },
+  {
+    "filename": "desktop-top.png",
+    "sha256": "7b938e8e77b43a2047dea91767b1aa1db656aba1f9f5deb7c9009334136e0c3d",
+    "size": [
+      1440,
+      900
+    ]
+  },
+  {
+    "filename": "desktop-stats.png",
+    "sha256": "7b938e8e77b43a2047dea91767b1aa1db656aba1f9f5deb7c9009334136e0c3d",
+    "size": [
+      1440,
+      900
+    ]
+  },
+  {
+    "filename": "desktop-delete.png",
+    "sha256": "c97aa13de8054771e24f4bfc2dae26de719471e646062924c6b02491bdfe266a",
+    "size": [
+      1440,
+      900
+    ]
+  }
+]

@@ -1,0 +1,124 @@
+{
+  "live_html_sha256": "cc0d9a1567bb24779355c0a97f70abffd2861c0babf4c1d1a1cc9b84cd00eeda",
+  "published_commit": "7284c515b02ad9d833bd79a5e6f207eb47157d27",
+  "host_sdk_present": true,
+  "assets": [
+    {
+      "path": "/assets/plot-polish-djjSIzVQ.css",
+      "bytes": 5957,
+      "sha256": "e94376f2ecd848ed805904d953ec9ebcabbdaad4bad6ed6f23f7b98e49d5e748"
+    },
+    {
+      "path": "/assets/styles-DR33ng55.css",
+      "bytes": 160714,
+      "sha256": "c5dd944168e23d407053a3828f73396e83c16d5faccab1bf75de1fe3c5fe8209"
+    },
+    {
+      "path": "/assets/fredoka-hebrew-wght-normal-DdnsCkLr.woff2",
+      "bytes": 8852,
+      "sha256": "ab46fdbead875af9c6e967705a149f398554e9bb0f2f50c19d13b54ea4fa3195"
+    },
+    {
+      "path": "/assets/fredoka-latin-ext-wght-normal-CYrqKuxd.woff2",
+      "bytes": 4576,
+      "sha256": "18a1723c878c0d8acc2e45a108fd62fbb976e408337804afa2908982fac13e2a"
+    },
+    {
+      "path": "/assets/fredoka-latin-wght-normal-DM6njrJ3.woff2",
+      "bytes": 29732,
+      "sha256": "99d6c78e043710d4f83ed90716779798b7b04eb690f73e0ad0e8f32d1f0e98c2"
+    },
+    {
+      "path": "/assets/nunito-cyrillic-ext-wght-normal-D4X5GqEv.woff2",
+      "bytes": 28928,
+      "sha256": "88985ca614d50fbe06bf527b0d67703d01cab729d744e41c1b5b6bf67c3a08e5"
+    },
+    {
+      "path": "/assets/nunito-cyrillic-wght-normal-CY6AOgYE.woff2",
+      "bytes": 20776,
+      "sha256": "63b14e3ef0966785438b8947380dfbcad178cbd3c6a5ed2172672ca0d8b839ac"
+    },
+    {
+      "path": "/assets/nunito-vietnamese-wght-normal-U01xdrZh.woff2",
+      "bytes": 13096,
+      "sha256": "61e5958cf3c731423456b31739aa454317ea3bdcb205dd87090e94f632c3642b"
+    },
+    {
+      "path": "/assets/nunito-latin-ext-wght-normal-CXYtwYOx.woff2",
+      "bytes": 35588,
+      "sha256": "2c8d792869818ecb253a46bc3c63c7013df7aac2f69291c3c85e5cdc94160960"
+    },
+    {
+      "path": "/assets/nunito-latin-wght-normal-BzFMHfZw.woff2",
+      "bytes": 39128,
+      "sha256": "ba344451eab25b217a165363b1982048a5e5830a0daf36577973955a04cac793"
+    },
+    {
+      "path": "/start/squishy-city-title-900.webp",
+      "bytes": 102600,
+      "sha256": "544cad30b2573b355288467e4bf4a7facd444f39f90fdca136ed884cfac84a4c"
+    }
+  ],
+  "tests": [
+    {
+      "size": "portrait",
+      "viewport": [
+        390,
+        844
+      ],
+      "metrics": {
+        "width": 390,
+        "scrollWidth": 390,
+        "anchorY": 0,
+        "headingY": 0,
+        "headingHeight": 28,
+        "heading": "Deleting information",
+        "font": "20px",
+        "hasStats": true,
+        "bodyHeight": 6610
+      },
+      "blocked_paths": [],
+      "request_count": 8
+    },
+    {
+      "size": "landscape",
+      "viewport": [
+        844,
+        390
+      ],
+      "metrics": {
+        "width": 844,
+        "scrollWidth": 844,
+        "anchorY": 0,
+        "headingY": 0,
+        "headingHeight": 28,
+        "heading": "Deleting information",
+        "font": "20px",
+        "hasStats": true,
+        "bodyHeight": 3856
+      },
+      "blocked_paths": [],
+      "request_count": 8
+    },
+    {
+      "size": "desktop",
+      "viewport": [
+        1440,
+        900
+      ],
+      "metrics": {
+        "width": 1440,
+        "scrollWidth": 1440,
+        "anchorY": 0,
+        "headingY": 0,
+        "headingHeight": 28,
+        "heading": "Deleting information",
+        "font": "20px",
+        "hasStats": true,
+        "bodyHeight": 3856
+      },
+      "blocked_paths": [],
+      "request_count": 8
+    }
+  ]
+}
