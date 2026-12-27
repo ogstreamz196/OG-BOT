@@ -444,7 +444,7 @@ merged work, not open work.
 
 ## Log
 
-### 2026-12-27 · Boss's Claude · #PRNUM Every module checked on a phone, and what was wrong fixed
+### 2026-12-27 · Boss's Claude · #687 Every module checked on a phone, and what was wrong fixed
 The Boss: "check each module on ogbot and make the improvements and tweaks as u seee fit." Every page opened signed in at
 375 px. Fixed: **members stay signed in when they open Music** (a signed-in member was sent to music.ogbot.co.uk, where they
 are signed out; now only visitors go there); the picked timeframe and market on OG Signals were blank white pills (text in the
