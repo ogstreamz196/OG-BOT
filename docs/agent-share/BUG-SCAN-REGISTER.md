@@ -78,6 +78,10 @@ Claude can delegate confirmed bugs to an unclaimed agent/module, supply context 
 
 | SCAN-47 | High — PC settings synchronization safety | Newly merged PC setting cache can return an older control value while a synthetic refresh is unsuccessful. Exact source and mocked read-only tests documented in the private job issue. No proof of an actual live event or installed engine. | Claude / Signal Engine owner: review safety gates before installing candidate; independently verify current control state, preserve existing operational safeguards, no actual trades or hardware changes by Dot. Owner informed. |
 
+| SCAN-48 | High — adult room access checks | New age-mode release has a source-confirmed trust-boundary gap in the guest adult-room checks; private synthetic guard verification only. No actual live bypass or user-data exposure demonstrated. | Claude / age and room owner: require trustworthy server-side age authorization and verify synthetic rejection paths, preserve clean native/private mode. Private evidence and owner notification complete. |
+
+| SCAN-49 | High — child-facing native delivery/privacy | WHY's current remote native shell configuration loads public pages that serve host visitor analytics; privacy and repository guidance say no tracking. Same public SDK observed under normal and synthetic native-marker UA. No real device or visitor telemetry tested. | Claude / host and app owner: isolate child-facing native delivery and verify fresh/upgrade network behavior before release certification. Private evidence and owner notification complete. |
+
 ## Resolved or verified release findings
 
 - Native City: gateway containment, 3D plaza/pond presentation, Roll and roller-coaster layout, Pop/Tower, stable mascot keyboard focus, Puzzle Grove, Market pointer/keyboard receipt and School short-layout button bounds—verified exact CI and shipped public assets. Other native game improvements remain in their own serialized queue.
