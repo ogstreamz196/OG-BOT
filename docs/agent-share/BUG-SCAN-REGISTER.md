@@ -104,6 +104,8 @@ Claude can delegate confirmed bugs to an unclaimed agent/module, supply context 
 
 | SCAN-60 | Open — community safety and initial age-state reliability | Isolated synthetic safety-state checks found conditional block, moderation notification and age-lock reliability concerns. Ordinary controls passed. No actual users, content, messages, account writes or live incident. | Claude: private evidence and remediation checklist; preserve user blocks and age safeguards, verify durable report delivery. |
 
+| SCAN-61 | Open — linked app recovery and discovery | Isolated pure routing matrix passed ordinary cases; malformed preview preference can interrupt selection, and some public navigation is not exposed as crawlable links. No actual sign-in, payments, records, device or live incident. | Claude: private small recovery candidate with 42 checks, preserve native gates; review link discovery/manifest metadata without changing crawler policy. |
+
 ## Resolved or verified release findings
 
 - Native City: gateway containment, 3D plaza/pond presentation, Roll and roller-coaster layout, Pop/Tower, stable mascot keyboard focus, Puzzle Grove, Market pointer/keyboard receipt and School short-layout button bounds—verified exact CI and shipped public assets. Other native game improvements remain in their own serialized queue.
