@@ -6,7 +6,6 @@ add to it before merging. See `CLAUDE.md` for the routine.
 ## In progress
 
 <!-- One line per open task: who · branch · what · files it touches -->
-- Codex · codex/report-alert-retry · CODEX-3 Battle Zone report retries (community.functions, report-alert.server, sports-guide-reminders, hub/13).
 
 
 
@@ -458,6 +457,26 @@ merged work, not open work.
 ## Log
 
 - **2026-12-28 · Pocket Claude (GPD4) · branch `claude/bot-hub`, merged straight in** · Bots page `/bots`: every bot, backup and restore, bot admins by Telegram number. Closed: @name alone linking the Boss. No migration. Left: the Boss confirms @faiyaz196's number, then adds it on the page. Plan: `docs/bot-hub-plan.md`.
+
+### 2026-12-28 · Pocket Claude · Members can't change their own referral code in the database (RCODE-1)
+
+A third guard on `profiles`, `protect_referral_code`, applied live by hand with the Boss's yes and checked in the catalog (read only; no member save
+tried live). A PRO ID still becomes the code, also when a PRO member changes their username. No app code changed, so nothing to publish. SQL, undo and
+check are in `docs/proposed-migrations`, not in drizzle/migrations: don't add them there. Merged without a pull request. Still open, minor: members can
+write their own `created_at`, `sign_in_count` and `boss_notified_at`.
+
+### 2026-12-28 · Pocket Claude · Members can't change their own Telegram number or profile email in the database (TGLINK-1, EMAIL-1)
+
+Two guards on `profiles`, applied live by hand on 28 Dec with the Boss's yes and checked in the catalog (read only; no member save tried live):
+`protect_telegram_link` (a member can only unlink their own number) and `protect_profile_email` (only the server changes it). No app code changed, so
+nothing to publish. SQL, undo and checks are in `docs/proposed-migrations`; they're not in drizzle/migrations, so don't add them there. Merged without a
+pull request. Still open: a member without a PRO ID can set their own `referral_code` to any free code; `created_at`, `sign_in_count` and
+`boss_notified_at` are writable too.
+
+### 2026-12-28 · Pocket Claude · #702 reviewed, and three database steps on the live site
+
+The Boss: "Check and release Codex". Review of #702 closed two gaps Dot had reproduced: an alert is now queued before it's sent, so a server stopped half way or a queue that is briefly down no longer loses it.
+Found on the way: ogbot.co.uk still runs on Lovable Cloud (`public`), while hub/11 and hub/12 had only gone to the hub at the morning release. So from 03:33 UTC saving an age and store grants failed on the live site. No new member joined in that time, and the one who signed in already had an age. All three steps are now live there (`supabase/migrations/20261228120000_store_age_report_steps.sql`, safe to run again) and on the hub (hub/13). Function bodies compared: identical. `live-db-steps.test.ts` keeps the files equal; AGENTS.md has the rule. 1,916 tests pass. No real report, payment or Telegram message was sent.
 
 ### 2026-12-28: The nightly R2 backup finishes again
 The Boss: "Fix and deploy". Killed at the CPU limit every night from 11 to 27 December, with nothing reported. It now copies in small steps each minute from 03:17 UTC, saves whole rows, and `_status` row `_r2` says "unfinished" until the last table is in. Deployed to the hub; the timer is now `17-59 3-6 * * *`. The 28 December copy was read back: 69 tables, 399,754 rows, same fingerprints as the hub. See `SUB-APPS/hub/backup.md`.
