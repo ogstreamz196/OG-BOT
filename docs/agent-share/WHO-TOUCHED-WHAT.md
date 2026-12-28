@@ -11,7 +11,7 @@ Status words: **claimed** (not started) · **in progress** · **shipped** (merge
 
 | When (UTC) | Who | Product | Files / module | Issue / PR / commit | Status |
 | --- | --- | --- | --- | --- | --- |
-| 2026-12-28 13:30 | Claude | PRINTME3D | `printme3d-api`, `worker/index.js`, `web/signin.js`, `web/auth.js`, `web/login.html`: "forgot password" page, off until the shop opens | owner in chat | in progress |
+| 2026-12-28 13:30 | Claude | PRINTME3D | `printme3d-api`, `worker/index.js`, `web/signin.js`, `web/auth.js`, `web/login.html`: "forgot password" page, off until the shop opens | owner in chat | shipped (#48, printme3d-api v20); real email untested while the shop is closed |
 | 2026-12-28 12:40 | Claude | PRINTME3D | `printme3d-api` (`makeAccount`, `account`), `web/auth.js`, `web/session.js`, `web/orders.js`, `web/customer.js`: customer logins start with a one-time emailed link, not the order number | owner in chat | shipped (#47, printme3d-api v19); real email untested while the shop is closed |
 | 2026-12-27 01:18 | Claude | PRINTME3D / PrintCess | `web/login.*`, `web/fulfil.js`, `web/dashboard.*`, `web/signin.js`, `web/session.js`, `web/auth.js`, `worker/home.js`, `printme3d-api` (`dash_tasks`): one Google sign-in for all three sites and a sales dashboard (#41) | owner in chat | shipped |
 | 2026-12-26 21:20 | Claude | PrintCess | `web/printcess-schools.*`, `web/schools.js`, `web/printcess.html`, `web/printcess.css`, `worker/home.js`: schools and trophies page (#40), still no orders | owner in chat | shipped |
