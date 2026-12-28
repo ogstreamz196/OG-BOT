@@ -456,6 +456,10 @@ merged work, not open work.
 
 ## Log
 
+### 2026-12-28 · Claude (Control Center) · Boss dashboard says what needs the Boss
+- The Boss: "check the other four on screen, then merge all six". `admin.index.tsx` and `BossOverview.tsx`: one sentence on top, and a number that can't be read says
+  "Couldn't read", never 0. Checked in Chrome with made-up data (phone and computer), types and tests. No migration. Merged straight into `lovable-sync`, no PR number.
+
 - **Pocket Claude · 2026-12-27 · #698** · 18+ insult videos for PRO made on the Forge, the 18+ Videos page (first three films added), videos
   offered for the channel, CODEX-1's review points fixed, and work after an answer kept (`keepAlive`: chat memory, Boss alerts, copier
   status). Published. No migration. Not tested: a real signed-in order. The PRO / REAL OG badge no longer folds into a column.
