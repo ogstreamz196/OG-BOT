@@ -6,6 +6,7 @@ add to it before merging. See `CLAUDE.md` for the routine.
 ## In progress
 
 <!-- One line per open task: who · branch · what · files it touches -->
+- Codex · codex/report-alert-retry · CODEX-3 Battle Zone report retries (community.functions, report-alert.server, sports-guide-reminders, hub/13).
 - Pocket Claude · claude/release-ogbot · Releasing REVIEW-1 E (#701, store orders: hub/11_fulfil_store_checkout.sql) and the age-save race, SCAN-60 (age.server.ts, hub/12_save_age_once.sql). Both database files go in before publishing.
 
 
