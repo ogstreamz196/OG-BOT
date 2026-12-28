@@ -8,7 +8,6 @@ add to it before merging. See `CLAUDE.md` for the routine.
 <!-- One line per open task: who · branch · what · files it touches -->
 - Pocket Claude (GPD4) · claude/telegram-link-guard · **TGLINK-1**, members can't write their own Telegram number straight into the database
   (`docs/proposed-migrations/20261228130000_protect_telegram_link.sql`, its check, `telegram-link-guard.test.ts`). SQL waits for the Boss's yes.
-- Codex · codex/report-alert-retry · CODEX-3 Battle Zone report retries (community.functions, report-alert.server, sports-guide-reminders, hub/13).
 
 
 
@@ -460,6 +459,11 @@ merged work, not open work.
 ## Log
 
 - **2026-12-28 · Pocket Claude (GPD4) · branch `claude/bot-hub`, merged straight in** · Bots page `/bots`: every bot, backup and restore, bot admins by Telegram number. Closed: @name alone linking the Boss. No migration. Left: the Boss confirms @faiyaz196's number, then adds it on the page. Plan: `docs/bot-hub-plan.md`.
+
+### 2026-12-28 · Pocket Claude · #702 reviewed, and three database steps on the live site
+
+The Boss: "Check and release Codex". Review of #702 closed two gaps Dot had reproduced: an alert is now queued before it's sent, so a server stopped half way or a queue that is briefly down no longer loses it.
+Found on the way: ogbot.co.uk still runs on Lovable Cloud (`public`), while hub/11 and hub/12 had only gone to the hub at the morning release. So from 03:33 UTC saving an age and store grants failed on the live site. No new member joined in that time, and the one who signed in already had an age. All three steps are now live there (`supabase/migrations/20261228120000_store_age_report_steps.sql`, safe to run again) and on the hub (hub/13). Function bodies compared: identical. `live-db-steps.test.ts` keeps the files equal; AGENTS.md has the rule. 1,916 tests pass. No real report, payment or Telegram message was sent.
 
 ### 2026-12-28: The nightly R2 backup finishes again
 The Boss: "Fix and deploy". Killed at the CPU limit every night from 11 to 27 December, with nothing reported. It now copies in small steps each minute from 03:17 UTC, saves whole rows, and `_status` row `_r2` says "unfinished" until the last table is in. Deployed to the hub; the timer is now `17-59 3-6 * * *`. The 28 December copy was read back: 69 tables, 399,754 rows, same fingerprints as the hub. See `SUB-APPS/hub/backup.md`.
