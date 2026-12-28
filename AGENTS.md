@@ -107,6 +107,7 @@ Subdirectories have their own AGENTS.md; read it before changing files there.
 
 ## Privacy
 
+- Referral codes (`profiles.referral_code`) are written by the database only: a random one at sign-up, then the PRO ID (`zz_sync_referral_code_to_vip_id`). The guard `protect_referral_code` (in `docs/proposed-migrations` until the Boss says yes) puts a member's own change back quietly. It must keep a name that sorts before `zz_sync…`, or a PRO member's rename stops moving their code.
 - `profiles.email` is filled in at sign-up and changed by nobody afterwards; a recovery email changes the sign-in only. The database guard `protect_profile_email` (live since 2026-12-28, applied by hand; the SQL is in `docs/proposed-migrations`, not in drizzle/migrations) puts a member's own change back quietly, because the server finds the owner and who gets a Telegram note by it. Prefer the verified sign-in (`ownerClaims`) to this column for anything that gives rights.
 - Linked Telegram details on `profiles` (number, username, link code, linked date) are written by server code only (`supabaseAdmin`), never the member's own client. The database guard `protect_telegram_link` (live since 2026-12-28, applied by hand; the SQL is in `docs/proposed-migrations`, not in drizzle/migrations) puts a member's own change back quietly; they can only empty their own number. `telegram-link-guard.test.ts` lists the files that write them.
 - Collect only account-linking data and service records; never location, IP geography, device fingerprints or page-by-page activity (Play Store minimisation).

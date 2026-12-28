@@ -6,6 +6,8 @@ add to it before merging. See `CLAUDE.md` for the routine.
 ## In progress
 
 <!-- One line per open task: who · branch · what · files it touches -->
+- Pocket Claude (GPD4) · claude/referral-code-guard · **RCODE-1**, members can't change their own referral code in the database
+  (`docs/proposed-migrations/20261228150000_protect_referral_code.sql`, its check, `referral-code-guard.test.ts`). SQL waits for the Boss's yes.
 
 
 
