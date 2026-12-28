@@ -79,7 +79,11 @@ async function creditCoinsForSession(session: any, env: StripeEnv) {
     return;
   }
 
-  if (session?.payment_status && session.payment_status !== "paid") {
+  if (
+    session?.payment_status &&
+    session.payment_status !== "paid" &&
+    session.payment_status !== "no_payment_required"
+  ) {
     log("info", "ignoring unpaid session", {
       sessionId: session.id,
       status: session.payment_status,
@@ -520,86 +524,77 @@ async function fulfilStoreItemCheckout(session: any, env: StripeEnv) {
     log("info", "ignoring unpaid store session", { sessionId: session.id });
     return;
   }
+  if (!session.id) throw new Error("Missing store checkout reference");
   const supabase = await getAdminClient();
-  const { data: item } = await supabase
+  const { data: item, error } = await supabase
     .from("store_items")
-    .select("*")
+    .select("perk_slug")
     .eq("id", itemId)
     .maybeSingle();
-  if (!item) {
-    log("warn", "store item not found", { itemId });
-    return;
-  }
+  if (error || !item) throw new Error("Could not load store item");
   const reference = `stripe:${env}:store:${session.id}`;
+  const perk = item.perk_slug;
 
-  // Idempotency check via coin_transactions reference (for coin-reward items)
-  // and a marker insert for perk/stock (any item).
-  const { data: already } = await supabase
-    .from("coin_transactions")
-    .select("id")
-    .eq("reference", reference)
-    .maybeSingle();
-  if (already) {
-    log("info", "store checkout already processed", { reference });
-    return;
-  }
-
-  const coinReward = Number((item as any).coin_reward ?? 0);
-  if (coinReward > 0) {
-    const { error: creditErr } = await (supabase as any).rpc("credit_coin_transaction", {
-      _user_id: userId,
-      _amount: coinReward,
-      _type: "stripe_purchase",
-      _reference: reference,
+  // Only the RPC may write grants, stock and the final marker. Until the
+  // pending SQL is installed its absence must release the event for retry.
+  async function fulfil(key?: { key: string; value: string }, previous?: string) {
+    const { data, error } = await (supabase as any).rpc("fulfil_store_checkout", {
+      p_user: userId,
+      p_item: itemId,
+      p_reference: reference,
+      p_perk: perk,
+      p_key: key?.key ?? null,
+      p_value: key?.value ?? null,
+      p_previous: previous ?? null,
     });
-    if (creditErr) log("error", "store O.G CA$H reward failed", { reference, err: creditErr.message });
-  } else {
-    // Still log a zero-amount ledger row so the idempotency check works.
-    await supabase.from("coin_transactions").insert({
-      user_id: userId,
-      amount: 0,
-      type: "store_purchase",
-      reference,
-    });
+    if (error || typeof data !== "boolean") throw new Error("Store checkout grant failed");
+    return data; // false means a competing delivery already committed.
   }
 
-  // Increment stock_sold
-  await supabase
-    .from("store_items")
-    .update({ stock_sold: ((item as any).stock_sold ?? 0) + 1 })
-    .eq("id", itemId);
-
-  // Grant perks
-  const perk = (item as any).perk_slug as string | null;
-  if (perk?.startsWith("role:")) {
-    const role = perk.slice(5).trim() as "admin" | "boss" | "dev" | "og_bot" | "user" | "vip";
-    if (role) {
-      const { error } = await (supabase as any)
-        .from("user_roles")
-        .upsert({ user_id: userId, role }, { onConflict: "user_id,role" });
-      if (error) log("error", "store perk role grant failed", { role, err: error.message });
-    }
-  }
-
-  if (perk === "vault_pass") {
-    const { error } = await (supabase as any).rpc("grant_vault_pass", { p_user: userId });
-    if (error) log("error", "vault pass grant failed", { err: error.message });
-  }
-
-  // OG SIGNAL BOT TOKEN ("signal_token" / "signal_token:<days>"): the buyer's
-  // copier key gets the days (made and tied to their account on a first buy).
   const { tokenPerkDays } = await import("@/lib/copier-keys");
-  // Several passes in one checkout (quantity) add their days together.
   const passes = Math.min(12, Math.max(1, Math.floor(Number(meta.quantity) || 1)));
   const tokenDays = (tokenPerkDays(perk) ?? 0) * passes;
-  if (tokenDays) {
-    const { grantSignalToken } = await import("@/lib/copier-keys.server");
-    const res = await grantSignalToken(supabase, userId, tokenDays, reference);
-    if (!res.ok) log("error", "signal bot token grant failed", { reference, userId });
-    else log("info", "signal bot token granted", { userId, days: tokenDays, created: res.created });
+  if (!tokenDays) {
+    await fulfil();
+    return;
   }
 
-  log("info", "store item fulfilled", { itemId, userId, coinReward, perk });
+  // Keep the existing token calculation and post-save notifications. Route
+  // its key save through the checkout transaction, never a standalone upsert.
+  const { grantSignalToken } = await import("@/lib/copier-keys.server");
+  const previous = new Map<string, string>();
+  let duplicate = false;
+  let saved = false;
+  const checkout = Object.create(supabase);
+  checkout.from = (table: string) => {
+    if (table !== "site_content") return (supabase as any).from(table);
+    const content = supabase.from("site_content");
+    return {
+      select: () => ({
+        like: (column: "key", pattern: string) => ({
+          async limit(count: number) {
+            const result = await content
+              .select("key, value")
+              .like(column, pattern)
+              .limit(count)
+              .throwOnError();
+            for (const row of result.data) {
+              previous.set(row.key, row.value);
+            }
+            return result;
+          },
+        }),
+      }),
+      async upsert(row: { key: string; value: string }) {
+        saved = await fulfil(row, previous.get(row.key));
+        duplicate = !saved;
+        // The losing handler must also skip the audit and Telegram message.
+        return { error: duplicate ? "already fulfilled" : null };
+      },
+    };
+  };
+  const result = await grantSignalToken(checkout, userId, tokenDays, reference);
+  if (!duplicate && (!result.ok || !saved)) throw new Error("Store token grant failed");
 }
 
 // ─── dispatch ──────────────────────────────────────────────────────────────

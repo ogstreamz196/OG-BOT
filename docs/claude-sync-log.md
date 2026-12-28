@@ -6,6 +6,7 @@ add to it before merging. See `CLAUDE.md` for the routine.
 ## In progress
 
 <!-- One line per open task: who · branch · what · files it touches -->
+- Codex · codex/review1-store-grants · REVIEW-1 E · Stripe store checkout retries and coin packs (stripe-events.server.ts, tests, unapplied SQL).
 
 
 
