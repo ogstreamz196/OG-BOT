@@ -107,6 +107,7 @@ Subdirectories have their own AGENTS.md; read it before changing files there.
 
 ## Privacy
 
+- `profiles.email` is filled in at sign-up and changed by nobody afterwards; a recovery email changes the sign-in only. The database guard `protect_profile_email` (in `docs/proposed-migrations` until the Boss says yes) puts a member's own change back quietly, because the server finds the owner and who gets a Telegram note by it. Prefer the verified sign-in (`ownerClaims`) to this column for anything that gives rights.
 - Linked Telegram details on `profiles` (number, username, link code, linked date) are written by server code only (`supabaseAdmin`), never the member's own client. The database guard `protect_telegram_link` (in `docs/proposed-migrations` until the Boss says yes) puts a member's own change back quietly; they can only empty their own number. `telegram-link-guard.test.ts` lists the files that write them.
 - Collect only account-linking data and service records; never location, IP geography, device fingerprints or page-by-page activity (Play Store minimisation).
 
