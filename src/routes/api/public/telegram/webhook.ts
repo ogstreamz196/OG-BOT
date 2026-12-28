@@ -23,6 +23,7 @@ import {
   withoutOneMinute,
 } from "@/lib/telegram-signals";
 import { escapeTelegramHtml as esc, telegramApi } from "@/lib/telegram-api.server";
+import { isBotAdmin } from "@/lib/bot-admins.server";
 import { mapPool } from "@/lib/map-pool";
 import {
   WORKERS,
@@ -950,7 +951,9 @@ async function loadAdmin() {
 async function isAdmin(admin: Awaited<ReturnType<typeof loadAdmin>>, userId: string) {
   const { data } = await admin.from("user_roles").select("role").eq("user_id", userId);
   const roles = (data ?? []).map((r) => r.role);
-  return { admin: roles.some((r) => r === "admin" || r === "boss" || r === "dev"), roles };
+  const staff = roles.some((r) => r === "admin" || r === "boss" || r === "dev");
+  // Or their linked Telegram account's number is on the bot admins list (bot-admins.server.ts).
+  return { admin: staff || (await isBotAdmin(admin, userId)), roles };
 }
 
 async function verifyTelegramChat(chat_id: number): Promise<boolean> {
@@ -982,10 +985,13 @@ async function maybeBootstrapBossTelegram(
 
   const { data: boss } = await admin
     .from("profiles")
-    .select("id, display_name, email, coin_balance")
+    .select("id, display_name, email, coin_balance, telegram_chat_id")
     .eq("email", BOSS_EMAIL)
     .maybeSingle();
   if (!boss?.id) return false;
+  // The name alone proves nothing: names can change hands. Only the account number already linked
+  // counts; a new Telegram account goes through Connect Telegram, signed in on the site.
+  if (Number(boss.telegram_chat_id) !== chat_id) return false;
 
   const { admin: isBoss } = await isAdmin(admin, boss.id as string);
   if (!isBoss) return false;
