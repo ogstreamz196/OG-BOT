@@ -11,7 +11,7 @@ Control and F0RUM tabs do. Same server functions, same table, so there is no sec
 | Remove | Type the bot's name; the server checks it, disconnects it, takes it out of its groups and deletes the row |
 | Backup | Settings as a file. Tokens left out, or encrypted (AES-256-GCM, PBKDF2) with a passphrase of 12+ characters. Encrypted on the server: tokens never reach the browser |
 | Restore | Preview first, then apply. Matches bots by Telegram's own bot number. Trading settings are in the file to read, never restored here |
-| Rights | `site_content` row `telegram.bot_admins`: numeric Telegram IDs only. Checked on the server. @names give nothing |
+| Rights | `site_content` row `telegram.bot_admins`: numeric Telegram IDs only. Checked on the server. @names give nothing. Includes Copy Trader B0T's trading buttons (settings, test, manual, close; owner's yes 28 Dec 2026). The PC, purge and members' keys stay with the Boss |
 | Systems | `src/lib/og-systems.ts`, the same list as shared-notes `SYSTEMS.md` |
 
 No new table, so no Lovable migration. Not covered by the backup: OG B0T's and the OG Trade Bot's tokens (server settings) and the bots
