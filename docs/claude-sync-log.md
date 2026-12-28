@@ -459,6 +459,9 @@ merged work, not open work.
 
 - **2026-12-28 · Pocket Claude (GPD4) · branch `claude/bot-hub`, merged straight in** · Bots page `/bots`: every bot, backup and restore, bot admins by Telegram number. Closed: @name alone linking the Boss. No migration. Left: the Boss confirms @faiyaz196's number, then adds it on the page. Plan: `docs/bot-hub-plan.md`.
 
+### 2026-12-28: The nightly R2 backup finishes again
+The Boss: "Fix and deploy". Killed at the CPU limit every night from 11 to 27 December, with nothing reported. It now copies in small steps each minute from 03:17 UTC, saves whole rows, and `_status` row `_r2` says "unfinished" until the last table is in. Deployed to the hub; the timer is now `17-59 3-6 * * *`. The 28 December copy was read back: 69 tables, 399,754 rows, same fingerprints as the hub. See `SUB-APPS/hub/backup.md`.
+
 ### 2026-12-28 · Claude (Control Center) · Boss dashboard says what needs the Boss
 - The Boss: "check the other four on screen, then merge all six". `admin.index.tsx` and `BossOverview.tsx`: one sentence on top, and a number that can't be read says
   "Couldn't read", never 0. Checked in Chrome with made-up data (phone and computer), types and tests. No migration. Merged straight into `lovable-sync`, no PR number.
