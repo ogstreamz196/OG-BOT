@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireFleetBoss } from "./telegram-fleet-access";
 
 /**
  * Boss → OG Bot → Telegram: the groups OG B0T (the Gaffer) runs and the worker
@@ -12,20 +13,7 @@ const IN_CHAT = ["member", "administrator", "creator"];
 
 type Ctx = { userId: string; supabase: unknown };
 
-async function requireBoss(context: Ctx) {
-  const supabase = context.supabase as {
-    rpc: (
-      fn: "has_role",
-      args: { _user_id: string; _role: "admin" },
-    ) => Promise<{ data: boolean | null; error: { message: string } | null }>;
-  };
-  const { data, error } = await supabase.rpc("has_role", {
-    _user_id: context.userId,
-    _role: "admin",
-  });
-  if (error) throw new Error(error.message);
-  if (!data) throw new Error("Forbidden");
-}
+const requireBoss = (context: Ctx) => requireFleetBoss(context as never);
 
 const chatIdOf = (d: unknown): number => {
   const raw = String((d as { chatId?: unknown })?.chatId ?? "").trim();
