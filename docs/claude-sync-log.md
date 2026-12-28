@@ -6,6 +6,7 @@ add to it before merging. See `CLAUDE.md` for the routine.
 ## In progress
 
 <!-- One line per open task: who · branch · what · files it touches -->
+- Codex · codex/report-alert-retry · CODEX-3 Battle Zone report retries (community.functions, report-alert.server, sports-guide-reminders, hub/13).
 
 
 
