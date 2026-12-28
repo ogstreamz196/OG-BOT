@@ -6,7 +6,6 @@ add to it before merging. See `CLAUDE.md` for the routine.
 ## In progress
 
 <!-- One line per open task: who · branch · what · files it touches -->
-- Pocket Claude · claude/release-ogbot · Releasing REVIEW-1 E (#701, store orders: hub/11_fulfil_store_checkout.sql) and the age-save race, SCAN-60 (age.server.ts, hub/12_save_age_once.sql). Both database files go in before publishing.
 
 
 
@@ -458,6 +457,9 @@ merged work, not open work.
 - **Pocket Claude · 2026-12-27 · #698** · 18+ insult videos for PRO made on the Forge, the 18+ Videos page (first three films added), videos
   offered for the channel, CODEX-1's review points fixed, and work after an answer kept (`keepAlive`: chat memory, Boss alerts, copier
   status). Published. No migration. Not tested: a real signed-in order. The PRO / REAL OG badge no longer folds into a column.
+
+### 2026-12-28: Store orders retried, and the age answer saved once (#701 and 3eb985db)
+The Boss: "Do it". A paid store item that fails to arrive is tried again and given only once (`og_bot.fulfil_store_checkout`), and two tabs can't both save an age (`og_bot.save_age_once`). Both files, `supabase/hub/11_` and `12_`, were applied to the hub before publishing. 1,851 tests pass. No real payment was tested.
 
 ### 2026-12-27 · Pocket Claude · #697 A read-only O.G CA$H ledger for OG Apps
 The owner's new app manager (apps.ogbot.co.uk, HUB-1 in the shared notes) keeps a sealed copy of every O.G CA$H record, so a
