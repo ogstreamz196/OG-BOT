@@ -29,16 +29,25 @@ full copy in Cloudflare R2. Nothing in either is ever deleted.
 
 ## C: nightly copy to Cloudflare R2 (bucket `og-bot-backups`)
 
-- **What:** at 03:17 UTC the hub's cron job `og-bot-backup-r2` starts the edge function of the same name
-  (`supabase/hub/functions/og-bot-backup-r2/index.ts`). It writes each backup table as
-  `og-bot/<YYYY-MM-DD>/<table>.ndjson.gz` (one JSON row per line, gzipped) and a `manifest.json`, then
-  hands over to a fresh run if it gets near the time limit. Old days are kept (no clean-up).
+- **What:** every minute from 03:17 to 06:59 UTC (minutes 17-59 of each hour) the hub's cron job
+  `og-bot-backup-r2` starts the edge function of the same name
+  (`supabase/hub/functions/og-bot-backup-r2/`). Each run copies about 8 MB and saves its place in
+  `og-bot/<YYYY-MM-DD>/_progress.json`; the next run carries on. After the last table it writes
+  `manifest.json`, and the runs left that night do nothing. Old days are kept (no clean-up).
+- **Files:** `<table>.ndjson.gz`, one JSON row per line, gzipped. A big table is split into
+  `<table>.0001.ndjson.gz`, `.0002` and so on. The manifest lists each table's files, the rows copied and
+  the rows expected. To restore, read a table's files in the manifest's order (`zcat` them together).
+- **Why small steps:** an edge worker may use 2 seconds of CPU. From 2026-12-11 `signal_shadows` was too
+  big for one run, so every night to 2026-12-27 was killed part-way and nothing was reported.
+- **Gap:** no complete copy exists for 2026-12-11 to 2026-12-27. Before 2026-12-28 the
+  `signal_learn_samples` file holds only its `t` numbers, not whole rows (the old SQL's alias was also `t`).
 - **Needs:** the Boss's Cloudflare API key as a hub Edge Function secret, entered by the Boss. It is read as `CLOUDFLARE_API_TOKEN` (also `CLOUDFLARE_R2_TOKEN`, `CF_API_TOKEN` or `CODUB_CLOUDFLARE_API_TOKEN`). Set by the Boss on 2026-12-04 as `CLOUDFLARE_API_TOKEN`; the first test run wrote all tables. It must be a
   Cloudflare API token with Account → **Workers R2 Storage → Edit**: an R2 "Object Read & Write" token
   doesn't work with this API. `CLOUDFLARE_ACCOUNT_ID` is optional (otherwise the token's first account
   is used). Without the token the run records "no Cloudflare key set" in `_status` row `_r2` and
   stops.
-- **Check it:** `_status` row `_r2` (`last_error` null = the last night worked), or the bucket in
+- **Check it:** `_status` row `_r2` (`last_error` null = the last night worked; "unfinished" or
+  "finished with problems" says what is missing), or the bucket in
   Cloudflare.
 
 ## If the main database goes down
