@@ -6,7 +6,7 @@
 
 ## Full description
 
-Your own daily assistant, with attitude. Ask OG BOT anything.
+Ask OG BOT is your own daily assistant, with attitude. Ask him anything.
 
 Ask him anything, in private: what to cook, what to write, how to fix it, what to do this weekend. He gives you a proper answer, then takes the mick out of you for asking.
 
@@ -21,7 +21,7 @@ WHAT YOU GET
 
 18+ only. OG BOT is an AI and it's all in good fun: no hate, no threats, no slurs. We act on reports.
 
-OG BOT forum, OG BOT messenger and Ask OG BOT: it's all the same OG BOT you know from ogbot.co.uk.
+Looking for Ask OGBOT, OG BOT messenger or the OG BOT forum? You found it: it is all the same OG BOT you know from ogbot.co.uk.
 
 Terms: https://ogbot.co.uk/terms
 Privacy: https://ogbot.co.uk/policy

@@ -77,6 +77,7 @@ function MessengerPage() {
   const { user } = useAuth();
   const [greetOpen, setGreetOpen] = useState(false);
   // A question from the start screen, sent once by the Ask OG B0T chat when it's on the page.
+  const [history, setHistory] = useState(0);
   const [asked, setAsked] = useState<{ text: string; at: number } | null>(null);
 
   // Every visit starts on "Ask me anything". Only a ?live=1 link goes straight into the room.
@@ -319,7 +320,7 @@ function MessengerPage() {
             ) : isCommunity ? (
               <CommunityRoom />
             ) : (
-              <OgChat showHeader showQuickStarts ask={asked} />
+              <OgChat showHeader showQuickStarts ask={asked} showHistory={history} />
             )}
             {setMode.isPending && (
               <div
@@ -349,6 +350,7 @@ function MessengerPage() {
         onAsk={(text) => goFromGreet("loner", () => setAsked({ text, at: Date.now() }))}
         onForum={() => goFromGreet("community")}
         onDismiss={() => goFromGreet("loner")}
+        onHistory={() => goFromGreet("loner", () => setHistory(Date.now()))}
       />
 
       <AlertDialog open={pendingMode !== null} onOpenChange={(o) => !o && setPendingMode(null)}>

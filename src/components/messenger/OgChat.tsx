@@ -5,7 +5,8 @@ import { Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import {
   Send,
-  Trash2,
+  History,
+  MessageSquarePlus,
   Skull,
   ShieldCheck,
   Paperclip,
@@ -51,6 +52,15 @@ import { useFoulMouth, useSetFoulMouth } from "@/hooks/use-foul-mouth";
 // useShareLive intentionally removed — Loner/Community is page-level now.
 import { cn } from "@/lib/utils";
 import { writeStored } from "@/lib/safe-storage";
+import {
+  forgetChat,
+  keepChat,
+  openChatId,
+  readHistory,
+  setOpenChat,
+  type PastChat,
+} from "@/lib/og-history";
+import { OgHistory } from "@/components/messenger/OgHistory";
 import { supabase } from "@/integrations/supabase/client";
 import type { RealtimePostgresInsertPayload } from "@supabase/supabase-js";
 
@@ -160,6 +170,8 @@ interface OgChatProps {
   seed?: string | null;
   /** A question to send straight away, once per `at`. */
   ask?: { text: string; at: number } | null;
+  /** Opens the menu of past chats: a new number each time it's asked for. */
+  showHistory?: number;
 }
 
 /**
@@ -173,6 +185,7 @@ export function OgChat({
   showQuickStarts = true,
   seed = null,
   ask = null,
+  showHistory = 0,
 }: OgChatProps) {
   const { user } = useAuth();
   const dev = useDevMode();
@@ -263,6 +276,43 @@ export function OgChat({
   useEffect(() => {
     writeStored(storageKey(userId), JSON.stringify(messages.slice(-MAX_PERSISTED)));
   }, [messages, userId]);
+
+  // Past chats (og-history.ts). A moment late, so a change of account can't file one person's chat under another.
+  const [past, setPast] = useState<PastChat[] | null>(null);
+  useEffect(() => {
+    if (!userId || messages.length === 0) return;
+    const t = setTimeout(
+      () => keepChat(userId, openChatId(userId), messages.slice(-MAX_PERSISTED)),
+      800,
+    );
+    return () => clearTimeout(t);
+  }, [messages, userId]);
+  /** Files the chat that's open and shows another one, or an empty one. */
+  function goToChat(next: PastChat | null) {
+    if (!userId) return;
+    keepChat(userId, openChatId(userId), messages.slice(-MAX_PERSISTED));
+    setOpenChat(userId, next?.id ?? crypto.randomUUID());
+    setMessages(next?.messages ?? []);
+    setPast(null);
+  }
+  function deleteChat(id: string) {
+    if (!userId) return;
+    forgetChat(userId, id);
+    if (id === openChatId(userId)) {
+      setOpenChat(userId, crypto.randomUUID());
+      setMessages([]);
+    }
+    setPast(readHistory(userId));
+  }
+  function openHistory() {
+    if (!userId) return;
+    keepChat(userId, openChatId(userId), messages.slice(-MAX_PERSISTED));
+    setPast(readHistory(userId));
+  }
+  useEffect(() => {
+    if (showHistory) openHistory();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [showHistory]);
 
   useEffect(() => {
     function onStorage(e: StorageEvent) {
@@ -398,7 +448,8 @@ export function OgChat({
   useEffect(() => {
     if (!ask || !user || lastAsked === ask.at) return;
     lastAsked = ask.at;
-    sendText(ask.text, { forcePrivate: true });
+    if (messages.length > 0) goToChat(null);
+    sendText(ask.text, { forcePrivate: true, fresh: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ask, user]);
 
@@ -470,7 +521,7 @@ export function OgChat({
     setShowSkeleton(m.isPending);
   }, [m.isPending]);
 
-  function sendText(text: string, opts?: { forcePrivate?: boolean }) {
+  function sendText(text: string, opts?: { forcePrivate?: boolean; fresh?: boolean }) {
     const t = text.trim();
     const att = attachment;
     if (m.isPending) return;
@@ -510,7 +561,10 @@ export function OgChat({
 
     // private — free, no coin check. Images are read and discussed, never edited.
     const visibleText = t || (att ? `📎 ${att.name}` : "");
-    const next = [...messages, { role: "user" as const, content: visibleText }];
+    const next = [
+      ...(opts?.fresh ? [] : messages),
+      { role: "user" as const, content: visibleText },
+    ];
     // Trade signal: an instant "hold on" line in OG Bot's voice, so the user
     // knows the next message is the analysis. It never goes into the history.
     // No signal "hold on" line in the phone apps: they never give signals.
@@ -554,13 +608,6 @@ export function OgChat({
       window.dispatchEvent(new Event(SYNC_EVENT));
       return next;
     });
-  }
-
-  function clearChat() {
-    setMessages([]);
-    selfSyncRef.current = true;
-    window.dispatchEvent(new Event(SYNC_EVENT));
-    toast.message("Chat cleared");
   }
 
   async function toggleFoul() {
@@ -674,6 +721,16 @@ export function OgChat({
       )}
     >
       <VipFoulPromo open={vipPromoOpen} onOpenChange={setVipPromoOpen} />
+      <OgHistory
+        open={past !== null}
+        onOpenChange={(o) => !o && setPast(null)}
+        chats={past ?? []}
+        current={userId && past ? openChatId(userId) : ""}
+        busy={m.isPending}
+        onPick={goToChat}
+        onNew={() => goToChat(null)}
+        onDelete={deleteChat}
+      />
       {showHeader && (
         <div
           data-testid="ogchat-header"
@@ -772,17 +829,28 @@ export function OgChat({
                 </option>
               ))}
             </select>
-            {messages.length > 0 && (
+            <div className="flex gap-1">
               <button
                 type="button"
-                onClick={clearChat}
-                className="grid h-8 w-8 place-items-center rounded-lg border border-border bg-muted text-muted-foreground transition hover:bg-muted/80 sm:inline-flex sm:w-auto sm:gap-1 sm:border-2 sm:px-2.5 sm:py-1.5 sm:text-[12px] sm:font-semibold"
-                title="Clear chat history"
+                onClick={openHistory}
+                disabled={!user}
+                className="grid h-8 w-8 place-items-center rounded-lg border border-border bg-muted text-muted-foreground transition hover:bg-muted/80 disabled:opacity-50 sm:h-auto sm:w-auto sm:flex-1 sm:border-2 sm:px-2.5 sm:py-1.5"
+                title="Your chats"
+                aria-label="Your chats"
               >
-                <Trash2 className="h-3.5 w-3.5" />{" "}
-                <span className="sr-only sm:not-sr-only">Clear</span>
+                <History className="h-4 w-4" aria-hidden />
               </button>
-            )}
+              <button
+                type="button"
+                onClick={() => goToChat(null)}
+                disabled={!user || m.isPending || messages.length === 0}
+                className="grid h-8 w-8 place-items-center rounded-lg border border-border bg-muted text-muted-foreground transition hover:bg-muted/80 disabled:opacity-50 sm:h-auto sm:w-auto sm:flex-1 sm:border-2 sm:px-2.5 sm:py-1.5"
+                title="New chat"
+                aria-label="New chat"
+              >
+                <MessageSquarePlus className="h-4 w-4" aria-hidden />
+              </button>
+            </div>
           </div>
         </div>
       )}
