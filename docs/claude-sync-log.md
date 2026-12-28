@@ -2859,3 +2859,9 @@ The Boss asked to remove Apple sign-in. The welcome page now offers only "Contin
 - **Links after sign-in (55)**: one check, `safe-next.ts`. **Telegram links (56)**: one use, 24 hours. **PC engine (57)**: a failed save says so; an unreadable switch shows as unknown.
 - **Sports Guide (59)**: "couldn't load" is never "locked"; next-day kick-offs are right when the clocks change; no "Live" without a known last post. **Community (60)**: other people's messages wait until the block list is known; a repeated report doesn't message the Boss again. **61**: a damaged preview cookie is ignored. **51**: the hub key is re-checked every 5 minutes.
 - No database changes.
+
+## 2026-12-28: Bot admins get Copy Trader B0T's trading buttons (BOTS-1)
+- **Who**: `tradingRights` (`copy-settings-bot.server.ts`) = the Boss, or an entry in `telegram.bot_admins`. It covers copier settings, the test trade, manual trade and close trades. The PC card, purge and members' keys still ask `isBossChat`.
+- **Entries need both** the Telegram number and the member account it was linked to when the Boss added it: members can edit `profiles.telegram_chat_id` on their own row, so a number alone isn't proof on the website.
+- A bot admin has their own manual-trade draft, doesn't see the rebate or month costs, and never takes over the Boss's self-updating card. Actions are logged with their account.
+- No database changes.

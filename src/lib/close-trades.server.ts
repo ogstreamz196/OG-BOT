@@ -272,9 +272,10 @@ async function mt5Counts(admin: Admin): Promise<{ open: number; inProfit: number
   }
 }
 
-async function boss(admin: Admin, chatId: number) {
-  const { isBossChat } = await import("./copy-settings-bot.server");
-  return isBossChat(admin, chatId).catch(() => ({ ok: false }) as { ok: boolean; userId?: string });
+/** The Boss, or a bot admin with the trading buttons. */
+async function trader(admin: Admin, chatId: number) {
+  const { tradingRights } = await import("./copy-settings-bot.server");
+  return tradingRights(admin, chatId);
 }
 
 /** "💰 Close trades" or /close from the Boss: the card. Null for anyone else. */
@@ -285,7 +286,7 @@ export async function closeTradesReply(
 ): Promise<ClosePanel | null> {
   const t = text.trim();
   if (t !== CLOSE_BUTTON && !/^\/close(?:@\w+)?$/i.test(t)) return null;
-  if (!(await boss(admin, chatId)).ok) return null;
+  if (!(await trader(admin, chatId)).ok) return null;
   return closePanel(await openGroupTrades(admin), { mt5: await mt5Counts(admin) });
 }
 
@@ -295,7 +296,7 @@ export async function closeTradesTap(
   fromId: number,
   data: string,
 ): Promise<{ toast: string; panel: ClosePanel | null }> {
-  const who = await boss(admin, fromId);
+  const who = await trader(admin, fromId);
   if (!who.ok) return { toast: "Only the Boss can close trades.", panel: null };
   const tap = parseCloseTap(data);
   if (!tap) return { toast: "", panel: null };

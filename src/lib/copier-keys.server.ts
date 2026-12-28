@@ -478,8 +478,8 @@ export async function myCopierReply(
   const start = /^\/start(?:@\w+)?(?:\s|$)/i.test(sent.trim());
   if (!start && !isMyCommand(sent)) return null;
   if (start) {
-    const { isBossChat } = await import("./copy-settings-bot.server");
-    if ((await isBossChat(admin, chatId).catch(() => ({ ok: false }))).ok) return null;
+    const { tradingRights } = await import("./copy-settings-bot.server");
+    if ((await tradingRights(admin, chatId)).ok) return null;
   }
   const userId = await accountOfChat(admin, chatId).catch(() => null);
   if (!userId) return start ? null : { text: NOT_LINKED, reply_markup: { inline_keyboard: [] } };

@@ -166,7 +166,7 @@ test("a bot is only removed when its name is typed exactly", async () => {
 });
 
 describe("bot admins", () => {
-  const list = JSON.stringify([{ telegramId: 42, name: "someone" }]);
+  const list = JSON.stringify([{ telegramId: 42, userId: "right", name: "someone" }]);
   test("the account number counts, the name never does", async () => {
     const db = fakeDb({
       site_content: [{ key: BOT_ADMINS_KEY, value: list }],
@@ -180,6 +180,17 @@ describe("bot admins", () => {
     expect(await isBotAdmin(db, "taker")).toBe(false);
     expect(await isBotAdmin(db, "unlinked")).toBe(false);
   });
+  test("another member who takes over the number gets nothing", async () => {
+    const db = fakeDb({
+      site_content: [{ key: BOT_ADMINS_KEY, value: list }],
+      profiles: [
+        { id: "right", telegram_chat_id: null },
+        { id: "claimer", telegram_chat_id: 42 },
+      ],
+    });
+    expect(await isBotAdmin(db, "claimer")).toBe(false);
+    expect(await isBotAdmin(db, "right")).toBe(false);
+  });
   test("a broken list gives nobody rights", () => {
     for (const v of [
       "{",
@@ -188,6 +199,7 @@ describe("bot admins", () => {
       [{ telegramId: "42" }],
       [{ telegramId: -5 }],
       [{ name: "someone" }],
+      [{ telegramId: 42, name: "no member account" }],
     ])
       expect(readBotAdmins(v)).toEqual([]);
   });

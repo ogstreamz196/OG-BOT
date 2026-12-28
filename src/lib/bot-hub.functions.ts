@@ -185,12 +185,23 @@ export const setBotAdmin = createServerFn({ method: "POST" })
       .maybeSingle();
     if (readError) throw new Error("The list couldn't be read, so nothing changed");
     const rest = readBotAdmins(row?.value).filter((a) => a.telegramId !== data.telegramId);
-    const next = data.on
-      ? [
-          ...rest,
-          { telegramId: data.telegramId, name: data.name, addedAt: new Date().toISOString() },
-        ]
-      : rest;
+    const next = [...rest];
+    if (data.on) {
+      const { data: member, error: linkError } = await admin
+        .from("profiles")
+        .select("id")
+        .eq("telegram_chat_id", data.telegramId)
+        .maybeSingle();
+      if (linkError) throw new Error("Their account couldn't be checked, so nothing changed");
+      if (!member?.id)
+        throw new Error("That Telegram number isn't linked to a member yet. They link it first");
+      next.push({
+        telegramId: data.telegramId,
+        userId: member.id,
+        name: data.name,
+        addedAt: new Date().toISOString(),
+      });
+    }
     const { error } = await admin
       .from("site_content")
       .upsert(

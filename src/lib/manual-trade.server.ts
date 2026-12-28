@@ -58,6 +58,7 @@ export function manualFeeds(
 export async function placeManualTrade(
   admin: Admin,
   draft: Draft,
+  actorId?: string,
 ): Promise<{ ok: boolean; text: string }> {
   try {
     const { signalsChannelReady } = await import("./signal-broadcast.server");
@@ -154,6 +155,7 @@ export async function placeManualTrade(
     await admin
       .from("boss_audit_log")
       .insert({
+        ...(actorId ? { actor_id: actorId } : {}),
         action: "manual_trade",
         category: "signals",
         target_key: `${plan.market} ${plan.direction}`,
@@ -196,7 +198,10 @@ export async function placeOwnTrade(
     if (isExpired(o.key, Date.now()))
       return { ok: false, text: "⚠️ Your access has run out. Renew at ogbot.co.uk/copier." };
     if (o.key.paused)
-      return { ok: false, text: "⚠️ You've paused new trades. Resume them on 🖥 My PC copier first." };
+      return {
+        ok: false,
+        text: "⚠️ You've paused new trades. Resume them on 🖥 My PC copier first.",
+      };
     const { buildTradeSignal } = await import("./trade-signal-context.server");
     const { signalRequest } = await import("./telegram-signals");
     const draft = o.draft;
@@ -294,15 +299,21 @@ export async function placeOwnTrade(
 type Panel = { text: string; reply_markup: { inline_keyboard: unknown[][] } };
 
 type Trader =
-  | { scope: "group"; draftKey: string }
+  | { scope: "group"; draftKey: string; userId?: string }
   | { scope: "own"; draftKey: string; userId: string; key: CopierKey };
 
 /** Who's using the card: the Boss (his trades go to the group) or a member with a token. */
 async function traderOf(admin: Admin, chatId: number): Promise<Trader | null> {
   const bot = await import("./manual-trade-bot.server");
-  const { isBossChat } = await import("./copy-settings-bot.server");
-  if ((await isBossChat(admin, chatId).catch(() => ({ ok: false }))).ok)
-    return { scope: "group", draftKey: bot.DRAFT_KEY };
+  const { tradingRights } = await import("./copy-settings-bot.server");
+  const rights = await tradingRights(admin, chatId);
+  // Each person has their own draft, so two people never change each other's half-filled trade.
+  if (rights.ok)
+    return {
+      scope: "group",
+      draftKey: rights.boss ? bot.DRAFT_KEY : `${bot.DRAFT_KEY}.admin.${chatId}`,
+      userId: rights.userId,
+    };
   const { memberKeyForChat } = await import("./copier-keys.server");
   const m = await memberKeyForChat(admin, chatId).catch(() => null);
   return m ? { scope: "own", draftKey: `${bot.DRAFT_KEY}.${m.key.id}`, ...m } : null;
@@ -384,7 +395,7 @@ export async function manualTradeTap(
   if (res.place) {
     const placed =
       who.scope === "group"
-        ? await placeManualTrade(admin, res.draft)
+        ? await placeManualTrade(admin, res.draft, who.userId)
         : where
           ? await placeOwnTrade(admin, {
               userId: who.userId,

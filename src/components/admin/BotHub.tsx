@@ -573,7 +573,7 @@ function Admins({ hub }: { hub: Hub }) {
       flush
       icon={<ShieldCheck className="h-5 w-5 text-primary" />}
       title="Who runs the bots"
-      subtitle="By Telegram account number. An @name alone gives nothing"
+      subtitle="By Telegram account number. Full rights include Copy Trader B0T's trading buttons, which act on real trades"
     >
       <ul className="divide-y divide-border text-sm">
         <li className="py-3">
