@@ -60,9 +60,26 @@ import {
   setOpenChat,
   type PastChat,
 } from "@/lib/og-history";
+import { ASKED, syncChats, type ThreadStore } from "@/lib/og-history-sync";
 import { OgHistory } from "@/components/messenger/OgHistory";
 import { supabase } from "@/integrations/supabase/client";
 import type { RealtimePostgresInsertPayload } from "@supabase/supabase-js";
+
+/** Past chats in the member's account. The table is newer than the generated types. */
+const threads = () => supabase.from("og_threads" as never);
+const threadStore = {
+  newest: () =>
+    threads()
+      .select("id,title,messages,updated_at")
+      .order("updated_at", { ascending: false })
+      .limit(ASKED),
+  save: (chat) =>
+    threads()
+      .upsert(chat as never)
+      .select("updated_at")
+      .single(),
+  remove: (ids) => threads().delete().in("id", ids),
+} as ThreadStore;
 
 /** Telegram-style premium font stack — SF on Apple, Segoe on Windows, Roboto on Android. */
 const TELEGRAM_FONT_STACK =
@@ -287,6 +304,25 @@ export function OgChat({
     );
     return () => clearTimeout(t);
   }, [messages, userId]);
+  // The account's copy: when the chat opens, when the internet is back, and a little after the last words.
+  function syncPast() {
+    if (!userId) return;
+    void syncChats(userId, threadStore).then(() =>
+      setPast((shown) => (shown ? readHistory(userId) : shown)),
+    );
+  }
+  useEffect(() => {
+    if (!userId) return;
+    const go = () => void syncChats(userId, threadStore);
+    go();
+    window.addEventListener("online", go);
+    return () => window.removeEventListener("online", go);
+  }, [userId]);
+  useEffect(() => {
+    if (!userId || messages.length === 0) return;
+    const t = setTimeout(() => void syncChats(userId, threadStore), 5000);
+    return () => clearTimeout(t);
+  }, [messages, userId]);
   /** Files the chat that's open and shows another one, or an empty one. */
   function goToChat(next: PastChat | null) {
     if (!userId) return;
@@ -303,11 +339,13 @@ export function OgChat({
       setMessages([]);
     }
     setPast(readHistory(userId));
+    syncPast();
   }
   function openHistory() {
     if (!userId) return;
     keepChat(userId, openChatId(userId), messages.slice(-MAX_PERSISTED));
     setPast(readHistory(userId));
+    syncPast();
   }
   useEffect(() => {
     if (showHistory) openHistory();

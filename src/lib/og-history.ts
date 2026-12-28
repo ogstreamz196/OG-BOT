@@ -1,12 +1,21 @@
 /**
- * Past Ask OG B0T chats, in a menu like other chat apps (the Boss, 2026-12-28). Kept on this device only, per account; the open
- * chat stays in OgChat's own saved thread and is copied here as it goes.
+ * Past Ask OG B0T chats, in a menu like other chat apps (the Boss, 2026-12-28). This is the device's own list, per account; the open
+ * chat stays in OgChat's own saved thread and is copied here as it goes. og-history-sync.ts saves the list to the account.
  */
 import type { OgChatMessage } from "@/lib/og-chat-input";
 
-export type PastChat = { id: string; title: string; at: number; messages: OgChatMessage[] };
+export type PastChat = {
+  id: string;
+  title: string;
+  at: number;
+  messages: OgChatMessage[];
+  sent?: number;
+  up?: string;
+};
+// `sent`: the `at` that the account has. `up`: the account's own time for that copy.
 const KEEP = 50;
 const key = (uid: string) => `og-ask-history-v1:${uid}`;
+const goneKey = (uid: string) => `og-ask-gone-v1:${uid}`;
 const openKey = (uid: string) => `og-ask-open-v1:${uid}`;
 
 export function readHistory(uid: string): PastChat[] {
@@ -55,14 +64,73 @@ export function keepChat(uid: string, id: string, messages: OgChatMessage[], now
   const list = readHistory(uid);
   const old = list.find((c) => c.id === id);
   if (old && JSON.stringify(old.messages) === JSON.stringify(messages)) return;
-  const chat = { id, title: old?.title ?? titleOf(messages), at: now, messages };
+  const chat = { ...old, id, title: old?.title ?? titleOf(messages), at: now, messages };
   write(uid, [chat, ...list.filter((c) => c.id !== id)]);
 }
-export const forgetChat = (uid: string, id: string) =>
+/** Deleted here now, and from the account at the next sync (remembered in case there's no internet). */
+export function forgetChat(uid: string, id: string) {
   write(
     uid,
     readHistory(uid).filter((c) => c.id !== id),
   );
+  try {
+    const gone = [id, ...forgottenChats(uid).filter((g) => g !== id)].slice(0, 200);
+    window.localStorage.setItem(goneKey(uid), JSON.stringify(gone));
+  } catch {
+    // private window
+  }
+}
+export function forgottenChats(uid: string): string[] {
+  try {
+    const v: unknown = JSON.parse(window.localStorage.getItem(goneKey(uid)) ?? "[]");
+    return Array.isArray(v) ? v.filter((g): g is string => typeof g === "string") : [];
+  } catch {
+    return [];
+  }
+}
+
+type Kept = { id: string; title: string; messages: OgChatMessage[]; updated_at: string };
+export const unsentChats = (uid: string) => readHistory(uid).filter((c) => c.sent !== c.at);
+export function markSent(uid: string, chat: PastChat, up: string) {
+  // Words added while it was being sent keep the chat unsent.
+  write(
+    uid,
+    readHistory(uid).map((c) => (c.id === chat.id ? { ...c, sent: chat.at, up } : c)),
+  );
+}
+/** Brings in what the account has. Unsent words here win; a chat deleted on another device goes here too. `more`: the account has
+ *  older chats than these. `cleared`: deletions the account has now been told about. */
+export function mergeChats(uid: string, rows: Kept[], cleared: string[], more: boolean) {
+  const gone = forgottenChats(uid);
+  const here = readHistory(uid);
+  const there = new Map(rows.map((r) => [r.id, r]));
+  const oldest = Math.min(...rows.map((r) => Date.parse(r.updated_at)));
+  const list = here.flatMap((c) => {
+    const row = there.get(c.id);
+    there.delete(c.id);
+    if (c.sent !== c.at) return [c];
+    if (!row) return more && Date.parse(c.up ?? "") < oldest ? [c] : [];
+    return row.updated_at === c.up ? [c] : [fromAccount(row)];
+  });
+  for (const row of there.values())
+    if (!gone.includes(row.id) && Array.isArray(row.messages)) list.push(fromAccount(row));
+  write(
+    uid,
+    list.sort((a, b) => b.at - a.at),
+  );
+  try {
+    window.localStorage.setItem(
+      goneKey(uid),
+      JSON.stringify(gone.filter((g) => !cleared.includes(g))),
+    );
+  } catch {
+    // private window
+  }
+}
+function fromAccount(row: Kept): PastChat {
+  const at = Date.parse(row.updated_at);
+  return { id: row.id, title: row.title, messages: row.messages, at, sent: at, up: row.updated_at };
+}
 
 /** Which chat is open now, the same in every tab. */
 export function openChatId(uid: string): string {
