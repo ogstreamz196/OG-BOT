@@ -6,6 +6,8 @@ add to it before merging. See `CLAUDE.md` for the routine.
 ## In progress
 
 <!-- One line per open task: who · branch · what · files it touches -->
+- Pocket Claude (GPD4) · claude/telegram-link-guard · **TGLINK-1**, members can't write their own Telegram number straight into the database
+  (`docs/proposed-migrations/20261228130000_protect_telegram_link.sql`, its check, `telegram-link-guard.test.ts`). SQL waits for the Boss's yes.
 - Codex · codex/report-alert-retry · CODEX-3 Battle Zone report retries (community.functions, report-alert.server, sports-guide-reminders, hub/13).
 
 

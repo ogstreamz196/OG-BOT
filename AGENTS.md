@@ -106,6 +106,7 @@ Subdirectories have their own AGENTS.md; read it before changing files there.
 
 ## Privacy
 
+- Linked Telegram details on `profiles` (number, username, link code, linked date) are written by server code only (`supabaseAdmin`), never the member's own client. The database guard `protect_telegram_link` (in `docs/proposed-migrations` until the Boss says yes) puts a member's own change back quietly; they can only empty their own number. `telegram-link-guard.test.ts` lists the files that write them.
 - Collect only account-linking data and service records; never location, IP geography, device fingerprints or page-by-page activity (Play Store minimisation).
 
 ## Coins and access
