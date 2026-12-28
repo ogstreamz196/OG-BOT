@@ -34,7 +34,8 @@ function world() {
         ...(body ? { method: "POST", body: JSON.stringify(body) } : {}),
       }),
       async () => admin,
-      (async () => Response.json(user)) as unknown as typeof fetch,
+      (async (url: string) =>
+        Response.json(url.endsWith("/is_dev") ? true : user)) as unknown as typeof fetch,
       async (d, c) => (talks.push([d, c]), { reply: "Alright, bellend.", coin_balance: 5 }),
     );
     return { status: r.status, body: (await r.json()) as any };

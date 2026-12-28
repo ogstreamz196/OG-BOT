@@ -7,7 +7,7 @@ its own web address (`<name>.ogbot.co.uk`), while running on OG B0T's accounts, 
 |---|---|---|---|---|---|
 | OG B0T Roast Tracks | `roast-tracks/` | `og.bot.roasttracks` | `uk.co.ogbot.roasttracks` | roasttracks.ogbot.co.uk | Built; web address waits on one approval (see roast-tracks/README.md) |
 | 0G B0T - Di55 TRACKZ | `og-music/` | `og.bot.music` | none yet | music.ogbot.co.uk | Website + Android app (see og-music/README.md) |
-| 0G B0T -Q&A F0RUM | `og-forum/` | `og.bot.forum` | none yet | ogbot.co.uk/messenger | Android app, not sent to Google (see og-forum/README.md) |
+| Ask OG B0T | `og-forum/` | `og.bot.forum` | none yet | ogbot.co.uk/messenger | Android app, not sent to Google (see og-forum/README.md) |
 | OG B0T Signals | `og-signals/` | none (web only) | none (web only) | signals.ogbot.co.uk | Website + installable web app; accounts move to the hub as they sign in (see og-signals/README.md) |
 
 ## Open an app in Android Studio

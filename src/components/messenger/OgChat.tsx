@@ -146,6 +146,9 @@ function loadThread(userId: string | null | undefined): OgChatMessage[] {
   }
 }
 
+/** The last start-screen question sent, so reopening the chat never sends it again. */
+let lastAsked = 0;
+
 interface OgChatProps {
   /** Compact variant for the floating widget (no outer card chrome). */
   compact?: boolean;
@@ -155,6 +158,8 @@ interface OgChatProps {
   showQuickStarts?: boolean;
   /** Optional seeded text to drop in the input (e.g. when opened via "With OG"). */
   seed?: string | null;
+  /** A question to send straight away, once per `at`. */
+  ask?: { text: string; at: number } | null;
 }
 
 /**
@@ -167,6 +172,7 @@ export function OgChat({
   showHeader = false,
   showQuickStarts = true,
   seed = null,
+  ask = null,
 }: OgChatProps) {
   const { user } = useAuth();
   const dev = useDevMode();
@@ -191,7 +197,7 @@ export function OgChat({
   const pass = useSavagePass(age.savage);
   const canFoul = age.savage && (isVip || isDev || pass);
   const badge = useMemberBadge();
-  // shareLive removed: Q&A is enforced by the page mounting OgChat.
+  // shareLive removed: Ask OG B0T is enforced by the page mounting OgChat.
   const postCommunity = useServerFn(postCommunityMessage);
   const transcribe = useServerFn(transcribeOgAudio);
   // Private/incognito browsers can block or throw on storage — the chosen
@@ -388,6 +394,14 @@ export function OgChat({
     }
   }, [seed]);
 
+  // A question from the "Ask me anything" screen.
+  useEffect(() => {
+    if (!ask || !user || lastAsked === ask.at) return;
+    lastAsked = ask.at;
+    sendText(ask.text, { forcePrivate: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ask, user]);
+
   // Re-scroll while skeleton is mounted so it stays in view if user was at bottom.
   useEffect(() => {
     if (showSkeleton && atBottom) {
@@ -462,9 +476,9 @@ export function OgChat({
     if (m.isPending) return;
     if (!user) return toast.error("Sign in to chat with OG B0T.");
 
-    // OG Bot Q&A is ALWAYS private. The page-level Loner ↔ Community
+    // Ask OG B0T is ALWAYS private. The page-level Loner ↔ Community
     // toggle (in /messenger) is the single source of truth — when OgChat is
-    // mounted, the user has chosen Q&A, so we ignore the legacy
+    // mounted, the user has chosen Ask OG B0T, so we ignore the legacy
     // shareLive preference here. Community posting happens in CommunityRoom.
     const target = routeOgMessage({
       text: t,
@@ -647,7 +661,7 @@ export function OgChat({
   const balance = profile?.coin_balance ?? 0;
   const isOut = false;
   const foulActive = canFoul && foulMouth;
-  // Q&A insults as it goes; the one switch only decides the swearing (the Boss, 2026-12-28: "savage mode is always foul
+  // Ask OG B0T insults as it goes; the one switch only decides the swearing (the Boss, 2026-12-28: "savage mode is always foul
   // mouth toggle").
   const mode = "og" as const;
 
@@ -801,10 +815,10 @@ export function OgChat({
                 </div>
                 <div className="space-y-2">
                   <h2 className="text-lg font-extrabold sm:text-2xl">
-                    Message <span className="text-gradient-brand">OG B0T</span>
+                    Ask me <span className="text-gradient-brand">anything</span>
                   </h2>
                   <p className="text-xs text-muted-foreground sm:text-base">
-                    Ask anything. Private chat is free.
+                    Big or small, I'm happy to help. Private chat is free.
                   </p>
                   <p className="text-xs font-semibold uppercase tracking-[0.2em] text-primary/80">
                     {balance} O.G CA$H left
@@ -817,7 +831,7 @@ export function OgChat({
                       title="Private chat — only you and OG B0T can see this"
                     >
                       <ShieldCheck className="h-3 w-3" />
-                      Private · OG B0T Q&A
+                      Private · Ask OG B0T
                     </div>
                     <div className="flex flex-wrap justify-center gap-2">
                       {QUICK_STARTS.map((q) => (
@@ -1145,13 +1159,13 @@ export function OgChat({
                     ? "Out of O.G CA$H — top up to chat"
                     : attachment
                       ? "Ask about this image…"
-                      : "Message OG B0T…"
+                      : "Ask me anything…"
             }
             disabled={m.isPending || isOut || !user || transcribing}
             maxLength={2000}
             inputMode="text"
             enterKeyHint="send"
-            aria-label="Message OG B0T in Q&A"
+            aria-label="Ask OG B0T"
             data-testid="og-loner-composer"
             style={{ touchAction: "manipulation" }}
             className="min-h-10 max-h-32 flex-1 resize-none overflow-y-auto bg-transparent px-2 py-2.5 text-base leading-5 placeholder:text-muted-foreground/70 focus:outline-none disabled:cursor-not-allowed sm:px-2.5 sm:text-[15px]"

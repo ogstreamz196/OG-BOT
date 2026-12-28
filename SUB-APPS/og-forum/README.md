@@ -1,6 +1,6 @@
-# 0G B0T -Q&A F0RUM (`og.bot.forum`)
+# Ask OG B0T (`og.bot.forum`)
 
-The site's 0G F0RUM and Q&A as an Android app. It opens https://ogbot.co.uk/messenger with the `OGSubApp/og-forum` tag, so publishing
+The site's 0G F0RUM and Ask OG B0T as an Android app. It opens https://ogbot.co.uk/messenger with the `OGSubApp/og-forum` tag, so publishing
 the website updates it. Registry entry: `OG_FORUM` in `src/sub-apps/registry.ts`. Preview on the site with `?subapp=og-forum`.
 
 - It swears exactly like the site (`features.sitePersona`), with the same Savage mode switch. 18+ is checked on the account, as on the site.

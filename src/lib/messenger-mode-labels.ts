@@ -11,22 +11,24 @@ export function isCommunityMode(mode: MessengerMode): boolean {
 }
 
 export function modeHeading(mode: MessengerMode): string {
-  return isCommunityMode(mode) ? "0G F0RUM" : "OG B0T Q&A";
+  return isCommunityMode(mode) ? "0G F0RUM" : "Ask OG B0T";
 }
 
 export function modeBadge(mode: MessengerMode): string {
-  return isCommunityMode(mode) ? "0G F0RUM · everyone vs OG B0T" : "OG B0T Q&A · private";
+  return isCommunityMode(mode) ? "0G F0RUM · everyone vs OG B0T" : "Ask OG B0T · private";
 }
 
 /** Visible pill copy — describes the action the NEXT click will perform. */
 export function toggleActionLabel(mode: MessengerMode, isSaving: boolean): string {
   if (isSaving) return "Saving…";
-  return isCommunityMode(mode) ? "Go to Q&A" : "Go to 0G F0RUM";
+  return isCommunityMode(mode) ? "Go to Ask OG B0T" : "Go to 0G F0RUM";
 }
 
 /** Screen-reader label — full action sentence. */
 export function toggleAriaLabel(mode: MessengerMode): string {
-  return isCommunityMode(mode) ? "Go to Q&A (leave the 0G F0RUM)" : "Go to 0G F0RUM (leave Q&A)";
+  return isCommunityMode(mode)
+    ? "Go to Ask OG B0T (leave the 0G F0RUM)"
+    : "Go to 0G F0RUM (leave Ask OG B0T)";
 }
 
 /** The mode the toggle will move to when clicked. */

@@ -199,7 +199,7 @@ describe("Di55 TRACKZ looks exactly like the main site", () => {
   });
 });
 
-describe("0G F0RUM and Q&A (the Boss, 2026-12-28)", () => {
+describe("0G F0RUM and Ask OG B0T (the Boss, 2026-12-28)", () => {
   it("is the site's own chat, with the site's swearing rules, and nothing else", async () => {
     const { OG_FORUM, OG_MUSIC } = await import("./registry");
     expect(detectSubApp({ hostname: "ogbot.co.uk", userAgent: "x OGSubApp/og-forum" })).toBe(

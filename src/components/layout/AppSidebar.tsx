@@ -83,7 +83,7 @@ const primaryNav: NavItem[] = [
     savageOnly: true,
   },
   {
-    title: "OG B0T",
+    title: "Ask OG B0T",
     url: "/messenger",
     image: ogBotLogo.small,
     badge: "Live",

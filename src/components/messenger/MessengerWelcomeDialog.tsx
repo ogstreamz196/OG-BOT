@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { Lock, Swords, Loader2 } from "lucide-react";
+import { useMemo, useState } from "react";
+import { ArrowRight, Loader2, Send } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -7,59 +7,42 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import type { MessengerMode } from "@/hooks/use-messenger-mode";
 import { ogBotLogo } from "@/assets/ogbot-logo";
-
-export function greetKey(uid: string | null | undefined) {
-  return `og:messenger-greeting:${uid ?? "anon"}`;
-}
-
-/**
- * Decide whether the polite greeting should be shown for this user.
- * Asked once per browser session — there is no "remember my choice" opt-out.
- */
-export function shouldGreet(uid: string | null | undefined): boolean {
-  if (typeof window === "undefined") return false;
-  try {
-    if (window.sessionStorage.getItem(greetKey(uid)) === "asked") return false;
-  } catch {
-    return false;
-  }
-  return true;
-}
-
-export function markGreeted(uid: string | null | undefined) {
-  try {
-    window.sessionStorage.setItem(greetKey(uid), "asked");
-  } catch {
-    /* storage unavailable — greeting simply shows again */
-  }
-}
+import { noteTap, pickIdeas, readTaps } from "@/lib/ask-ideas";
 
 type Props = {
   open: boolean;
   displayName?: string | null;
-  currentMode: MessengerMode;
   pending?: boolean;
-  onChoose: (mode: MessengerMode) => void;
+  /** Only where the 0G F0RUM room is open to them. */
+  forum?: boolean;
+  onAsk: (question: string) => void;
+  onForum: () => void;
   onDismiss: () => void;
 };
 
+/**
+ * Always the first thing people see (the owner, 2026-12-28): a friendly "Ask me anything" with a few ideas to tap. The question
+ * goes to Ask OG B0T, the private chat.
+ */
 export function MessengerWelcomeDialog({
   open,
   displayName,
-  currentMode,
   pending,
-  onChoose,
+  forum,
+  onAsk,
+  onForum,
   onDismiss,
 }: Props) {
-  const [picked, setPicked] = useState<MessengerMode | null>(null);
-
-  useEffect(() => {
-    if (open) setPicked(null);
-  }, [open]);
-
-  const name = (displayName ?? "").trim().split(/\s+/)[0] || "friend";
+  const [question, setQuestion] = useState("");
+  // The same ideas for as long as the screen is open.
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- a new pick each time it opens
+  const ideas = useMemo(() => pickIdeas(readTaps()), [open]);
+  const name = (displayName ?? "").trim().split(/\s+/)[0];
+  const ask = (q: string) => {
+    const t = q.trim();
+    if (t && !pending) onAsk(t);
+  };
 
   return (
     <Dialog
@@ -69,87 +52,106 @@ export function MessengerWelcomeDialog({
       }}
     >
       <DialogContent
-        // Radix hands focus to the first field behind the dialog on close. On a
-        // phone that silently focuses the message box without opening the
-        // keyboard, so the user's next real tap does nothing. Leave focus on
-        // the page body instead and let the tap own it.
+        // The phone keyboard must not jump up before they tap the box, or swallow their first tap after closing.
+        onOpenAutoFocus={(event) => event.preventDefault()}
         onCloseAutoFocus={(event) => {
           event.preventDefault();
           (document.activeElement as HTMLElement | null)?.blur?.();
         }}
-        className="max-h-[calc(100dvh-1rem)] w-[calc(100vw-1rem)] max-w-md gap-3 overflow-y-auto bg-card/98 px-3 pb-3 pt-4 shadow-2xl backdrop-blur-xl sm:gap-4 sm:p-6"
+        className="max-h-[calc(100dvh-1rem)] w-[calc(100vw-1rem)] max-w-md gap-4 overflow-y-auto rounded-2xl bg-card px-4 pb-4 pt-5 shadow-2xl sm:p-6"
       >
         <DialogHeader className="items-center !text-center">
           <img
             src={ogBotLogo.large}
-            alt="OG B0T"
-            className="mb-0.5 h-11 w-11 rounded-full object-cover ring-2 ring-primary/50 ring-offset-2 ring-offset-card sm:h-14 sm:w-14"
+            alt=""
+            className="mb-1 h-16 w-16 rounded-full object-cover ring-2 ring-primary/50 ring-offset-2 ring-offset-card"
           />
-          <DialogTitle className="max-w-[calc(100%-2.5rem)] text-balance text-base font-black leading-tight sm:max-w-none sm:text-2xl">
-            Hey {name} — lovely to see you.
+          <DialogTitle className="text-balance text-2xl font-black leading-tight">
+            Ask me anything
           </DialogTitle>
-          <DialogDescription className="text-pretty text-xs leading-snug sm:text-sm sm:leading-relaxed">
-            Choose where to chat. You can switch any time.
+          <DialogDescription className="text-pretty text-sm leading-relaxed">
+            {name ? `Hi ${name}! ` : "Hi! "}Big or small, I&apos;m happy to help. Type a question or
+            tap an idea.
           </DialogDescription>
         </DialogHeader>
 
-        <div className="grid gap-2 pt-0.5 sm:gap-3 sm:pt-1">
-          <button
-            type="button"
-            disabled={pending}
-            onClick={() => {
-              setPicked("loner");
-              onChoose("loner");
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            ask(question);
+          }}
+          className="flex items-end gap-2 rounded-2xl border border-primary/40 bg-background p-2 focus-within:ring-2 focus-within:ring-primary/40"
+        >
+          <textarea
+            value={question}
+            onChange={(e) => setQuestion(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+                e.preventDefault();
+                ask(question);
+              }
             }}
-            className="group grid w-full grid-cols-[auto_minmax(0,1fr)] items-center gap-2.5 rounded-xl border border-primary/40 bg-primary/10 p-2.5 text-left transition-all hover:bg-primary/20 active:scale-[0.99] disabled:opacity-60 sm:gap-3 sm:rounded-2xl sm:p-4"
+            rows={2}
+            maxLength={2000}
+            enterKeyHint="send"
+            aria-label="Your question"
+            placeholder="What's on your mind?"
+            className="min-h-12 flex-1 resize-none bg-transparent px-2 py-1 text-base focus:outline-none"
+          />
+          <button
+            type="submit"
+            aria-label="Ask"
+            disabled={!question.trim() || pending}
+            className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground transition active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:opacity-40"
           >
-            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-primary/20 ring-1 ring-primary/50 sm:h-11 sm:w-11">
-              {pending && picked === "loner" ? (
-                <Loader2 className="h-5 w-5 animate-spin text-primary" />
-              ) : (
-                <Lock className="h-5 w-5 text-primary" />
-              )}
-            </span>
-            <span className="min-w-0">
-              <span className="block text-xs font-black uppercase sm:text-base">Q&amp;A</span>
-              <span className="block text-pretty text-xs leading-snug text-muted-foreground sm:text-sm">
-                Ask him anything, just you two. He answers, and insults you as he goes.
-              </span>
-            </span>
+            {pending ? (
+              <Loader2 className="h-5 w-5 animate-spin" aria-hidden />
+            ) : (
+              <Send className="h-5 w-5" aria-hidden />
+            )}
           </button>
+        </form>
 
+        <ul aria-label="Ideas to ask" className="grid gap-2">
+          {ideas.map((i) => (
+            <li key={i.text}>
+              <button
+                type="button"
+                disabled={pending}
+                onClick={() => {
+                  noteTap(i.kind);
+                  ask(i.text);
+                }}
+                className="flex min-h-11 w-full items-center gap-3 rounded-xl border border-border bg-background/60 px-3 py-2 text-left text-sm font-medium transition hover:border-primary/60 hover:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:opacity-50"
+              >
+                <span aria-hidden className="text-lg">
+                  {i.emoji}
+                </span>
+                {i.text}
+              </button>
+            </li>
+          ))}
+        </ul>
+
+        <div className="flex items-center justify-between gap-2 text-sm">
           <button
             type="button"
-            disabled={pending}
-            onClick={() => {
-              setPicked("community");
-              onChoose("community");
-            }}
-            className="group grid w-full grid-cols-[auto_minmax(0,1fr)] items-center gap-2.5 rounded-xl border border-cyan-400/40 bg-cyan-500/10 p-2.5 text-left transition-all hover:bg-cyan-500/20 active:scale-[0.99] disabled:opacity-60 sm:gap-3 sm:rounded-2xl sm:p-4"
+            onClick={onDismiss}
+            className="min-h-11 px-2 text-muted-foreground hover:text-foreground"
           >
-            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-cyan-500/20 ring-1 ring-cyan-400/50 sm:h-11 sm:w-11">
-              {pending && picked === "community" ? (
-                <Loader2 className="h-5 w-5 animate-spin text-cyan-200" />
-              ) : (
-                <Swords className="h-5 w-5 text-cyan-200" />
-              )}
-            </span>
-            <span className="min-w-0">
-              <span className="block text-xs font-black uppercase sm:text-base">0G F0RUM</span>
-              <span className="block text-pretty text-xs leading-snug text-muted-foreground sm:text-sm">
-                Everyone vs OG B0T — see if you can win a cuss battle.
-              </span>
-            </span>
+            See my chat
           </button>
+          {forum && (
+            <button
+              type="button"
+              disabled={pending}
+              onClick={onForum}
+              className="inline-flex min-h-11 items-center gap-1 px-2 font-semibold text-primary hover:underline"
+            >
+              Join the 0G F0RUM <ArrowRight className="h-4 w-4" aria-hidden />
+            </button>
+          )}
         </div>
-
-        <p className="text-center text-[0.7rem] leading-tight text-muted-foreground/80 sm:text-xs">
-          You&apos;re currently set to{" "}
-          <span className="font-semibold text-foreground">
-            {currentMode === "community" ? "0G F0RUM" : "Q&A"}
-          </span>
-          .
-        </p>
       </DialogContent>
     </Dialog>
   );

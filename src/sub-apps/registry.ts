@@ -304,29 +304,29 @@ export const OG_MUSIC: SubApp = {
 };
 
 /**
- * The 0G F0RUM and Q&A (the Boss, 2026-12-28: "battle zone and personal section of my website extracted and
+ * The 0G F0RUM and Ask OG B0T (the Boss, 2026-12-28: "battle zone and personal section of my website extracted and
  * renamed to qna and forum but its the exact same swearing from the site ... just rename the headings it always
  * copies the site"). The site's own messenger page, so whatever changes there changes here.
  */
 export const OG_FORUM: SubApp = {
   id: "og-forum",
-  name: "0G B0T -Q&A F0RUM",
-  shortName: "0G F0RUM",
+  name: "Ask OG B0T",
+  shortName: "Ask OG B0T",
   host: "forum.ogbot.co.uk",
   appId: "og.bot.forum",
   iosBundleId: "uk.co.ogbot.forum",
   accent: "#ef4444",
-  tagline: "Take on OG B0T in front of everyone, or ask him anything",
+  tagline: "Your own daily assistant. Ask him anything",
   nativeShell: true,
   iosShell: false,
   manifest: "/manifests/og-forum.webmanifest",
   tabs: [
-    { to: "/messenger", label: "0G F0RUM", icon: "forum" },
+    { to: "/messenger", label: "ASK", icon: "forum" },
     { to: "/profile", label: "Account", icon: "account" },
   ],
   landingCopy: {
-    title: "Come and take on OG B0T",
-    line: "Trade cusses with him in the 0G F0RUM, or ask him anything in Q&A and get insulted as you go.",
+    title: "Ask OG B0T anything",
+    line: "Your own daily assistant for questions, ideas, messages and plans. Fancy a cuss battle instead? That's what the 0G F0RUM is for.",
     points: [
       {
         icon: "mic",
@@ -335,13 +335,13 @@ export const OG_FORUM: SubApp = {
       },
       {
         icon: "shield",
-        title: "Q&A",
-        text: "Just you and him. He answers the question properly, then takes the mick out of you for asking.",
+        title: "Ask OG B0T",
+        text: "Private, just you and him. Big or small, he helps with whatever you're doing today.",
       },
       {
         icon: "share",
         title: "One switch for the swearing",
-        text: "Savage mode on and he swears. Off and he still insults you, but keeps it clean. 18+ only.",
+        text: "Savage mode on and he swears at you. Off and the cheek stays clean. 18+ only.",
       },
     ],
   },

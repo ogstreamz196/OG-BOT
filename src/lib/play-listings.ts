@@ -6,7 +6,7 @@
  */
 export const PLAY_APPS = [
   { id: "og.bot.music", name: "Di55 TRACKZ" },
-  { id: "og.bot.forum", name: "0G B0T -Q&A F0RUM" },
+  { id: "og.bot.forum", name: "Ask OG B0T" },
   { id: "uk.co.ogbot.carrom", name: "O.G Carrom" },
   { id: "com.ogstreamz196.why", name: "Why?" },
   { id: "og.bot", name: "OG B0T" },

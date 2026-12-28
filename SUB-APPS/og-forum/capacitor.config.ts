@@ -1,7 +1,7 @@
 import type { CapacitorConfig } from "@capacitor/cli";
 
 /**
- * 0G B0T -Q&A F0RUM: the Android app (a SUB APP, see SUB-APPS/README.md).
+ * Ask OG B0T: the Android app (a SUB APP, see SUB-APPS/README.md).
  *
  * A thin native shell that loads the live site, so publishing the website updates the app with no store
  * review. "OGSubApp/og-forum" in its user agent switches the site into 0G F0RUM, and in the phone app
@@ -10,7 +10,7 @@ import type { CapacitorConfig } from "@capacitor/cli";
  */
 const config: CapacitorConfig = {
   appId: "og.bot.forum",
-  appName: "0G B0T -Q&A F0RUM",
+  appName: "Ask OG B0T",
   webDir: "www",
   appendUserAgent: "OGSubApp/og-forum",
   server: {

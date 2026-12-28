@@ -84,7 +84,7 @@ export function useSetMessengerMode() {
       toast.error("Couldn't save messenger mode");
     },
     onSuccess: (next) => {
-      toast.success(next === "community" ? "⚔️ 0G F0RUM: ON" : "🤖 OG B0T Q&A: ON", {
+      toast.success(next === "community" ? "⚔️ 0G F0RUM: ON" : "🤖 Ask OG B0T: ON", {
         id: "messenger-mode-toggle",
         description:
           next === "community"

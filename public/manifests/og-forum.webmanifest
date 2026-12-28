@@ -1,7 +1,7 @@
 {
-  "name": "0G B0T -Q&A F0RUM",
-  "short_name": "0G F0RUM",
-  "description": "Take on OG B0T in front of everyone, or ask him anything in Q&A.",
+  "name": "Ask OG B0T",
+  "short_name": "Ask OG B0T",
+  "description": "Your own daily assistant for questions, ideas and plans, with the 0G F0RUM for cuss battles.",
   "start_url": "/messenger",
   "scope": "/",
   "display": "standalone",

@@ -155,7 +155,8 @@ const forge = async (admin: unknown, body?: object, user: object = owner) => {
       ...(body ? { body: JSON.stringify(body) } : {}),
     }),
     async () => admin,
-    (async () => Response.json(user)) as unknown as typeof fetch,
+    (async (url: string) =>
+      Response.json(url.endsWith("/is_dev") ? true : user)) as unknown as typeof fetch,
   );
   return { status: r.status, body: (await r.json()) as any };
 };

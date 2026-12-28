@@ -1,27 +1,27 @@
-# 0G B0T -Q&A F0RUM (`og.bot.forum`): Google Play listing (draft, not sent)
+# Ask OG B0T (`og.bot.forum`): Google Play listing (draft, not sent)
 
-- **App name:** 0G B0T -Q&A F0RUM
-- **Short description:** Take on OG BOT in the forum, or ask him anything and get insulted as you go.
+- **App name:** Ask OG B0T
+- **Short description:** Ask OG BOT anything, get real help with a cheeky insult, or battle in the forum.
 - **Category:** App, Entertainment. **Audience:** 18 and over only.
 
 ## Full description
 
-Think you're funny? Come and take on OG BOT.
+Your own daily assistant, with attitude. Ask OG BOT anything.
 
-The 0G F0RUM is OG BOT's battle zone: a live forum where everyone trades cusses with one very rude bot. Say something clever and he bites back. Say something daft and he never lets it go.
+Ask him anything, in private: what to cook, what to write, how to fix it, what to do this weekend. He gives you a proper answer, then takes the mick out of you for asking.
 
-Rather keep it private? Open Q&A. It's just you and OG BOT. Ask him anything: he gives you a proper answer, then takes the mick out of you for asking.
+Want a fight instead? The 0G F0RUM is OG BOT's battle zone: a live forum where everyone trades cusses with one very rude bot. Say something clever and he bites back. Say something daft and he never lets it go.
 
 WHAT YOU GET
 • The 0G F0RUM: live cuss battles with OG BOT and everyone else
-• Q&A: your own private chat with OG BOT, for questions, ideas and arguments
+• Ask OG B0T: your own private chat with OG BOT, for questions, ideas, messages and plans
 • One switch, Savage mode: on for the full foul mouth, off for clean insults
 • The same account, chats and O.G CA$H as ogbot.co.uk
 • Report and block, on every message
 
 18+ only. OG BOT is an AI and it's all in good fun: no hate, no threats, no slurs. We act on reports.
 
-OG BOT forum, OG BOT messenger and OG BOT Q&A: it's all the same OG BOT you know from ogbot.co.uk.
+OG BOT forum, OG BOT messenger and Ask OG BOT: it's all the same OG BOT you know from ogbot.co.uk.
 
 Terms: https://ogbot.co.uk/terms
 Privacy: https://ogbot.co.uk/policy

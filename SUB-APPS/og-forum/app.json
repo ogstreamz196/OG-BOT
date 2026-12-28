@@ -1,7 +1,7 @@
 {
   "id": "og-forum",
-  "name": "0G B0T -Q&A F0RUM",
-  "shortName": "0G F0RUM",
+  "name": "Ask OG B0T",
+  "shortName": "Ask OG B0T",
   "appId": "og.bot.forum",
   "iosBundleId": "uk.co.ogbot.forum",
   "host": "forum.ogbot.co.uk",

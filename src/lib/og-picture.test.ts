@@ -126,7 +126,8 @@ describe("the queue for the Forge", () => {
         ...(body ? { method: "POST", body: JSON.stringify(body) } : {}),
       }),
       async () => admin,
-      (async () => Response.json(user)) as unknown as typeof fetch,
+      (async (url: string) =>
+        Response.json(url.endsWith("/is_dev") ? true : user)) as unknown as typeof fetch,
       now,
     );
     return { status: r.status, ...((await r.json()) as any) };

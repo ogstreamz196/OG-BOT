@@ -14,7 +14,7 @@ const TABS: Tab[] = [
   { to: "/library", label: "Di55 TRACKZ", icon: Library, match: (p) => p.startsWith("/library") },
   {
     to: "/messenger",
-    label: "0G F0RUM",
+    label: "ASK",
     icon: MessageCircle,
     match: (p) => p.startsWith("/messenger"),
   },

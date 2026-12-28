@@ -103,6 +103,7 @@ import { Route as ApiPublicGafferCheckRouteImport } from './routes/api/public/ga
 import { Route as ApiPublicLiveBoardRouteImport } from './routes/api/public/live-board'
 import { Route as ApiPublicNewUserAlertRouteImport } from './routes/api/public/new-user-alert'
 import { Route as ApiPublicOgcashRouteImport } from './routes/api/public/ogcash'
+import { Route as ApiPublicOwnerMessageRouteImport } from './routes/api/public/owner-message'
 import { Route as ApiPublicRevenuecatRouteImport } from './routes/api/public/revenuecat'
 import { Route as ApiPublicSignalEngineRouteImport } from './routes/api/public/signal-engine'
 import { Route as ApiPublicSignalScanRouteImport } from './routes/api/public/signal-scan'
@@ -618,6 +619,11 @@ const ApiPublicOgcashRoute = ApiPublicOgcashRouteImport.update({
   path: '/api/public/ogcash',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicOwnerMessageRoute = ApiPublicOwnerMessageRouteImport.update({
+  id: '/api/public/owner-message',
+  path: '/api/public/owner-message',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicRevenuecatRoute = ApiPublicRevenuecatRouteImport.update({
   id: '/api/public/revenuecat',
   path: '/api/public/revenuecat',
@@ -829,6 +835,7 @@ export interface FileRoutesByFullPath {
   '/api/public/live-board': typeof ApiPublicLiveBoardRoute
   '/api/public/new-user-alert': typeof ApiPublicNewUserAlertRoute
   '/api/public/ogcash': typeof ApiPublicOgcashRoute
+  '/api/public/owner-message': typeof ApiPublicOwnerMessageRoute
   '/api/public/revenuecat': typeof ApiPublicRevenuecatRoute
   '/api/public/signal-engine': typeof ApiPublicSignalEngineRoute
   '/api/public/signal-scan': typeof ApiPublicSignalScanRoute
@@ -945,6 +952,7 @@ export interface FileRoutesByTo {
   '/api/public/live-board': typeof ApiPublicLiveBoardRoute
   '/api/public/new-user-alert': typeof ApiPublicNewUserAlertRoute
   '/api/public/ogcash': typeof ApiPublicOgcashRoute
+  '/api/public/owner-message': typeof ApiPublicOwnerMessageRoute
   '/api/public/revenuecat': typeof ApiPublicRevenuecatRoute
   '/api/public/signal-engine': typeof ApiPublicSignalEngineRoute
   '/api/public/signal-scan': typeof ApiPublicSignalScanRoute
@@ -1063,6 +1071,7 @@ export interface FileRoutesById {
   '/api/public/live-board': typeof ApiPublicLiveBoardRoute
   '/api/public/new-user-alert': typeof ApiPublicNewUserAlertRoute
   '/api/public/ogcash': typeof ApiPublicOgcashRoute
+  '/api/public/owner-message': typeof ApiPublicOwnerMessageRoute
   '/api/public/revenuecat': typeof ApiPublicRevenuecatRoute
   '/api/public/signal-engine': typeof ApiPublicSignalEngineRoute
   '/api/public/signal-scan': typeof ApiPublicSignalScanRoute
@@ -1181,6 +1190,7 @@ export interface FileRouteTypes {
     | '/api/public/live-board'
     | '/api/public/new-user-alert'
     | '/api/public/ogcash'
+    | '/api/public/owner-message'
     | '/api/public/revenuecat'
     | '/api/public/signal-engine'
     | '/api/public/signal-scan'
@@ -1297,6 +1307,7 @@ export interface FileRouteTypes {
     | '/api/public/live-board'
     | '/api/public/new-user-alert'
     | '/api/public/ogcash'
+    | '/api/public/owner-message'
     | '/api/public/revenuecat'
     | '/api/public/signal-engine'
     | '/api/public/signal-scan'
@@ -1414,6 +1425,7 @@ export interface FileRouteTypes {
     | '/api/public/live-board'
     | '/api/public/new-user-alert'
     | '/api/public/ogcash'
+    | '/api/public/owner-message'
     | '/api/public/revenuecat'
     | '/api/public/signal-engine'
     | '/api/public/signal-scan'
@@ -1494,6 +1506,7 @@ export interface RootRouteChildren {
   ApiPublicLiveBoardRoute: typeof ApiPublicLiveBoardRoute
   ApiPublicNewUserAlertRoute: typeof ApiPublicNewUserAlertRoute
   ApiPublicOgcashRoute: typeof ApiPublicOgcashRoute
+  ApiPublicOwnerMessageRoute: typeof ApiPublicOwnerMessageRoute
   ApiPublicRevenuecatRoute: typeof ApiPublicRevenuecatRoute
   ApiPublicSignalEngineRoute: typeof ApiPublicSignalEngineRoute
   ApiPublicSignalScanRoute: typeof ApiPublicSignalScanRoute
@@ -2169,6 +2182,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicOgcashRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/owner-message': {
+      id: '/api/public/owner-message'
+      path: '/api/public/owner-message'
+      fullPath: '/api/public/owner-message'
+      preLoaderRoute: typeof ApiPublicOwnerMessageRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/revenuecat': {
       id: '/api/public/revenuecat'
       path: '/api/public/revenuecat'
@@ -2487,6 +2507,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicLiveBoardRoute: ApiPublicLiveBoardRoute,
   ApiPublicNewUserAlertRoute: ApiPublicNewUserAlertRoute,
   ApiPublicOgcashRoute: ApiPublicOgcashRoute,
+  ApiPublicOwnerMessageRoute: ApiPublicOwnerMessageRoute,
   ApiPublicRevenuecatRoute: ApiPublicRevenuecatRoute,
   ApiPublicSignalEngineRoute: ApiPublicSignalEngineRoute,
   ApiPublicSignalScanRoute: ApiPublicSignalScanRoute,

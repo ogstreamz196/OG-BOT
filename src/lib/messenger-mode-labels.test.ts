@@ -22,13 +22,13 @@ describe("messenger mode labels", () => {
   it("heading + badge always match the underlying mode", () => {
     for (const mode of MODES) {
       const isCommunity = mode === "community";
-      expect(modeHeading(mode)).toBe(isCommunity ? "0G F0RUM" : "OG B0T Q&A");
-      expect(modeBadge(mode)).toContain(isCommunity ? "0G F0RUM" : "OG B0T Q&A");
+      expect(modeHeading(mode)).toBe(isCommunity ? "0G F0RUM" : "Ask OG B0T");
+      expect(modeBadge(mode)).toContain(isCommunity ? "0G F0RUM" : "Ask OG B0T");
     }
   });
 
   it("visible toggle label states the NEXT action (opposite of current mode)", () => {
-    expect(toggleActionLabel("community", false)).toBe("Go to Q&A");
+    expect(toggleActionLabel("community", false)).toBe("Go to Ask OG B0T");
     expect(toggleActionLabel("loner", false)).toBe("Go to 0G F0RUM");
   });
 
@@ -61,7 +61,7 @@ describe("messenger mode labels", () => {
     );
     // Either imports the helpers, or keeps the exact strings the helpers own.
     const usesHelpers = /from\s+["']@\/lib\/messenger-mode-labels["']/.test(src);
-    const keepsStrings = src.includes("0G F0RUM") && src.includes("OG B0T Q&A");
+    const keepsStrings = src.includes("0G F0RUM") && src.includes("Ask OG B0T");
     expect(usesHelpers || keepsStrings).toBe(true);
   });
 });

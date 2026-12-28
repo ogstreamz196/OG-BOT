@@ -22,7 +22,10 @@ const ask = async (user: object | null, status = 200, token = "Bearer t") => {
       headers: { authorization: token, origin: "https://offline.ogbot.co.uk" },
     }),
     async () => (loaded++, [song]),
-    (async () => Response.json(user, { status })) as unknown as typeof fetch,
+    (async (url: string) =>
+      url.endsWith("/is_dev")
+        ? Response.json(true)
+        : Response.json(user, { status })) as unknown as typeof fetch,
   );
   return { status: r.status, text: await r.text(), loaded, h: r.headers };
 };
