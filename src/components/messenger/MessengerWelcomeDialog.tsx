@@ -19,6 +19,7 @@ type Props = {
   onAsk: (question: string) => void;
   onForum: () => void;
   onDismiss: () => void;
+  onHistory: () => void;
 };
 
 /**
@@ -33,6 +34,7 @@ export function MessengerWelcomeDialog({
   onAsk,
   onForum,
   onDismiss,
+  onHistory,
 }: Props) {
   const [question, setQuestion] = useState("");
   // The same ideas for as long as the screen is open.
@@ -136,10 +138,11 @@ export function MessengerWelcomeDialog({
         <div className="flex items-center justify-between gap-2 text-sm">
           <button
             type="button"
-            onClick={onDismiss}
+            disabled={pending}
+            onClick={onHistory}
             className="min-h-11 px-2 text-muted-foreground hover:text-foreground"
           >
-            See my chat
+            My past chats
           </button>
           {forum && (
             <button

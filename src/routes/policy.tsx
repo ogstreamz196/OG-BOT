@@ -122,7 +122,8 @@ function PolicyPage() {
               replies are kept with the sender&apos;s first name and Telegram ID for 24 hours, so it
               can keep up with the cuss battle and slow down anyone spamming, then deleted. Messages
               from people who haven&apos;t connected are not kept; we only note when OG B0T last
-              asked them to connect, so it asks at most once a day.
+              asked them to connect, so it asks at most once a day. The list of your past Ask OG B0T
+              chats is kept only on your own device; you can delete any of them there.
             </p>
             <p>
               <strong className="text-foreground">OG B0T&apos;s memory:</strong> short notes OG B0T
