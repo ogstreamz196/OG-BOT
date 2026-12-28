@@ -8,8 +8,6 @@ add to it before merging. See `CLAUDE.md` for the routine.
 <!-- One line per open task: who · branch · what · files it touches -->
 - Codex · codex/report-alert-retry · CODEX-3 Battle Zone report retries (community.functions, report-alert.server, sports-guide-reminders, hub/13).
 
-- Pocket Claude (GPD4) · **2026-12-28** · `claude/bot-hub` · Bots page `/bots`, backup and restore, bot admins by Telegram ID (plan: `docs/bot-hub-plan.md`) · telegram-fleet*, webhook.ts sign-in part only, new files
-
 
 
 
@@ -458,6 +456,8 @@ merged work, not open work.
   progress).
 
 ## Log
+
+- **2026-12-28 · Pocket Claude (GPD4) · branch `claude/bot-hub`, merged straight in** · Bots page `/bots`: every bot, backup and restore, bot admins by Telegram number. Closed: @name alone linking the Boss. No migration. Left: the Boss confirms @faiyaz196's number, then adds it on the page. Plan: `docs/bot-hub-plan.md`.
 
 ### 2026-12-28 · Claude (Control Center) · Boss dashboard says what needs the Boss
 - The Boss: "check the other four on screen, then merge all six". `admin.index.tsx` and `BossOverview.tsx`: one sentence on top, and a number that can't be read says

@@ -19,4 +19,4 @@ other apps run. The page says so.
 
 NOTIFY-1's two PC bots are listed as "planned". Their tokens stay on their own PC, so they'd show as bots run elsewhere.
 
-**Gemini notes:** not found in Google Drive, the project folders or shared-notes (searched 28 Dec). Waiting for the owner to share them.
+**Gemini notes (not used yet):** not found in Google Drive, the project folders or shared-notes (searched 28 Dec). Waiting for the owner to share them.
