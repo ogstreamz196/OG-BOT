@@ -1276,45 +1276,25 @@ export const reportCommunityMessage = createServerFn({ method: "POST" })
       .maybeSingle();
     if (!msg) throw new Error("Message not found");
     const { data: fresh, error } = await supabaseAdmin
-      .from("community_reports" as never)
+      .from("community_reports")
       .upsert(
         {
           reporter_id: context.userId,
           message_id: msg.id,
           reported_user_id: msg.user_id,
           reason: data.reason,
-        } as never,
-        { onConflict: "reporter_id,message_id", ignoreDuplicates: true } as never,
+        },
+        { onConflict: "reporter_id,message_id", ignoreDuplicates: true },
       )
       .select("id");
     if (error) throw new Error(error.message);
-    // The same person reporting the same message again: it's saved, and the Boss has been told.
-    if (!(fresh as unknown[] | null)?.length) return { ok: true };
-    try {
-      const { data: roles } = await supabaseAdmin
-        .from("user_roles")
-        .select("user_id")
-        .in("role", ["admin", "boss"] as never);
-      const ids = [...new Set((roles ?? []).map((r: { user_id: string }) => r.user_id))];
-      if (ids.length) {
-        const { data: bosses } = await supabaseAdmin
-          .from("profiles")
-          .select("telegram_chat_id")
-          .in("id", ids);
-        const esc = (s: string) =>
-          s.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
-        const text = `<b>🚩 Battle Zone report</b>\nFrom: ${esc(msg.display_name || "OG member")}\n“${esc(String(msg.content).slice(0, 300))}”\nReview and remove within 24h if abusive.`;
-        const { telegramApi } = await import("@/lib/telegram-api.server");
-        const chats = [...new Set((bosses ?? []).map((b) => b.telegram_chat_id).filter(Boolean))];
-        const tell = (chat_id: unknown) =>
-          telegramApi("sendMessage", { chat_id, text, parse_mode: "HTML" });
-        const got = await Promise.all(
-          chats.map(async (c) => (await tell(c))?.ok || (await tell(c))?.ok),
-        );
-        if (!got.some(Boolean)) console.error("report alert reached nobody", msg.id);
-      }
-    } catch (e) {
-      console.error("report alert failed", e);
-    }
+    // Only the first report by this member for this message can start an alert.
+    const report = fresh?.[0];
+    if (!report) return { ok: true };
+    const esc = (s: string) =>
+      s.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+    const text = `<b>🚩 Battle Zone report</b>\nFrom: ${esc(msg.display_name || "OG member")}\n“${esc(String(msg.content).slice(0, 300))}”\nReview and remove within 24h if abusive.`;
+    const { alertReport } = await import("@/lib/report-alert.server");
+    await alertReport(supabaseAdmin, report.id, text);
     return { ok: true };
   });
