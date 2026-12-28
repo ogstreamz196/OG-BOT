@@ -50,7 +50,7 @@ export function OgHistory({
       >
         <SheetHeader className="text-left">
           <SheetTitle>Your chats</SheetTitle>
-          <SheetDescription>Private, and kept on this device.</SheetDescription>
+          <SheetDescription>Private to you, on every device you sign in on.</SheetDescription>
         </SheetHeader>
         <button
           type="button"
