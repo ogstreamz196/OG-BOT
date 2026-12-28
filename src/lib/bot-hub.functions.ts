@@ -193,7 +193,10 @@ export const setBotAdmin = createServerFn({ method: "POST" })
       : rest;
     const { error } = await admin
       .from("site_content")
-      .upsert({ key: BOT_ADMINS_KEY, value: JSON.stringify(next) }, { onConflict: "key" });
+      .upsert(
+        { key: BOT_ADMINS_KEY, value: JSON.stringify(next), updated_at: new Date().toISOString() },
+        { onConflict: "key" },
+      );
     if (error) throw new Error("The list couldn't be saved");
     const { forgetCached } = await import("./server-cache");
     forgetCached(BOT_ADMINS_KEY);
