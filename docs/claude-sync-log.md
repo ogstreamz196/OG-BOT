@@ -7,9 +7,9 @@ add to it before merging. See `CLAUDE.md` for the routine.
 
 <!-- One line per open task: who · branch · what · files it touches -->
 - Pocket Claude (GPD4) · claude/profile-email-guard (on top of claude/telegram-link-guard) · **EMAIL-1**, members can't change the email on
-  their own profile (`20261228140000_protect_profile_email.sql`, its check, `profile-email-guard.test.ts`). SQL waits for the Boss's yes.
+  their own profile (`20261228140000_protect_profile_email.sql`, its check, `profile-email-guard.test.ts`). SQL applied live 28 Dec with the Boss's yes; the branch waits to be merged.
 - Pocket Claude (GPD4) · claude/telegram-link-guard · **TGLINK-1**, members can't write their own Telegram number straight into the database
-  (`docs/proposed-migrations/20261228130000_protect_telegram_link.sql`, its check, `telegram-link-guard.test.ts`). SQL waits for the Boss's yes.
+  (`docs/proposed-migrations/20261228130000_protect_telegram_link.sql`, its check, `telegram-link-guard.test.ts`). SQL applied live 28 Dec with the Boss's yes; the branch waits to be merged.
 
 
 
