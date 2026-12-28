@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import { holdsSecret, SECRET_STOPPED } from "@/lib/secret-guard";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { guestBattleName } from "@/lib/guest-names";
 import {
@@ -255,6 +256,7 @@ export const postCommunityMessage = createServerFn({ method: "POST" })
     const content = String(data?.content ?? "").trim();
     if (!content) throw new Error("Message required");
     if (content.length > 1000) throw new Error("Message too long (1000 chars max)");
+    if (holdsSecret(content)) throw new Error(SECRET_STOPPED);
     return { content, foulMouth: Boolean(data?.foulMouth) };
   })
   .handler(async ({ data, context }) => {
