@@ -1,4 +1,4 @@
--- Unapplied. Only failed Battle Zone notifications enter this server-only queue.
+-- Server-only queue of 0G F0RUM (Battle Zone) report alerts. A row leaves once staff have been told.
 begin;
 create table og_bot.report_alerts (
   id uuid primary key default gen_random_uuid(),

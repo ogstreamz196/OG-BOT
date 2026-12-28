@@ -29,17 +29,38 @@ async function deliver(supabaseAdmin: Admin, text: string) {
   return false;
 }
 
+const LEASE_MS = 30 * 60_000;
+
+/**
+ * Tells staff about a new report. The alert is queued before it's sent and only leaves the queue once delivered, so a
+ * failed send, or a server stopped half way, is picked up by the hourly retry. Its half-hour lease keeps that retry away
+ * from a send still in progress. If the queue can't be reached, the alert is still sent straight away.
+ */
 export async function alertReport(supabaseAdmin: Admin, reportId: string, text: string) {
-  if (await deliver(supabaseAdmin, text)) return;
-  // Before hub/13 is applied the report still stands and we log as before.
-  try {
-    const { error } = await supabaseAdmin
-      .from("report_alerts" as never)
-      .insert({ report_id: reportId, body: text } as never);
-    if (!error) return;
-  } catch {
-    // The queue is unavailable.
+  const queue = () => supabaseAdmin.from("report_alerts" as never);
+  const save = async () => {
+    try {
+      const available_at = new Date(Date.now() + LEASE_MS).toISOString();
+      const row = { report_id: reportId, body: text, available_at };
+      return !(await queue().insert(row as never)).error;
+    } catch {
+      return false;
+    }
+  };
+  const queued = await save();
+  if (await deliver(supabaseAdmin, text)) {
+    if (!queued) return;
+    try {
+      const { error } = await queue().delete().eq("report_id", reportId);
+      if (!error) return;
+    } catch {
+      // Logged below.
+    }
+    console.error("report alert sent but still queued");
+    return;
   }
+  // The send can take a while, so a queue that was briefly unavailable may be back.
+  if (queued || (await save())) return;
   console.error("report alert reached nobody");
 }
 
@@ -58,7 +79,7 @@ export async function retryReportAlerts(db: Admin) {
   for (const { id } of (data ?? []) as { id: string }[]) {
     // Claim only if still due. If this worker stops, the next hourly run
     // can recover the row. Rotate failures behind other waiting reports.
-    const until = new Date(Date.now() + 30 * 60_000).toISOString();
+    const until = new Date(Date.now() + LEASE_MS).toISOString();
     const { data: claimed, error } = await queue()
       .update({ available_at: until } as never)
       .eq("id", id)
