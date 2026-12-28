@@ -3,7 +3,7 @@ export type OgSystem = {
   name: string;
   what: string;
   where: string;
-  status: "live" | "testing" | "building" | "planned";
+  status: "live" | "testing" | "building" | "planned" | "unchecked";
   bots: string[];
 };
 export const OG_SYSTEMS: OgSystem[] = [
@@ -97,5 +97,12 @@ export const OG_SYSTEMS: OgSystem[] = [
     where: "GPD4 and MINI-INTEL",
     status: "planned",
     bots: ["Pocket 4", "Intel Mini"],
+  },
+  {
+    name: "OCS Work Order Platform",
+    what: "Jobs for dispatchers and engineers. Its Telegram code hasn't been checked",
+    where: "Older project",
+    status: "unchecked",
+    bots: ["Not known yet"],
   },
 ];
