@@ -49,23 +49,16 @@ describe("the under-18 and 18+ versions", () => {
     ])
       expect(adultMeta({ og_age: r }, now)).toBe(bandOf(r, now) === "adult");
   });
-  it("saves once, then stays locked", async () => {
-    const updateUserById = vi.fn(async () => ({ error: null }));
-    const admin = (meta: object) => ({
-      auth: {
-        admin: {
-          getUserById: async () => ({ data: { user: { app_metadata: meta } } }),
-          updateUserById,
-        },
-      },
-    });
-    expect(await saveAge(admin({ provider: "google" }), "u", { adult: true })).toBe("saved");
-    expect(updateUserById).toHaveBeenCalledWith("u", {
-      app_metadata: { provider: "google", og_age: { adult: true } },
-    });
-    const teen = { og_age: { m13: "2024-01", m18: "2029-01" } };
-    expect(await saveAge(admin(teen), "u", { adult: true })).toBe("locked");
-    expect(updateUserById).toHaveBeenCalledTimes(1);
+  it("saves in one database step, and never says saved when it isn't", async () => {
+    const rpc = vi.fn(async (): Promise<unknown> => ({ data: "saved", error: null }));
+    expect(await saveAge({ rpc }, "u", { adult: true })).toBe("saved");
+    expect(rpc).toHaveBeenCalledWith("save_age_once", { p_user: "u", p_record: { adult: true } });
+    rpc.mockResolvedValueOnce({ data: "locked", error: null });
+    expect(await saveAge({ rpc }, "u", { adult: true })).toBe("locked");
+    rpc.mockResolvedValueOnce({ data: null, error: { message: "down" } });
+    await expect(saveAge({ rpc }, "u", { adult: true })).rejects.toThrow("Try again");
+    rpc.mockResolvedValueOnce({ data: null, error: null });
+    await expect(saveAge({ rpc }, "u", { adult: true })).rejects.toThrow("Try again");
   });
   it("the server guards the shared room and never streams unchecked words to under-18s", () => {
     const room = readFileSync("src/lib/community.functions.ts", "utf8");
