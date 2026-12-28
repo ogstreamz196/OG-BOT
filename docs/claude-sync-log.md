@@ -7,6 +7,8 @@ add to it before merging. See `CLAUDE.md` for the routine.
 
 <!-- One line per open task: who · branch · what · files it touches -->
 
+- Pocket Claude (GPD4) · **2026-12-28** · `claude/bot-hub` · Bots page `/bots`, backup and restore, bot admins by Telegram ID (plan: `docs/bot-hub-plan.md`) · telegram-fleet*, webhook.ts sign-in part only, new files
+
 
 
 
