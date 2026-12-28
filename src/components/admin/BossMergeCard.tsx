@@ -27,7 +27,7 @@ const LABELS: Record<string, string> = {
   song_brief_drafts: "song drafts",
   generation_attempts: "creation attempts",
   og_messages: "OG B0T chat messages",
-  community_messages: "Battle Zone messages",
+  community_messages: "0G F0RUM messages",
   telegram_sign_in_events: "Telegram events",
   coin_transactions: "O.G CA$H history entries",
   payment_refunds: "refund records",
@@ -115,8 +115,8 @@ export function BossMergeCard({ userId }: { userId: string }) {
         <div>
           <h3 className="font-semibold">Merge a duplicate account</h3>
           <p className="text-sm text-muted-foreground">
-            Moves another account's tracks, O.G CA$H, chats, Telegram link and referrals into this one.
-            The emptied duplicate can then be deleted.
+            Moves another account's tracks, O.G CA$H, chats, Telegram link and referrals into this
+            one. The emptied duplicate can then be deleted.
           </p>
         </div>
       </header>

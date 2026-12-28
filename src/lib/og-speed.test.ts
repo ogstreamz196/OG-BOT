@@ -121,7 +121,7 @@ describe("streaming replies", () => {
   });
 });
 
-describe("Foul Mouth backup (no streaming, e.g. Battle Zone)", () => {
+describe("Foul Mouth backup (no streaming, e.g. 0G F0RUM)", () => {
   const json = (content: string) =>
     new Response(JSON.stringify({ choices: [{ message: { content } }] }));
 

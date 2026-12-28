@@ -2,7 +2,7 @@ import type { supabaseAdmin as admin } from "@/integrations/supabase/client.serv
 
 type Admin = typeof admin;
 
-export async function alertReport(supabaseAdmin: Admin, reportId: string, text: string) {
+async function deliver(supabaseAdmin: Admin, text: string) {
   try {
     const { data: roles } = await supabaseAdmin
       .from("user_roles")
@@ -21,11 +21,16 @@ export async function alertReport(supabaseAdmin: Admin, reportId: string, text: 
       const got = await Promise.all(
         chats.map(async (c) => (await tell(c))?.ok || (await tell(c))?.ok),
       );
-      if (got.some(Boolean)) return;
+      return got.some(Boolean);
     }
   } catch {
     console.error("report alert failed");
   }
+  return false;
+}
+
+export async function alertReport(supabaseAdmin: Admin, reportId: string, text: string) {
+  if (await deliver(supabaseAdmin, text)) return;
   // Before hub/13 is applied the report still stands and we log as before.
   try {
     const { error } = await supabaseAdmin
@@ -40,17 +45,29 @@ export async function alertReport(supabaseAdmin: Admin, reportId: string, text: 
 
 export async function retryReportAlerts(db: Admin) {
   const queue = () => db.from("report_alerts" as never);
-  const { data, error } = await queue().select("id").order("created_at").limit(10);
+  const now = new Date().toISOString();
+  const { data, error } = await queue()
+    .select("id")
+    .lte("available_at", now)
+    .order("available_at")
+    .limit(10);
   if (error) {
     if (!["PGRST205", "42P01"].includes(error.code)) throw error;
     return;
   }
   for (const { id } of (data ?? []) as { id: string }[]) {
-    // DELETE RETURNING gives only one worker the alert. A failed delivery
-    // gets a fresh queue id, so an overlapping stale scan cannot take it.
-    const { data: claimed, error } = await queue().delete().eq("id", id).select("report_id, body");
+    // Claim only if still due. If this worker stops, the next hourly run
+    // can recover the row. Rotate failures behind other waiting reports.
+    const until = new Date(Date.now() + 30 * 60_000).toISOString();
+    const { data: claimed, error } = await queue()
+      .update({ available_at: until } as never)
+      .eq("id", id)
+      .lte("available_at", now)
+      .select("body");
     if (error) throw error;
-    const row = claimed?.[0] as { report_id: string; body: string } | undefined;
-    if (row) await alertReport(db, row.report_id, row.body);
+    const row = claimed?.[0] as { body: string } | undefined;
+    if (!row || !(await deliver(db, row.body))) continue;
+    const { error: ackError } = await queue().delete().eq("id", id).eq("available_at", until);
+    if (ackError) throw ackError;
   }
 }

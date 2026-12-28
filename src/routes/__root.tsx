@@ -103,7 +103,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         { name: "apple-mobile-web-app-status-bar-style", content: "black-translucent" },
         { name: "theme-color", content: "#0a0a0a" },
         { name: "format-detection", content: "telephone=no" },
-        { title: "OG B0T — AI Songs, Foul-Mouth Diss Tracks & Battle Zone" },
+        { title: "OG B0T — AI Songs, Foul-Mouth Diss Tracks & 0G F0RUM" },
         {
           name: "description",
           content:
@@ -113,7 +113,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         { property: "og:site_name", content: "OG Streamz" },
         {
           property: "og:title",
-          content: "OG B0T — AI Songs, Foul-Mouth Diss Tracks & Battle Zone",
+          content: "OG B0T — AI Songs, Foul-Mouth Diss Tracks & 0G F0RUM",
         },
         {
           property: "og:description",
@@ -135,7 +135,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         { name: "twitter:card", content: "summary_large_image" },
         {
           name: "twitter:title",
-          content: "OG B0T — AI Songs, Foul-Mouth Diss Tracks & Battle Zone",
+          content: "OG B0T — AI Songs, Foul-Mouth Diss Tracks & 0G F0RUM",
         },
         {
           name: "twitter:description",
@@ -398,7 +398,9 @@ function RootComponent() {
           <AuraBridge />
           <SingleAudioBridge />
           {/* The live stream page (/live) stays clean: no music or install prompt on the stream. */}
-          {(subApp && !hasMainShell(subApp)) || pathname === "/live" ? null : <PersistentBackgroundMusic />}
+          {(subApp && !hasMainShell(subApp)) || pathname === "/live" ? null : (
+            <PersistentBackgroundMusic />
+          )}
           <TrackUnlockReturnHandler />
           <UserActivityArchiver />
           <NativeAppLinkBridge />

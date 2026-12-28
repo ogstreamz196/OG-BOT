@@ -1,7 +1,5 @@
 import { useAuth } from "./use-auth";
-import { DEV_DISPLAY_NAME, DEV_EMAIL, isDevEmail } from "@/lib/dev-identity";
-
-export { DEV_EMAIL };
+import { DEV_DISPLAY_NAME, isDevEmail } from "@/lib/dev-identity";
 
 /**
  * Returns whether the current signed-in user is the dev / project owner.

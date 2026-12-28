@@ -2325,8 +2325,8 @@ async function handleGroupMessage(
     await scheduleDelete(chat_id, res, DEFAULT_TTL_MS);
     return Response.json({ ok: true, group: "nudged" });
   };
-  // A roast battle, Battle Zone style.
-  // A roast battle, Battle Zone style. A burst of messages gets one reply (to
+  // A roast battle, 0G F0RUM style.
+  // A roast battle, 0G F0RUM style. A burst of messages gets one reply (to
   // the latest), and spammers go on slow mode (see telegram-group-battle).
   const battle = async (line: string) => {
     const profileId = await linkedProfileId(admin, fromId);

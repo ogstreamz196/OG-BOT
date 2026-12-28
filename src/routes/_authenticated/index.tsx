@@ -81,7 +81,7 @@ export const Route = createFileRoute("/_authenticated/")({
       {
         name: "description",
         content:
-          "Your OG B0T studio: cook AI songs, cuss the bot in Battle Zone, and keep track of your O.G CA$H and PRO.",
+          "Your OG B0T studio: cook AI songs, cuss the bot in 0G F0RUM, and keep track of your O.G CA$H and PRO.",
       },
       { property: "og:title", content: "AI Music Studio | OG B0T — AI Songs & Diss Tracks" },
       {
@@ -337,15 +337,15 @@ function DashboardHome() {
                 ? { ...APP_CUSS_CARD, badge: "Free entry" }
                 : {
                     image: modeArt.battleZone,
-                    imageAlt: "OG B0T Battle Zone badge",
+                    imageAlt: "0G F0RUM badge",
                     eyebrow: "Live now",
                     live: true,
                     badge: isVip ? "PRO unlocked" : "Free entry",
-                    title: "Battle Zone",
+                    title: "0G F0RUM",
                     description: isVip
                       ? "Cuss OG B0T. Bank O.G CA$H for every hit."
                       : "Cuss OG B0T. PRO lets him swear back.",
-                    cta: "Enter Battle Zone",
+                    cta: "Enter 0G F0RUM",
                   })}
               onClick={() => navigate({ to: "/messenger", search: { live: true } })}
             />
@@ -509,7 +509,7 @@ function DashboardHome() {
             <QuickAction
               to="/library"
               icon={<Library className="h-7 w-7" />}
-              label="Music"
+              label="Di55 TRACKZ"
               tone="cyan"
             />
             <QuickAction

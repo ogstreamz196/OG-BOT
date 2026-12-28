@@ -115,7 +115,7 @@ export function packSubApp(id) {
   const deps = Object.keys(pkg.dependencies ?? {});
   const out = {};
   for (const [platform, cfg] of Object.entries(PLATFORM)) {
-    if (!existsSync(join(app, cfg.project))) continue; // e.g. OG Music is Android only
+    if (!existsSync(join(app, cfg.project))) continue; // e.g. Di55 TRACKZ is Android only
     const top = `${id}-${platform}`;
     const files = [];
     const add = (name, data, mode) => files.push({ name: `${top}/${name}`, data, mode });

@@ -155,10 +155,11 @@ export function PersistentBackgroundMusic() {
     const storedEnabled = readStored(ENABLED_KEY);
     // Native Android/iOS apps never auto-play on launch; the header Play button
     // still works. The website no longer auto-plays either — the soundtrack
-    // starts when the visitor steps into the OG Battle Zone or taps Play.
+    // starts when the visitor steps into the 0G F0RUM or taps Play.
     const isNativeApp = Boolean(
-      (window as unknown as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor
-        ?.isNativePlatform?.(),
+      (
+        window as unknown as { Capacitor?: { isNativePlatform?: () => boolean } }
+      ).Capacitor?.isNativePlatform?.(),
     );
     enabledRef.current = isNativeApp ? false : storedEnabled !== "0";
 
@@ -196,16 +197,14 @@ export function PersistentBackgroundMusic() {
     setReady(true);
 
     // The soundtrack never auto-plays on load. It starts only when the user
-    // steps into the OG Battle Zone (ENTER_BATTLE_EVENT) or taps the header
+    // steps into the 0G F0RUM (ENTER_BATTLE_EVENT) or taps the header
     // play controls.
     let unlockAttached = false;
     let removeUnlockListeners = () => undefined;
     const enterBattle = () => {
       if (!enabledRef.current || unlockAttached) return;
       const otherMediaPlaying = Array.from(
-        document.querySelectorAll<HTMLMediaElement>(
-          "audio:not([data-background-music]), video",
-        ),
+        document.querySelectorAll<HTMLMediaElement>("audio:not([data-background-music]), video"),
       ).some((media) => !media.paused && !media.ended);
       if (otherMediaPlaying) return;
       void start().then((started) => {

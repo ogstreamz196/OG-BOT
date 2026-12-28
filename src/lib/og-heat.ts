@@ -5,7 +5,7 @@
 // every insult after that takes it higher, to 100. Politeness and plain chat
 // bring it down slowly; anything sad or serious drops it straight to 0.
 // Worked out from their latest messages every time, so nothing is stored.
-// Cuss battles (Battle Zone, group battles) don't use this: they stay savage.
+// Cuss battles (0G F0RUM, group battles) don't use this: they stay savage.
 // Pure.
 
 /** The level the first insult brings it to, then the second; each one after adds STEP. */

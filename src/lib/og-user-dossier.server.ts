@@ -29,7 +29,7 @@ const TX_LABEL: Record<string, string> = {
   purchase: "bought O.G CA$H",
   generation: "made a track",
   refund: "refund",
-  battle_reward: "Battle Zone reward",
+  battle_reward: "0G F0RUM reward",
   welcome_bonus: "welcome bonus",
   daily_drop: "Daily Drop",
   referral: "referral reward",
@@ -106,7 +106,8 @@ export async function loadUserDossier(admin: AnyClient, userId: string): Promise
     );
   } else if (hasVipRole) {
     const vipRow = (roles.data ?? []).find((r: { role: string }) => r.role === "vip") as
-      { expires_at?: string | null } | undefined;
+      | { expires_at?: string | null }
+      | undefined;
     lines.push(
       vipRow?.expires_at
         ? `- PRO: active, granted by the Boss. PRO ends on ${fmtDate(vipRow.expires_at)} (no auto-renew).`
@@ -157,7 +158,7 @@ export async function loadUserDossier(admin: AnyClient, userId: string): Promise
     `- Telegram: ${p.telegram_linked_at ? `linked${p.telegram_username ? ` as @${p.telegram_username}` : ""}` : "not linked — they can connect from the Profile page"}`,
   );
 
-  // Extras: store passes, referral circle, Battle Zone record. Soft-fail each.
+  // Extras: store passes, referral circle, 0G F0RUM record. Soft-fail each.
   const [sports, vault, refs, refEarn, battle] = await Promise.all([
     admin
       .from("sports_guide_access")
@@ -198,8 +199,8 @@ export async function loadUserDossier(admin: AnyClient, userId: string): Promise
   const b = battle?.data;
   lines.push(
     b
-      ? `- Battle Zone: ${b.rounds} rounds, current streak ${b.streak_days} day(s), ${Number(b.total_awarded_coins)} O.G CA$H won${b.last_battle_date ? `, last battled ${fmtDate(b.last_battle_date)}` : ""}`
-      : "- Battle Zone: hasn't battled yet",
+      ? `- 0G F0RUM: ${b.rounds} rounds, current streak ${b.streak_days} day(s), ${Number(b.total_awarded_coins)} O.G CA$H won${b.last_battle_date ? `, last battled ${fmtDate(b.last_battle_date)}` : ""}`
+      : "- 0G F0RUM: hasn't battled yet",
   );
 
   return lines.join("\n");

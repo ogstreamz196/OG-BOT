@@ -217,7 +217,7 @@ export function CreateNowWizard({
   const [targetMinutes, setTargetMinutes] = useState(3);
   const [isPublic, setIsPublic] = useState(true);
   // A sub app (Roast Tracks) leaves Nasheed out and has its own PG lyric style.
-  // A main-look sub app (OG Music) gets the main site's wizard, exactly as on ogbot.co.uk.
+  // A main-look sub app (Di55 TRACKZ) gets the main site's wizard, exactly as on ogbot.co.uk.
   const anySubApp = useSubApp();
   const subApp = anySubApp?.features.mainShell ? null : anySubApp;
   const layout = subApp ? SUB_APP_STEPS : MAIN_STEPS;

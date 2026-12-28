@@ -54,7 +54,7 @@ function writeLocal(key: string, value: string) {
 }
 
 /**
- * Guest Battle Zone: the same room members get (purse, ranks, bank, roast of
+ * Guest 0G F0RUM: the same room members get (purse, ranks, bank, roast of
  * the day, clear my history), minus the Go Private toggle. Guests get 5
  * roasts before sign-up, see history only from their first line, and their
  * winnings follow them into their new account.
@@ -180,7 +180,7 @@ export function GuestBattle({ onNeedAccount }: { onNeedAccount: () => void }) {
   function clearMine() {
     if (
       !window.confirm(
-        "Clear your Battle Zone history? Only your view is cleared — nobody else is affected.",
+        "Clear your 0G F0RUM history? Only your view is cleared — nobody else is affected.",
       )
     ) {
       return;
@@ -209,7 +209,7 @@ export function GuestBattle({ onNeedAccount }: { onNeedAccount: () => void }) {
       id="battle"
       className="flex h-[min(86dvh,46rem)] min-h-0 flex-col overflow-hidden rounded-xl font-sans"
     >
-      {/* Same arena as the members' Battle Zone, without the Go Private toggle. */}
+      {/* Same arena as the members' 0G F0RUM, without the Go Private toggle. */}
       <ArenaFrame>
         <ArenaHeader
           className="pr-10"

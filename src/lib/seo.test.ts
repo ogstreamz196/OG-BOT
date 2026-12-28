@@ -8,7 +8,7 @@ describe("canonical addresses", () => {
     expect(canonicalFor("/library")).toBeNull();
   });
 
-  it("gives OG Music its own front page and leaves the shared pages with ogbot.co.uk", () => {
+  it("gives Di55 TRACKZ its own front page and leaves the shared pages with ogbot.co.uk", () => {
     expect(canonicalFor("/", true)).toBe("https://music.ogbot.co.uk/welcome");
     expect(canonicalFor("/welcome", true)).toBe("https://music.ogbot.co.uk/welcome");
     expect(canonicalFor("/terms", true)).toBe("https://ogbot.co.uk/terms");

@@ -7,7 +7,6 @@ add to it before merging. See `CLAUDE.md` for the routine.
 
 <!-- One line per open task: who · branch · what · files it touches -->
 - Codex · codex/report-alert-retry · CODEX-3 Battle Zone report retries (community.functions, report-alert.server, sports-guide-reminders, hub/13).
-- Pocket Claude · claude/release-ogbot · Releasing REVIEW-1 E (#701, store orders: hub/11_fulfil_store_checkout.sql) and the age-save race, SCAN-60 (age.server.ts, hub/12_save_age_once.sql). Both database files go in before publishing.
 
 
 
@@ -167,6 +166,8 @@ not built yet; the newest hand-over goes first. Formerly "Planned". -->
 - **#695, CODEX-1** is merged; refund_once.sql awaits the owner. Move MusicDesk unlocking to an authorized server action before considering the draft song grants.
 
 <!-- Whoever finishes a session updates this so the other Claude can pick up. -->
+
+- **0G F0RUM app and Di55 TRACKZ rename (2026-12-28):** built, not sent to Google. Di55 TRACKZ needs version 1.0.1 (2) signed on the Intel and the new name typed into Play Console; the forum app waits for the Boss to decide about Google (its swearing breaks their profanity rule).
 
 - **OG BOT on Google Play (2026-12-27, #694):** version 13 (1.1.1) is on internal testing and the app's wording matches what it
   has. Left for the Boss: listing, age and trader forms, a test purchase, then the send for review.
@@ -456,9 +457,26 @@ merged work, not open work.
 
 ## Log
 
+### 2026-12-28 · Claude (Control Center) · Boss dashboard says what needs the Boss
+- The Boss: "check the other four on screen, then merge all six". `admin.index.tsx` and `BossOverview.tsx`: one sentence on top, and a number that can't be read says
+  "Couldn't read", never 0. Checked in Chrome with made-up data (phone and computer), types and tests. No migration. Merged straight into `lovable-sync`, no PR number.
+
 - **Pocket Claude · 2026-12-27 · #698** · 18+ insult videos for PRO made on the Forge, the 18+ Videos page (first three films added), videos
   offered for the channel, CODEX-1's review points fixed, and work after an answer kept (`keepAlive`: chat memory, Boss alerts, copier
   status). Published. No migration. Not tested: a real signed-in order. The PRO / REAL OG badge no longer folds into a column.
+
+### 2026-12-28 · Pocket Claude · 0G F0RUM, Q&A, Di55 TRACKZ and one OG B0T for the site and the Boss's messenger
+The Boss renamed things: Battle Zone is 0G F0RUM, private chat is Q&A, OG Music is 0G B0T - Di55 TRACKZ (site, app and listing; ids and
+addresses unchanged). New sub app `og-forum` (0G B0T -Q&A F0RUM, Android only) opens the site's own `/messenger` with the site's swearing.
+Savage mode is now the foul mouth switch itself: off still insults, but clean. Asking OG B0T for a picture (18+, website) gets a rude no, and
+the Boss's Forge makes it whenever it's next on. The Boss's messenger talks to this OG B0T (`/api/public/forge-chat`) and can change his
+script, voice and slang for everyone. A switch in the messenger says whether
+the Intel's AI may answer members (on by default); the online models take over when it's off. Four owner Gmails get dev
+access after a confirmed Google sign-in, and no page holds the addresses. No migration. 1,869 tests, types and build pass. Not tested: a real
+member picture end to end, the Android apps on a phone, Google Play review (it bans profanity, so ask the Boss before sending the forum app).
+
+### 2026-12-28: Store orders retried, and the age answer saved once (#701 and 3eb985db)
+The Boss: "Do it". A paid store item that fails to arrive is tried again and given only once (`og_bot.fulfil_store_checkout`), and two tabs can't both save an age (`og_bot.save_age_once`). Both files, `supabase/hub/11_` and `12_`, were applied to the hub before publishing. 1,851 tests pass. No real payment was tested.
 
 ### 2026-12-27 · Pocket Claude · #697 A read-only O.G CA$H ledger for OG Apps
 The owner's new app manager (apps.ogbot.co.uk, HUB-1 in the shared notes) keeps a sealed copy of every O.G CA$H record, so a

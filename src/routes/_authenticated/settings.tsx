@@ -92,7 +92,7 @@ function txLabel(type: string, ref: string | null): string {
   if (t.includes("generat") || t.includes("song")) return "Created a track";
   if (t.includes("refund")) return "Refund";
   if (t.includes("daily")) return "Daily Drop";
-  if (t.includes("battle")) return "Battle Zone reward";
+  if (t.includes("battle")) return "0G F0RUM reward";
   if (t.includes("welcome")) return "Welcome bonus";
   if (
     t.includes("referral") ||

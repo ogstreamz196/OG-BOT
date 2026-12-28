@@ -12,13 +12,13 @@
 // header, menus and extras are swapped for the app's own, and the app's feature switches apply.
 // ogbot.co.uk itself never changes.
 
-export type SubAppId = "roast-tracks" | "og-signals" | "og-music";
+export type SubAppId = "roast-tracks" | "og-signals" | "og-music" | "og-forum";
 
 /** A bottom tab (the icon is a key SubAppShell knows). */
 export type SubAppTab = {
   to: string;
   label: string;
-  icon: "music" | "coins" | "account" | "signals" | "copier" | "copy" | "results";
+  icon: "music" | "coins" | "account" | "signals" | "copier" | "copy" | "results" | "forum";
 };
 
 export type SubApp = {
@@ -81,12 +81,18 @@ export type SubApp = {
      */
     hubAccounts?: boolean;
     /**
-     * Looks and works exactly like the main site (OG Music, the Boss 2026-12-16: "Make music sub app page
+     * Looks and works exactly like the main site (Di55 TRACKZ, the Boss 2026-12-16: "Make music sub app page
      * replicate main music page. Same with playlist ect"): the main AppShell (sidebar, header, bottom bar,
      * player, background music) and the main create wizard instead of SubAppShell. Links to the rest of
      * OG B0T open on ogbot.co.uk.
      */
     mainShell?: boolean;
+    /**
+     * Its phone app talks exactly like the site, foul mouth switch included (the 0G F0RUM app, the Boss
+     * 2026-12-28: "its the exact same swearing from the site with same foul mouth toggles"). Adults only, by
+     * the same birthday check as the site. Google Play bans profanity: not for its store listing as it is.
+     */
+    sitePersona?: boolean;
   };
   /**
    * RevenueCat public SDK keys for this app's own store listings (they ship inside the app; not
@@ -248,7 +254,7 @@ export const OG_SIGNALS: SubApp = {
 };
 
 /**
- * OG Music (the Boss, 2026-12-16: "Clone another version called music.ogbot.co.uk and it should match the
+ * Di55 TRACKZ (the Boss, 2026-12-16: "Clone another version called music.ogbot.co.uk and it should match the
  * original from site including nasheeds"). OG B0T's music hub on its own address, exactly as on the main
  * site (Nasheed, the clean PG, 18+): only the header, tabs and start page are the sub app's. Website you
  * can install, and an Android app (the Boss, 2026-12-26: "make the ogbot music apk for google playstore").
@@ -256,8 +262,8 @@ export const OG_SIGNALS: SubApp = {
  */
 export const OG_MUSIC: SubApp = {
   id: "og-music",
-  name: "OG B0T Music",
-  shortName: "OG Music",
+  name: "0G B0T - Di55 TRACKZ",
+  shortName: "Di55 TRACKZ",
   host: "music.ogbot.co.uk",
   appId: "og.bot.music",
   iosBundleId: "uk.co.ogbot.music",
@@ -298,12 +304,78 @@ export const OG_MUSIC: SubApp = {
 };
 
 /**
+ * The 0G F0RUM and Ask OG B0T (the Boss, 2026-12-28: "battle zone and personal section of my website extracted and
+ * renamed to qna and forum but its the exact same swearing from the site ... just rename the headings it always
+ * copies the site"). The site's own messenger page, so whatever changes there changes here.
+ */
+export const OG_FORUM: SubApp = {
+  id: "og-forum",
+  name: "Ask OG B0T",
+  shortName: "Ask OG B0T",
+  host: "forum.ogbot.co.uk",
+  appId: "og.bot.forum",
+  iosBundleId: "uk.co.ogbot.forum",
+  accent: "#ef4444",
+  tagline: "Your own daily assistant. Ask him anything",
+  nativeShell: true,
+  iosShell: false,
+  manifest: "/manifests/og-forum.webmanifest",
+  tabs: [
+    { to: "/messenger", label: "ASK", icon: "forum" },
+    { to: "/profile", label: "Account", icon: "account" },
+  ],
+  landingCopy: {
+    title: "Ask OG B0T anything",
+    line: "Your own daily assistant for questions, ideas, messages and plans. Fancy a cuss battle instead? That's what the 0G F0RUM is for.",
+    points: [
+      {
+        icon: "mic",
+        title: "0G F0RUM",
+        text: "Everyone against OG B0T, live. Land a good one and win O.G CA$H.",
+      },
+      {
+        icon: "shield",
+        title: "Ask OG B0T",
+        text: "Private, just you and him. Big or small, he helps with whatever you're doing today.",
+      },
+      {
+        icon: "share",
+        title: "One switch for the swearing",
+        text: "Savage mode on and he swears at you. Off and the cheek stays clean. 18+ only.",
+      },
+    ],
+  },
+  art: "music",
+  landing: "/welcome",
+  home: "/messenger",
+  pages: [
+    "/welcome",
+    "/messenger",
+    "/profile",
+    "/settings",
+    "/change-password",
+    "/purchase-history",
+    "/terms",
+    "/policy",
+    "/delete-account",
+    "/auth",
+    "/auth/",
+    "/login",
+    "/signin",
+    "/sign-in-return",
+    "/reset-password",
+  ],
+  features: { noNasheed: true, sitePersona: true },
+  revenuecat: { android: "", ios: "" },
+};
+
+/**
  * Whether music.ogbot.co.uk is connected (Lovable domain + Cloudflare record). Until then the main site
  * keeps its music hub and sends no one there; set true once https://music.ogbot.co.uk/welcome answers 200.
  */
 export const MUSIC_APP_LIVE = true;
 
-export const SUB_APPS: readonly SubApp[] = [ROAST_TRACKS, OG_SIGNALS, OG_MUSIC];
+export const SUB_APPS: readonly SubApp[] = [ROAST_TRACKS, OG_SIGNALS, OG_MUSIC, OG_FORUM];
 
 export function subAppById(id: string | null | undefined): SubApp | null {
   return SUB_APPS.find((a) => a.id === id) ?? null;

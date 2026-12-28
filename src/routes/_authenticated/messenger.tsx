@@ -25,11 +25,7 @@ import { useFoulMouth } from "@/hooks/use-foul-mouth";
 import { useFillViewport } from "@/hooks/use-fill-viewport";
 import { useAuth } from "@/hooks/use-auth";
 import { modeHeading } from "@/lib/messenger-mode-labels";
-import {
-  MessengerWelcomeDialog,
-  markGreeted,
-  shouldGreet,
-} from "@/components/messenger/MessengerWelcomeDialog";
+import { MessengerWelcomeDialog } from "@/components/messenger/MessengerWelcomeDialog";
 
 import { ogBotLogo } from "@/assets/ogbot-logo";
 import { useRole } from "@/hooks/use-role";
@@ -38,24 +34,24 @@ import { useAge, useSavagePass } from "@/hooks/use-age";
 export const Route = createFileRoute("/_authenticated/messenger")({
   component: MessengerPage,
   validateSearch: (search: Record<string, unknown>) => ({
-    live: search.live === "1" || search.live === true ? true : undefined,
+    live: [true, 1, "1"].includes(search.live as never) ? true : undefined,
   }),
   head: () => ({
     meta: [
-      { title: "OG B0T Battle Zone — Foul-Mouth AI Cuss Battles & Diss Tracks" },
+      { title: "0G F0RUM — Foul-Mouth AI Cuss Battles & Diss Tracks" },
       {
         name: "description",
         content:
-          "Step into the Battle Zone and trade insults with foul-mouth OG B0T. Earn O.G CA$H, then get a savage AI diss track cooked about you.",
+          "Step into the 0G F0RUM and trade insults with foul-mouth OG B0T. Earn O.G CA$H, then get a savage AI diss track cooked about you.",
       },
       {
         property: "og:title",
-        content: "OG B0T Battle Zone — Foul-Mouth AI Cuss Battles & Diss Tracks",
+        content: "0G F0RUM — Foul-Mouth AI Cuss Battles & Diss Tracks",
       },
       {
         property: "og:description",
         content:
-          "Step into the Battle Zone and trade insults with foul-mouth OG B0T. Earn O.G CA$H, then get a savage AI diss track cooked about you.",
+          "Step into the 0G F0RUM and trade insults with foul-mouth OG B0T. Earn O.G CA$H, then get a savage AI diss track cooked about you.",
       },
       { property: "og:type", content: "website" },
       { property: "og:url", content: "https://ogbot.co.uk/messenger" },
@@ -68,7 +64,7 @@ export const Route = createFileRoute("/_authenticated/messenger")({
 function MessengerPage() {
   const { live: initialLive } = Route.useSearch();
   const { mode: savedMode, isReady: modeReady } = useMessengerMode();
-  // The Battle Zone room swears: 18+ on the website only (age-mode.ts). Everyone else cusses OG B0T one to one.
+  // The 0G F0RUM room swears: 18+ on the website only (age-mode.ts). Everyone else cusses OG B0T one to one.
   const age = useAge();
   const pass = useSavagePass(age.savage);
   const mode: MessengerMode = age.savage ? savedMode : "loner";
@@ -79,42 +75,38 @@ function MessengerPage() {
   // The red foul-mouth look only when the member really has it (the server's rule).
   const foulMouth = age.savage && (isVip || isDev || pass) && foulChoice;
   const { user } = useAuth();
-  const uid = user?.id ?? null;
   const [greetOpen, setGreetOpen] = useState(false);
+  // A question from the start screen, sent once by the Ask OG B0T chat when it's on the page.
+  const [history, setHistory] = useState(0);
+  const [asked, setAsked] = useState<{ text: string; at: number } | null>(null);
 
-  // One-time bootstrap: ?live=1 deep-link wins over saved pref on first load.
+  // Every visit starts on "Ask me anything". Only a ?live=1 link goes straight into the room.
   useEffect(() => {
-    if (!isReady || !age.savage) return;
-    if (initialLive && mode !== "community") {
-      setMode.mutate("community");
-      markGreeted(uid);
+    if (!isReady) return;
+    if (initialLive && age.savage) {
+      if (mode !== "community") setMode.mutate("community");
       return;
     }
-    if (shouldGreet(uid)) setGreetOpen(true);
+    setGreetOpen(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isReady, age.savage]);
 
   const isCommunity = mode === "community";
   const [pendingMode, setPendingMode] = useState<MessengerMode | null>(null);
 
-  // Stepping into the OG Battle Zone is what starts the background soundtrack.
+  // Stepping into the 0G F0RUM is what starts the background soundtrack.
   useEffect(() => {
-    if (!isReady || !isCommunity) return;
+    if (!isReady || !isCommunity || greetOpen) return;
     window.dispatchEvent(new Event("og:background-music-enter-battle"));
-  }, [isReady, isCommunity]);
+  }, [isReady, isCommunity, greetOpen]);
 
-  function handleGreetChoice(next: MessengerMode) {
-    markGreeted(uid);
-    if (next !== mode) {
-      setMode.mutate(next, { onSettled: () => setGreetOpen(false) });
-    } else {
+  function goFromGreet(next: MessengerMode, then?: () => void) {
+    const go = () => {
       setGreetOpen(false);
-    }
-  }
-
-  function handleGreetDismiss() {
-    markGreeted(uid);
-    setGreetOpen(false);
+      then?.();
+    };
+    if (next !== mode) setMode.mutate(next, { onSuccess: go });
+    else go();
   }
 
   function requestSwitch() {
@@ -284,8 +276,8 @@ function MessengerPage() {
                 aria-checked={isCommunity}
                 aria-label={
                   isCommunity
-                    ? "Go Private (leave the OG Battle Zone)"
-                    : "Go to Battle Zone (leave Private Mode)"
+                    ? "Go to Ask OG B0T (leave the 0G F0RUM)"
+                    : "Go to 0G F0RUM (leave Ask OG B0T)"
                 }
                 className={`group flex h-8 shrink-0 items-center justify-center gap-1 rounded-full border px-2 text-[0.7rem] font-bold uppercase transition-all active:scale-95 disabled:cursor-not-allowed disabled:opacity-60 sm:h-9 sm:px-3 sm:text-xs ${
                   isCommunity
@@ -299,7 +291,7 @@ function MessengerPage() {
                   <MessageCircle className="h-3.5 w-3.5 text-primary" />
                 )}
                 <span className="whitespace-nowrap leading-tight">
-                  {setMode.isPending ? "Saving…" : isCommunity ? "Go Private" : "Go to Battle Zone"}
+                  {setMode.isPending ? "Saving…" : isCommunity ? "Ask OG B0T" : "0G F0RUM"}
                 </span>
               </button>
             )}
@@ -328,7 +320,7 @@ function MessengerPage() {
             ) : isCommunity ? (
               <CommunityRoom />
             ) : (
-              <OgChat showHeader showQuickStarts />
+              <OgChat showHeader showQuickStarts ask={asked} showHistory={history} />
             )}
             {setMode.isPending && (
               <div
@@ -353,30 +345,30 @@ function MessengerPage() {
           (user?.user_metadata?.username as string | undefined) ??
           null
         }
-        currentMode={mode}
         pending={setMode.isPending}
-        onChoose={handleGreetChoice}
-        onDismiss={handleGreetDismiss}
+        forum={age.savage}
+        onAsk={(text) => goFromGreet("loner", () => setAsked({ text, at: Date.now() }))}
+        onForum={() => goFromGreet("community")}
+        onDismiss={() => goFromGreet("loner")}
+        onHistory={() => goFromGreet("loner", () => setHistory(Date.now()))}
       />
 
       <AlertDialog open={pendingMode !== null} onOpenChange={(o) => !o && setPendingMode(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>
-              {pendingMode === "community"
-                ? "Enter the OG Battle Zone?"
-                : "Switch to OG B0T Loner Mode?"}
+              {pendingMode === "community" ? "Enter the 0G F0RUM?" : "Switch to Ask OG B0T?"}
             </AlertDialogTitle>
             <AlertDialogDescription>
               {pendingMode === "community"
-                ? "You'll leave your private chat and step into the OG Battle Zone — everyone vs OG B0T. Anything you send is visible to everyone."
-                : "You'll leave the OG Battle Zone and return to a private 1-on-1 chat with OG B0T. Only you can see Loner Mode messages."}
+                ? "You'll leave your private chat and step into the 0G F0RUM — everyone vs OG B0T. Anything you send is visible to everyone."
+                : "You'll leave the 0G F0RUM and return to a private 1-on-1 chat with OG B0T. Only you can see Ask OG B0T messages."}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Stay here</AlertDialogCancel>
             <AlertDialogAction onClick={confirmSwitch}>
-              {pendingMode === "community" ? "Yes, let's battle" : "Yes, back to Loner"}
+              {pendingMode === "community" ? "Yes, let's battle" : "Yes, back to Ask OG B0T"}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

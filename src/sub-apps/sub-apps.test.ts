@@ -154,7 +154,7 @@ describe("each sub app's folder in SUB-APPS matches the web side", () => {
   }
 });
 
-describe("OG Music (music.ogbot.co.uk)", () => {
+describe("Di55 TRACKZ (music.ogbot.co.uk)", () => {
   it("is the main site's music hub: Nasheed and the clean PG stay", async () => {
     const { OG_MUSIC } = await import("./registry");
     const { subAppStyles, musicAppRedirect } = await import("./detect");
@@ -163,7 +163,12 @@ describe("OG Music (music.ogbot.co.uk)", () => {
     expect(OG_MUSIC.features.pgStyle).toBeUndefined();
     expect(subAppStyles(OG_MUSIC, ["Nasheed", "Rap"])).toContain("Nasheed");
     // ogbot.co.uk/library goes there on the website, once live; never in the phone app or elsewhere.
-    const web = { hostname: "ogbot.co.uk", pathname: "/library/abc", search: "?x=1", native: false };
+    const web = {
+      hostname: "ogbot.co.uk",
+      pathname: "/library/abc",
+      search: "?x=1",
+      native: false,
+    };
     expect(musicAppRedirect(web, true)).toBe("https://music.ogbot.co.uk/library/abc?x=1");
     expect(musicAppRedirect(web, false)).toBeNull();
     expect(musicAppRedirect({ ...web, native: true }, true)).toBeNull();
@@ -172,18 +177,40 @@ describe("OG Music (music.ogbot.co.uk)", () => {
   });
 });
 
-describe("OG Music looks exactly like the main site", () => {
+describe("Di55 TRACKZ looks exactly like the main site", () => {
   it("uses the main frame, and the rest of OG B0T opens on ogbot.co.uk", async () => {
     const { OG_MUSIC } = await import("./registry");
     const { mainSiteRedirect } = await import("./detect");
     expect(OG_MUSIC.features.mainShell).toBe(true);
     expect(ROAST_TRACKS.features.mainShell).toBeFalsy();
     const on = { hostname: "music.ogbot.co.uk", search: "" };
-    expect(mainSiteRedirect(OG_MUSIC, { ...on, pathname: "/messenger" })).toBe("https://ogbot.co.uk/messenger");
+    expect(mainSiteRedirect(OG_MUSIC, { ...on, pathname: "/messenger" })).toBe(
+      "https://ogbot.co.uk/messenger",
+    );
     // Never out of the phone app: the rest of OG B0T isn't in it.
     expect(mainSiteRedirect(OG_MUSIC, { ...on, pathname: "/messenger", native: true })).toBeNull();
     expect(mainSiteRedirect(OG_MUSIC, { ...on, pathname: "/" })).toBeNull();
-    expect(mainSiteRedirect(OG_MUSIC, { hostname: "ogbot.co.uk", pathname: "/messenger" })).toBeNull();
-    expect(mainSiteRedirect(ROAST_TRACKS, { hostname: ROAST_TRACKS.host, pathname: "/messenger" })).toBeNull();
+    expect(
+      mainSiteRedirect(OG_MUSIC, { hostname: "ogbot.co.uk", pathname: "/messenger" }),
+    ).toBeNull();
+    expect(
+      mainSiteRedirect(ROAST_TRACKS, { hostname: ROAST_TRACKS.host, pathname: "/messenger" }),
+    ).toBeNull();
+  });
+});
+
+describe("0G F0RUM and Ask OG B0T (the Boss, 2026-12-28)", () => {
+  it("is the site's own chat, with the site's swearing rules, and nothing else", async () => {
+    const { OG_FORUM, OG_MUSIC } = await import("./registry");
+    expect(detectSubApp({ hostname: "ogbot.co.uk", userAgent: "x OGSubApp/og-forum" })).toBe(
+      OG_FORUM,
+    );
+    expect(subAppAllows(OG_FORUM, "/messenger")).toBe(true);
+    for (const p of ["/", "/library", "/signals", "/admin", "/store", "/buy-coins"])
+      expect(subAppAllows(OG_FORUM, p)).toBe(false);
+    // Only this phone app talks like the site; 18+ is still checked on the account (age-mode.ts).
+    expect(SUB_APPS.filter((a) => a.features.sitePersona)).toEqual([OG_FORUM]);
+    expect(OG_MUSIC.name).toBe("0G B0T - Di55 TRACKZ");
+    for (const a of SUB_APPS) expect(a.name.length).toBeLessThanOrEqual(30);
   });
 });

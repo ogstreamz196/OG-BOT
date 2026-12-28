@@ -95,12 +95,15 @@ import { Route as ApiPublicCopierLoginRouteImport } from './routes/api/public/co
 import { Route as ApiPublicCopierRfsRouteImport } from './routes/api/public/copier-rfs'
 import { Route as ApiPublicCopierStatusRouteImport } from './routes/api/public/copier-status'
 import { Route as ApiPublicCopyFeedRouteImport } from './routes/api/public/copy-feed'
+import { Route as ApiPublicForgeChatRouteImport } from './routes/api/public/forge-chat'
+import { Route as ApiPublicForgePicturesRouteImport } from './routes/api/public/forge-pictures'
 import { Route as ApiPublicForgeSongsRouteImport } from './routes/api/public/forge-songs'
 import { Route as ApiPublicForgeVideosRouteImport } from './routes/api/public/forge-videos'
 import { Route as ApiPublicGafferCheckRouteImport } from './routes/api/public/gaffer-check'
 import { Route as ApiPublicLiveBoardRouteImport } from './routes/api/public/live-board'
 import { Route as ApiPublicNewUserAlertRouteImport } from './routes/api/public/new-user-alert'
 import { Route as ApiPublicOgcashRouteImport } from './routes/api/public/ogcash'
+import { Route as ApiPublicOwnerMessageRouteImport } from './routes/api/public/owner-message'
 import { Route as ApiPublicRevenuecatRouteImport } from './routes/api/public/revenuecat'
 import { Route as ApiPublicSignalEngineRouteImport } from './routes/api/public/signal-engine'
 import { Route as ApiPublicSignalScanRouteImport } from './routes/api/public/signal-scan'
@@ -576,6 +579,16 @@ const ApiPublicCopyFeedRoute = ApiPublicCopyFeedRouteImport.update({
   path: '/api/public/copy-feed',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicForgeChatRoute = ApiPublicForgeChatRouteImport.update({
+  id: '/api/public/forge-chat',
+  path: '/api/public/forge-chat',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicForgePicturesRoute = ApiPublicForgePicturesRouteImport.update({
+  id: '/api/public/forge-pictures',
+  path: '/api/public/forge-pictures',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicForgeSongsRoute = ApiPublicForgeSongsRouteImport.update({
   id: '/api/public/forge-songs',
   path: '/api/public/forge-songs',
@@ -604,6 +617,11 @@ const ApiPublicNewUserAlertRoute = ApiPublicNewUserAlertRouteImport.update({
 const ApiPublicOgcashRoute = ApiPublicOgcashRouteImport.update({
   id: '/api/public/ogcash',
   path: '/api/public/ogcash',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicOwnerMessageRoute = ApiPublicOwnerMessageRouteImport.update({
+  id: '/api/public/owner-message',
+  path: '/api/public/owner-message',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiPublicRevenuecatRoute = ApiPublicRevenuecatRouteImport.update({
@@ -809,12 +827,15 @@ export interface FileRoutesByFullPath {
   '/api/public/copier-rfs': typeof ApiPublicCopierRfsRoute
   '/api/public/copier-status': typeof ApiPublicCopierStatusRoute
   '/api/public/copy-feed': typeof ApiPublicCopyFeedRoute
+  '/api/public/forge-chat': typeof ApiPublicForgeChatRoute
+  '/api/public/forge-pictures': typeof ApiPublicForgePicturesRoute
   '/api/public/forge-songs': typeof ApiPublicForgeSongsRoute
   '/api/public/forge-videos': typeof ApiPublicForgeVideosRoute
   '/api/public/gaffer-check': typeof ApiPublicGafferCheckRoute
   '/api/public/live-board': typeof ApiPublicLiveBoardRoute
   '/api/public/new-user-alert': typeof ApiPublicNewUserAlertRoute
   '/api/public/ogcash': typeof ApiPublicOgcashRoute
+  '/api/public/owner-message': typeof ApiPublicOwnerMessageRoute
   '/api/public/revenuecat': typeof ApiPublicRevenuecatRoute
   '/api/public/signal-engine': typeof ApiPublicSignalEngineRoute
   '/api/public/signal-scan': typeof ApiPublicSignalScanRoute
@@ -923,12 +944,15 @@ export interface FileRoutesByTo {
   '/api/public/copier-rfs': typeof ApiPublicCopierRfsRoute
   '/api/public/copier-status': typeof ApiPublicCopierStatusRoute
   '/api/public/copy-feed': typeof ApiPublicCopyFeedRoute
+  '/api/public/forge-chat': typeof ApiPublicForgeChatRoute
+  '/api/public/forge-pictures': typeof ApiPublicForgePicturesRoute
   '/api/public/forge-songs': typeof ApiPublicForgeSongsRoute
   '/api/public/forge-videos': typeof ApiPublicForgeVideosRoute
   '/api/public/gaffer-check': typeof ApiPublicGafferCheckRoute
   '/api/public/live-board': typeof ApiPublicLiveBoardRoute
   '/api/public/new-user-alert': typeof ApiPublicNewUserAlertRoute
   '/api/public/ogcash': typeof ApiPublicOgcashRoute
+  '/api/public/owner-message': typeof ApiPublicOwnerMessageRoute
   '/api/public/revenuecat': typeof ApiPublicRevenuecatRoute
   '/api/public/signal-engine': typeof ApiPublicSignalEngineRoute
   '/api/public/signal-scan': typeof ApiPublicSignalScanRoute
@@ -1039,12 +1063,15 @@ export interface FileRoutesById {
   '/api/public/copier-rfs': typeof ApiPublicCopierRfsRoute
   '/api/public/copier-status': typeof ApiPublicCopierStatusRoute
   '/api/public/copy-feed': typeof ApiPublicCopyFeedRoute
+  '/api/public/forge-chat': typeof ApiPublicForgeChatRoute
+  '/api/public/forge-pictures': typeof ApiPublicForgePicturesRoute
   '/api/public/forge-songs': typeof ApiPublicForgeSongsRoute
   '/api/public/forge-videos': typeof ApiPublicForgeVideosRoute
   '/api/public/gaffer-check': typeof ApiPublicGafferCheckRoute
   '/api/public/live-board': typeof ApiPublicLiveBoardRoute
   '/api/public/new-user-alert': typeof ApiPublicNewUserAlertRoute
   '/api/public/ogcash': typeof ApiPublicOgcashRoute
+  '/api/public/owner-message': typeof ApiPublicOwnerMessageRoute
   '/api/public/revenuecat': typeof ApiPublicRevenuecatRoute
   '/api/public/signal-engine': typeof ApiPublicSignalEngineRoute
   '/api/public/signal-scan': typeof ApiPublicSignalScanRoute
@@ -1155,12 +1182,15 @@ export interface FileRouteTypes {
     | '/api/public/copier-rfs'
     | '/api/public/copier-status'
     | '/api/public/copy-feed'
+    | '/api/public/forge-chat'
+    | '/api/public/forge-pictures'
     | '/api/public/forge-songs'
     | '/api/public/forge-videos'
     | '/api/public/gaffer-check'
     | '/api/public/live-board'
     | '/api/public/new-user-alert'
     | '/api/public/ogcash'
+    | '/api/public/owner-message'
     | '/api/public/revenuecat'
     | '/api/public/signal-engine'
     | '/api/public/signal-scan'
@@ -1269,12 +1299,15 @@ export interface FileRouteTypes {
     | '/api/public/copier-rfs'
     | '/api/public/copier-status'
     | '/api/public/copy-feed'
+    | '/api/public/forge-chat'
+    | '/api/public/forge-pictures'
     | '/api/public/forge-songs'
     | '/api/public/forge-videos'
     | '/api/public/gaffer-check'
     | '/api/public/live-board'
     | '/api/public/new-user-alert'
     | '/api/public/ogcash'
+    | '/api/public/owner-message'
     | '/api/public/revenuecat'
     | '/api/public/signal-engine'
     | '/api/public/signal-scan'
@@ -1384,12 +1417,15 @@ export interface FileRouteTypes {
     | '/api/public/copier-rfs'
     | '/api/public/copier-status'
     | '/api/public/copy-feed'
+    | '/api/public/forge-chat'
+    | '/api/public/forge-pictures'
     | '/api/public/forge-songs'
     | '/api/public/forge-videos'
     | '/api/public/gaffer-check'
     | '/api/public/live-board'
     | '/api/public/new-user-alert'
     | '/api/public/ogcash'
+    | '/api/public/owner-message'
     | '/api/public/revenuecat'
     | '/api/public/signal-engine'
     | '/api/public/signal-scan'
@@ -1462,12 +1498,15 @@ export interface RootRouteChildren {
   ApiPublicCopierRfsRoute: typeof ApiPublicCopierRfsRoute
   ApiPublicCopierStatusRoute: typeof ApiPublicCopierStatusRoute
   ApiPublicCopyFeedRoute: typeof ApiPublicCopyFeedRoute
+  ApiPublicForgeChatRoute: typeof ApiPublicForgeChatRoute
+  ApiPublicForgePicturesRoute: typeof ApiPublicForgePicturesRoute
   ApiPublicForgeSongsRoute: typeof ApiPublicForgeSongsRoute
   ApiPublicForgeVideosRoute: typeof ApiPublicForgeVideosRoute
   ApiPublicGafferCheckRoute: typeof ApiPublicGafferCheckRoute
   ApiPublicLiveBoardRoute: typeof ApiPublicLiveBoardRoute
   ApiPublicNewUserAlertRoute: typeof ApiPublicNewUserAlertRoute
   ApiPublicOgcashRoute: typeof ApiPublicOgcashRoute
+  ApiPublicOwnerMessageRoute: typeof ApiPublicOwnerMessageRoute
   ApiPublicRevenuecatRoute: typeof ApiPublicRevenuecatRoute
   ApiPublicSignalEngineRoute: typeof ApiPublicSignalEngineRoute
   ApiPublicSignalScanRoute: typeof ApiPublicSignalScanRoute
@@ -2087,6 +2126,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicCopyFeedRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/forge-chat': {
+      id: '/api/public/forge-chat'
+      path: '/api/public/forge-chat'
+      fullPath: '/api/public/forge-chat'
+      preLoaderRoute: typeof ApiPublicForgeChatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/forge-pictures': {
+      id: '/api/public/forge-pictures'
+      path: '/api/public/forge-pictures'
+      fullPath: '/api/public/forge-pictures'
+      preLoaderRoute: typeof ApiPublicForgePicturesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/forge-songs': {
       id: '/api/public/forge-songs'
       path: '/api/public/forge-songs'
@@ -2127,6 +2180,13 @@ declare module '@tanstack/react-router' {
       path: '/api/public/ogcash'
       fullPath: '/api/public/ogcash'
       preLoaderRoute: typeof ApiPublicOgcashRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/owner-message': {
+      id: '/api/public/owner-message'
+      path: '/api/public/owner-message'
+      fullPath: '/api/public/owner-message'
+      preLoaderRoute: typeof ApiPublicOwnerMessageRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/revenuecat': {
@@ -2439,12 +2499,15 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicCopierRfsRoute: ApiPublicCopierRfsRoute,
   ApiPublicCopierStatusRoute: ApiPublicCopierStatusRoute,
   ApiPublicCopyFeedRoute: ApiPublicCopyFeedRoute,
+  ApiPublicForgeChatRoute: ApiPublicForgeChatRoute,
+  ApiPublicForgePicturesRoute: ApiPublicForgePicturesRoute,
   ApiPublicForgeSongsRoute: ApiPublicForgeSongsRoute,
   ApiPublicForgeVideosRoute: ApiPublicForgeVideosRoute,
   ApiPublicGafferCheckRoute: ApiPublicGafferCheckRoute,
   ApiPublicLiveBoardRoute: ApiPublicLiveBoardRoute,
   ApiPublicNewUserAlertRoute: ApiPublicNewUserAlertRoute,
   ApiPublicOgcashRoute: ApiPublicOgcashRoute,
+  ApiPublicOwnerMessageRoute: ApiPublicOwnerMessageRoute,
   ApiPublicRevenuecatRoute: ApiPublicRevenuecatRoute,
   ApiPublicSignalEngineRoute: ApiPublicSignalEngineRoute,
   ApiPublicSignalScanRoute: ApiPublicSignalScanRoute,

@@ -17,7 +17,7 @@ const CHECKLIST = [
   "Stripe live payment tested with small amount",
   "Android app opens and signs in",
   "Test song created end-to-end",
-  "Battle Zone cuss battle works",
+  "0G F0RUM cuss battle works",
   "Vault API self-ping OK",
   "Ledgerly ping OK",
 ];
@@ -106,10 +106,17 @@ export function TransferReadiness() {
         <h2 className="font-display text-lg font-black">
           Move checklist ({ticked}/{CHECKLIST.length})
         </h2>
-        <p className="mb-3 text-xs text-muted-foreground">Tick before and after moving workspace.</p>
+        <p className="mb-3 text-xs text-muted-foreground">
+          Tick before and after moving workspace.
+        </p>
         {CHECKLIST.map((c) => (
           <label key={c} className="flex cursor-pointer items-center gap-2 py-1.5 text-sm">
-            <input type="checkbox" checked={!!done[c]} onChange={() => toggle(c)} className="h-4 w-4" />
+            <input
+              type="checkbox"
+              checked={!!done[c]}
+              onChange={() => toggle(c)}
+              className="h-4 w-4"
+            />
             <span className={done[c] ? "text-muted-foreground line-through" : ""}>{c}</span>
           </label>
         ))}

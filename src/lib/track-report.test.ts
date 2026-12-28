@@ -13,13 +13,14 @@ import { subAppAllows } from "@/sub-apps/detect";
 describe("track reports (store rules)", () => {
   it("covers the reasons both stores ask about", () => {
     const ids = TRACK_REPORT_REASONS.map((r) => r.id);
-    for (const id of ["hate", "harassment", "threats", "sexual", "minors"]) expect(ids).toContain(id);
+    for (const id of ["hate", "harassment", "threats", "sexual", "minors"])
+      expect(ids).toContain(id);
     expect(isTrackReportReason("hate")).toBe(true);
     expect(isTrackReportReason("nope")).toBe(false);
     expect(trackReportLabel("threats")).toBe("Threats or violence");
   });
 
-  it("stores the reason beside Battle Zone reports, short", () => {
+  it("stores the reason beside 0G F0RUM reports, short", () => {
     expect(trackReportRow("hate", "  slur at 0:40 \n")).toBe("track:hate · slur at 0:40");
     expect(trackReportRow("other")).toBe("track:other");
     expect(trackReportRow("spam", "x".repeat(500)).length).toBe(200);

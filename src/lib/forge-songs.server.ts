@@ -1,13 +1,11 @@
 // The owner's own finished songs, for OFFLINE FORGE (offline.ogbot.co.uk) to make music videos from.
 // The Forge has its own sign-in, so its token is checked with the Forge's own auth server: only a
 // confirmed Google sign-in of one of the owner's accounts gets in. Read only; no email is ever returned.
-import { DEV_EMAIL } from "./dev-identity";
-import { REPORT_EMAIL } from "./track-report";
+import { OWNERS } from "./owners.server";
 
 const FORGE = "https://hukxeaewihywbkstkgyf.supabase.co";
 const FORGE_KEY = "sb_publishable_bODYUbyzyXONVaERogULBw_-_6nfdrq"; // public by design
 const ORIGINS = /^(https:\/\/offline\.ogbot\.co\.uk|http:\/\/(localhost|127\.0\.0\.1)(:\d+)?)$/;
-const OWNERS = [DEV_EMAIL, REPORT_EMAIL];
 export const LINK_SECONDS = 3600;
 
 export type ForgeSong = {
@@ -35,7 +33,11 @@ export function forgeHeaders(request: Request): Headers {
 }
 
 /** Is this Forge token the owner's? "down" when the Forge's sign-in can't be reached. */
-export async function forgeOwner(token: string, get = fetch): Promise<boolean | "down"> {
+export async function forgeOwner(
+  token: string,
+  get = fetch,
+  owners: readonly string[] = OWNERS,
+): Promise<boolean | "down"> {
   if (!token) return false;
   try {
     const r = await get(`${FORGE}/auth/v1/user`, {
@@ -49,11 +51,25 @@ export async function forgeOwner(token: string, get = fetch): Promise<boolean | 
       email_confirmed_at?: string;
       app_metadata?: { providers?: string[] };
     };
-    return Boolean(
-      u.email_confirmed_at &&
-      u.app_metadata?.providers?.includes("google") &&
-      OWNERS.includes(String(u.email ?? "").toLowerCase()),
-    );
+    if (
+      !u.email_confirmed_at ||
+      !u.app_metadata?.providers?.includes("google") ||
+      !owners.includes(String(u.email ?? "").toLowerCase())
+    )
+      return false;
+    // The right account isn't enough: a new device needs the owner's one-time code first (the Forge's hub/og-devices).
+    const d = await get(`${FORGE}/rest/v1/rpc/is_dev`, {
+      method: "POST",
+      headers: {
+        apikey: FORGE_KEY,
+        authorization: `Bearer ${token}`,
+        "content-type": "application/json",
+      },
+      body: "{}",
+      signal: AbortSignal.timeout(10_000),
+    });
+    if (d.status >= 500) return "down";
+    return d.ok && (await d.json()) === true;
   } catch {
     return "down";
   }

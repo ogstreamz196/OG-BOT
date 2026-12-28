@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import { DEV_EMAIL } from "./dev-identity";
+import { BOSS_ACCOUNT as DEV_EMAIL } from "./owners.server";
 import { readMark, VIDEO_BUCKET, VIDEO_COST, videoRefusal } from "./insult-video";
 
 const U = "11111111-1111-4111-8111-111111111111";
@@ -155,7 +155,8 @@ const forge = async (admin: unknown, body?: object, user: object = owner) => {
       ...(body ? { body: JSON.stringify(body) } : {}),
     }),
     async () => admin,
-    (async () => Response.json(user)) as unknown as typeof fetch,
+    (async (url: string) =>
+      Response.json(url.endsWith("/is_dev") ? true : user)) as unknown as typeof fetch,
   );
   return { status: r.status, body: (await r.json()) as any };
 };

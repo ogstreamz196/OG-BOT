@@ -5,7 +5,8 @@ import { Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import {
   Send,
-  Trash2,
+  History,
+  MessageSquarePlus,
   Skull,
   ShieldCheck,
   Paperclip,
@@ -31,6 +32,9 @@ import {
 } from "@/lib/trade-signal";
 import { ogErrorMessage } from "@/lib/og-error-message";
 import { DISS_DONE, DISS_MARKER, stripMarker } from "@/lib/diss-ambush";
+import { cleanOnlyApp } from "@/sub-apps/current";
+import { pictureIn, stripPicture } from "@/lib/og-picture";
+import { OgPicture, useOgPictures } from "@/components/messenger/OgPicture";
 import { askAge, useAge, useSavagePass } from "@/hooks/use-age";
 import { SavagePassButton } from "@/components/age/SavagePassButton";
 import { DissAmbushCard } from "@/components/messenger/DissAmbushCard";
@@ -48,6 +52,15 @@ import { useFoulMouth, useSetFoulMouth } from "@/hooks/use-foul-mouth";
 // useShareLive intentionally removed — Loner/Community is page-level now.
 import { cn } from "@/lib/utils";
 import { writeStored } from "@/lib/safe-storage";
+import {
+  forgetChat,
+  keepChat,
+  openChatId,
+  readHistory,
+  setOpenChat,
+  type PastChat,
+} from "@/lib/og-history";
+import { OgHistory } from "@/components/messenger/OgHistory";
 import { supabase } from "@/integrations/supabase/client";
 import type { RealtimePostgresInsertPayload } from "@supabase/supabase-js";
 
@@ -143,6 +156,9 @@ function loadThread(userId: string | null | undefined): OgChatMessage[] {
   }
 }
 
+/** The last start-screen question sent, so reopening the chat never sends it again. */
+let lastAsked = 0;
+
 interface OgChatProps {
   /** Compact variant for the floating widget (no outer card chrome). */
   compact?: boolean;
@@ -152,6 +168,10 @@ interface OgChatProps {
   showQuickStarts?: boolean;
   /** Optional seeded text to drop in the input (e.g. when opened via "With OG"). */
   seed?: string | null;
+  /** A question to send straight away, once per `at`. */
+  ask?: { text: string; at: number } | null;
+  /** Opens the menu of past chats: a new number each time it's asked for. */
+  showHistory?: number;
 }
 
 /**
@@ -164,6 +184,8 @@ export function OgChat({
   showHeader = false,
   showQuickStarts = true,
   seed = null,
+  ask = null,
+  showHistory = 0,
 }: OgChatProps) {
   const { user } = useAuth();
   const dev = useDevMode();
@@ -188,7 +210,7 @@ export function OgChat({
   const pass = useSavagePass(age.savage);
   const canFoul = age.savage && (isVip || isDev || pass);
   const badge = useMemberBadge();
-  // shareLive removed: Loner Mode is enforced by the page mounting OgChat.
+  // shareLive removed: Ask OG B0T is enforced by the page mounting OgChat.
   const postCommunity = useServerFn(postCommunityMessage);
   const transcribe = useServerFn(transcribeOgAudio);
   // Private/incognito browsers can block or throw on storage — the chosen
@@ -255,6 +277,43 @@ export function OgChat({
     writeStored(storageKey(userId), JSON.stringify(messages.slice(-MAX_PERSISTED)));
   }, [messages, userId]);
 
+  // Past chats (og-history.ts). A moment late, so a change of account can't file one person's chat under another.
+  const [past, setPast] = useState<PastChat[] | null>(null);
+  useEffect(() => {
+    if (!userId || messages.length === 0) return;
+    const t = setTimeout(
+      () => keepChat(userId, openChatId(userId), messages.slice(-MAX_PERSISTED)),
+      800,
+    );
+    return () => clearTimeout(t);
+  }, [messages, userId]);
+  /** Files the chat that's open and shows another one, or an empty one. */
+  function goToChat(next: PastChat | null) {
+    if (!userId) return;
+    keepChat(userId, openChatId(userId), messages.slice(-MAX_PERSISTED));
+    setOpenChat(userId, next?.id ?? crypto.randomUUID());
+    setMessages(next?.messages ?? []);
+    setPast(null);
+  }
+  function deleteChat(id: string) {
+    if (!userId) return;
+    forgetChat(userId, id);
+    if (id === openChatId(userId)) {
+      setOpenChat(userId, crypto.randomUUID());
+      setMessages([]);
+    }
+    setPast(readHistory(userId));
+  }
+  function openHistory() {
+    if (!userId) return;
+    keepChat(userId, openChatId(userId), messages.slice(-MAX_PERSISTED));
+    setPast(readHistory(userId));
+  }
+  useEffect(() => {
+    if (showHistory) openHistory();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [showHistory]);
+
   useEffect(() => {
     function onStorage(e: StorageEvent) {
       if (e.key !== storageKey(userId) || !e.newValue) return;
@@ -310,6 +369,16 @@ export function OgChat({
       void supabase.removeChannel(channel);
     };
   }, [userId]);
+
+  // Pictures he swore he'd never make turn up here when the Forge has made them.
+  useOgPictures(userId, (texts) => {
+    setMessages((prev) => [
+      ...prev,
+      ...texts
+        .filter((t) => !prev.some((p) => pictureIn(p.content) === pictureIn(t)))
+        .map((content) => ({ role: "assistant" as const, content })),
+    ]);
+  });
 
   // Smart auto-scroll: only stick to bottom when the user is already near it,
   // so reading older messages isn't interrupted by new replies streaming in.
@@ -375,6 +444,15 @@ export function OgChat({
     }
   }, [seed]);
 
+  // A question from the "Ask me anything" screen.
+  useEffect(() => {
+    if (!ask || !user || lastAsked === ask.at) return;
+    lastAsked = ask.at;
+    if (messages.length > 0) goToChat(null);
+    sendText(ask.text, { forcePrivate: true, fresh: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ask, user]);
+
   // Re-scroll while skeleton is mounted so it stays in view if user was at bottom.
   useEffect(() => {
     if (showSkeleton && atBottom) {
@@ -406,6 +484,7 @@ export function OgChat({
         language,
         // The phone apps never give trading signals (store rules).
         nativeApp: Capacitor.isNativePlatform(),
+        sitePersona: !cleanOnlyApp(),
       };
       setDraft("");
       try {
@@ -442,15 +521,15 @@ export function OgChat({
     setShowSkeleton(m.isPending);
   }, [m.isPending]);
 
-  function sendText(text: string, opts?: { forcePrivate?: boolean }) {
+  function sendText(text: string, opts?: { forcePrivate?: boolean; fresh?: boolean }) {
     const t = text.trim();
     const att = attachment;
     if (m.isPending) return;
     if (!user) return toast.error("Sign in to chat with OG B0T.");
 
-    // OG Bot Loner Mode is ALWAYS private. The page-level Loner ↔ Community
+    // Ask OG B0T is ALWAYS private. The page-level Loner ↔ Community
     // toggle (in /messenger) is the single source of truth — when OgChat is
-    // mounted, the user has chosen Loner Mode, so we ignore the legacy
+    // mounted, the user has chosen Ask OG B0T, so we ignore the legacy
     // shareLive preference here. Community posting happens in CommunityRoom.
     const target = routeOgMessage({
       text: t,
@@ -467,7 +546,7 @@ export function OgChat({
       setAttachment(null);
       postCommunity({ data: { content: t } })
         .then(() => {
-          toast.success("Posted to the OG Battle Zone", {
+          toast.success("Posted to the 0G F0RUM", {
             action: {
               label: "Open",
               onClick: () => {
@@ -482,7 +561,10 @@ export function OgChat({
 
     // private — free, no coin check. Images are read and discussed, never edited.
     const visibleText = t || (att ? `📎 ${att.name}` : "");
-    const next = [...messages, { role: "user" as const, content: visibleText }];
+    const next = [
+      ...(opts?.fresh ? [] : messages),
+      { role: "user" as const, content: visibleText },
+    ];
     // Trade signal: an instant "hold on" line in OG Bot's voice, so the user
     // knows the next message is the analysis. It never goes into the history.
     // No signal "hold on" line in the phone apps: they never give signals.
@@ -526,13 +608,6 @@ export function OgChat({
       window.dispatchEvent(new Event(SYNC_EVENT));
       return next;
     });
-  }
-
-  function clearChat() {
-    setMessages([]);
-    selfSyncRef.current = true;
-    window.dispatchEvent(new Event(SYNC_EVENT));
-    toast.message("Chat cleared");
   }
 
   async function toggleFoul() {
@@ -633,8 +708,9 @@ export function OgChat({
   const balance = profile?.coin_balance ?? 0;
   const isOut = false;
   const foulActive = canFoul && foulMouth;
-  // The under-18 version still cusses, without swearing (TEEN_CUSS_NOTE).
-  const mode = foulActive || !age.savage ? "og" : "safe";
+  // Ask OG B0T insults as it goes; the one switch only decides the swearing (the Boss, 2026-12-28: "savage mode is always foul
+  // mouth toggle").
+  const mode = "og" as const;
 
   return (
     <div
@@ -645,6 +721,16 @@ export function OgChat({
       )}
     >
       <VipFoulPromo open={vipPromoOpen} onOpenChange={setVipPromoOpen} />
+      <OgHistory
+        open={past !== null}
+        onOpenChange={(o) => !o && setPast(null)}
+        chats={past ?? []}
+        current={userId && past ? openChatId(userId) : ""}
+        busy={m.isPending}
+        onPick={goToChat}
+        onNew={() => goToChat(null)}
+        onDelete={deleteChat}
+      />
       {showHeader && (
         <div
           data-testid="ogchat-header"
@@ -684,7 +770,7 @@ export function OgChat({
                     foulActive ? "text-destructive" : "text-foreground",
                   )}
                 >
-                  {foulActive ? "Foul mouth on" : "Foul mouth off"}
+                  {foulActive ? "Savage mode on" : "Savage mode off"}
                 </span>
               </span>
             </span>
@@ -743,17 +829,28 @@ export function OgChat({
                 </option>
               ))}
             </select>
-            {messages.length > 0 && (
+            <div className="flex gap-1">
               <button
                 type="button"
-                onClick={clearChat}
-                className="grid h-8 w-8 place-items-center rounded-lg border border-border bg-muted text-muted-foreground transition hover:bg-muted/80 sm:inline-flex sm:w-auto sm:gap-1 sm:border-2 sm:px-2.5 sm:py-1.5 sm:text-[12px] sm:font-semibold"
-                title="Clear chat history"
+                onClick={openHistory}
+                disabled={!user}
+                className="grid h-8 w-8 place-items-center rounded-lg border border-border bg-muted text-muted-foreground transition hover:bg-muted/80 disabled:opacity-50 sm:h-auto sm:w-auto sm:flex-1 sm:border-2 sm:px-2.5 sm:py-1.5"
+                title="Your chats"
+                aria-label="Your chats"
               >
-                <Trash2 className="h-3.5 w-3.5" />{" "}
-                <span className="sr-only sm:not-sr-only">Clear</span>
+                <History className="h-4 w-4" aria-hidden />
               </button>
-            )}
+              <button
+                type="button"
+                onClick={() => goToChat(null)}
+                disabled={!user || m.isPending || messages.length === 0}
+                className="grid h-8 w-8 place-items-center rounded-lg border border-border bg-muted text-muted-foreground transition hover:bg-muted/80 disabled:opacity-50 sm:h-auto sm:w-auto sm:flex-1 sm:border-2 sm:px-2.5 sm:py-1.5"
+                title="New chat"
+                aria-label="New chat"
+              >
+                <MessageSquarePlus className="h-4 w-4" aria-hidden />
+              </button>
+            </div>
           </div>
         </div>
       )}
@@ -786,10 +883,10 @@ export function OgChat({
                 </div>
                 <div className="space-y-2">
                   <h2 className="text-lg font-extrabold sm:text-2xl">
-                    Message <span className="text-gradient-brand">OG B0T</span>
+                    Ask me <span className="text-gradient-brand">anything</span>
                   </h2>
                   <p className="text-xs text-muted-foreground sm:text-base">
-                    Ask anything. Private chat is free.
+                    Big or small, I'm happy to help. Private chat is free.
                   </p>
                   <p className="text-xs font-semibold uppercase tracking-[0.2em] text-primary/80">
                     {balance} O.G CA$H left
@@ -802,7 +899,7 @@ export function OgChat({
                       title="Private chat — only you and OG B0T can see this"
                     >
                       <ShieldCheck className="h-3 w-3" />
-                      Private · OG B0T Loner Mode
+                      Private · Ask OG B0T
                     </div>
                     <div className="flex flex-wrap justify-center gap-2">
                       {QUICK_STARTS.map((q) => (
@@ -909,12 +1006,15 @@ export function OgChat({
                       />
                     ) : msg.role === "assistant" ? (
                       <MessageResponse className="prose-sm max-w-none prose-p:my-0.5 prose-p:leading-snug prose-ul:my-0.5 prose-ol:my-0.5 prose-headings:my-0.5 prose-code:text-primary">
-                        {stripMarker(stripSignalTag(msg.content))}
+                        {stripPicture(stripMarker(stripSignalTag(msg.content)))}
                       </MessageResponse>
                     ) : (
                       msg.content
                     )}
                   </MessageContent>
+                  {msg.role === "assistant" && pictureIn(msg.content) && (
+                    <OgPicture id={pictureIn(msg.content)!} />
+                  )}
                   {msg.role === "assistant" && msg.content.includes(DISS_MARKER) && user && (
                     <DissAmbushCard
                       balance={balance}
@@ -1127,13 +1227,13 @@ export function OgChat({
                     ? "Out of O.G CA$H — top up to chat"
                     : attachment
                       ? "Ask about this image…"
-                      : "Message OG B0T…"
+                      : "Ask me anything…"
             }
             disabled={m.isPending || isOut || !user || transcribing}
             maxLength={2000}
             inputMode="text"
             enterKeyHint="send"
-            aria-label="Message OG B0T in Loner Mode"
+            aria-label="Ask OG B0T"
             data-testid="og-loner-composer"
             style={{ touchAction: "manipulation" }}
             className="min-h-10 max-h-32 flex-1 resize-none overflow-y-auto bg-transparent px-2 py-2.5 text-base leading-5 placeholder:text-muted-foreground/70 focus:outline-none disabled:cursor-not-allowed sm:px-2.5 sm:text-[15px]"

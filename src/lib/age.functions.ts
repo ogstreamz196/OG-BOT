@@ -4,7 +4,7 @@ import { cleanBirthday, recordFor } from "./age-mode";
 
 /**
  * A visitor's birthday screen. Nothing is kept: the group goes back to their device, with a signed pass when they're
- * an adult, which the Battle Zone's public pages check (guest-age.server.ts).
+ * an adult, which the 0G F0RUM's public pages check (guest-age.server.ts).
  */
 export const setGuestAge = createServerFn({ method: "POST" })
   .validator((v: { y: number; m: number; d: number; guestId: string }) => {

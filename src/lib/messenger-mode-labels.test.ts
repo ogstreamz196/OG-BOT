@@ -22,14 +22,14 @@ describe("messenger mode labels", () => {
   it("heading + badge always match the underlying mode", () => {
     for (const mode of MODES) {
       const isCommunity = mode === "community";
-      expect(modeHeading(mode)).toBe(isCommunity ? "OG Battle Zone" : "OG B0T Loner Mode");
-      expect(modeBadge(mode)).toContain(isCommunity ? "OG Battle Zone" : "OG B0T Loner Mode");
+      expect(modeHeading(mode)).toBe(isCommunity ? "0G F0RUM" : "Ask OG B0T");
+      expect(modeBadge(mode)).toContain(isCommunity ? "0G F0RUM" : "Ask OG B0T");
     }
   });
 
   it("visible toggle label states the NEXT action (opposite of current mode)", () => {
-    expect(toggleActionLabel("community", false)).toBe("Start Private Mode");
-    expect(toggleActionLabel("loner", false)).toBe("Leave Private Mode");
+    expect(toggleActionLabel("community", false)).toBe("Go to Ask OG B0T");
+    expect(toggleActionLabel("loner", false)).toBe("Go to 0G F0RUM");
   });
 
   it("shows 'Saving…' while a mutation is in flight regardless of mode", () => {
@@ -61,11 +61,7 @@ describe("messenger mode labels", () => {
     );
     // Either imports the helpers, or keeps the exact strings the helpers own.
     const usesHelpers = /from\s+["']@\/lib\/messenger-mode-labels["']/.test(src);
-    const keepsStrings =
-      src.includes("Start Private Mode") &&
-      src.includes("Leave Private Mode") &&
-      src.includes("OG Battle Zone") &&
-      src.includes("OG B0T Loner Mode");
+    const keepsStrings = src.includes("0G F0RUM") && src.includes("Ask OG B0T");
     expect(usesHelpers || keepsStrings).toBe(true);
   });
 });

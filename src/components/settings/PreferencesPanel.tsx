@@ -114,10 +114,10 @@ export function PreferencesPanel() {
 
       {age.savage && (
         <SettingRow
-          label="OG B0T Foul Mouth"
+          label="Savage mode (foul mouth)"
           hint={
             isVip ? (
-              "Let OG B0T swear and go fully savage in replies."
+              "On: OG B0T swears at you. Off: he still insults you, but keeps it clean."
             ) : (
               <>
                 PRO only.{" "}

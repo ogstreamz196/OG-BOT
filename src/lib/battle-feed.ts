@@ -1,4 +1,4 @@
-/** Pure helpers that keep the Battle Zone feed in order (battle-feed.test.ts). */
+/** Pure helpers that keep the 0G F0RUM feed in order (battle-feed.test.ts). */
 type Line = { id: string; created_at: string };
 
 /** How many lines listCommunityMessages returns at most. */

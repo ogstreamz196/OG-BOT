@@ -1,4 +1,4 @@
-// The signed-out home of OG Music (music.ogbot.co.uk). OG Music is a "main shell" sub app: it is meant
+// The signed-out home of Di55 TRACKZ (music.ogbot.co.uk). Di55 TRACKZ is a "main shell" sub app: it is meant
 // to look and feel exactly like the main OG B0T site, just music-only (the Boss, 2026-12-16: "Make
 // music sub app page replicate main music page", and 2026-12-17: make it a proper app with graphics, an
 // exact replica of the main site, trimmed to the music page with the store and the library).
@@ -75,7 +75,7 @@ export function MusicLanding({ app }: { app: SubApp }) {
             className="h-9 w-9 rounded-xl object-cover shadow-glow sm:h-10 sm:w-10"
           />
           <span className="font-display text-lg font-black uppercase tracking-tight sm:text-xl">
-            OG B0T <span className="text-accent">Music</span>
+            0G B0T <span className="text-accent">Di55 TRACKZ</span>
           </span>
         </div>
         <button

@@ -31,7 +31,7 @@ export type CommunityMessage = {
 
 /**
  * Tag messages from paid VIPs (vip role) with their public OG VIP ID so the
- * Battle Zone can crown them. Read-only; a failed lookup just shows no crowns.
+ * 0G F0RUM can crown them. Read-only; a failed lookup just shows no crowns.
  */
 async function withVipBadges<T extends { user_id: string | null }>(
   admin: AdminClient,
@@ -148,7 +148,7 @@ export function awardWithStreak(earned: number, bonus: number, dailySoFar: numbe
 }
 
 /**
- * Keep Battle Zone rewards working when the external judge times out or is
+ * Keep 0G F0RUM rewards working when the external judge times out or is
  * unavailable. This deliberately only detects
  * messages aimed at somebody: profanity on its own and ordinary chat stay at
  * zero. The AI judge can still lift an original line into the higher bands.
@@ -201,7 +201,7 @@ export function calibrateAward(
   return drops[index] ?? 0;
 }
 
-/** Hidden Battle Zone daily ceiling: 2 O.G CA$H (20 tenths) per UTC day. */
+/** Hidden 0G F0RUM daily ceiling: 2 O.G CA$H (20 tenths) per UTC day. */
 export const BATTLE_DAILY_CAP_TENTHS = 20;
 
 /**
@@ -245,7 +245,7 @@ export function streakBonus(days: number): number {
 async function adultsOnly(admin: AdminClient, userId: string): Promise<void> {
   const { ageBand } = await import("@/lib/age.server");
   if ((await ageBand(admin, userId)) !== "adult")
-    throw new Error("The Battle Zone isn't available on this account.");
+    throw new Error("The 0G F0RUM isn't available on this account.");
 }
 
 /** Post a user message to the community + trigger a short OG Bot reply. */
@@ -583,7 +583,7 @@ export const postCommunityMessage = createServerFn({ method: "POST" })
             ...(streakBonusTenths > 0 ? { streak_bonus_date: todayISO() } : {}),
           })
           .eq("user_id", context.userId),
-        // Remember the score so the Battle Zone can crown a roast of the day.
+        // Remember the score so the 0G F0RUM can crown a roast of the day.
         earnedTenths > 0
           ? supabaseAdmin
               .from("community_messages")
@@ -621,7 +621,7 @@ export const getBattleTally = createServerFn({ method: "GET" })
     };
   });
 
-/** The highest-scoring roast of the last 24 hours — crowned in the Battle Zone. */
+/** The highest-scoring roast of the last 24 hours — crowned in the 0G F0RUM. */
 export const getRoastOfTheDay = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async () => {
@@ -696,7 +696,7 @@ export type BattleLeaderboardRow = {
   isMe: boolean;
 };
 
-/** Top roasters ranked by coins won in the Battle Zone. */
+/** Top roasters ranked by coins won in the 0G F0RUM. */
 export const getBattleLeaderboard = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
@@ -746,7 +746,7 @@ async function loadBattleBoard(supabaseAdmin: AdminClient, meId: string | null) 
 }
 
 /**
- * New users only see Battle Zone history from their first roast onwards,
+ * New users only see 0G F0RUM history from their first roast onwards,
  * and never anything before their own personal "clear history".
  */
 async function joinedAt(admin: any, userId: string): Promise<string | null> {
@@ -779,7 +779,7 @@ export const clearMyBattleHistory = createServerFn({ method: "POST" })
   });
 
 /**
- * After sign-up: move the guest's Battle Zone lines onto their new account
+ * After sign-up: move the guest's 0G F0RUM lines onto their new account
  * and carry their guest purse into the battle tally (once per account,
  * atomically in claim_guest_battle) so it can be banked like any other win.
  */
@@ -816,7 +816,7 @@ export const GUEST_MESSAGE_LIMIT = 5;
 /** Visitors need the pass the server gave them with their date of birth; the page's word isn't enough. */
 async function guestAdult(guestId: string, pass: string): Promise<void> {
   const { guestPassOk } = await import("./guest-age.server");
-  if (!guestPassOk(guestId, pass)) throw new Error("The Battle Zone isn't available here.");
+  if (!guestPassOk(guestId, pass)) throw new Error("The 0G F0RUM isn't available here.");
 }
 
 function guestIdSchema(v: unknown): string {
@@ -836,7 +836,7 @@ async function guestSince(admin: any, guestId: string): Promise<string> {
   return data?.created_at ?? new Date(Date.now() + 60_000).toISOString();
 }
 
-/** Public: guest view of the Battle Zone from their first message onward. */
+/** Public: guest view of the 0G F0RUM from their first message onward. */
 export const listGuestBattleMessages = createServerFn({ method: "POST" })
   .validator((d: { guestId: string; pass: string }) => ({
     guestId: guestIdSchema(d?.guestId),
@@ -994,7 +994,7 @@ async function guestPurse(admin: AdminClient, guestId: string): Promise<number> 
   );
 }
 
-/** Public: roast of the day and the top roasters, for the guest Battle Zone. */
+/** Public: roast of the day and the top roasters, for the guest 0G F0RUM. */
 export const getGuestBattleExtras = createServerFn({ method: "POST" })
   .validator((d: { guestId: string; pass: string }) => ({
     guestId: guestIdSchema(d?.guestId),
@@ -1015,7 +1015,7 @@ export const getGuestBattleExtras = createServerFn({ method: "POST" })
   });
 
 /**
- * How long someone counts as still in the Battle Zone after their last line.
+ * How long someone counts as still in the 0G F0RUM after their last line.
  * OG B0T only sees, names and gangs up on people who spoke within this, so a
  * newcomer isn't lumped in with whoever was battling an hour ago.
  */
@@ -1227,7 +1227,7 @@ export const clearCommunityMessages = createServerFn({ method: "POST" })
     return { ok: true as const };
   });
 
-/** Battle Zone safety: users the caller has blocked. */
+/** 0G F0RUM safety: users the caller has blocked. */
 export const listMyCommunityBlocks = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
@@ -1240,7 +1240,7 @@ export const listMyCommunityBlocks = createServerFn({ method: "GET" })
     return { blocked: ((data ?? []) as { blocked_id: string }[]).map((r) => r.blocked_id) };
   });
 
-/** Block a member so their Battle Zone messages are hidden for the caller. */
+/** Block a member so their 0G F0RUM messages are hidden for the caller. */
 export const blockCommunityUser = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .validator((d: { userId: string }) => {
@@ -1258,7 +1258,7 @@ export const blockCommunityUser = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
-/** Report an abusive Battle Zone message; Boss is alerted on Telegram. */
+/** Report an abusive 0G F0RUM message; Boss is alerted on Telegram. */
 export const reportCommunityMessage = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .validator((d: { messageId: string; reason?: string }) => {
@@ -1293,7 +1293,7 @@ export const reportCommunityMessage = createServerFn({ method: "POST" })
     if (!report) return { ok: true };
     const esc = (s: string) =>
       s.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
-    const text = `<b>🚩 Battle Zone report</b>\nFrom: ${esc(msg.display_name || "OG member")}\n“${esc(String(msg.content).slice(0, 300))}”\nReview and remove within 24h if abusive.`;
+    const text = `<b>🚩 0G F0RUM report</b>\nFrom: ${esc(msg.display_name || "OG member")}\n“${esc(String(msg.content).slice(0, 300))}”\nReview and remove within 24h if abusive.`;
     const { alertReport } = await import("@/lib/report-alert.server");
     await alertReport(supabaseAdmin, report.id, text);
     return { ok: true };

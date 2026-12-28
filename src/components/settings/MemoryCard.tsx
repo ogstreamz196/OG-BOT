@@ -46,7 +46,7 @@ export function MemoryCard() {
     >
       <SettingRow
         label="Let OG B0T remember me"
-        hint="Turning this off also wipes what it knows. Battle Zone never sees these."
+        hint="Turning this off also wipes what it knows. 0G F0RUM never sees these."
       >
         <Switch
           aria-label="Let OG B0T remember me"

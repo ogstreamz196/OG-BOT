@@ -1,7 +1,7 @@
 // Tells Boss/admin on Telegram that a member is online. Uses only the account
-// name and the kind of activity (app opened / Battle Zone) — no pages, location
+// name and the kind of activity (app opened / 0G F0RUM) — no pages, location
 // or device data. A database cooldown stops repeat alerts. Members never get
-// these: Battle Zone alerts to every linked member were too noisy.
+// these: 0G F0RUM alerts to every linked member were too noisy.
 import { cached } from "@/lib/server-cache";
 
 const COOLDOWN_MIN = { app: 24 * 60, battle: 30 } as const;
@@ -43,7 +43,7 @@ export async function alertBossPresence(userId: string, kind: "app" | "battle") 
 
     const text =
       kind === "battle"
-        ? `<b>⚔️ ${name} is in Battle Zone</b>\n<a href="https://www.ogbot.co.uk/messenger">Jump in and have some fun!</a>`
+        ? `<b>⚔️ ${name} is in 0G F0RUM</b>\n<a href="https://www.ogbot.co.uk/messenger">Jump in and have some fun!</a>`
         : `<b>🟢 ${name} just opened OG B0T</b>`;
     const chats = [...new Set((bosses ?? []).map((b) => b.telegram_chat_id).filter(Boolean))];
     await Promise.all(

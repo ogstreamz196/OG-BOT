@@ -1,0 +1,16 @@
+{
+  "id": "og-forum",
+  "name": "Ask OG B0T",
+  "shortName": "Ask OG B0T",
+  "appId": "og.bot.forum",
+  "iosBundleId": "uk.co.ogbot.forum",
+  "host": "forum.ogbot.co.uk",
+  "startUrl": "https://ogbot.co.uk/messenger",
+  "userAgentTag": "OGSubApp/og-forum",
+  "accent": "#ef4444",
+  "nativeShell": true,
+  "manifest": "/manifests/og-forum.webmanifest",
+  "version": "1.0.0",
+  "iosShell": false,
+  "versionCode": 1
+}

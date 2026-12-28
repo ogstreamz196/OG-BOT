@@ -17,7 +17,7 @@ const PERKS = [
   ["⚡", "Priority AI", "Fast-lane replies and song writing"],
   ["🪙", "Daily safety net", "10 free O.G CA$H a day if you run low"],
   ["🖼️", "Free image edits", "1 free private-chat edit every 4 hours"],
-  ["👑", "Gold PRO badge", "Stand out in Battle Zone and releases"],
+  ["👑", "Gold PRO badge", "Stand out in 0G F0RUM and releases"],
 ] as const;
 
 function fmt(ms: number) {

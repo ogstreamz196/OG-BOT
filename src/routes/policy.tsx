@@ -61,7 +61,7 @@ function PolicyPage() {
           </h1>
           <p className="max-w-3xl text-lg leading-relaxed text-muted-foreground">
             This policy explains how OG Studio (&quot;we&quot;, &quot;us&quot;) handles information
-            in the OG B0T and OG Music apps and on{" "}
+            in the OG B0T and Di55 TRACKZ apps and on{" "}
             <a
               href="https://ogbot.co.uk"
               className="font-semibold text-primary underline-offset-4 hover:underline"
@@ -116,13 +116,14 @@ function PolicyPage() {
             </p>
             <p>
               <strong className="text-foreground">Messages:</strong> chats you send to the OG B0T
-              assistant and Battle Zone, and messages you send through the Telegram bot if you
-              connect it. In Telegram groups OG B0T has been added to, it reads what&apos;s said so
-              it can answer people who have connected their Telegram to OG B0T. Their messages and
-              its replies are kept with the sender&apos;s first name and Telegram ID for 24 hours,
-              so it can keep up with the cuss battle and slow down anyone spamming, then deleted.
-              Messages from people who haven&apos;t connected are not kept; we only note when OG B0T
-              last asked them to connect, so it asks at most once a day.
+              assistant and 0G F0RUM, and messages you send through the Telegram bot if you connect
+              it. In Telegram groups OG B0T has been added to, it reads what&apos;s said so it can
+              answer people who have connected their Telegram to OG B0T. Their messages and its
+              replies are kept with the sender&apos;s first name and Telegram ID for 24 hours, so it
+              can keep up with the cuss battle and slow down anyone spamming, then deleted. Messages
+              from people who haven&apos;t connected are not kept; we only note when OG B0T last
+              asked them to connect, so it asks at most once a day. The list of your past Ask OG B0T
+              chats is kept only on your own device; you can delete any of them there.
             </p>
             <p>
               <strong className="text-foreground">OG B0T&apos;s memory:</strong> short notes OG B0T

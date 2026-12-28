@@ -67,7 +67,7 @@ type NavItem = {
 const primaryNav: NavItem[] = [
   { title: "Home", url: "/", icon: Home, accent: "from-sky-400/30 to-indigo-500/30" },
   {
-    title: "Music",
+    title: "Di55 TRACKZ",
     url: "/library",
     icon: Disc3,
     badge: "Studio",
@@ -83,7 +83,7 @@ const primaryNav: NavItem[] = [
     savageOnly: true,
   },
   {
-    title: "OG B0T",
+    title: "Ask OG B0T",
     url: "/messenger",
     image: ogBotLogo.small,
     badge: "Live",

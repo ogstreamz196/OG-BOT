@@ -35,6 +35,8 @@ export function BossKpiStrip() {
           .eq("role", "vip"),
         supabase.from("profiles").select("coin_balance").limit(5000),
       ]);
+      const error = [signups, tracks, failed, vips, balances].find((r) => r.error)?.error;
+      if (error) throw error; // a failed reading must never show as 0
       const coins = (balances.data ?? []).reduce(
         (sum, p: { coin_balance: number }) => sum + Number(p.coin_balance ?? 0),
         0,
@@ -75,7 +77,9 @@ export function BossKpiStrip() {
             {kpis.isLoading ? (
               <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
             ) : (
-              (value ?? 0).toLocaleString()
+              (value?.toLocaleString() ?? (
+                <span className="text-sm text-muted-foreground">Couldn't read</span>
+              ))
             )}
           </div>
           {sub && <div className="mt-1 text-xs font-medium text-destructive">{sub}</div>}

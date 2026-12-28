@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { useIsNativeApp } from "@/hooks/use-signals-portal";
 import { APP_CUSS_CARD } from "@/lib/app-cuss-copy";
 import { EditableContent } from "@/components/admin/EditableContent";
-import battleZoneArt from "@/assets/og-bot-battle-zone.webp";
+import battleZoneArt from "@/assets/og-bot-forum.webp";
 import createTrackArt from "@/assets/og-bot-create-track.webp";
 
 type Theme = "roast" | "studio" | "vault";
@@ -44,8 +44,8 @@ export function OgPowers({
       title: native ? APP_CUSS_CARD.title : "Cuss & Destroy",
       body: native
         ? "Trade playful insults in your own private chat, then turn the best ones into a diss track."
-        : "Enter the Battle Zone. Unleash savage disses, brutal comebacks and personalised diss tracks.",
-      cta: native ? APP_CUSS_CARD.cta : "Enter Battle Zone",
+        : "Enter the 0G F0RUM. Unleash savage disses, brutal comebacks and personalised diss tracks.",
+      cta: native ? APP_CUSS_CARD.cta : "Enter 0G F0RUM",
       ctaEmoji: "⚔️",
       onClick: onBattle,
     },
