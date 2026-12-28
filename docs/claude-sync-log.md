@@ -6,10 +6,6 @@ add to it before merging. See `CLAUDE.md` for the routine.
 ## In progress
 
 <!-- One line per open task: who · branch · what · files it touches -->
-- Pocket Claude (GPD4) · claude/profile-email-guard (on top of claude/telegram-link-guard) · **EMAIL-1**, members can't change the email on
-  their own profile (`20261228140000_protect_profile_email.sql`, its check, `profile-email-guard.test.ts`). SQL applied live 28 Dec with the Boss's yes; the branch waits to be merged.
-- Pocket Claude (GPD4) · claude/telegram-link-guard · **TGLINK-1**, members can't write their own Telegram number straight into the database
-  (`docs/proposed-migrations/20261228130000_protect_telegram_link.sql`, its check, `telegram-link-guard.test.ts`). SQL applied live 28 Dec with the Boss's yes; the branch waits to be merged.
 
 
 
@@ -461,6 +457,14 @@ merged work, not open work.
 ## Log
 
 - **2026-12-28 · Pocket Claude (GPD4) · branch `claude/bot-hub`, merged straight in** · Bots page `/bots`: every bot, backup and restore, bot admins by Telegram number. Closed: @name alone linking the Boss. No migration. Left: the Boss confirms @faiyaz196's number, then adds it on the page. Plan: `docs/bot-hub-plan.md`.
+
+### 2026-12-28 · Pocket Claude · Members can't change their own Telegram number or profile email in the database (TGLINK-1, EMAIL-1)
+
+Two guards on `profiles`, applied live by hand on 28 Dec with the Boss's yes and checked in the catalog (read only; no member save tried live):
+`protect_telegram_link` (a member can only unlink their own number) and `protect_profile_email` (only the server changes it). No app code changed, so
+nothing to publish. SQL, undo and checks are in `docs/proposed-migrations`; they're not in drizzle/migrations, so don't add them there. Merged without a
+pull request. Still open: a member without a PRO ID can set their own `referral_code` to any free code; `created_at`, `sign_in_count` and
+`boss_notified_at` are writable too.
 
 ### 2026-12-28 · Pocket Claude · #702 reviewed, and three database steps on the live site
 
