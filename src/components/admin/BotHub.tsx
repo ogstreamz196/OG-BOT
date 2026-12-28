@@ -198,8 +198,21 @@ function BotRow({
           </p>
           <p className={good ? "text-sm text-emerald-500" : "text-sm text-amber-500"}>
             {state}
-            {face.waiting > 0 ? ` · ${face.waiting} waiting` : ""}
+            {face.waiting > 0 && !state.includes("waiting") ? ` · ${face.waiting} waiting` : ""}
           </p>
+          {face.answering && face.readsAllGroupMessages !== null && (
+            <p className="text-xs text-muted-foreground">
+              In groups:{" "}
+              {face.readsAllGroupMessages
+                ? "sees every message"
+                : "sees only commands and replies, unless it's an admin"}
+              {face.canBeAddedToGroups === null
+                ? ""
+                : face.canBeAddedToGroups
+                  ? " · anyone can add it to a group"
+                  : " · can't be added to groups"}
+            </p>
+          )}
         </div>
         {worker && (
           <Switch
@@ -381,14 +394,22 @@ function Remove({ id, name, work }: { id: string; name: string; work: ReturnType
       onSubmit={(e) => {
         e.preventDefault();
         work.mutate({
-          run: () => remove({ data: { id, typedName: typed } }),
+          run: async () => {
+            const { stuck } = await remove({ data: { id, typedName: typed } });
+            if (stuck.length)
+              toast.warning(
+                `${name} couldn't leave ${stuck.join(", ")}. Take it out there in Telegram.`,
+              );
+          },
           done: `${name} removed`,
         });
       }}
     >
       <p className="text-sm">
-        This disconnects {name}, takes it out of its groups and deletes its settings and token here.
-        The bot itself stays in Telegram. Save a backup with tokens first if you may want it back.
+        This disconnects {name}, makes it leave your Telegram groups and deletes its settings and
+        token here. The bot itself isn't deleted from Telegram. Save a backup with tokens first if
+        you may want it back: a restore doesn't put it back in the groups, so you'd add it there
+        again.
       </p>
       <Field label={`Type ${name} to confirm`}>
         <Input value={typed} autoComplete="off" onChange={(e) => setTyped(e.target.value)} />

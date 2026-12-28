@@ -1,11 +1,14 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
 
 const calls = vi.hoisted(() => [] as { token: string; method: string; body: any }[]);
+/** What the pretend Telegram answers, by method, when a test needs something else. */
+const replies = vi.hoisted(() => ({}) as Record<string, any>);
 vi.mock("@/integrations/supabase/client.server", () => ({ supabaseAdmin: {} }));
 vi.mock("./telegram-fleet.server", async (load) => ({
   ...(await load<typeof import("./telegram-fleet.server")>()),
   botApi: async (token: string, method: string, body: unknown) => {
     calls.push({ token, method, body });
+    if (replies[method]) return replies[method];
     if (method === "getMe")
       return { ok: true, result: { id: Number(token.split(":")[0]), username: "made_up_bot" } };
     return { ok: true, result: true };
@@ -15,7 +18,7 @@ import { sealToken } from "./telegram-fleet.server";
 import { backupSchema, withoutSecrets } from "./bot-backup";
 import { isBotAdmin, readBotAdmins, BOT_ADMINS_KEY } from "./bot-admins.server";
 import { forgetCached } from "./server-cache";
-import { makeBackup, removeBot, restoreBackup } from "./bot-hub.server";
+import { expectedHook, makeBackup, readFace, removeBot, restoreBackup } from "./bot-hub.server";
 
 const KEY = "test-key";
 const TOKEN = "111111:madeUpTokenForTestsOnly_abcdef";
@@ -91,6 +94,7 @@ const put = (db: any, backup: any, passphrase: string | null, apply = true) =>
 
 beforeEach(() => {
   calls.length = 0;
+  for (const k of Object.keys(replies)) delete replies[k];
   forgetCached(BOT_ADMINS_KEY);
 });
 
@@ -132,7 +136,7 @@ describe("bots backup", () => {
     await removeBot(db, ID, "Helper", KEY);
     expect(db.tables.telegram_worker_bots).toEqual([]);
     expect(db.tables.telegram_managed_groups[0].active_workers).toEqual(["trade"]);
-    expect(calls.map((c) => c.method)).toEqual(["deleteWebhook"]);
+    expect(calls.map((c) => c.method)).toEqual(["deleteWebhook", "leaveChat"]);
     expect((await put(db, b, null)).problems[0]).toContain("add it with its token");
     const r = await put(db, b, PASS);
     expect(r.problems).toEqual([]);
@@ -163,6 +167,76 @@ test("a bot is only removed when its name is typed exactly", async () => {
   await expect(removeBot(db, ID, "helper", KEY)).rejects.toThrow("nothing was removed");
   expect(db.tables.telegram_worker_bots).toHaveLength(1);
   expect(calls).toEqual([]);
+});
+
+describe("leaving groups on removal", () => {
+  const other = { chat_id: -100777, chat_title: "Quiet group", active_workers: ["trade"] };
+  test("it leaves every managed group, even one it was switched off in", async () => {
+    const db = await seeded();
+    db.tables.telegram_managed_groups.push({ ...other });
+    expect((await removeBot(db, ID, "Helper", KEY)).stuck).toEqual([]);
+    expect(calls.filter((c) => c.method === "leaveChat").map((c) => c.body.chat_id)).toEqual([
+      -100123456, -100777,
+    ]);
+    expect(db.tables.telegram_managed_groups[1].active_workers).toEqual(["trade"]);
+  });
+  test("a group it isn't in is no problem", async () => {
+    replies.leaveChat = {
+      ok: false,
+      description: "Forbidden: bot is not a member of the supergroup chat",
+    };
+    expect((await removeBot(await seeded(), ID, "Helper", KEY)).stuck).toEqual([]);
+  });
+  test("a group it couldn't leave is named, and the bot is still removed", async () => {
+    replies.leaveChat = { ok: false, description: "Too Many Requests: retry after 5" };
+    const db = await seeded();
+    expect((await removeBot(db, ID, "Helper", KEY)).stuck).toEqual(["Test group"]);
+    expect(db.tables.telegram_worker_bots).toEqual([]);
+  });
+  test("when the groups can't be read, the bot isn't even disconnected", async () => {
+    const db = await seeded();
+    const from = db.from;
+    db.from = (t: string) =>
+      t === "telegram_managed_groups"
+        ? { select: async () => ({ data: null, error: { message: "down" } }) }
+        : from(t);
+    await expect(removeBot(db, ID, "Helper", KEY)).rejects.toThrow("nothing was removed");
+    expect(calls).toEqual([]);
+  });
+});
+
+describe("what a bot's card says", () => {
+  const face = (hook: any, me: any = {}) =>
+    readFace(
+      async (m) => ({
+        ok: true,
+        result: m === "getMe" ? { username: "b", ...me } : m === "getWebhookInfo" ? hook : {},
+      }),
+      expectedHook(ID),
+    );
+  const url = `https://ogbot.co.uk/api/public/worker-bots/${ID}`;
+  test("working only when Telegram really delivers to us", async () => {
+    expect((await face({ url })).problem).toBeNull();
+    expect((await face({ url: "" })).problem).toContain("Not connected");
+    expect((await face({ url: "https://elsewhere.test/x" })).problem).toContain("somewhere else");
+    expect((await face({ url, allowed_updates: ["message"] })).problem).toContain("message types");
+    expect((await face({ url, pending_update_count: 30 })).problem).toContain("30 messages");
+  });
+  test("a failed delivery shows while it's recent, not for ever", async () => {
+    const at = (minutes: number) => ({
+      url,
+      last_error_date: Math.floor(Date.now() / 1000) - minutes * 60,
+      last_error_message: "Connection timed out",
+    });
+    expect((await face(at(5))).problem).toContain("Connection timed out");
+    expect((await face(at(120))).problem).toBeNull();
+  });
+  test("the group settings are Telegram's, and unknown stays unknown", async () => {
+    expect(
+      await face({ url }, { can_read_all_group_messages: false, can_join_groups: true }),
+    ).toMatchObject({ readsAllGroupMessages: false, canBeAddedToGroups: true });
+    expect((await face({ url })).readsAllGroupMessages).toBeNull();
+  });
 });
 
 describe("bot admins", () => {

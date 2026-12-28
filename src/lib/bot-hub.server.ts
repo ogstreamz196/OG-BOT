@@ -7,6 +7,15 @@ import {
   type BotBackup,
   type LiveBot,
 } from "./bot-backup";
+import {
+  FLEET_UPDATES,
+  MAIN_UPDATES,
+  MAIN_WEBHOOK,
+  TRADE_WEBHOOK,
+  WORKER_UPDATES,
+  webhookProblem,
+  workerWebhook,
+} from "./webhook-keeper.server";
 
 type Admin = any;
 type Reply<T = any> = { ok: boolean; result?: T; description?: string } | null;
@@ -14,7 +23,6 @@ export type Call = (method: string, body: Record<string, unknown>) => Promise<Re
 
 const WORKERS = "telegram_worker_bots";
 const GROUPS = "telegram_managed_groups";
-const UPDATES = ["message", "my_chat_member", "callback_query"];
 const FIELDS = "id,bot_id,name,username,role,instructions,enabled,webhook_connected";
 
 export async function liveBots(admin: Admin): Promise<(LiveBot & { connected: boolean })[]> {
@@ -53,11 +61,30 @@ export type BotFace = {
   description: string;
   waiting: number;
   problem: string | null;
+  /** Telegram's own group settings for the bot. Null when Telegram didn't say. */
+  readsAllGroupMessages: boolean | null;
+  canBeAddedToGroups: boolean | null;
 };
+/** Where a bot's messages should go, as the 15-minute webhook check expects. */
+type Expected = { url: string; updates: string[] };
+export const expectedHook = (bot: string): Expected =>
+  bot === "main"
+    ? { url: MAIN_WEBHOOK, updates: MAIN_UPDATES }
+    : bot === "trade"
+      ? { url: TRADE_WEBHOOK, updates: WORKER_UPDATES }
+      : { url: workerWebhook(bot), updates: FLEET_UPDATES };
 
-/** What Telegram says about a bot now. Reads only. */
-export async function readFace(call: Call | null): Promise<BotFace> {
-  const none = { answering: false, username: null, about: "", description: "", waiting: 0 };
+/** What Telegram says about a bot now, judged by the same rule as the 15-minute check. Reads only. */
+export async function readFace(call: Call | null, expected: Expected): Promise<BotFace> {
+  const none = {
+    answering: false,
+    username: null,
+    about: "",
+    description: "",
+    waiting: 0,
+    readsAllGroupMessages: null,
+    canBeAddedToGroups: null,
+  };
   if (!call) return { ...none, problem: "Not set up on the server" };
   const [me, hook, about, description] = await Promise.all(
     ["getMe", "getWebhookInfo", "getMyShortDescription", "getMyDescription"].map((m) =>
@@ -65,6 +92,7 @@ export async function readFace(call: Call | null): Promise<BotFace> {
     ),
   );
   if (!me?.ok) return { ...none, problem: me?.description ?? "Telegram didn't answer" };
+  const trouble = hook?.ok ? webhookProblem(hook.result, expected) : null;
   return {
     answering: true,
     username: me.result?.username ?? null,
@@ -73,25 +101,42 @@ export async function readFace(call: Call | null): Promise<BotFace> {
     waiting: hook?.result?.pending_update_count ?? 0,
     problem: !hook?.ok
       ? "Couldn't check its connection"
-      : hook.result?.url
-        ? null
-        : "Not connected: it gets no messages",
+      : !hook.result?.url
+        ? "Not connected: it gets no messages"
+        : trouble && `Connection trouble: ${trouble}`,
+    readsAllGroupMessages: me.result?.can_read_all_group_messages ?? null,
+    canBeAddedToGroups: me.result?.can_join_groups ?? null,
   };
 }
 
-/** Takes a bot out for good: Telegram first, then its groups, then the row. The typed name must match. */
+/** Telegram's ways of saying the bot isn't in that group (any more). */
+const NOT_THERE =
+  /not a member|was kicked|chat not found|chat was deleted|group chat was upgraded/i;
+
+/**
+ * Takes a bot out for good: disconnected, out of its Telegram groups, then the row. The typed name
+ * must match. `stuck` names the groups it couldn't leave, so they can be put right by hand.
+ */
 export async function removeBot(admin: Admin, id: string, typed: string, key: string) {
   const { data: bot } = await admin.from(WORKERS).select("id,name").eq("id", id).maybeSingle();
   if (!bot) throw new Error("That bot is already gone");
   if (typed.trim() !== bot.name) throw new Error("The name doesn't match, so nothing was removed");
   const call = await callerFor(admin, id, key).catch(() => null);
-  const off = await call?.("deleteWebhook", { drop_pending_updates: false });
   const { data: groups, error: groupsError } = await admin
     .from(GROUPS)
-    .select("chat_id,active_workers");
+    .select("chat_id,chat_title,active_workers");
   if (groupsError) throw new Error("Couldn't read its groups, so nothing was removed");
+  const off = await call?.("deleteWebhook", { drop_pending_updates: false }).catch(() => null);
+  const stuck: string[] = [];
   for (const g of groups ?? []) {
-    if (!(g.active_workers ?? []).includes(id)) continue;
+    const active = (g.active_workers ?? []).includes(id);
+    // It can still sit in a group it was switched off in, so every managed group is tried.
+    if (active || off?.ok) {
+      const left = await call?.("leaveChat", { chat_id: g.chat_id }).catch(() => null);
+      if (!left?.ok && !NOT_THERE.test(left?.description ?? ""))
+        stuck.push(g.chat_title || String(g.chat_id));
+    }
+    if (!active) continue;
     const { error } = await admin.rpc("set_telegram_worker", {
       p_chat: g.chat_id,
       p_worker: id,
@@ -101,7 +146,7 @@ export async function removeBot(admin: Admin, id: string, typed: string, key: st
   }
   const { error } = await admin.from(WORKERS).delete().eq("id", id);
   if (error) throw new Error("Its settings couldn't be removed. Try again.");
-  return { name: bot.name as string, disconnected: !!off?.ok };
+  return { name: bot.name as string, disconnected: !!off?.ok, stuck };
 }
 
 /** Everything the backup file holds. Tokens only when there's a passphrase, and only locked with it. */
@@ -205,7 +250,7 @@ export async function restoreBackup(
       const hook = await f.botApi(token, "setWebhook", {
         url: `https://ogbot.co.uk/api/public/worker-bots/${b.id}`,
         secret_token: f.fleetSecret(b.id, opts.key),
-        allowed_updates: UPDATES,
+        allowed_updates: FLEET_UPDATES,
       });
       await admin.from(WORKERS).update({ webhook_connected: hook.ok }).eq("id", b.id);
       if (!hook.ok) problems.push(`${b.name}: added, but not connected. Press Reconnect.`);

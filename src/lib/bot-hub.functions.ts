@@ -26,12 +26,15 @@ export const getBotHub = createServerFn({ method: "GET" })
         () => true,
         () => false,
       ),
-      hub.callerFor(admin, "main", key()).then(hub.readFace),
-      hub.callerFor(admin, "trade", key()).then(hub.readFace),
+      hub.callerFor(admin, "main", key()).then((c) => hub.readFace(c, hub.expectedHook("main"))),
+      hub.callerFor(admin, "trade", key()).then((c) => hub.readFace(c, hub.expectedHook("trade"))),
     ]);
     const faces = await Promise.all(
       workers.map(async (w) =>
-        hub.readFace(await hub.callerFor(admin, w.id, key()).catch(() => null)),
+        hub.readFace(
+          await hub.callerFor(admin, w.id, key()).catch(() => null),
+          hub.expectedHook(w.id),
+        ),
       ),
     );
     return {

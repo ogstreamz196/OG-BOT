@@ -20,10 +20,10 @@ other apps run. The page says so.
 NOTIFY-1's two PC bots are listed as "planned". Their tokens stay on their own PC, so they'd show as bots run elsewhere.
 
 **Gemini notes (28 Dec 2026):** none existed, so the owner had them started in the private Gemini Notebook. Its advice was checked against
-this code and Telegram's pages. Proposed, not built, in this order:
+this code and Telegram's pages. Built 28 Dec on `claude/bot-hub` (owner: "Build them"), not published yet:
 
-1. The card says "Working" for any connection address (`readFace`). Show what `webhookProblem` finds: wrong address, missing types, failed deliveries.
-2. `removeBot` leaves the bot sitting in its Telegram groups. Call `leaveChat` for each first.
-3. Show `can_read_all_group_messages` and `can_join_groups` from `getMe`; switches later with `setMySettings` (Bot API 10.5).
+1. The card uses the 15-minute check's own rule (`webhookProblem`): wrong address, missing types, recent failed deliveries, a queue.
+2. `removeBot` makes the bot leave every managed group, names any it couldn't leave, and reads the groups before disconnecting anything.
+3. The card shows Telegram's two group settings from `getMe`. Read only; switches could come later with `setMySettings` (Bot API 10.5).
 
 Skipped: new webhook secret per token (a leaked token doesn't reveal it), default admin rights, command menus for every bot.
