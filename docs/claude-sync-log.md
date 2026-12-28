@@ -457,6 +457,8 @@ merged work, not open work.
 
 ## Log
 
+- **2026-12-28 · Pocket Claude (GPD4) · branch `claude/bot-hub`, merged straight in** · Bots page `/bots`: every bot, backup and restore, bot admins by Telegram number. Closed: @name alone linking the Boss. No migration. Left: the Boss confirms @faiyaz196's number, then adds it on the page. Plan: `docs/bot-hub-plan.md`.
+
 ### 2026-12-28 · Claude (Control Center) · Boss dashboard says what needs the Boss
 - The Boss: "check the other four on screen, then merge all six". `admin.index.tsx` and `BossOverview.tsx`: one sentence on top, and a number that can't be read says
   "Couldn't read", never 0. Checked in Chrome with made-up data (phone and computer), types and tests. No migration. Merged straight into `lovable-sync`, no PR number.
