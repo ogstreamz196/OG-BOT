@@ -6,8 +6,6 @@ add to it before merging. See `CLAUDE.md` for the routine.
 ## In progress
 
 <!-- One line per open task: who · branch · what · files it touches -->
-- Pocket Claude (GPD4) · claude/referral-code-guard · **RCODE-1**, members can't change their own referral code in the database
-  (`docs/proposed-migrations/20261228150000_protect_referral_code.sql`, its check, `referral-code-guard.test.ts`). SQL waits for the Boss's yes.
 
 
 
@@ -459,6 +457,13 @@ merged work, not open work.
 ## Log
 
 - **2026-12-28 · Pocket Claude (GPD4) · branch `claude/bot-hub`, merged straight in** · Bots page `/bots`: every bot, backup and restore, bot admins by Telegram number. Closed: @name alone linking the Boss. No migration. Left: the Boss confirms @faiyaz196's number, then adds it on the page. Plan: `docs/bot-hub-plan.md`.
+
+### 2026-12-28 · Pocket Claude · Members can't change their own referral code in the database (RCODE-1)
+
+A third guard on `profiles`, `protect_referral_code`, applied live by hand with the Boss's yes and checked in the catalog (read only; no member save
+tried live). A PRO ID still becomes the code, also when a PRO member changes their username. No app code changed, so nothing to publish. SQL, undo and
+check are in `docs/proposed-migrations`, not in drizzle/migrations: don't add them there. Merged without a pull request. Still open, minor: members can
+write their own `created_at`, `sign_in_count` and `boss_notified_at`.
 
 ### 2026-12-28 · Pocket Claude · Members can't change their own Telegram number or profile email in the database (TGLINK-1, EMAIL-1)
 

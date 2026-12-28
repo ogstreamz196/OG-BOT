@@ -1,4 +1,4 @@
--- RCODE-1. WAITING FOR THE OWNER'S YES. Kept out of supabase/migrations so nothing applies it before then.
+-- RCODE-1. APPLIED LIVE 28 Dec 2026 with the owner's yes (query_database). Do not add it to supabase/migrations or drizzle/migrations: it is already there.
 -- Targets public on Lovable Cloud. For the hub, run the same text with public. changed to og_bot.
 --
 -- Why: "Users update own profile" lets a signed-in member write any column of their own row, so one without a PRO ID
