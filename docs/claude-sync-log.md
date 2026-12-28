@@ -6,6 +6,7 @@ add to it before merging. See `CLAUDE.md` for the routine.
 ## In progress
 
 <!-- One line per open task: who · branch · what · files it touches -->
+- Codex · codex/report-alert-retry · CODEX-3 Battle Zone report retries (community.functions, report-alert.server, sports-guide-reminders, hub/13).
 
 - Pocket Claude (GPD4) · **2026-12-28** · `claude/bot-hub` · Bots page `/bots`, backup and restore, bot admins by Telegram ID (plan: `docs/bot-hub-plan.md`) · telegram-fleet*, webhook.ts sign-in part only, new files
 

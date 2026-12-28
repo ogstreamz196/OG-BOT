@@ -139,8 +139,12 @@ export const Route = createFileRoute("/api/public/sports-guide-reminders")({
         } catch (e) {
           console.error("[vip] expiry reminders failed", e);
         }
-        // Insult videos, once an hour: refund orders that waited too long, and finish clearing deleted accounts' files.
+        // Hourly housekeeping for failed Battle Zone alerts and overdue videos.
         const { cached } = await import("@/lib/server-cache");
+        await cached("report-alerts", 3_600_000, async () => {
+          const { retryReportAlerts } = await import("@/lib/report-alert.server");
+          await retryReportAlerts(supabaseAdmin);
+        }).catch(() => console.error("[reports] retry failed"));
         const videos = await cached("video-housekeeping", 3_600_000, async () => {
           const v = await import("@/lib/insult-video.server");
           return {
