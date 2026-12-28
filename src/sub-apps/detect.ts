@@ -84,7 +84,7 @@ export function musicAppRedirect(
 }
 
 /**
- * A main-look sub app (features.mainShell, OG Music) on its own address: a page it doesn't have (Home,
+ * A main-look sub app (features.mainShell, Di55 TRACKZ) on its own address: a page it doesn't have (Home,
  * OG B0T, Earnings...) opens on ogbot.co.uk, like moving between OG B0T's modules. Its "/" and previews
  * stay inside. Pure: the address to go to, or null.
  */

@@ -18,6 +18,7 @@ import {
 } from "./openrouter-models.server";
 import { envKey as readKey } from "@/lib/key-names";
 import { foulLevelNote } from "./foul-level";
+import { localForMembers } from "./local-switch.server";
 import { localFoulTiming, startLocalFoul, type LocalFoulRun } from "./local-foul.server";
 
 export type AiChatTarget = {
@@ -380,8 +381,12 @@ export type AiChatOpts = {
   foulMouth?: boolean;
   /** How savage Foul Mouth goes for the person being answered (1..4, foul-level.ts). */
   foulLevel?: number;
-  /** Only the Boss's Intel, never an online model (past the online models' hourly limit). */
-  localOnly?: boolean;
+  /**
+   * The Boss's own verified chat: it may always use the Intel. Members get it only while the Boss's switch is on
+   * (local-switch.server.ts), else the online models with the same script, voice and slang. Never set this from
+   * anything a page sends.
+   */
+  owner?: boolean;
   /** Never the Intel: the reply rests on live data, or isn't in English. */
   onlineOnly?: boolean;
   /** OG Bot chat: judge how hard the latest message is before picking a model. */
@@ -590,7 +595,7 @@ export function cleanForTvHelp(
 const WANTS_SOMETHING =
   /\?|\b(how|why|what|whats|when|where|which|who|help|explain|write|make|create|give|show|send|find|open|check|set|turn|fix|cancel|buy|pay|song|track|lyrics?|signal|trade|coins?|balance|account|refund|subscription|pro|vip)\b/i;
 
-/** Foul Mouth on the Boss's Intel first (local-foul.server.ts): cussing, not real questions, which it's too small for. */
+/** The Boss's own Foul Mouth on their Intel first (local-foul.server.ts): cussing, not real questions, which it's too small for. */
 async function localFoulRun(
   body: Record<string, unknown>,
   opts: AiChatOpts,
@@ -601,6 +606,8 @@ async function localFoulRun(
   // Outside a battle, anything they want answered or done goes to the online models, which know the
   // app and their account; the Intel takes the cussing and the chat.
   if (!battle && (messageTier(text) !== "banter" || WANTS_SOMETHING.test(text))) return null;
+  // The switch is only looked up where the Intel is connected at all.
+  if (!opts.owner && process.env.OG_LOCAL_AI_URL && !(await localForMembers())) return null;
   return startLocalFoul(body, opts.foulLevel ?? 1);
 }
 
@@ -630,11 +637,6 @@ export async function fetchAiChat(
       provider: "intel" as const,
     };
   };
-  if (opts.localOnly) {
-    const text = await local?.reply;
-    if (text) return fromIntel(text);
-    throw new Error("The Intel isn't answering right now.");
-  }
   if (!local) return cloudAiChat(withFoulLevel(body, opts), affinity, opts);
   // The Intel has a head start; after that the online models race it, and the first good answer wins.
   const early = await Promise.race([

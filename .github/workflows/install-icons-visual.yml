@@ -56,7 +56,7 @@ jobs:
           <!doctype html><html lang="en"><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>Web install icon comparison</title><link rel="icon" href="/favicon.png"><style>
           *{box-sizing:border-box}body{margin:0;background:#0b0e15;color:#e8edf4;font-family:system-ui,sans-serif;padding:16px}h1{font-size:clamp(20px,3vw,28px);margin:0 0 4px}p{color:#a9b5c2;font-size:13px;margin:4px 0 16px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px;max-width:1100px;margin:auto}article{min-width:0;border:1px solid #3a4757;border-radius:16px;padding:12px;background:#151c26}h2{font-size:17px;margin:0 0 12px}.samples{display:flex;flex-wrap:wrap;align-items:end;gap:10px}figure{margin:0;display:grid;gap:4px;justify-items:center}figcaption{font-size:10px;color:#a9b5c2}img{display:block;object-fit:contain}.circle{border-radius:50%}.square{border-radius:22%}.samples+.samples{margin-top:12px;border-top:1px solid #2b3543;padding-top:12px}
           </style></head><body><h1>OG B0T original mascot install marks</h1><p>Actual shipped PNGs · desktop, phone and platform masks · 192 / 64 / 32 / 16 px</p><main class="grid"></main><script>
-          for(const [name,dir,fav] of [["OG B0T","/icons","/favicon.png"],["OG B0T Music","/icons/music","/icons/music/favicon.png"],["OG B0T Signals","/icons/signals","/icons/signals/favicon.png"]]){
+          for(const [name,dir,fav] of [["OG B0T","/icons","/favicon.png"],["0G B0T - Di55 TRACKZ","/icons/music","/icons/music/favicon.png"],["OG B0T Signals","/icons/signals","/icons/signals/favicon.png"]]){
             const article=document.createElement("article");article.innerHTML="<h2>"+name+"</h2>";
             for(const row of [[[dir+"/icon-192.png",192,"192",""],[fav,64,"64",""],[fav,32,"32",""],[fav,16,"16",""]],[[dir+"/icon-maskable-192.png",96,"Circle","circle"],[dir+"/icon-maskable-192.png",96,"Squircle","square"],[dir+"/apple-touch-icon.png",64,"Apple","square"]]]){
               const section=document.createElement("div");section.className="samples";
@@ -71,7 +71,7 @@ jobs:
           <!doctype html><html lang="en"><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>Original mascot restoration comparison</title><link rel="icon" href="/favicon.png"><style>
           *{box-sizing:border-box}body{margin:0;padding:16px;font:15px system-ui,sans-serif;color:#e8edf4;background:#0b0e15}main{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px;max-width:1200px;margin:auto}article{border:1px solid #3a4757;border-radius:12px;padding:12px;background:#151c26}h1{font-size:24px}h2{font-size:17px;margin:0 0 12px}.row{display:flex;gap:8px;flex-wrap:wrap}figure{margin:0;display:grid;gap:4px;justify-items:center}img{width:90px;height:90px;object-fit:contain;display:block}figcaption{font-size:11px;color:#c6d1dc}
           </style></head><body><h1>Original OG B0T artwork restored</h1><main></main><script>
-          for(const [name,prior,now] of [["OG B0T","hub","/icons/icon-192.png"],["OG B0T Music","music","/icons/music/icon-192.png"],["OG B0T Signals","signals","/icons/signals/icon-192.png"]]){
+          for(const [name,prior,now] of [["OG B0T","hub","/icons/icon-192.png"],["0G B0T - Di55 TRACKZ","music","/icons/music/icon-192.png"],["OG B0T Signals","signals","/icons/signals/icon-192.png"]]){
             const article=document.createElement("article");article.innerHTML="<h2>"+name+"</h2><div class=row></div>";
             for(const [label,src] of [["Original","/icon-comparison-fixture/original.png"],["Prior replacement","/icon-comparison-fixture/prior-"+prior+".png"],["Restored",now]]){
               const fig=document.createElement("figure"),i=document.createElement("img"),c=document.createElement("figcaption");i.src=src;i.alt=name+" "+label;c.textContent=label;fig.append(i,c);article.querySelector(".row").append(fig);
@@ -95,7 +95,7 @@ jobs:
           const origin="http://127.0.0.1:8080";
           const apps=[
             ["OG B0T","OG B0T","/","/manifest.webmanifest",undefined,"/icons","/favicon.png","#0a0a1a"],
-            ["OG B0T Music","OG Music","/library","/manifests/og-music.webmanifest","/library?app=og-music","/icons/music","/icons/music/favicon.png","#0a0a0a"],
+            ["0G B0T - Di55 TRACKZ","Di55 TRACKZ","/library","/manifests/og-music.webmanifest","/library?app=og-music","/icons/music","/icons/music/favicon.png","#0a0a0a"],
             ["OG B0T Signals","OG Signals","/signals","/manifests/og-signals.webmanifest","/signals?app=og-signals","/icons/signals","/icons/signals/favicon.png","#0a0a0a"]
           ];
           const browser=await chromium.launch();

@@ -1,9 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
-import { Capacitor } from "@capacitor/core";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useAuth } from "@/hooks/use-auth";
-import { currentSubApp } from "@/sub-apps/current";
+import { cleanOnlyApp, currentSubApp } from "@/sub-apps/current";
 import { bandFromMeta, bandOf, savageAllowed, type AgeBand, type AgeRecord } from "@/lib/age-mode";
 import { mySavagePass } from "@/lib/savage-pass.functions";
 
@@ -25,7 +24,7 @@ function readGuest(): unknown {
   }
 }
 
-/** The server's pass that lets this visitor into the Battle Zone, or null. Made for one visitor id, for 90 days. */
+/** The server's pass that lets this visitor into the 0G F0RUM, or null. Made for one visitor id, for 90 days. */
 export function guestAdultPass(): string | null {
   const g = readGuest() as { adult?: unknown; pass?: unknown; id?: unknown } | null;
   try {
@@ -66,7 +65,7 @@ export function useAge() {
   useEffect(() => {
     const read = () => setLocal(guestBand());
     read();
-    setPhone(Capacitor.isNativePlatform());
+    setPhone(cleanOnlyApp());
     setMainApp(!currentSubApp());
     setReady(true);
     window.addEventListener(CHANGED, read);
@@ -82,9 +81,9 @@ export function useAge() {
     /** False while it isn't known yet: show nothing 18+ until then. */
     ready: ready && !loading,
     phone,
-    /** Chat and the Battle Zone: 18+ on the website only. */
+    /** Chat and the 0G F0RUM: 18+ on the website only. */
     savage: ready && savageAllowed(band, phone),
-    /** Songs: 18+ too, except in OG BOT's own phone app (OG Music and Roast Tracks are rated for it). */
+    /** Songs: 18+ too, except in OG BOT's own phone app (Di55 TRACKZ and Roast Tracks are rated for it). */
     explicitSongs: ready && savageAllowed(band, phone && mainApp),
   };
 }

@@ -1,5 +1,6 @@
 // Foul Mouth from the Boss's own Intel (the Boss, 2026-12-26: "wire up a model on my intel to take over ogbot foul
 // mouth everywhere … let intel take over when online", "no usage restriction because its on my local storage").
+// Members get it while the Boss's switch is on (local-switch.server.ts, in the Boss's messenger).
 // The model runs in Ollama on that PC. It costs nothing, so nothing here is capped or charged. When it's off, busy,
 // slow or gives a bad answer, the online models answer as before. Off unless OG_LOCAL_AI_URL is set (site.env).
 import { clampFoulLevel, endCleanly, localFoulPrompt, localReplyOk } from "./foul-level";

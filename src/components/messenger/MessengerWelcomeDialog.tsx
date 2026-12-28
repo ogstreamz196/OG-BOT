@@ -111,9 +111,9 @@ export function MessengerWelcomeDialog({
               )}
             </span>
             <span className="min-w-0">
-              <span className="block text-xs font-black uppercase sm:text-base">Private chat</span>
+              <span className="block text-xs font-black uppercase sm:text-base">Q&amp;A</span>
               <span className="block text-pretty text-xs leading-snug text-muted-foreground sm:text-sm">
-                Just you &amp; OG B0T. Nobody else sees a word.
+                Ask him anything, just you two. He answers, and insults you as he goes.
               </span>
             </span>
           </button>
@@ -135,9 +135,7 @@ export function MessengerWelcomeDialog({
               )}
             </span>
             <span className="min-w-0">
-              <span className="block text-xs font-black uppercase sm:text-base">
-                OG Battle Zone
-              </span>
+              <span className="block text-xs font-black uppercase sm:text-base">0G F0RUM</span>
               <span className="block text-pretty text-xs leading-snug text-muted-foreground sm:text-sm">
                 Everyone vs OG B0T — see if you can win a cuss battle.
               </span>
@@ -148,7 +146,7 @@ export function MessengerWelcomeDialog({
         <p className="text-center text-[0.7rem] leading-tight text-muted-foreground/80 sm:text-xs">
           You&apos;re currently set to{" "}
           <span className="font-semibold text-foreground">
-            {currentMode === "community" ? "OG Battle Zone" : "Private chat"}
+            {currentMode === "community" ? "0G F0RUM" : "Q&A"}
           </span>
           .
         </p>

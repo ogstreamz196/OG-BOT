@@ -39,7 +39,7 @@ const TONES: Record<Tone, { ring: string; eyebrow: string; cta: string; glow: st
 };
 
 /**
- * One of the modes on the landing page and members' home (Battle Zone, Music
+ * One of the modes on the landing page and members' home (0G F0RUM, Music
  * Hub, Sports Guide, OG Signals, OG Carrom). Both cards share the same
  * square artwork, spacing and button placement; the button's stretched hit
  * area makes the whole card one tap target.

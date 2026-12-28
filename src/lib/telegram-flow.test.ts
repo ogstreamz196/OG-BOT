@@ -212,7 +212,7 @@ vi.mock("@/lib/trade-signal-tracker.server", () => ({ recordSignal }));
 vi.mock("@/lib/ai-endpoint.server", () => ({
   aiChatTarget: () => ({}),
   liveFactsMessage: (_r: string, t: string) => t,
-  // Battle replies (Battle Zone style) come through fetchAiChat.
+  // Battle replies (0G F0RUM style) come through fetchAiChat.
   fetchAiChat: async (
     req: { messages: { role: string; content: string }[] },
     _id: string,
@@ -751,7 +751,7 @@ describe("telegram bot flow", () => {
       expect(inserts.filter((i) => i.table === "og_messages")).toHaveLength(0);
     });
 
-    test("replies and @mentions are a Battle Zone roast battle", async () => {
+    test("replies and @mentions are a 0G F0RUM roast battle", async () => {
       const asked = nextId;
       await inGroup("you're mid", { reply_to: { text: "Arsenal by two, easy.", fromBot: true } });
       expect(ai.requests).toHaveLength(0); // not the /og question path

@@ -1,5 +1,5 @@
 // A visitor without an account has no saved age, so the server hands them a signed pass when they give an adult date of
-// birth. The Battle Zone's public pages ask for that pass, not for the page's word that they're 18+.
+// birth. The 0G F0RUM's public pages ask for that pass, not for the page's word that they're 18+.
 import { createHmac, timingSafeEqual } from "crypto";
 
 export const GUEST_PASS_MS = 90 * 86_400_000;

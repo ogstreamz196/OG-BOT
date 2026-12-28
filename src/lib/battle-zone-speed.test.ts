@@ -19,7 +19,7 @@ afterEach(() => {
   aiTiming.freeHedgeMs = 9_000;
 });
 
-describe("Battle Zone clapbacks", () => {
+describe("0G F0RUM clapbacks", () => {
   it("a slow swearing model doesn't hold the reply up: the fast free models race in", async () => {
     process.env.OPENROUTER_API_KEY = "a";
     process.env.GROQ_API_KEY = "q";

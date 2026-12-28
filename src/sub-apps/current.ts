@@ -41,6 +41,11 @@ export function hasMainShell(app: SubApp): boolean {
   return !!app.features.mainShell && !Capacitor.isNativePlatform();
 }
 
+/** Whether the phone app's clean-only rule applies: every phone app but the 0G F0RUM's (features.sitePersona). */
+export function cleanOnlyApp(): boolean {
+  return Capacitor.isNativePlatform() && !currentSubApp()?.features.sitePersona;
+}
+
 /** The current sub app for a component (it doesn't change while the page is open). */
 export function useSubApp(): SubApp | null {
   return useMemo(() => currentSubApp(), []);

@@ -237,7 +237,8 @@ async function videoFiles(admin: any, user: string): Promise<string[]> {
 }
 
 async function removeVideos(admin: any, user: string): Promise<void> {
-  const files = await videoFiles(admin, user);
+  const { pictureFiles } = await import("./og-picture.server");
+  const files = [...(await videoFiles(admin, user)), ...(await pictureFiles(admin, user))];
   for (let i = 0; i < files.length; i += 500) {
     const { error } = await store(admin).remove(files.slice(i, i + 500));
     if (error) throw new Error("The videos couldn't be removed.");
@@ -249,9 +250,12 @@ async function removeVideos(admin: any, user: string): Promise<void> {
  * left before that, so files that can't be removed now are removed by the timed job (finishForgetting).
  */
 export async function deleteAccountAndVideos(admin: any, user: string): Promise<void> {
-  const files = await videoFiles(admin, user).catch(() => {
-    throw new Error("The account couldn't be deleted just now. Nothing was removed. Try again.");
-  });
+  const { pictureFiles } = await import("./og-picture.server");
+  const files = await Promise.all([videoFiles(admin, user), pictureFiles(admin, user)])
+    .then((all) => all.flat())
+    .catch(() => {
+      throw new Error("The account couldn't be deleted just now. Nothing was removed. Try again.");
+    });
   if (files.length) await put(admin, forgetPath(user), {});
   const { error } = await admin.auth.admin.deleteUser(user);
   if (error) {

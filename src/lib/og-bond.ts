@@ -151,7 +151,7 @@ export function bondNote(
 export type RoomPerson = { name: string; score: number };
 
 /**
- * For group chats and the Battle Zone: OG B0T's friends and enemies among the
+ * For group chats and the 0G F0RUM: OG B0T's friends and enemies among the
  * people in the room. Friends are never insulted and get defended; anyone who
  * goes after them gets it instead.
  */

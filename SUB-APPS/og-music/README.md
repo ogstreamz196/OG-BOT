@@ -1,7 +1,7 @@
-# OG B0T Music (music.ogbot.co.uk)
+# 0G B0T - Di55 TRACKZ (music.ogbot.co.uk)
 
 The main site's music hub on its own address, exactly as on ogbot.co.uk (Nasheed, clean PG, 18+).
-An installable web app, and an Android app (`og.bot.music`, "OG Music") that opens it. No iOS app yet.
+An installable web app, and an Android app (`og.bot.music`, "Di55 TRACKZ") that opens it. No iOS app yet.
 Registry entry: `OG_MUSIC` in `src/sub-apps/registry.ts`.
 Preview on any address with `?subapp=og-music` (`?subapp=off` ends it).
 
@@ -20,7 +20,7 @@ Signing in is per address (like signals.ogbot.co.uk): members sign in once on mu
 - Android Studio: **File → Open** → `SUB-APPS/og-music/android`. It opens https://music.ogbot.co.uk/library with the
   `OGSubApp/og-music` tag, so publishing the website updates the app. In the app it has its own header and
   the Create, Coins and Account tabs; on the web it keeps the main site's look.
-- Version 1.0.0 (1). Raise `versionCode` in `android/app/build.gradle` and `app.json` for every upload.
+- Version 1.0.1 (2). Raise `versionCode` in `android/app/build.gradle` and `app.json` for every upload.
 - Signed release: set `OG_MUSIC_SIGNING` to a properties file (`storeFile`, `storePassword`, `keyAlias`, `keyPassword`)
   and run `gradlew bundleRelease`. The upload key is kept on the Boss's Intel PC, never in the repo.
 - Foul Mouth, the savage slider and "Language in your songs" are under **Account → Settings → Preferences**.

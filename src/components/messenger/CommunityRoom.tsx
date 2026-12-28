@@ -590,7 +590,7 @@ export function CommunityRoom() {
                 onSelect={() => {
                   if (
                     window.confirm(
-                      "Clear your Battle Zone history? Only your view is cleared — nobody else is affected.",
+                      "Clear your 0G F0RUM history? Only your view is cleared — nobody else is affected.",
                     )
                   ) {
                     clearMine.mutate();
@@ -604,7 +604,7 @@ export function CommunityRoom() {
                   className="text-destructive"
                   disabled={clear.isPending}
                   onSelect={() => {
-                    if (window.confirm("Wipe ALL Battle Zone messages? This cannot be undone.")) {
+                    if (window.confirm("Wipe ALL 0G F0RUM messages? This cannot be undone.")) {
                       clear.mutate();
                     }
                   }}

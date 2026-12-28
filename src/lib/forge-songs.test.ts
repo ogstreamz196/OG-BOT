@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { answerForgeSongs } from "./forge-songs.server";
-import { DEV_EMAIL } from "./dev-identity";
+import { BOSS_ACCOUNT as DEV_EMAIL } from "./owners.server";
 
 const song = {
   id: "s1",

@@ -31,6 +31,9 @@ import {
 } from "@/lib/trade-signal";
 import { ogErrorMessage } from "@/lib/og-error-message";
 import { DISS_DONE, DISS_MARKER, stripMarker } from "@/lib/diss-ambush";
+import { cleanOnlyApp } from "@/sub-apps/current";
+import { pictureIn, stripPicture } from "@/lib/og-picture";
+import { OgPicture, useOgPictures } from "@/components/messenger/OgPicture";
 import { askAge, useAge, useSavagePass } from "@/hooks/use-age";
 import { SavagePassButton } from "@/components/age/SavagePassButton";
 import { DissAmbushCard } from "@/components/messenger/DissAmbushCard";
@@ -188,7 +191,7 @@ export function OgChat({
   const pass = useSavagePass(age.savage);
   const canFoul = age.savage && (isVip || isDev || pass);
   const badge = useMemberBadge();
-  // shareLive removed: Loner Mode is enforced by the page mounting OgChat.
+  // shareLive removed: Q&A is enforced by the page mounting OgChat.
   const postCommunity = useServerFn(postCommunityMessage);
   const transcribe = useServerFn(transcribeOgAudio);
   // Private/incognito browsers can block or throw on storage — the chosen
@@ -311,6 +314,16 @@ export function OgChat({
     };
   }, [userId]);
 
+  // Pictures he swore he'd never make turn up here when the Forge has made them.
+  useOgPictures(userId, (texts) => {
+    setMessages((prev) => [
+      ...prev,
+      ...texts
+        .filter((t) => !prev.some((p) => pictureIn(p.content) === pictureIn(t)))
+        .map((content) => ({ role: "assistant" as const, content })),
+    ]);
+  });
+
   // Smart auto-scroll: only stick to bottom when the user is already near it,
   // so reading older messages isn't interrupted by new replies streaming in.
   const [atBottom, setAtBottom] = useState(true);
@@ -406,6 +419,7 @@ export function OgChat({
         language,
         // The phone apps never give trading signals (store rules).
         nativeApp: Capacitor.isNativePlatform(),
+        sitePersona: !cleanOnlyApp(),
       };
       setDraft("");
       try {
@@ -448,9 +462,9 @@ export function OgChat({
     if (m.isPending) return;
     if (!user) return toast.error("Sign in to chat with OG B0T.");
 
-    // OG Bot Loner Mode is ALWAYS private. The page-level Loner ↔ Community
+    // OG Bot Q&A is ALWAYS private. The page-level Loner ↔ Community
     // toggle (in /messenger) is the single source of truth — when OgChat is
-    // mounted, the user has chosen Loner Mode, so we ignore the legacy
+    // mounted, the user has chosen Q&A, so we ignore the legacy
     // shareLive preference here. Community posting happens in CommunityRoom.
     const target = routeOgMessage({
       text: t,
@@ -467,7 +481,7 @@ export function OgChat({
       setAttachment(null);
       postCommunity({ data: { content: t } })
         .then(() => {
-          toast.success("Posted to the OG Battle Zone", {
+          toast.success("Posted to the 0G F0RUM", {
             action: {
               label: "Open",
               onClick: () => {
@@ -633,8 +647,9 @@ export function OgChat({
   const balance = profile?.coin_balance ?? 0;
   const isOut = false;
   const foulActive = canFoul && foulMouth;
-  // The under-18 version still cusses, without swearing (TEEN_CUSS_NOTE).
-  const mode = foulActive || !age.savage ? "og" : "safe";
+  // Q&A insults as it goes; the one switch only decides the swearing (the Boss, 2026-12-28: "savage mode is always foul
+  // mouth toggle").
+  const mode = "og" as const;
 
   return (
     <div
@@ -684,7 +699,7 @@ export function OgChat({
                     foulActive ? "text-destructive" : "text-foreground",
                   )}
                 >
-                  {foulActive ? "Foul mouth on" : "Foul mouth off"}
+                  {foulActive ? "Savage mode on" : "Savage mode off"}
                 </span>
               </span>
             </span>
@@ -802,7 +817,7 @@ export function OgChat({
                       title="Private chat — only you and OG B0T can see this"
                     >
                       <ShieldCheck className="h-3 w-3" />
-                      Private · OG B0T Loner Mode
+                      Private · OG B0T Q&A
                     </div>
                     <div className="flex flex-wrap justify-center gap-2">
                       {QUICK_STARTS.map((q) => (
@@ -909,12 +924,15 @@ export function OgChat({
                       />
                     ) : msg.role === "assistant" ? (
                       <MessageResponse className="prose-sm max-w-none prose-p:my-0.5 prose-p:leading-snug prose-ul:my-0.5 prose-ol:my-0.5 prose-headings:my-0.5 prose-code:text-primary">
-                        {stripMarker(stripSignalTag(msg.content))}
+                        {stripPicture(stripMarker(stripSignalTag(msg.content)))}
                       </MessageResponse>
                     ) : (
                       msg.content
                     )}
                   </MessageContent>
+                  {msg.role === "assistant" && pictureIn(msg.content) && (
+                    <OgPicture id={pictureIn(msg.content)!} />
+                  )}
                   {msg.role === "assistant" && msg.content.includes(DISS_MARKER) && user && (
                     <DissAmbushCard
                       balance={balance}
@@ -1133,7 +1151,7 @@ export function OgChat({
             maxLength={2000}
             inputMode="text"
             enterKeyHint="send"
-            aria-label="Message OG B0T in Loner Mode"
+            aria-label="Message OG B0T in Q&A"
             data-testid="og-loner-composer"
             style={{ touchAction: "manipulation" }}
             className="min-h-10 max-h-32 flex-1 resize-none overflow-y-auto bg-transparent px-2 py-2.5 text-base leading-5 placeholder:text-muted-foreground/70 focus:outline-none disabled:cursor-not-allowed sm:px-2.5 sm:text-[15px]"

@@ -1,18 +1,20 @@
-# OG Music (`og.bot.music`): Google Play listing
+# Di55 TRACKZ (`og.bot.music`): Google Play listing
 
-What was typed into Play Console on 2026-12-26 (all saved as drafts; the Boss sends it for review).
+Renamed on 2026-12-28 (it was OG B0T Music). The name and texts below still have to be typed into Play Console.
 Graphics: `icon-512.png`, `feature-graphic-1024x500.png`, `screenshots/` 1 to 5 in that order. `6-store.png` is for
 reference only: it shows prices and bonuses, which Google doesn't want in listing pictures. The screenshots are the real
 app with a made-up test member. Nothing about OG VAULT, trading or card checkout goes in this listing (the Boss's rule).
 
-- **App name:** OG B0T Music
-- **Short description:** Make a song about anyone. OG B0T writes the lyrics and sings the whole track.
+- **App name:** 0G B0T - Di55 TRACKZ
+- **Short description:** AI diss tracks and songs about anyone. OG B0T writes it and sings the whole track.
 - **Category:** App, Music & Audio
 - **Contact:** ogbot196@gmail.com, https://music.ogbot.co.uk
 
 ## Full description
 
-Make a song about anyone.
+Make a diss track, or any song, about anyone.
+
+0G B0T Di55 TRACKZ is OG BOT's diss track maker and AI song generator.
 
 Tell OG B0T who it's for and what the story is, pick a sound, and it writes the lyrics and sings the whole track. Birthday tunes, wedding songs, a drill track about the mate who never buys a round, or a calm nasheed: it takes three steps.
 

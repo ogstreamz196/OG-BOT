@@ -10,8 +10,6 @@ type BootstrapResult = {
   welcomeCoinsGranted: boolean;
 };
 
-const BOSS_EMAIL = "ogstreamz196@gmail.com";
-
 export const ensureCurrentUserBootstrap = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .validator((data) =>
@@ -30,6 +28,7 @@ export const ensureCurrentUserBootstrap = createServerFn({ method: "POST" })
       };
     }
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { BOSS_ACCOUNT: BOSS_EMAIL, ownerClaims } = await import("@/lib/owners.server");
     const email = typeof claims.email === "string" ? claims.email : "";
     const userMetadata =
       typeof claims.user_metadata === "object" && claims.user_metadata
@@ -120,6 +119,18 @@ export const ensureCurrentUserBootstrap = createServerFn({ method: "POST" })
         .insert({ user_id: userId, role: "admin" });
       if (error && error.code !== "23505") throw error;
       ensuredBossRole = true;
+    }
+
+    // The Boss's other Gmails are D.EV by themselves (the Boss, 2026-12-28).
+    if (
+      ownerClaims(claims as Record<string, unknown>) &&
+      !roles.has("admin") &&
+      !roles.has("dev")
+    ) {
+      const { error } = await supabaseAdmin
+        .from("user_roles")
+        .insert({ user_id: userId, role: "dev" });
+      if (error && error.code !== "23505") throw error;
     }
 
     return { ensuredProfile, ensuredUserRole, ensuredBossRole, welcomeCoinsGranted };

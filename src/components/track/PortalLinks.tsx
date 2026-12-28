@@ -47,7 +47,7 @@ export function PortalLinks() {
             className={img}
             loading="lazy"
           />
-          <span className={label}>{native ? APP_CUSS_CARD.title : "Battle Zone"}</span>
+          <span className={label}>{native ? APP_CUSS_CARD.title : "0G F0RUM"}</span>
         </Link>
         <Link to="/library" className={tile}>
           <img

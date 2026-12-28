@@ -1,13 +1,11 @@
 // The owner's own finished songs, for OFFLINE FORGE (offline.ogbot.co.uk) to make music videos from.
 // The Forge has its own sign-in, so its token is checked with the Forge's own auth server: only a
 // confirmed Google sign-in of one of the owner's accounts gets in. Read only; no email is ever returned.
-import { DEV_EMAIL } from "./dev-identity";
-import { REPORT_EMAIL } from "./track-report";
+import { OWNERS } from "./owners.server";
 
 const FORGE = "https://hukxeaewihywbkstkgyf.supabase.co";
 const FORGE_KEY = "sb_publishable_bODYUbyzyXONVaERogULBw_-_6nfdrq"; // public by design
 const ORIGINS = /^(https:\/\/offline\.ogbot\.co\.uk|http:\/\/(localhost|127\.0\.0\.1)(:\d+)?)$/;
-const OWNERS = [DEV_EMAIL, REPORT_EMAIL];
 export const LINK_SECONDS = 3600;
 
 export type ForgeSong = {

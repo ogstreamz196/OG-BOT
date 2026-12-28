@@ -13,7 +13,7 @@ const pageHost = createIsomorphicFn()
   })
   .client(() => window.location.host);
 
-/** Whether this is OG Music's own address, which has its own title, text and canonical. */
+/** Whether this is Di55 TRACKZ's own address, which has its own title, text and canonical. */
 export function onMusicHost(): boolean {
   return pageHost().toLowerCase().split(":")[0] === OG_MUSIC.host;
 }

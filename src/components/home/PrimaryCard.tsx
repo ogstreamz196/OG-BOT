@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 /**
  * The big image tiles from the signed-in home page. Shared with the
  * landing page so both look exactly the same; there the tiles open the
- * create wizard / guest Battle Zone popup via `onClick` instead of a page.
+ * create wizard / guest 0G F0RUM popup via `onClick` instead of a page.
  */
 export function PrimaryCard({
   to,
@@ -60,9 +60,7 @@ export function PrimaryCard({
       <div
         className={cn(
           "relative overflow-hidden",
-          wide
-            ? "aspect-video w-full sm:aspect-auto sm:min-h-72"
-            : "aspect-square w-full",
+          wide ? "aspect-video w-full sm:aspect-auto sm:min-h-72" : "aspect-square w-full",
         )}
       >
         {hazard ? (

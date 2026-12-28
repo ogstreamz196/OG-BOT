@@ -84,7 +84,7 @@ export function ArenaHeader({
         <img src={ogBotLogo} alt="OG B0T" width={80} height={80} decoding="async" />
       </span>
       <div className="min-w-0">
-        {compact ? null : <p className="ar-title truncate">OG B0T Battle Zone</p>}
+        {compact ? null : <p className="ar-title truncate">0G F0RUM</p>}
         <p className="ar-silver mt-1 flex min-w-0 items-center gap-1.5 text-[0.7rem] font-bold">
           <span className="ar-live-dot shrink-0" aria-hidden />
           <span className="truncate">{thinking ? "OG B0T is cooking a comeback…" : subtitle}</span>
@@ -306,7 +306,7 @@ export function ArenaEmpty({ loading }: { loading?: boolean }) {
       <img src={ogBotLogo} alt="" aria-hidden width={320} height={254} />
       {loading ? (
         <p className="ar-silver flex items-center gap-2">
-          <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> Loading the Battle Zone…
+          <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> Loading the 0G F0RUM…
         </p>
       ) : (
         <>
@@ -407,7 +407,7 @@ export function ArenaVipPromo({ open, onClose }: { open: boolean; onClose: () =>
         <h3 className="ar-white mt-2 font-display text-xl uppercase">Go OG B0T PRO</h3>
         <p className="ar-silver mt-1 text-sm">The gold crown is for OG B0T PRO members.</p>
         <ul className="ar-white mt-3 space-y-1.5 text-left text-sm">
-          <li>👑 Your own gold OG PRO ID in the Battle Zone</li>
+          <li>👑 Your own gold OG PRO ID in the 0G F0RUM</li>
           <li>💸 13% lifetime cashback when your referrals spend O.G CA$H</li>
           <li>🤬 Foul-mouth OG B0T, unfiltered</li>
         </ul>

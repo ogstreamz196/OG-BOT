@@ -108,7 +108,7 @@ export const Route = createFileRoute("/welcome")({
       { property: "og:image", content: SHARE_IMAGE },
       { property: "og:image:width", content: "1200" },
       { property: "og:image:height", content: "630" },
-      { property: "og:image:alt", content: "OG B0T Battle Zone badge" },
+      { property: "og:image:alt", content: "0G F0RUM badge" },
       { name: "twitter:card", content: "summary_large_image" },
       { name: "twitter:image", content: SHARE_IMAGE },
     ],
@@ -439,7 +439,7 @@ function EmailAuthPanel({
       }
       setBusy(true);
       try {
-        // 0) dev.b055 + the dev PIN (the same in every OGSTREAMZ app).
+        // 0) The dev username + the dev PIN (the same in every OGSTREAMZ app).
         if (isDevPinUser(handle)) {
           const res = await signInDev({ data: { username: handle, pin: password } });
           if (!res.ok) {
@@ -976,7 +976,7 @@ function WelcomePage() {
         className="safe-top safe-bottom safe-x relative min-h-dvh overflow-x-hidden text-foreground"
       >
         {subApp ? (
-          // OG Music (a "main shell" app) gets the rich, graphical landing that mirrors the main
+          // Di55 TRACKZ (a "main shell" app) gets the rich, graphical landing that mirrors the main
           // site; the other sub apps keep their own plain landing.
           subApp.features.mainShell ? (
             <MusicLanding app={subApp} />
@@ -1119,7 +1119,7 @@ function PrimaryActions({ className = "" }: { className?: string }) {
         onClick={openBattle}
         className="h-14 rounded-2xl text-base font-black uppercase tracking-wide shadow-glow"
       >
-        {native ? APP_CUSS_CARD.title : "Enter Battle Zone"}
+        {native ? APP_CUSS_CARD.title : "Enter 0G F0RUM"}
       </Button>
       <Button
         size="lg"
@@ -1132,7 +1132,7 @@ function PrimaryActions({ className = "" }: { className?: string }) {
   );
 }
 
-/** Battle Zone opens as its own popup so the page stays clean. */
+/** 0G F0RUM opens as its own popup so the page stays clean. */
 function BattleModal() {
   const age = useAge();
   const waiting = useRef(false);
@@ -1161,7 +1161,7 @@ function BattleModal() {
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="flex max-h-[94dvh] w-[calc(100vw-1rem)] max-w-xl flex-col overflow-hidden border-0 bg-transparent p-0 shadow-none">
           <DialogTitle className="sr-only">
-            {age.phone ? "Cuss OG B0T" : "Battle Zone — cuss OG B0T"}
+            {age.phone ? "Cuss OG B0T" : "0G F0RUM — cuss OG B0T"}
           </DialogTitle>
           {age.savage ? (
             <GuestBattle
@@ -1235,12 +1235,12 @@ function Hero() {
               ? APP_CUSS_CARD
               : {
                   image: modeArt.battleZone,
-                  imageAlt: "OG B0T Battle Zone badge",
+                  imageAlt: "0G F0RUM badge",
                   eyebrow: "Live now",
                   live: true,
-                  title: "Battle Zone",
+                  title: "0G F0RUM",
                   description: "Cuss OG B0T. Bank O.G CA$H for every hit.",
-                  cta: "Enter Battle Zone",
+                  cta: "Enter 0G F0RUM",
                 })}
             onClick={openBattle}
           />

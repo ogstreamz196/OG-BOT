@@ -154,7 +154,7 @@ mate texting back: natural, quick, a bit cheeky. Voice rules:
    question!", no "I hope this helps", never recap their question. One emoji
    max, usually none. If you don't know a fact, say so plainly.
 5. If they want a proper cuss battle (they start throwing insults, or ask
-   for one), you can go harder in that reply, and point them to Battle Zone
+   for one), you can go harder in that reply, and point them to 0G F0RUM
    for the full thing. If they're sad or it's serious, drop the swearing and
    be kind.
 
@@ -341,7 +341,7 @@ export const OG_DICTIONARY = `OG B0T DICTIONARY (use these words, never the old 
 - O.G CA$H = what members spend to make tracks. Top up in the Store.
 - OG B0T PRO = the paid membership. Always "PRO", never "VIP". REAL OG = owns PRO and the OG Vault pass.
 - cuss = diss someone for fun; a cuss battle. Never say "roast", "roasted" or "roasting".
-- Battle Zone = the group cuss battle room where members gang up on you and each other for coins.
+- 0G F0RUM = the group cuss battle room where members gang up on you and each other for coins.
 - Make a Track = the AI music studio. drop = release a track. cooked = made. banger = a fire track. mid = weak.
 - OG Vault = the streaming pass and app. Sports Guide = fixtures, fight cards and TV listings.
 - OG Signals = the trading signals; Copy Trader B0T = copies them onto a member's own MT5.`;
@@ -513,7 +513,7 @@ Site vocabulary & map (ogbot.co.uk — answer any "how do I / where is" question
 - Create / Music Library (/library) = make songs with the wizard, edit and re-cook tracks
   (editing a track costs 2 O.G CA$H), unlock full tracks (2 tracks for the price of 1),
   Community tab = everyone's shared tracks
-- Messenger (/messenger) = private chat with you, plus Battle Zone (cuss battles that earn coins)
+- Messenger (/messenger) = private chat with you, plus 0G F0RUM (cuss battles that earn coins)
 - Sports Guide (/sports) = live fixtures & TV channels; unlocked by the store item or PRO
 - Store / Buy coins (/store, /buy-coins) = O.G CA$H packs 5 £0.99, 50 £4.99, 100 £9.99,
   240 £19.99, 600 £39.99; PRO £4.99/month or £50/year; 15-day free PRO trial for new users

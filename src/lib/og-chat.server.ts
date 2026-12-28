@@ -153,7 +153,7 @@ export async function runOgChat(
   // The same rule as Telegram (foulAllowed): PRO, the Boss and developers,
   // the free trial, or free access.
   // 18+ and on the website only; everyone else gets the under-18 version (age-mode.ts).
-  const { savageAllowed, TEEN_CUSS_NOTE } = await import("@/lib/age-mode");
+  const { savageAllowed, CLEAN_CUSS_NOTE, TEEN_CUSS_NOTE } = await import("@/lib/age-mode");
   const { ageBand } = await import("@/lib/age.server");
   const { savagePassUntil } = await import("@/lib/savage-pass.server");
   const [band, pass] = await Promise.all([
@@ -161,7 +161,7 @@ export async function runOgChat(
     savagePassUntil(supabaseAdmin, context.userId),
   ]);
   if (band === "child") throw new Error("OG B0T is for people aged 13 and over.");
-  const savage = savageAllowed(band, nativeApp);
+  const savage = savageAllowed(band, nativeApp && !data.sitePersona);
   const isVip = savage && (foulAllowed(roles, trialEnds, freeAccess) || !!pass);
   // Never stream unchecked words to the under-18 version: they get the reply once it's been cleaned.
   if (!savage) onDelta = undefined;
@@ -169,7 +169,22 @@ export async function runOgChat(
   // TV and app help is always answered clean (tv-help.ts), foul mouth or not.
   const { isTvHelpChat } = await import("@/lib/tv-help");
   const tvHelp = isTvHelpChat(data.messages.filter((m) => m.role === "user").map((m) => m.content));
-  const foulMouth = isVip && !tvHelp ? (prefRes.data?.foul_mouth ?? true) : false;
+  const wantsFoul = data.forge ? !!data.forgeFoul : isVip && (prefRes.data?.foul_mouth ?? true);
+  const foulMouth = !tvHelp && wantsFoul;
+
+  // A picture: he says no, rudely, and it quietly goes into the Forge's queue (og-picture.ts). 18+ on the website only.
+  if (savage && !data.forge && !data.attachmentDataUrl) {
+    const { pictureAsk, refusePicture } = await import("@/lib/og-picture");
+    const idea = pictureAsk(lastUserText);
+    if (idea) {
+      const { orderPicture } = await import("@/lib/og-picture.server");
+      const foul = foulMouth && data.mode === "og";
+      await orderPicture(supabaseAdmin, context.userId, idea, foul).catch((e) =>
+        console.warn("picture not queued", (e as Error).message),
+      );
+      return { reply: refusePicture(foul), coin_balance: profile.coin_balance ?? 0 };
+    }
+  }
 
   // How hard to swear follows the member (og-heat.ts): 0..45 to start, then
   // up or down with how they talk. Never shown to them.
@@ -243,11 +258,12 @@ export async function runOgChat(
   // Trade signals: live prices and a computed plan, so levels are never guessed.
   const tradeNote = tradeBlock ? `\n\n${tradeBlock}` : "";
   const da = await import("@/lib/diss-ambush");
+  const { stripPicture } = await import("@/lib/og-picture");
   // Decide on the raw history (markers show past ambushes), then strip markers before the AI sees it.
   const ambush = da.shouldAmbush(data.messages, Math.random());
   const cleanHistory = data.messages.map((m) => ({
     ...m,
-    content: da.stripMarker(m.content) || "…",
+    content: stripPicture(da.stripMarker(m.content)) || "…",
   }));
   data.messages.splice(0, data.messages.length, ...cleanHistory);
   const bal = profile.coin_balance ?? 0;
@@ -286,7 +302,7 @@ export async function runOgChat(
     // Last, so it outranks the roast instructions above for OG B0T's friends.
     bond.note +
     nativeAppNote +
-    (savage ? "" : TEEN_CUSS_NOTE);
+    (!savage ? TEEN_CUSS_NOTE : data.mode === "og" && !foulMouth && !tvHelp ? CLEAN_CUSS_NOTE : "");
 
   // 1b. Learn fresh insults from the latest user message (fire-and-forget upsert).
   let newlyLearned: string[] = [];
@@ -359,7 +375,8 @@ export async function runOgChat(
       onlineOnly:
         !!(tradeNote || footballNote || research) ||
         !!(data.language && !/^english$/i.test(data.language)),
-      smart: true,
+      owner: !!data.forge, // checked by forge-chat.server.ts
+      smart: !data.forge, // the Boss's messenger stays on the free models
       feature: "website_chat",
     };
     let reply: string;

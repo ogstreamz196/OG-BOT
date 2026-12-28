@@ -5,7 +5,8 @@
  * and by email. Runs hourly in the OG SIGNAL ENGINE on the Boss's PC; pure except for the fetches passed in.
  */
 export const PLAY_APPS = [
-  { id: "og.bot.music", name: "OG Music" },
+  { id: "og.bot.music", name: "Di55 TRACKZ" },
+  { id: "og.bot.forum", name: "0G B0T -Q&A F0RUM" },
   { id: "uk.co.ogbot.carrom", name: "O.G Carrom" },
   { id: "com.ogstreamz196.why", name: "Why?" },
   { id: "og.bot", name: "OG B0T" },
@@ -14,7 +15,13 @@ export const PLAY_APPS = [
 
 export const storePage = (id: string) => `https://play.google.com/store/apps/details?id=${id}`;
 
-export type Listing = { live: boolean; title?: string; updated?: string; rating?: string; missing?: number };
+export type Listing = {
+  live: boolean;
+  title?: string;
+  updated?: string;
+  rating?: string;
+  missing?: number;
+};
 export type ListingBook = Record<string, Listing>;
 
 /** What a store page says, or null when the answer can't be trusted (an error, a consent page). Pure. */
@@ -25,7 +32,10 @@ export function readListing(status: number, html: string): Listing | null {
   if (!title) return null;
   return {
     live: true,
-    title: title.replace(/&amp;/g, "&").replace(/&#39;/g, "'").replace(/&quot;/g, '"'),
+    title: title
+      .replace(/&amp;/g, "&")
+      .replace(/&#39;/g, "'")
+      .replace(/&quot;/g, '"'),
     updated: /Updated on<\/div><div[^>]*>([^<]+)/.exec(html)?.[1]?.trim(),
     rating: /Rated ([\d.]+) stars out of five/.exec(html)?.[1],
   };
@@ -61,8 +71,13 @@ export function listingNews(
   if (before.title && keep.title !== before.title) lines.push(`New name: ${keep.title}`);
   if (before.updated && keep.updated !== before.updated) lines.push(`Updated on ${keep.updated}`);
   if (keep.rating !== before.rating)
-    lines.push(before.rating ? `Rating: ${before.rating} → ${keep.rating}` : `First rating: ${keep.rating}`);
-  return { keep, text: lines.length ? `📱 ${app.name} on Google Play\n${lines.join("\n")}\n${link}` : null };
+    lines.push(
+      before.rating ? `Rating: ${before.rating} → ${keep.rating}` : `First rating: ${keep.rating}`,
+    );
+  return {
+    keep,
+    text: lines.length ? `📱 ${app.name} on Google Play\n${lines.join("\n")}\n${link}` : null,
+  };
 }
 
 /** One round over every app. News is only remembered once it's been delivered, so a failed message is retried. */

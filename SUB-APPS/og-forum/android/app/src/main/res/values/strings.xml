@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">0G F0RUM</string>
+    <string name="title_activity_main">0G F0RUM</string>
+    <string name="package_name">og.bot.forum</string>
+    <string name="custom_url_scheme">og.bot.forum</string>
+</resources>

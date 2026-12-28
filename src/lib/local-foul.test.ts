@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fetchAiChat, streamAiChat } from "./ai-endpoint.server";
 import {
   clampFoulLevel,
@@ -8,6 +8,9 @@ import {
   localReplyOk,
 } from "./foul-level";
 import { localFoulTiming, resetLocalFoul } from "./local-foul.server";
+
+const sw = vi.hoisted(() => ({ on: true }));
+vi.mock("./local-switch.server", () => ({ localForMembers: async () => sw.on }));
 
 const realFetch = globalThis.fetch;
 const ENV = { ...process.env };
@@ -24,9 +27,10 @@ const chat = (content: string) => ({
     { role: "user", content },
   ],
 });
-const battle = { foulMouth: true, freeOnly: true, feature: "battle_zone" };
+const battle = { owner: true, foulMouth: true, freeOnly: true, feature: "battle_zone" };
 
 beforeEach(() => {
+  sw.on = true;
   for (const k of Object.keys(process.env))
     if (/_API_KEY|GEMINI|^OG_HUB/.test(k)) delete process.env[k];
   process.env.POLLINATIONS_NO_KEY = "off";
@@ -100,13 +104,26 @@ describe("Foul Mouth on the Intel", () => {
     go();
     expect((await first).provider).toBe("intel");
   });
-  it("localOnly never touches an online model", async () => {
-    intel = async () => new Response("", { status: 500 });
-    await expect(fetchAiChat(chat("weak"), "u", { ...battle, localOnly: true })).rejects.toThrow();
-    expect(hits.every((h) => h.url.startsWith(PC))).toBe(true);
+  it("members only while the Boss's switch is on; the Boss always", async () => {
+    const member = { foulMouth: true, freeOnly: true };
+    expect((await fetchAiChat(chat("shut up"), "u", member)).provider).toBe("intel");
+    sw.on = false;
+    expect((await fetchAiChat(chat("shut up"), "u", battle)).provider).toBe("intel");
+    const urls: string[] = [];
+    const f = globalThis.fetch;
+    globalThis.fetch = ((u: string, i?: RequestInit) => {
+      urls.push(String(u));
+      return f(u, i);
+    }) as typeof fetch;
+    for (const feature of ["battle_zone", "group_battle", "website_chat", "telegram_chat"]) {
+      const r = await fetchAiChat(chat("shut up you muppet"), "u", { ...member, feature });
+      expect(await text(r)).toBe("cloud says fuck off");
+    }
+    await streamAiChat(chat("shut up"), "u", member, () => {}).catch(() => {});
+    expect(urls.some((u) => u.startsWith(PC))).toBe(false);
   });
   it("upset people and real questions go online", async () => {
-    const opts = { foulMouth: true, freeOnly: true, feature: "website_chat" };
+    const opts = { owner: true, foulMouth: true, freeOnly: true, feature: "website_chat" };
     for (const m of ["my dad died", "whats my balance", "write me a song"])
       expect((await fetchAiChat(chat(m), "u", opts)).provider).toBe("openrouter");
     expect((await fetchAiChat(chat("my dad died"), "u", battle)).provider).toBe("openrouter");
@@ -117,7 +134,9 @@ describe("Foul Mouth on the Intel", () => {
   });
   it("streams its line in one go", async () => {
     const got: string[] = [];
-    const r = await streamAiChat(chat("shut up"), "u", { foulMouth: true }, (d) => got.push(d));
+    const r = await streamAiChat(chat("shut up"), "u", { owner: true, foulMouth: true }, (d) =>
+      got.push(d),
+    );
     expect(r).toEqual({ text: "Intel says fuck off", provider: "intel" });
     expect(got).toEqual(["Intel says fuck off"]);
   });

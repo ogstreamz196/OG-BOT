@@ -11,10 +11,10 @@ type Tab = {
 
 const TABS: Tab[] = [
   { to: "/", label: "Home", icon: Home, match: (p) => p === "/" },
-  { to: "/library", label: "Music", icon: Library, match: (p) => p.startsWith("/library") },
+  { to: "/library", label: "Di55 TRACKZ", icon: Library, match: (p) => p.startsWith("/library") },
   {
     to: "/messenger",
-    label: "OG B0T",
+    label: "0G F0RUM",
     icon: MessageCircle,
     match: (p) => p.startsWith("/messenger"),
   },

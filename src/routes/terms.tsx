@@ -111,10 +111,10 @@ function TermsPage() {
           </p>
           <p>
             We have zero tolerance for objectionable content or abusive users. Tracks, lyrics,
-            Community and Battle Zone posts are moderated. Every track has a Report button: a
-            reported track is hidden straight away while we review it, and we act on every report
-            within 24 hours, removing content that breaks these rules and closing the account
-            responsible. You can also block a creator so their tracks no longer play for you.
+            Community and 0G F0RUM posts are moderated. Every track has a Report button: a reported
+            track is hidden straight away while we review it, and we act on every report within 24
+            hours, removing content that breaks these rules and closing the account responsible. You
+            can also block a creator so their tracks no longer play for you.
           </p>
           <p>
             Diss tracks are for fun. Don't use them to bully, threaten or harass a real person, or

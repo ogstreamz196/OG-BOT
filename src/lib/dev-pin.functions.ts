@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { DEV_ACCOUNT_EMAIL, isDevPinUser, readDevPinCheck, type DevPinCheck } from "./dev-pin";
+import { isDevPinUser, readDevPinCheck, type DevPinCheck } from "./dev-pin";
 import { dbSchema } from "@/integrations/supabase/db-schema";
 
 const DEFAULT_HUB_URL = "https://zqwngcndkxgxuwqyxihi.supabase.co";
@@ -27,10 +27,11 @@ async function hubRpc(fn: "dev_pin_check" | "dev_pin_unlock", body: Record<strin
 }
 
 export type DevPinSignIn =
-  { ok: true; access_token: string; refresh_token: string } | { ok: false; message: string };
+  | { ok: true; access_token: string; refresh_token: string }
+  | { ok: false; message: string };
 
 /**
- * dev.b055 + the dev PIN: checked by the hub (one PIN and one lockout for every
+ * The dev username + the dev PIN: checked by the hub (one PIN and one lockout for every
  * app), then a session for the Boss's D.EV account, made on the server with a
  * one-time sign-in link that's never emailed (the account's password and
  * Google sign-in stay as they are).
@@ -56,9 +57,10 @@ export const devPinSignIn = createServerFn({ method: "POST" })
     const anonKey = process.env.SUPABASE_PUBLISHABLE_KEY;
     if (!url || !anonKey) return { ok: false, message: "Sign-in is unavailable right now." };
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { BOSS_ACCOUNT } = await import("./owners.server");
     const { data: link, error } = await supabaseAdmin.auth.admin.generateLink({
       type: "magiclink",
-      email: DEV_ACCOUNT_EMAIL,
+      email: BOSS_ACCOUNT,
     });
     const tokenHash = link?.properties?.hashed_token;
     if (error || !tokenHash) return { ok: false, message: "Sign-in is unavailable right now." };

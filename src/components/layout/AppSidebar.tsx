@@ -67,7 +67,7 @@ type NavItem = {
 const primaryNav: NavItem[] = [
   { title: "Home", url: "/", icon: Home, accent: "from-sky-400/30 to-indigo-500/30" },
   {
-    title: "Music",
+    title: "Di55 TRACKZ",
     url: "/library",
     icon: Disc3,
     badge: "Studio",

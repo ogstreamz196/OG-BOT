@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { unlockDevPin } from "@/lib/dev-pin.functions";
 import { AdminSection } from "./AdminSection";
 
-/** Boss → System → API keys: the dev.b055 sign-in shared by every OGSTREAMZ app. */
+/** Boss → System → API keys: the dev sign-in shared by every OGSTREAMZ app. */
 export function DevPinPanel() {
   const unlock = useServerFn(unlockDevPin);
   const run = useMutation({
@@ -17,8 +17,8 @@ export function DevPinPanel() {
   return (
     <AdminSection
       icon={<LockOpen className="h-4 w-4 text-emerald-400" />}
-      title="Dev sign-in (dev.b055)"
-      subtitle="Sign in to any OGSTREAMZ app with the username dev.b055 and your 4-digit dev PIN as the password. The PIN is kept once, as the secret dev_b055_pin in your OGSTREAMZ database's Vault, and every app checks it there. 5 wrong PINs lock it for 15 minutes in every app; 20 in a day lock it until you unlock it here."
+      title="Dev sign-in"
+      subtitle="Sign in to any OGSTREAMZ app with your dev username and your 4-digit dev PIN as the password. The PIN is kept once, in your OGSTREAMZ database's Vault, and every app checks it there. 5 wrong PINs lock it for 15 minutes in every app; 20 in a day lock it until you unlock it here."
     >
       <Button size="sm" variant="outline" disabled={run.isPending} onClick={() => run.mutate()}>
         {run.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : "Unlock dev PIN"}
