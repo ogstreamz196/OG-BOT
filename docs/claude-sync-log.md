@@ -26,6 +26,9 @@ add to it before merging. See `CLAUDE.md` for the routine.
   **2026-12-29 status:** data copied to the hub (#711). **Lovable's credits are finished now (the Boss, 2026-12-29)**:
   Lovable's database can pause at any time and take ogbot.co.uk and the bots with it, so the Intel site is urgent.
   Lovable stays only for its secrets and read-only checks. Nothing is deleted from Lovable's database.
+  **Installed 2026-12-29 14:38 UTC (Intel Claude):** steps 1 to 5 below are done and beta.ogbot.co.uk/welcome answers.
+  Still open: the hub's secret key is empty in site.env (`SUPABASE_SERVICE_ROLE_KEY`, `OG_HUB_SERVICE_KEY`), so sign-in
+  and data on beta are not checked yet. The Boss pastes it himself. Switch day is still his decision.
   **For the Claude on the Boss's Intel PC (the Boss: "Let my partner claude add this session on intel"), pick this up:**
   1. Fetch `lovable-sync`. Read the CLAUDE.md rule "The website itself runs on the Boss's Intel PC", AGENTS.md "Leaving
      Lovable", `tools/site-server/` and `docs/lovable-exit-plan.md` "Status 2026-12-25".
@@ -482,6 +485,14 @@ merged work, not open work.
 ## Log
 
 - **2026-12-29 · #712** · The welcome page looks like a forbidden TV channel: red glow, warning tape, "Enter if you dare", darker cards. Website only; the phone apps and the birthday question are unchanged. Ideas from ChatGPT and Gemini. No migration.
+- **2026-12-29 · Intel Claude · beta.ogbot.co.uk runs on the Intel PC** · OG B0T SITE SERVER and the `og-bot-intel` tunnel
+  are installed. At 14:38 UTC, build `7cceae9` answered 200 on `/welcome` at `127.0.0.1:8787` and at beta (both requests
+  made from the PC). The tunnel service was installed straight from `cloudflared`, so its token never reached the
+  clipboard. The first download failed with a 401 because `GITHUB_UPDATE_KEY` held a value GitHub refuses; that line is
+  now commented out, as a public repo needs no key. If the repo goes private, a working key must go back in or updates
+  stop. The "OG B0T site" task is hidden from a normal Windows user, so "task not found" without admin proves nothing.
+  **Not done:** the hub's secret key, a sign-in test on beta, a restart test. ogbot.co.uk and the Stripe and Telegram
+  webhooks were not touched.
 - **2026-12-29 · Intel Claude · `claude/version-popup`, merged straight in** · New visitors to ogbot.co.uk pick the 18+
   or under-18 version, then give a date of birth, which decides. Details in AGENTS.md ("Version pop-up"). No database
   change.
