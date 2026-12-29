@@ -9,6 +9,15 @@ add to it before merging. See `CLAUDE.md` for the routine.
 
 <!-- One line per open task: who · branch · what · files it touches -->
 
+- Dot · `design/bots-crew-promo-assets` · standalone crew promo images and copy for Claude to select · new `sites/bots/promo/` only (no live site or worker changes).
+
+- Boss's Claude · (not started) · Leaving Lovable, steps 3–5 (plan and the
+  2026-11-18 notes in `docs/lovable-exit-plan.md`). **Taken over from the
+  partner's Claude (the Boss, 2026-11-18: "This will be main Claude").**
+  On hold: the Boss and this Claude do it together later; nothing goes on
+  the to-do list until the Boss asks. Partner's Claude: please don't start
+  it. Will touch `vite.config.ts`, a new `wrangler.jsonc`, a deploy
+  workflow, sign-in, `src/routes/lovable/email`, the database client.
 
 
 
