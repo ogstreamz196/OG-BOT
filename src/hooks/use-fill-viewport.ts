@@ -33,8 +33,8 @@ export function useFillViewport<T extends HTMLElement>(bottomGutter = 0) {
         document.documentElement.dataset["kb"] === "1" ||
         (vv ? window.innerHeight - vv.height > 120 : false);
 
-      // Touch keyboard open → pin to the visible rectangle.
-      if (coarse && keyboardOpen) {
+      // Touch keyboard open → pin to the visible rectangle. Not for a box in a pop-up: the pin would cover it.
+      if (coarse && keyboardOpen && !document.activeElement?.closest('[role="dialog"]')) {
         const next = { top: Math.round(vv?.offsetTop ?? 0), height: Math.round(vh) };
         if (
           !lastPin ||
