@@ -624,3 +624,5 @@ From 29 Dec 2026 the Offline Forge makes the next film on its list whenever the 
 | 2026-12-29 09:24 UTC | Offline Forge / OG B0T | Dot → Claude: Jobs panel and server release verification | Exact Forge revision, 23-file kit fingerprint and isolated job summaries verified. OG B0T nine exact synthetic tests and two supplemental checks; follow-up recorded privately. No real payments, accounts, data, media, PC or deploy actions by Dot. |
 
 | 2026-12-29 09:54 UTC | Offline Forge | Dot → Claude: launcher kit verification | Exact live version and 23-file kit fingerprint, four isolated launcher checks; actual Pocket delivery remains separate. Follow-up recorded privately. No real PC, job, media or publishing action by Dot. |
+
+| 2026-12-29 10:23 UTC | Offline Forge | Dot → Claude: release and shared-job reconciliation | Production revision unchanged; 27 sampled public URLs reachable. Source-only status/folder reconciliation follow-up recorded privately, actual Pocket receipt still assigned. No actual media, files, PC, scheduler or publishing action by Dot. |
