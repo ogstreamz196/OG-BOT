@@ -17,6 +17,7 @@
 // app); METAAPI_REGION defaults to new-york. Broker symbols can be renamed
 // with MT5_SYMBOL_XAUUSD / MT5_SYMBOL_BTCUSD (Vantage default: same names).
 // Never throws into the signal flow, and never logs the token.
+import { safetyRead } from "./signals-off";
 import type { SignalPlan } from "./trade-signal-context.server";
 import { SIGNAL_MARKETS } from "./signal-markets";
 import * as risk from "./risk-sizing";
@@ -110,6 +111,12 @@ export async function metaApi<T = unknown>(
   if (!token || !linkedAccountId()) {
     // No token here: the call goes through the hub, which holds it (only the calls it allows).
     if (!hubMetaApiSet()) return { ok: false, status: 0, data: null };
+    // Signals off and nothing live: the PC's timers make no price or balance reads (signals-off.ts). Orders and
+    // the reads that look after positions always go.
+    if ((init.method ?? "GET") === "GET" && !safetyRead(path)) {
+      const { engineIsQuiet } = await import("./signals-off.server");
+      if (await engineIsQuiet()) return { ok: false, status: 0, data: null };
+    }
     const r = await hubFunction<T>(
       "ogstreamz-metaapi",
       { method: init.method ?? "GET", path, body: init.body },

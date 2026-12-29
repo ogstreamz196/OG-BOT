@@ -45,8 +45,10 @@ import { BossControls } from "@/components/settings/BossControls";
 import { MemoryCard } from "@/components/settings/MemoryCard";
 import { SettingRow, SettingsCard } from "@/components/settings/SettingsCard";
 import { SettingsOverview, SettingsSectionNav } from "@/components/settings/SettingsOverview";
+import { ComingBackSoonCard } from "@/components/ComingBackSoon";
 import { TelegramConnectCard } from "@/components/profile/TelegramConnectCard";
 import { DeleteMyAccount } from "@/components/DeleteMyAccount";
+import { isRefundRow } from "@/lib/refund-row";
 import { copyText } from "@/lib/copy-text";
 import { useMemberBadge } from "@/hooks/use-member-badge";
 
@@ -82,6 +84,7 @@ type Tx = {
 };
 
 function txLabel(type: string, ref: string | null): string {
+  if (isRefundRow(type, ref)) return "Refund";
   const t = `${type} ${ref ?? ""}`.toLowerCase();
   if (t.includes("remake") || t.includes("variation") || t.includes("reveal"))
     return "Remade track";
@@ -89,7 +92,7 @@ function txLabel(type: string, ref: string | null): string {
   if (t.includes("generat") || t.includes("song")) return "Created a track";
   if (t.includes("refund")) return "Refund";
   if (t.includes("daily")) return "Daily Drop";
-  if (t.includes("battle")) return "Battle Zone reward";
+  if (t.includes("battle")) return "0G F0RUM reward";
   if (t.includes("welcome")) return "Welcome bonus";
   if (
     t.includes("referral") ||
@@ -375,7 +378,8 @@ function SettingsPage() {
           {extras.data?.og_vip_id && <OgVipIdCard id={extras.data.og_vip_id} />}
           {/* The Vault Pass (IPTV logins, apps outside the store) stays out of the phone apps. */}
           {!native && <OgVaultPassCard />}
-          <TelegramConnectCard />
+          {/* Telegram and signals are paused in the phone app (native-policy.ts). */}
+          {native ? <ComingBackSoonCard /> : <TelegramConnectCard />}
         </Group>
 
         {/* 2. VIP, coins & invites */}
@@ -466,7 +470,7 @@ function SettingsPage() {
               </Button>
               <Button asChild variant="outline">
                 <Link to="/purchase-history">
-                  <Receipt className="mr-2 h-4 w-4" /> Card receipts
+                  <Receipt className="mr-2 h-4 w-4" /> Receipts
                 </Link>
               </Button>
             </div>
@@ -623,7 +627,7 @@ const SECTIONS: {
     id: "profile",
     short: "Profile",
     title: "Profile & identity",
-    about: "How you show up, your PRO ID, Vault login and Telegram link.",
+    about: "How you show up, your PRO ID, sign-in name and Telegram link.",
     icon: <UserRound className="h-3.5 w-3.5" />,
     chip: "border-violet-400/40 bg-violet-500/15",
   },
@@ -647,7 +651,8 @@ const SECTIONS: {
     id: "remote",
     short: "Remote files",
     title: "Remote files",
-    about: "Reach the PC where your bot runs: move files, and view and control its screen from your phone.",
+    about:
+      "Reach the PC where your bot runs: move files, and view and control its screen from your phone.",
     icon: <HardDrive className="h-3.5 w-3.5" />,
     chip: "border-sky-400/40 bg-sky-500/15",
   },

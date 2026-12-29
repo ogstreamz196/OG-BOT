@@ -1,0 +1,21 @@
+{
+  "name": "og-bot-og-music",
+  "private": true,
+  "version": "1.0.1",
+  "description": "0G B0T - Di55 TRACKZ: the Android app for the Di55 TRACKZ sub app. Uses the repo root node_modules (run npm install at the top of OG-BOT).",
+  "scripts": {
+    "sync": "cap sync",
+    "open:android": "cap open android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^8.5.2",
+    "@capacitor/app": "^8",
+    "@capacitor/core": "^8.5.2",
+    "@capacitor/filesystem": "^8",
+    "@capacitor/share": "^8",
+    "@revenuecat/purchases-capacitor": "^13.6.1"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^8.5.2"
+  }
+}

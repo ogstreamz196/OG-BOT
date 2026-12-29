@@ -5,6 +5,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
+import { useIsNativeApp } from "@/hooks/use-signals-portal";
 import { useProfile } from "@/hooks/use-profile";
 import { getMyTelegramLinkToken, getMyTelegramStatus } from "@/lib/telegram-admin.functions";
 import { isValidUsername } from "@/components/auth/UsernamePrompt";
@@ -24,6 +25,7 @@ export function SetupReminderBar() {
   const qc = useQueryClient();
   const statusFn = useServerFn(getMyTelegramStatus);
   const tokenFn = useServerFn(getMyTelegramLinkToken);
+  const phone = useIsNativeApp();
   const [value, setValue] = useState("");
   const [busy, setBusy] = useState(false);
   const launched = useRef(false);
@@ -51,10 +53,12 @@ export function SetupReminderBar() {
     (p) => meta?.provider === p || (meta?.providers ?? []).includes(p),
   );
   const step =
-    user && profile.isSuccess && tg.isSuccess
+    user && phone !== null && profile.isSuccess && tg.isSuccess
       ? nextSetupStep({
           username: !isSocial || isValidUsername(profile.data?.display_name ?? ""),
+          // Telegram is paused in the phone app: never asked for there.
           telegram:
+            phone ||
             tg.data?.state === "verified" ||
             !!(tg.data as { linked?: boolean } | undefined)?.linked,
           email: hasRealEmail(user.email),

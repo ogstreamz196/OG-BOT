@@ -564,7 +564,11 @@ const HUB_NEWS = "https://zqwngcndkxgxuwqyxihi.supabase.co/functions/v1/ogbot-ne
  */
 export async function economicCalendar(): Promise<CalendarEvent[]> {
   if (calendarCache && calendarCache.exp > Date.now()) return calendarCache.value;
+  // Signals off: the hub's news feed is off too (signals-off.ts). A signal someone asks for by hand still gets the
+  // free calendar's times below, so it's never sent blind into big news.
+  const off = await (await import("./signals-off.server")).signalsAreQuiet();
   try {
+    if (off) throw new Error("signals off");
     const base = (process.env.OG_HUB_URL || "").replace(/\/+$/, "");
     const hub = (await getJson(base ? `${base}/functions/v1/ogbot-news` : HUB_NEWS)) as {
       week_at?: number | null;
@@ -621,6 +625,8 @@ let headlinesAsked = 0;
  */
 export async function marketHeadlines(): Promise<Headline[]> {
   if (headlinesCache && headlinesCache.exp > Date.now()) return headlinesCache.value;
+  // Signals off: no headlines feed (signals-off.ts).
+  if (await (await import("./signals-off.server")).signalsAreQuiet()) return [];
   try {
     const base = (process.env.OG_HUB_URL || "").replace(/\/+$/, "");
     const url = (base ? `${base}/functions/v1/ogbot-news` : HUB_NEWS) + "?feed=headlines";

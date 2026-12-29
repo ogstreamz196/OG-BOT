@@ -113,10 +113,8 @@ export const recordSignIn = createServerFn({ method: "POST" })
         sign_in_count: (prof?.sign_in_count ?? 0) + 1,
       })
       .eq("id", context.userId);
-    void notifyBosses({
-      userId: context.userId,
-      isSignup,
-    }).catch(() => {});
+    const { keepAlive } = await import("./keep-alive.server");
+    await keepAlive(notifyBosses({ userId: context.userId, isSignup }));
     if (!isSignup) {
       const { alertBossPresence } = await import("@/lib/presence-alert.server");
       await alertBossPresence(context.userId, "app");

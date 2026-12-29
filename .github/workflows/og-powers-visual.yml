@@ -91,7 +91,13 @@ jobs:
                 await card.scrollIntoViewIfNeeded();
                 const button = card.getByRole("button", { name: labels[i], exact: true });
                 await button.waitFor({ state: "visible" });
-                if (i < 2) await card.locator("img").evaluate(img => img.decode());
+                // A picture still arriving can refuse its first decode (2026-12-27); a broken one fails all five.
+                if (i < 2) await card.locator("img").evaluate(async img => {
+                  for (let t = 1; ; t++) {
+                    try { return await img.decode(); }
+                    catch (e) { if (t === 5) throw e; await new Promise(r => setTimeout(r, 500)); }
+                  }
+                });
                 const box = await card.evaluate(el => {
                   const rect = e => {
                     const r = e.getBoundingClientRect();

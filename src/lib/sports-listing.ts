@@ -123,6 +123,29 @@ export function dedupe<T extends { raw_text: string }>(posts: T[]): T[] {
   });
 }
 
+/** A fixture is over three hours after kick-off. */
+const OVER_AFTER = 3 * 3_600_000;
+/** No new listing for this long: the guide has gone quiet, so it mustn't say "Live". */
+const QUIET_AFTER = 48 * 3_600_000;
+
+/** The listing without fixtures that are over, or null when nothing in it is still to come. */
+export function upcomingListing(l: Listing, now: number): Listing | null {
+  if (!l.fixtures.length) return now - new Date(l.postedAt).getTime() < QUIET_AFTER ? l : null;
+  const fixtures = l.fixtures.filter((f) => !f.at || f.at.getTime() + OVER_AFTER > now);
+  if (fixtures.some((f) => f.at)) return { ...l, fixtures };
+  // Nothing in it has a time still ahead: keep it only while it's fresh.
+  return fixtures.length && now - new Date(l.postedAt).getTime() < QUIET_AFTER
+    ? { ...l, fixtures }
+    : null;
+}
+
+/** When the last listing came in, if that's too long ago to call the guide live; else null. */
+export function quietSince(latest: string | null | undefined, now: number): Date | null {
+  if (!latest) return null;
+  const at = new Date(latest);
+  return now - at.getTime() > QUIET_AFTER ? at : null;
+}
+
 /** Returns listing narrowed to matching fixtures, or null when nothing matches. */
 export function searchListing(l: Listing, words: string[]): Listing | null {
   if (!words.length) return l;

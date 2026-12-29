@@ -29,7 +29,7 @@ const FEATURE_LABELS: Record<string, { label: string; Icon: typeof Sparkles }> =
   signal_desk: { label: "Signals AI desk", Icon: Sparkles },
   memory: { label: "Memory notes", Icon: Sparkles },
   group_battle: { label: "Telegram group battles", Icon: Sparkles },
-  battle_zone: { label: "Battle Zone", Icon: Sparkles },
+  battle_zone: { label: "0G F0RUM", Icon: Sparkles },
   guest_battle: { label: "Guest battles", Icon: Sparkles },
   battle_judge: { label: "Battle judge", Icon: Sparkles },
   worker_bot: { label: "Worker bots", Icon: Sparkles },

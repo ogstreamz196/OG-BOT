@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import { holdsSecret, SECRET_STOPPED } from "@/lib/secret-guard";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { guestBattleName } from "@/lib/guest-names";
 import {
@@ -31,7 +32,7 @@ export type CommunityMessage = {
 
 /**
  * Tag messages from paid VIPs (vip role) with their public OG VIP ID so the
- * Battle Zone can crown them. Read-only; a failed lookup just shows no crowns.
+ * 0G F0RUM can crown them. Read-only; a failed lookup just shows no crowns.
  */
 async function withVipBadges<T extends { user_id: string | null }>(
   admin: AdminClient,
@@ -148,7 +149,7 @@ export function awardWithStreak(earned: number, bonus: number, dailySoFar: numbe
 }
 
 /**
- * Keep Battle Zone rewards working when the external judge times out or is
+ * Keep 0G F0RUM rewards working when the external judge times out or is
  * unavailable. This deliberately only detects
  * messages aimed at somebody: profanity on its own and ordinary chat stay at
  * zero. The AI judge can still lift an original line into the higher bands.
@@ -196,18 +197,12 @@ export function calibrateAward(
   // actual bite (3+) starts earning.
   if (score < 3) return 0;
   const drops =
-    score <= 4
-      ? [1, 2]
-      : score <= 6
-        ? [2, 3, 4]
-        : score <= 8
-          ? [4, 5, 6, 7]
-          : [7, 8, 9, 10];
+    score <= 4 ? [1, 2] : score <= 6 ? [2, 3, 4] : score <= 8 ? [4, 5, 6, 7] : [7, 8, 9, 10];
   const index = Math.min(drops.length - 1, Math.floor(random() * drops.length));
   return drops[index] ?? 0;
 }
 
-/** Hidden Battle Zone daily ceiling: 2 O.G CA$H (20 tenths) per UTC day. */
+/** Hidden 0G F0RUM daily ceiling: 2 O.G CA$H (20 tenths) per UTC day. */
 export const BATTLE_DAILY_CAP_TENTHS = 20;
 
 /**
@@ -247,6 +242,13 @@ export function streakBonus(days: number): number {
   return 0;
 }
 
+/** The shared room swears, so it's for 18+ only (age-mode.ts). */
+async function adultsOnly(admin: AdminClient, userId: string): Promise<void> {
+  const { ageBand } = await import("@/lib/age.server");
+  if ((await ageBand(admin, userId)) !== "adult")
+    throw new Error("The 0G F0RUM isn't available on this account.");
+}
+
 /** Post a user message to the community + trigger a short OG Bot reply. */
 export const postCommunityMessage = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -254,10 +256,12 @@ export const postCommunityMessage = createServerFn({ method: "POST" })
     const content = String(data?.content ?? "").trim();
     if (!content) throw new Error("Message required");
     if (content.length > 1000) throw new Error("Message too long (1000 chars max)");
+    if (holdsSecret(content)) throw new Error(SECRET_STOPPED);
     return { content, foulMouth: Boolean(data?.foulMouth) };
   })
   .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    await adultsOnly(supabaseAdmin, context.userId);
     const useFoul = data.foulMouth !== false;
 
     // Everything the clapback needs loads at once: the poster's name, the
@@ -455,7 +459,16 @@ export const postCommunityMessage = createServerFn({ method: "POST" })
           // paid Gemini, which answered whenever the swearing model took over
           // 5 seconds and came back polite (the Boss, 2026-11-24: "the Battle
           // Zone doesn't insult me like it's meant to").
-          { foulMouth: !!useFoul, freeOnly: true, feature: "battle_zone" },
+          {
+            foulMouth: !!useFoul,
+            foulLevel: useFoul
+              ? await (
+                  await import("@/lib/foul-access.server")
+                ).foulLevelFor(supabaseAdmin, context.userId)
+              : 1,
+            freeOnly: true,
+            feature: "battle_zone",
+          },
         );
         if (res.ok) {
           const json = (await res.json().catch(() => ({}))) as {
@@ -572,7 +585,7 @@ export const postCommunityMessage = createServerFn({ method: "POST" })
             ...(streakBonusTenths > 0 ? { streak_bonus_date: todayISO() } : {}),
           })
           .eq("user_id", context.userId),
-        // Remember the score so the Battle Zone can crown a roast of the day.
+        // Remember the score so the 0G F0RUM can crown a roast of the day.
         earnedTenths > 0
           ? supabaseAdmin
               .from("community_messages")
@@ -610,7 +623,7 @@ export const getBattleTally = createServerFn({ method: "GET" })
     };
   });
 
-/** The highest-scoring roast of the last 24 hours — crowned in the Battle Zone. */
+/** The highest-scoring roast of the last 24 hours — crowned in the 0G F0RUM. */
 export const getRoastOfTheDay = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async () => {
@@ -685,7 +698,7 @@ export type BattleLeaderboardRow = {
   isMe: boolean;
 };
 
-/** Top roasters ranked by coins won in the Battle Zone. */
+/** Top roasters ranked by coins won in the 0G F0RUM. */
 export const getBattleLeaderboard = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
@@ -735,7 +748,7 @@ async function loadBattleBoard(supabaseAdmin: AdminClient, meId: string | null) 
 }
 
 /**
- * New users only see Battle Zone history from their first roast onwards,
+ * New users only see 0G F0RUM history from their first roast onwards,
  * and never anything before their own personal "clear history".
  */
 async function joinedAt(admin: any, userId: string): Promise<string | null> {
@@ -768,7 +781,7 @@ export const clearMyBattleHistory = createServerFn({ method: "POST" })
   });
 
 /**
- * After sign-up: move the guest's Battle Zone lines onto their new account
+ * After sign-up: move the guest's 0G F0RUM lines onto their new account
  * and carry their guest purse into the battle tally (once per account,
  * atomically in claim_guest_battle) so it can be banked like any other win.
  */
@@ -802,6 +815,12 @@ export const claimGuestBattleMessages = createServerFn({ method: "POST" })
 
 export const GUEST_MESSAGE_LIMIT = 5;
 
+/** Visitors need the pass the server gave them with their date of birth; the page's word isn't enough. */
+async function guestAdult(guestId: string, pass: string): Promise<void> {
+  const { guestPassOk } = await import("./guest-age.server");
+  if (!guestPassOk(guestId, pass)) throw new Error("The 0G F0RUM isn't available here.");
+}
+
 function guestIdSchema(v: unknown): string {
   const s = String(v ?? "");
   if (!/^[A-Za-z0-9-]{16,64}$/.test(s)) throw new Error("Invalid guest id");
@@ -819,10 +838,14 @@ async function guestSince(admin: any, guestId: string): Promise<string> {
   return data?.created_at ?? new Date(Date.now() + 60_000).toISOString();
 }
 
-/** Public: guest view of the Battle Zone from their first message onward. */
+/** Public: guest view of the 0G F0RUM from their first message onward. */
 export const listGuestBattleMessages = createServerFn({ method: "POST" })
-  .validator((d: { guestId: string }) => ({ guestId: guestIdSchema(d?.guestId) }))
+  .validator((d: { guestId: string; pass: string }) => ({
+    guestId: guestIdSchema(d?.guestId),
+    pass: String(d?.pass ?? ""),
+  }))
   .handler(async ({ data }) => {
+    await guestAdult(data.guestId, data.pass);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const since = await guestSince(supabaseAdmin, data.guestId);
     const [{ data: rows }, { count }] = await Promise.all([
@@ -866,13 +889,14 @@ export const listGuestBattleMessages = createServerFn({ method: "POST" })
  * (score_tenths on their lines) until they join and claim them.
  */
 export const postGuestBattleMessage = createServerFn({ method: "POST" })
-  .validator((d: { guestId: string; content: string }) => {
+  .validator((d: { guestId: string; content: string; pass: string }) => {
     const content = String(d?.content ?? "").trim();
     if (!content) throw new Error("Message required");
     if (content.length > 400) throw new Error("Keep it under 400 characters");
-    return { guestId: guestIdSchema(d?.guestId), content };
+    return { guestId: guestIdSchema(d?.guestId), content, pass: String(d?.pass ?? "") };
   })
   .handler(async ({ data }) => {
+    await guestAdult(data.guestId, data.pass);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { count } = await supabaseAdmin
       .from("community_messages")
@@ -972,22 +996,28 @@ async function guestPurse(admin: AdminClient, guestId: string): Promise<number> 
   );
 }
 
-/** Public: roast of the day and the top roasters, for the guest Battle Zone. */
-export const getGuestBattleExtras = createServerFn({ method: "GET" }).handler(async () => {
-  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  const [roast, board] = await Promise.all([
-    loadRoastOfTheDay(supabaseAdmin),
-    loadBattleBoard(supabaseAdmin, null),
-  ]);
-  // Guests see names and wins only, never member ids.
-  return {
-    roast: roast.roast,
-    rows: board.rows.map((r, i) => ({ ...r, userId: `rank-${i}` })),
-  };
-});
+/** Public: roast of the day and the top roasters, for the guest 0G F0RUM. */
+export const getGuestBattleExtras = createServerFn({ method: "POST" })
+  .validator((d: { guestId: string; pass: string }) => ({
+    guestId: guestIdSchema(d?.guestId),
+    pass: String(d?.pass ?? ""),
+  }))
+  .handler(async ({ data }) => {
+    await guestAdult(data.guestId, data.pass);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const [roast, board] = await Promise.all([
+      loadRoastOfTheDay(supabaseAdmin),
+      loadBattleBoard(supabaseAdmin, null),
+    ]);
+    // Guests see names and wins only, never member ids.
+    return {
+      roast: roast.roast,
+      rows: board.rows.map((r, i) => ({ ...r, userId: `rank-${i}` })),
+    };
+  });
 
 /**
- * How long someone counts as still in the Battle Zone after their last line.
+ * How long someone counts as still in the 0G F0RUM after their last line.
  * OG B0T only sees, names and gangs up on people who spoke within this, so a
  * newcomer isn't lumped in with whoever was battling an hour ago.
  */
@@ -1130,6 +1160,7 @@ export const listCommunityMessages = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    await adultsOnly(supabaseAdmin, context.userId);
     const since = await joinedAt(supabaseAdmin, context.userId);
     let q = supabaseAdmin
       .from("community_messages")
@@ -1155,6 +1186,7 @@ export const listOlderCommunityMessages = createServerFn({ method: "POST" })
   })
   .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    await adultsOnly(supabaseAdmin, context.userId);
     const since = await joinedAt(supabaseAdmin, context.userId);
     // Composite cursor on (created_at, id) avoids dropping/duplicating rows
     // that share the exact same created_at timestamp.
@@ -1197,18 +1229,20 @@ export const clearCommunityMessages = createServerFn({ method: "POST" })
     return { ok: true as const };
   });
 
-/** Battle Zone safety: users the caller has blocked. */
+/** 0G F0RUM safety: users the caller has blocked. */
 export const listMyCommunityBlocks = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
-    const { data } = await context.supabase
+    const { data, error } = await context.supabase
       .from("community_blocks" as never)
       .select("blocked_id")
       .eq("blocker_id", context.userId);
+    // Never "nobody": the room holds other people's messages back until it knows.
+    if (error) throw new Error("Couldn't check who you've blocked. Try again.");
     return { blocked: ((data ?? []) as { blocked_id: string }[]).map((r) => r.blocked_id) };
   });
 
-/** Block a member so their Battle Zone messages are hidden for the caller. */
+/** Block a member so their 0G F0RUM messages are hidden for the caller. */
 export const blockCommunityUser = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .validator((d: { userId: string }) => {
@@ -1226,7 +1260,7 @@ export const blockCommunityUser = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
-/** Report an abusive Battle Zone message; Boss is alerted on Telegram. */
+/** Report an abusive 0G F0RUM message; Boss is alerted on Telegram. */
 export const reportCommunityMessage = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .validator((d: { messageId: string; reason?: string }) => {
@@ -1243,38 +1277,26 @@ export const reportCommunityMessage = createServerFn({ method: "POST" })
       .eq("id", data.messageId)
       .maybeSingle();
     if (!msg) throw new Error("Message not found");
-    const { error } = await supabaseAdmin.from("community_reports" as never).upsert(
-      {
-        reporter_id: context.userId,
-        message_id: msg.id,
-        reported_user_id: msg.user_id,
-        reason: data.reason,
-      } as never,
-      { onConflict: "reporter_id,message_id", ignoreDuplicates: true } as never,
-    );
+    const { data: fresh, error } = await supabaseAdmin
+      .from("community_reports")
+      .upsert(
+        {
+          reporter_id: context.userId,
+          message_id: msg.id,
+          reported_user_id: msg.user_id,
+          reason: data.reason,
+        },
+        { onConflict: "reporter_id,message_id", ignoreDuplicates: true },
+      )
+      .select("id");
     if (error) throw new Error(error.message);
-    try {
-      const { data: roles } = await supabaseAdmin
-        .from("user_roles")
-        .select("user_id")
-        .in("role", ["admin", "boss"] as never);
-      const ids = [...new Set((roles ?? []).map((r: { user_id: string }) => r.user_id))];
-      if (ids.length) {
-        const { data: bosses } = await supabaseAdmin
-          .from("profiles")
-          .select("telegram_chat_id")
-          .in("id", ids);
-        const esc = (s: string) =>
-          s.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
-        const text = `<b>🚩 Battle Zone report</b>\nFrom: ${esc(msg.display_name || "OG member")}\n“${esc(String(msg.content).slice(0, 300))}”\nReview and remove within 24h if abusive.`;
-        const { telegramApi } = await import("@/lib/telegram-api.server");
-        const chats = [...new Set((bosses ?? []).map((b) => b.telegram_chat_id).filter(Boolean))];
-        await Promise.all(
-          chats.map((chat_id) => telegramApi("sendMessage", { chat_id, text, parse_mode: "HTML" })),
-        );
-      }
-    } catch (e) {
-      console.error("report alert failed", e);
-    }
+    // Only the first report by this member for this message can start an alert.
+    const report = fresh?.[0];
+    if (!report) return { ok: true };
+    const esc = (s: string) =>
+      s.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+    const text = `<b>🚩 0G F0RUM report</b>\nFrom: ${esc(msg.display_name || "OG member")}\n“${esc(String(msg.content).slice(0, 300))}”\nReview and remove within 24h if abusive.`;
+    const { alertReport } = await import("@/lib/report-alert.server");
+    await alertReport(supabaseAdmin, report.id, text);
     return { ok: true };
   });

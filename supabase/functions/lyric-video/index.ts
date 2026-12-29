@@ -14,6 +14,7 @@
 // missing video.
 import { handlePreflight, jsonResponse } from "../_shared/cors.ts";
 import { adminClient, requireUser } from "../_shared/clients.ts";
+import { isSongsFile } from "../_shared/song-file.ts";
 
 const BUCKET = "song-files";
 
@@ -45,6 +46,15 @@ Deno.serve(async (req) => {
     if (song.status !== "completed") return jsonResponse({ error: "Song not ready" }, 409);
     if (!song.unlocked)
       return jsonResponse({ error: "Unlock the MP3 first", code: "mp3_locked" }, 403);
+
+    // The paths come from a row the member can edit: anything that isn't this song's own file counts as not there.
+    for (const k of [
+      "audio_path",
+      "sample_path",
+      "lyric_video_preview_path",
+      "lyric_video_full_path",
+    ] as const)
+      if (!isSongsFile(song.id, song[k])) song[k] = null;
 
     if (action === "status") {
       return jsonResponse({

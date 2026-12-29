@@ -9,7 +9,7 @@ import { toast } from "sonner";
  * Single source of truth for the per-user OG Bot messenger mode.
  * Reads/writes `user_preferences.messenger_mode` ('loner' | 'community').
  * Until a member has picked (the messenger shows a one-time greet dialog for
- * that), the fallback is the Battle Zone ('community').
+ * that), the fallback is the 0G F0RUM ('community').
  * Realtime-subscribed so the toggle stays in sync across tabs/devices.
  */
 export type MessengerMode = "loner" | "community";
@@ -84,11 +84,11 @@ export function useSetMessengerMode() {
       toast.error("Couldn't save messenger mode");
     },
     onSuccess: (next) => {
-      toast.success(next === "community" ? "⚔️ OG Battle Zone: ON" : "🤖 OG B0T Loner Mode: ON", {
+      toast.success(next === "community" ? "⚔️ 0G F0RUM: ON" : "🤖 Ask OG B0T: ON", {
         id: "messenger-mode-toggle",
         description:
           next === "community"
-            ? "You're in the OG Battle Zone — everyone vs OG B0T. Saved to your profile."
+            ? "You're in the 0G F0RUM — everyone vs OG B0T. Saved to your profile."
             : "Back to private chat with OG B0T. Saved to your profile.",
       });
     },

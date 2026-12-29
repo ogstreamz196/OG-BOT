@@ -29,9 +29,9 @@ alter table og_bot_backup._status enable row level security;
 -- All security definer, search_path '', execute for service_role only. Their bodies are in the hub
 -- (pg_get_functiondef); see SUB-APPS/hub/backup.md.
 
--- C: the nightly copy to Cloudflare R2, 03:17 UTC, by the edge function og-bot-backup-r2
+-- C: the nightly copy to Cloudflare R2, in steps each minute from 03:17 UTC, by the edge function og-bot-backup-r2
 -- (supabase/hub/functions/og-bot-backup-r2/index.ts).
--- select cron.schedule('og-bot-backup-r2', '17 3 * * *', $c$ select net.http_post(
+-- select cron.schedule('og-bot-backup-r2', '17-59 3-6 * * *', $c$ select net.http_post(
 --   url := 'https://zqwngcndkxgxuwqyxihi.supabase.co/functions/v1/og-bot-backup-r2',
 --   headers := '{"Content-Type": "application/json"}'::jsonb,
 --   body := jsonb_build_object('key', (select decrypted_secret from vault.decrypted_secrets where name = 'og_backup_cron_key')),

@@ -1,0 +1,109 @@
+// A message to the Boss from OG B0T's own Telegram bot (the Boss, 2026-12-28: "let it come thru ogbot", "control center should be
+// thru ogbot. codub is only for codub and squishy stuff"). Two services may ask: og-devices (new-device codes for the messenger)
+// and og-apps (the Control Center). Each signs what it sends with its own key. It only ever goes to the Boss.
+import type { TelegramReply } from "./telegram-api.server";
+
+const FROM: Record<string, string> = {
+  forge: "https://hukxeaewihywbkstkgyf.supabase.co/functions/v1/og-devices",
+  control: "https://zqwngcndkxgxuwqyxihi.supabase.co/functions/v1/og-apps",
+};
+type Send = (method: string, body: Record<string, unknown>) => Promise<TelegramReply | null>;
+type Button = { text: string; url?: string; copy_text?: { text: string } };
+
+async function keyOf(from: string): Promise<JsonWebKey> {
+  const r = await fetch(FROM[from]!, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: '{"action":"pub"}',
+    signal: AbortSignal.timeout(8_000),
+  });
+  if (!r.ok) throw new Error(`${from} key ${r.status}`);
+  const { kty, crv, x, y } = (await r.json()) as JsonWebKey;
+  return { kty, crv, x, y };
+}
+
+/** Buttons that open the Control Center or copy a prompt; anything else is left out. */
+function buttons(v: unknown): Button[][] {
+  if (!Array.isArray(v)) return [];
+  return v
+    .slice(0, 8)
+    .map((row: unknown) =>
+      (Array.isArray(row) ? row : []).slice(0, 4).flatMap((b: Partial<Button> | null): Button[] => {
+        if (typeof b?.text !== "string") return [];
+        const text = b.text.slice(0, 60);
+        if (typeof b.url === "string" && b.url.startsWith("https://apps.ogbot.co.uk/"))
+          return [{ text, url: b.url }];
+        const copy = b.copy_text?.text;
+        return typeof copy === "string" && copy.length <= 256
+          ? [{ text, copy_text: { text: copy } }]
+          : [];
+      }),
+    )
+    .filter((row) => row.length > 0);
+}
+
+/** What to send when it's really from one of the two and fresh, or null. */
+export async function readMessage(
+  from: string,
+  body: string,
+  sig: string,
+  key: (from: string) => Promise<JsonWebKey> = keyOf,
+  now = Date.now(),
+): Promise<{ text: string; keys: Button[][] } | null> {
+  if (!Object.hasOwn(FROM, from) || body.length > 12_000 || !/^[\w-]{80,100}$/.test(sig))
+    return null;
+  const alg = { name: "ECDSA", namedCurve: "P-256" };
+  const pub = await crypto.subtle.importKey("jwk", await key(from), alg, false, ["verify"]);
+  const raw = Uint8Array.from(atob(sig.replace(/-/g, "+").replace(/_/g, "/")), (c) =>
+    c.charCodeAt(0),
+  );
+  const good = await crypto.subtle.verify(
+    { name: "ECDSA", hash: "SHA-256" },
+    pub,
+    raw,
+    new TextEncoder().encode(body),
+  );
+  if (!good) return null;
+  const m = JSON.parse(body) as { text?: unknown; keys?: unknown; at?: unknown };
+  if (typeof m.text !== "string" || !m.text.trim()) return null;
+  if (typeof m.at !== "number" || Math.abs(now - m.at) > 120_000) return null;
+  return { text: m.text.slice(0, 3900), keys: buttons(m.keys) };
+}
+
+export async function sendOwnerMessage(request: Request, admin: any, send: Send, key = keyOf) {
+  const no = (status: number) => Response.json({ ok: false }, { status });
+  try {
+    const h = request.headers;
+    const body = await request.text();
+    const m = await readMessage(h.get("x-from") ?? "", body, h.get("x-sig") ?? "", key);
+    if (!m) return no(403);
+    const { data: roles } = await admin
+      .from("user_roles")
+      .select("user_id")
+      .in("role", ["boss", "admin"]);
+    const ids = [...new Set(((roles ?? []) as { user_id: string }[]).map((r) => r.user_id))];
+    if (!ids.length) return no(503);
+    const { data: people } = await admin.from("profiles").select("telegram_chat_id").in("id", ids);
+    const chats = [
+      ...new Set(
+        ((people ?? []) as { telegram_chat_id: number | null }[])
+          .map((p) => p.telegram_chat_id)
+          .filter(Boolean),
+      ),
+    ];
+    const got = await Promise.all(
+      chats.map((chat_id) =>
+        send("sendMessage", {
+          chat_id,
+          text: m.text,
+          link_preview_options: { is_disabled: true },
+          ...(m.keys.length ? { reply_markup: { inline_keyboard: m.keys } } : {}),
+        }),
+      ),
+    );
+    return got.some((r) => r?.ok) ? Response.json({ ok: true }) : no(502);
+  } catch (e) {
+    console.error("[owner-message]", (e as Error).message);
+    return no(500);
+  }
+}

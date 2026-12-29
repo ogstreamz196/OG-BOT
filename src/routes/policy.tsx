@@ -61,7 +61,7 @@ function PolicyPage() {
           </h1>
           <p className="max-w-3xl text-lg leading-relaxed text-muted-foreground">
             This policy explains how OG Studio (&quot;we&quot;, &quot;us&quot;) handles information
-            in the OG B0T app and on{" "}
+            in the OG B0T and Di55 TRACKZ apps and on{" "}
             <a
               href="https://ogbot.co.uk"
               className="font-semibold text-primary underline-offset-4 hover:underline"
@@ -69,7 +69,7 @@ function PolicyPage() {
               ogbot.co.uk
             </a>
             . It applies whether you use the website or the installed Android or iOS app. Last
-            updated: 28 September 2026.
+            updated: 26 December 2026.
           </p>
         </header>
 
@@ -103,8 +103,10 @@ function PolicyPage() {
             <p>
               <strong className="text-foreground">O.G CA$H &amp; payments:</strong> an in-app coin
               balance and transaction ledger records generations, unlocks, referral rewards, and
-              purchases. Card payments are processed by Stripe; we receive your email, purchase
-              amount, and payment status — never your full card number.
+              purchases. Card payments on the website are processed by Stripe; we receive your
+              email, purchase amount, and payment status — never your full card number. Purchases in
+              the phone apps are handled by Google Play or the App Store; we receive what you bought
+              and when, never your payment details.
             </p>
             <p>
               <strong className="text-foreground">Minimal account security data:</strong> sign-in
@@ -114,20 +116,23 @@ function PolicyPage() {
             </p>
             <p>
               <strong className="text-foreground">Messages:</strong> chats you send to the OG B0T
-              assistant and Battle Zone, and messages you send through the Telegram bot if you
-              connect it. In Telegram groups OG B0T has been added to, it reads what&apos;s said so
-              it can answer people who have connected their Telegram to OG B0T. Their messages and
-              its replies are kept with the sender&apos;s first name and Telegram ID for 24 hours, so
-              it can keep up with the cuss battle and slow down anyone spamming, then deleted. Messages from people who haven&apos;t connected
-              are not kept; we only note when OG B0T last asked them to connect, so it asks at most
-              once a day.
+              assistant and 0G F0RUM, and messages you send through the Telegram bot if you connect
+              it. In Telegram groups OG B0T has been added to, it reads what&apos;s said so it can
+              answer people who have connected their Telegram to OG B0T. Their messages and its
+              replies are kept with the sender&apos;s first name and Telegram ID for 24 hours, so it
+              can keep up with the cuss battle and slow down anyone spamming, then deleted. Messages
+              from people who haven&apos;t connected are not kept; we only note when OG B0T last
+              asked them to connect, so it asks at most once a day. Your past Ask OG B0T chats (the
+              newest 100) are saved to your account and on your device, so you see them wherever you
+              sign in. Other members can never see them. You can delete any of them from the menu,
+              and they all go when your account is deleted.
             </p>
             <p>
               <strong className="text-foreground">OG B0T&apos;s memory:</strong> short notes OG B0T
-              keeps from your private chats so it remembers you (for example the team you support
-              or your rap name). It never keeps health, religion, sexuality, political views,
-              addresses, contact details or payment details. You can see, delete or switch off
-              these notes any time in Settings, and they are deleted with your account.
+              keeps from your private chats so it remembers you (for example the team you support or
+              your rap name). It never keeps health, religion, sexuality, political views,
+              addresses, contact details or payment details. You can see, delete or switch off these
+              notes any time in Settings, and they are deleted with your account.
             </p>
           </Section>
 
@@ -143,8 +148,8 @@ function PolicyPage() {
             </p>
             <ul className="ml-5 list-disc space-y-1">
               <li>
-                <strong className="text-foreground">Google</strong> — sign-in (OAuth)
-                and account identity.
+                <strong className="text-foreground">Google</strong> — sign-in (OAuth) and account
+                identity.
               </li>
               <li>
                 <strong className="text-foreground">Managed Postgres backend</strong> — accounts,
@@ -155,12 +160,23 @@ function PolicyPage() {
                 bot replies, and moderation.
               </li>
               <li>
+                <strong className="text-foreground">Our own video engine</strong> — if you order an
+                insult video, that track, its title and its lyrics go to our own computer to make
+                it. Your name and email don't. It goes on our public YouTube channel only if you
+                tick the box to offer it.
+              </li>
+              <li>
                 <strong className="text-foreground">Music-generation API (Suno)</strong> — turning
                 lyrics into audio tracks.
               </li>
               <li>
-                <strong className="text-foreground">Stripe</strong> — payment processing for O.G CA$H
-                packs, subscriptions, and track unlocks.
+                <strong className="text-foreground">Stripe</strong> — payment processing for O.G
+                CA$H packs, subscriptions, and track unlocks bought on the website.
+              </li>
+              <li>
+                <strong className="text-foreground">Google Play, App Store &amp; RevenueCat</strong>{" "}
+                — purchases made in the phone apps. RevenueCat gets your account identifier and what
+                you bought, so we can add it to your account.
               </li>
               <li>
                 <strong className="text-foreground">Telegram</strong> — delivering bot notifications
@@ -198,8 +214,8 @@ function PolicyPage() {
               server-side role checks, never by anything stored in your browser.
             </p>
             <p>
-              Your controls: sign out at any time, keep tracks private or publish them to the community
-              player (your choice per track), connect or disconnect Telegram, and adjust
+              Your controls: sign out at any time, keep tracks private or publish them to the
+              community player (your choice per track), connect or disconnect Telegram, and adjust
               explicit-content and foul-language settings in the creation wizard. You are
               responsible for keeping your sign-in provider account secure.
             </p>
@@ -207,10 +223,11 @@ function PolicyPage() {
 
           <Section icon={Database} title="6. Children &amp; content ratings">
             <p>
-              OG B0T is not directed at children under 13. The app supports a parental-guidance
-              (&quot;PG&quot;) mode that produces clean lyrics, and an 18+ mode for explicit content
-              that is restricted by in-app settings. Accounts used by children should remain in PG
-              mode.
+              OG B0T is not for children under 13. We ask for your date of birth once to choose your
+              version: under 18s get playful insults without swearing, and explicit content is for
+              people aged 18 and over. The OG BOT phone app always uses the under-18 version. We
+              don&apos;t keep your date of birth, only your age group and, if you&apos;re under 18,
+              the months you turn 13 and 18. Without an account, that stays on your device.
             </p>
           </Section>
 

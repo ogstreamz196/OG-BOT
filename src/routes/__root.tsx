@@ -30,13 +30,14 @@ import { PersistentBackgroundMusic } from "@/components/PersistentBackgroundMusi
 import { TrackUnlockReturnHandler } from "@/components/library/TrackUnlockReturnHandler";
 import { NativeAppLinkBridge } from "@/components/NativeAppLinkBridge";
 import { useRouterState } from "@tanstack/react-router";
-import { useSubAppAfterMount } from "@/sub-apps/current";
+import { hasMainShell, useSubAppAfterMount } from "@/sub-apps/current";
 import { mainSiteRedirect, musicAppRedirect, subAppAllows } from "@/sub-apps/detect";
 import { Capacitor } from "@capacitor/core";
 import { RevenueCatBridge } from "@/components/revenuecat/RevenueCatBridge";
 import { registerAppServiceWorker } from "@/lib/register-sw";
 import { TrackReadyNotifier } from "@/components/TrackReadyNotifier";
 import { canonicalFor, SHARE_IMAGE, SITE_URL, siteJsonLd } from "@/lib/seo";
+import { onMusicHost } from "@/lib/seo-host";
 
 function NotFoundComponent() {
   return (
@@ -88,7 +89,7 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
   head: ({ matches }) => {
     const pathname = matches[matches.length - 1]?.pathname ?? "/";
-    const canonical = canonicalFor(pathname);
+    const canonical = canonicalFor(pathname, onMusicHost());
     return {
       meta: [
         { charSet: "utf-8" },
@@ -102,7 +103,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         { name: "apple-mobile-web-app-status-bar-style", content: "black-translucent" },
         { name: "theme-color", content: "#0a0a0a" },
         { name: "format-detection", content: "telephone=no" },
-        { title: "OG B0T — AI Songs, Foul-Mouth Diss Tracks & Battle Zone" },
+        { title: "OG B0T — AI Songs, Foul-Mouth Diss Tracks & 0G F0RUM" },
         {
           name: "description",
           content:
@@ -112,7 +113,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         { property: "og:site_name", content: "OG Streamz" },
         {
           property: "og:title",
-          content: "OG B0T — AI Songs, Foul-Mouth Diss Tracks & Battle Zone",
+          content: "OG B0T — AI Songs, Foul-Mouth Diss Tracks & 0G F0RUM",
         },
         {
           property: "og:description",
@@ -134,7 +135,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         { name: "twitter:card", content: "summary_large_image" },
         {
           name: "twitter:title",
-          content: "OG B0T — AI Songs, Foul-Mouth Diss Tracks & Battle Zone",
+          content: "OG B0T — AI Songs, Foul-Mouth Diss Tracks & 0G F0RUM",
         },
         {
           name: "twitter:description",
@@ -234,11 +235,14 @@ function RootComponent() {
       hostname: window.location.hostname,
       pathname,
       search: window.location.search,
+      native: Capacitor.isNativePlatform(),
     });
     if (out) window.location.assign(out);
     else void router.navigate({ href: subApp.landing, replace: true });
   }, [blocked, subApp, router]);
-  // ogbot.co.uk's music hub opens on music.ogbot.co.uk (website only, once that address is live).
+  // ogbot.co.uk's music hub opens on music.ogbot.co.uk (website only, once that address is live), but
+  // only for visitors: a sign-in belongs to one address, so sending a member there signed them out
+  // (found 2026-12-27: every Google sign-in landed on the Music site's front page, signed out).
   useEffect(() => {
     if (subApp) return;
     const to = musicAppRedirect({
@@ -247,7 +251,13 @@ function RootComponent() {
       search: window.location.search,
       native: Capacitor.isNativePlatform(),
     });
-    if (to) window.location.replace(to);
+    if (!to) return;
+    void supabase.auth
+      .getSession()
+      .then(({ data }) => {
+        if (!data.session) window.location.replace(to);
+      })
+      .catch(() => {});
   }, [subApp, pathname]);
   const bootstrapUser = useServerFn(ensureCurrentUserBootstrap);
   useTrackGuestSession();
@@ -388,11 +398,13 @@ function RootComponent() {
           <AuraBridge />
           <SingleAudioBridge />
           {/* The live stream page (/live) stays clean: no music or install prompt on the stream. */}
-          {(subApp && !subApp.features.mainShell) || pathname === "/live" ? null : <PersistentBackgroundMusic />}
+          {(subApp && !hasMainShell(subApp)) || pathname === "/live" ? null : (
+            <PersistentBackgroundMusic />
+          )}
           <TrackUnlockReturnHandler />
           <UserActivityArchiver />
           <NativeAppLinkBridge />
-          {(subApp && !subApp.features.mainShell) || pathname === "/live" ? null : <InstallAppPrompt />}
+          {(subApp && !hasMainShell(subApp)) || pathname === "/live" ? null : <InstallAppPrompt />}
           {blocked ? null : <Outlet />}
           <TrackReadyNotifier />
           <Toaster position="top-center" offset={72} />

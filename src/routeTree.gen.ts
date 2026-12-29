@@ -39,6 +39,7 @@ import { Route as WelcomeRouteImport } from './routes/welcome'
 import { Route as Char91DotmcpChar93ListToolsRouteImport } from './routes/[.mcp]/list-tools'
 import { Route as Char91DotwellKnownChar93OauthProtectedResourceRouteImport } from './routes/[.well-known]/oauth-protected-resource'
 import { Route as AuthenticatedIndexRouteImport } from './routes/_authenticated/index'
+import { Route as AuthenticatedBotsRouteImport } from './routes/_authenticated/bots'
 import { Route as AuthenticatedChangePasswordRouteImport } from './routes/_authenticated/change-password'
 import { Route as AuthenticatedCommunityRouteImport } from './routes/_authenticated/community'
 import { Route as AuthenticatedCopierRouteImport } from './routes/_authenticated/copier'
@@ -54,6 +55,7 @@ import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticat
 import { Route as AuthenticatedSignalsRouteImport } from './routes/_authenticated/signals'
 import { Route as AuthenticatedSportsRouteImport } from './routes/_authenticated/sports'
 import { Route as AuthenticatedStoreRouteImport } from './routes/_authenticated/store'
+import { Route as AuthenticatedVideosRouteImport } from './routes/_authenticated/videos'
 import { Route as ApiOgChatRouteImport } from './routes/api/og-chat'
 import { Route as AuthCallbackRouteImport } from './routes/auth_.callback'
 import { Route as PortalSlugRouteImport } from './routes/portal.$slug'
@@ -85,6 +87,8 @@ import { Route as AuthenticatedAdminWebhooksRouteImport } from './routes/_authen
 import { Route as AuthenticatedBuyCoinsIndexRouteImport } from './routes/_authenticated/buy-coins.index'
 import { Route as AuthenticatedBuyCoinsReturnRouteImport } from './routes/_authenticated/buy-coins.return'
 import { Route as AuthenticatedLibrarySongIdRouteImport } from './routes/_authenticated/library.$songId'
+import { Route as ApiPublicBossAlertRouteImport } from './routes/api/public/boss-alert'
+import { Route as ApiPublicCashProofRouteImport } from './routes/api/public/cash-proof'
 import { Route as ApiPublicCopierAppRouteImport } from './routes/api/public/copier-app'
 import { Route as ApiPublicCopierConnectRouteImport } from './routes/api/public/copier-connect'
 import { Route as ApiPublicCopierLinkRouteImport } from './routes/api/public/copier-link'
@@ -92,10 +96,16 @@ import { Route as ApiPublicCopierLoginRouteImport } from './routes/api/public/co
 import { Route as ApiPublicCopierRfsRouteImport } from './routes/api/public/copier-rfs'
 import { Route as ApiPublicCopierStatusRouteImport } from './routes/api/public/copier-status'
 import { Route as ApiPublicCopyFeedRouteImport } from './routes/api/public/copy-feed'
+import { Route as ApiPublicForgeChatRouteImport } from './routes/api/public/forge-chat'
+import { Route as ApiPublicForgePicturesRouteImport } from './routes/api/public/forge-pictures'
+import { Route as ApiPublicForgeSongsRouteImport } from './routes/api/public/forge-songs'
+import { Route as ApiPublicForgeVideosRouteImport } from './routes/api/public/forge-videos'
 import { Route as ApiPublicGafferCheckRouteImport } from './routes/api/public/gaffer-check'
 import { Route as ApiPublicLiveBoardRouteImport } from './routes/api/public/live-board'
 import { Route as ApiPublicNewUserAlertRouteImport } from './routes/api/public/new-user-alert'
 import { Route as ApiPublicOgcashRouteImport } from './routes/api/public/ogcash'
+import { Route as ApiPublicOwnerMessageRouteImport } from './routes/api/public/owner-message'
+import { Route as ApiPublicRevenuecatRouteImport } from './routes/api/public/revenuecat'
 import { Route as ApiPublicSignalEngineRouteImport } from './routes/api/public/signal-engine'
 import { Route as ApiPublicSignalScanRouteImport } from './routes/api/public/signal-scan'
 import { Route as ApiPublicSongAudioRouteImport } from './routes/api/public/song-audio'
@@ -263,6 +273,11 @@ const AuthenticatedIndexRoute = AuthenticatedIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedBotsRoute = AuthenticatedBotsRouteImport.update({
+  id: '/bots',
+  path: '/bots',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedChangePasswordRoute =
   AuthenticatedChangePasswordRouteImport.update({
     id: '/change-password',
@@ -338,6 +353,11 @@ const AuthenticatedSportsRoute = AuthenticatedSportsRouteImport.update({
 const AuthenticatedStoreRoute = AuthenticatedStoreRouteImport.update({
   id: '/store',
   path: '/store',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedVideosRoute = AuthenticatedVideosRouteImport.update({
+  id: '/videos',
+  path: '/videos',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const ApiOgChatRoute = ApiOgChatRouteImport.update({
@@ -520,6 +540,16 @@ const AuthenticatedLibrarySongIdRoute =
     path: '/library/$songId',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const ApiPublicBossAlertRoute = ApiPublicBossAlertRouteImport.update({
+  id: '/api/public/boss-alert',
+  path: '/api/public/boss-alert',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicCashProofRoute = ApiPublicCashProofRouteImport.update({
+  id: '/api/public/cash-proof',
+  path: '/api/public/cash-proof',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicCopierAppRoute = ApiPublicCopierAppRouteImport.update({
   id: '/api/public/copier-app',
   path: '/api/public/copier-app',
@@ -555,6 +585,26 @@ const ApiPublicCopyFeedRoute = ApiPublicCopyFeedRouteImport.update({
   path: '/api/public/copy-feed',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicForgeChatRoute = ApiPublicForgeChatRouteImport.update({
+  id: '/api/public/forge-chat',
+  path: '/api/public/forge-chat',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicForgePicturesRoute = ApiPublicForgePicturesRouteImport.update({
+  id: '/api/public/forge-pictures',
+  path: '/api/public/forge-pictures',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicForgeSongsRoute = ApiPublicForgeSongsRouteImport.update({
+  id: '/api/public/forge-songs',
+  path: '/api/public/forge-songs',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicForgeVideosRoute = ApiPublicForgeVideosRouteImport.update({
+  id: '/api/public/forge-videos',
+  path: '/api/public/forge-videos',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicGafferCheckRoute = ApiPublicGafferCheckRouteImport.update({
   id: '/api/public/gaffer-check',
   path: '/api/public/gaffer-check',
@@ -573,6 +623,16 @@ const ApiPublicNewUserAlertRoute = ApiPublicNewUserAlertRouteImport.update({
 const ApiPublicOgcashRoute = ApiPublicOgcashRouteImport.update({
   id: '/api/public/ogcash',
   path: '/api/public/ogcash',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicOwnerMessageRoute = ApiPublicOwnerMessageRouteImport.update({
+  id: '/api/public/owner-message',
+  path: '/api/public/owner-message',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicRevenuecatRoute = ApiPublicRevenuecatRouteImport.update({
+  id: '/api/public/revenuecat',
+  path: '/api/public/revenuecat',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiPublicSignalEngineRoute = ApiPublicSignalEngineRouteImport.update({
@@ -719,6 +779,7 @@ export interface FileRoutesByFullPath {
   '/welcome': typeof WelcomeRoute
   '/.mcp/list-tools': typeof Char91DotmcpChar93ListToolsRoute
   '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
+  '/bots': typeof AuthenticatedBotsRoute
   '/change-password': typeof AuthenticatedChangePasswordRoute
   '/community': typeof AuthenticatedCommunityRoute
   '/copier': typeof AuthenticatedCopierRoute
@@ -734,6 +795,7 @@ export interface FileRoutesByFullPath {
   '/signals': typeof AuthenticatedSignalsRoute
   '/sports': typeof AuthenticatedSportsRoute
   '/store': typeof AuthenticatedStoreRoute
+  '/videos': typeof AuthenticatedVideosRoute
   '/api/og-chat': typeof ApiOgChatRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/portal/$slug': typeof PortalSlugRoute
@@ -763,6 +825,8 @@ export interface FileRoutesByFullPath {
   '/admin/webhooks': typeof AuthenticatedAdminWebhooksRoute
   '/buy-coins/return': typeof AuthenticatedBuyCoinsReturnRoute
   '/library/$songId': typeof AuthenticatedLibrarySongIdRoute
+  '/api/public/boss-alert': typeof ApiPublicBossAlertRoute
+  '/api/public/cash-proof': typeof ApiPublicCashProofRoute
   '/api/public/copier-app': typeof ApiPublicCopierAppRoute
   '/api/public/copier-connect': typeof ApiPublicCopierConnectRoute
   '/api/public/copier-link': typeof ApiPublicCopierLinkRoute
@@ -770,10 +834,16 @@ export interface FileRoutesByFullPath {
   '/api/public/copier-rfs': typeof ApiPublicCopierRfsRoute
   '/api/public/copier-status': typeof ApiPublicCopierStatusRoute
   '/api/public/copy-feed': typeof ApiPublicCopyFeedRoute
+  '/api/public/forge-chat': typeof ApiPublicForgeChatRoute
+  '/api/public/forge-pictures': typeof ApiPublicForgePicturesRoute
+  '/api/public/forge-songs': typeof ApiPublicForgeSongsRoute
+  '/api/public/forge-videos': typeof ApiPublicForgeVideosRoute
   '/api/public/gaffer-check': typeof ApiPublicGafferCheckRoute
   '/api/public/live-board': typeof ApiPublicLiveBoardRoute
   '/api/public/new-user-alert': typeof ApiPublicNewUserAlertRoute
   '/api/public/ogcash': typeof ApiPublicOgcashRoute
+  '/api/public/owner-message': typeof ApiPublicOwnerMessageRoute
+  '/api/public/revenuecat': typeof ApiPublicRevenuecatRoute
   '/api/public/signal-engine': typeof ApiPublicSignalEngineRoute
   '/api/public/signal-scan': typeof ApiPublicSignalScanRoute
   '/api/public/song-audio': typeof ApiPublicSongAudioRoute
@@ -826,6 +896,7 @@ export interface FileRoutesByTo {
   '/welcome': typeof WelcomeRoute
   '/.mcp/list-tools': typeof Char91DotmcpChar93ListToolsRoute
   '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
+  '/bots': typeof AuthenticatedBotsRoute
   '/change-password': typeof AuthenticatedChangePasswordRoute
   '/community': typeof AuthenticatedCommunityRoute
   '/copier': typeof AuthenticatedCopierRoute
@@ -841,6 +912,7 @@ export interface FileRoutesByTo {
   '/signals': typeof AuthenticatedSignalsRoute
   '/sports': typeof AuthenticatedSportsRoute
   '/store': typeof AuthenticatedStoreRoute
+  '/videos': typeof AuthenticatedVideosRoute
   '/api/og-chat': typeof ApiOgChatRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/portal/$slug': typeof PortalSlugRoute
@@ -871,6 +943,8 @@ export interface FileRoutesByTo {
   '/admin/webhooks': typeof AuthenticatedAdminWebhooksRoute
   '/buy-coins/return': typeof AuthenticatedBuyCoinsReturnRoute
   '/library/$songId': typeof AuthenticatedLibrarySongIdRoute
+  '/api/public/boss-alert': typeof ApiPublicBossAlertRoute
+  '/api/public/cash-proof': typeof ApiPublicCashProofRoute
   '/api/public/copier-app': typeof ApiPublicCopierAppRoute
   '/api/public/copier-connect': typeof ApiPublicCopierConnectRoute
   '/api/public/copier-link': typeof ApiPublicCopierLinkRoute
@@ -878,10 +952,16 @@ export interface FileRoutesByTo {
   '/api/public/copier-rfs': typeof ApiPublicCopierRfsRoute
   '/api/public/copier-status': typeof ApiPublicCopierStatusRoute
   '/api/public/copy-feed': typeof ApiPublicCopyFeedRoute
+  '/api/public/forge-chat': typeof ApiPublicForgeChatRoute
+  '/api/public/forge-pictures': typeof ApiPublicForgePicturesRoute
+  '/api/public/forge-songs': typeof ApiPublicForgeSongsRoute
+  '/api/public/forge-videos': typeof ApiPublicForgeVideosRoute
   '/api/public/gaffer-check': typeof ApiPublicGafferCheckRoute
   '/api/public/live-board': typeof ApiPublicLiveBoardRoute
   '/api/public/new-user-alert': typeof ApiPublicNewUserAlertRoute
   '/api/public/ogcash': typeof ApiPublicOgcashRoute
+  '/api/public/owner-message': typeof ApiPublicOwnerMessageRoute
+  '/api/public/revenuecat': typeof ApiPublicRevenuecatRoute
   '/api/public/signal-engine': typeof ApiPublicSignalEngineRoute
   '/api/public/signal-scan': typeof ApiPublicSignalScanRoute
   '/api/public/song-audio': typeof ApiPublicSongAudioRoute
@@ -936,6 +1016,7 @@ export interface FileRoutesById {
   '/welcome': typeof WelcomeRoute
   '/.mcp/list-tools': typeof Char91DotmcpChar93ListToolsRoute
   '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
+  '/_authenticated/bots': typeof AuthenticatedBotsRoute
   '/_authenticated/change-password': typeof AuthenticatedChangePasswordRoute
   '/_authenticated/community': typeof AuthenticatedCommunityRoute
   '/_authenticated/copier': typeof AuthenticatedCopierRoute
@@ -951,6 +1032,7 @@ export interface FileRoutesById {
   '/_authenticated/signals': typeof AuthenticatedSignalsRoute
   '/_authenticated/sports': typeof AuthenticatedSportsRoute
   '/_authenticated/store': typeof AuthenticatedStoreRoute
+  '/_authenticated/videos': typeof AuthenticatedVideosRoute
   '/api/og-chat': typeof ApiOgChatRoute
   '/auth_/callback': typeof AuthCallbackRoute
   '/portal/$slug': typeof PortalSlugRoute
@@ -981,6 +1063,8 @@ export interface FileRoutesById {
   '/_authenticated/admin/webhooks': typeof AuthenticatedAdminWebhooksRoute
   '/_authenticated/buy-coins/return': typeof AuthenticatedBuyCoinsReturnRoute
   '/_authenticated/library/$songId': typeof AuthenticatedLibrarySongIdRoute
+  '/api/public/boss-alert': typeof ApiPublicBossAlertRoute
+  '/api/public/cash-proof': typeof ApiPublicCashProofRoute
   '/api/public/copier-app': typeof ApiPublicCopierAppRoute
   '/api/public/copier-connect': typeof ApiPublicCopierConnectRoute
   '/api/public/copier-link': typeof ApiPublicCopierLinkRoute
@@ -988,10 +1072,16 @@ export interface FileRoutesById {
   '/api/public/copier-rfs': typeof ApiPublicCopierRfsRoute
   '/api/public/copier-status': typeof ApiPublicCopierStatusRoute
   '/api/public/copy-feed': typeof ApiPublicCopyFeedRoute
+  '/api/public/forge-chat': typeof ApiPublicForgeChatRoute
+  '/api/public/forge-pictures': typeof ApiPublicForgePicturesRoute
+  '/api/public/forge-songs': typeof ApiPublicForgeSongsRoute
+  '/api/public/forge-videos': typeof ApiPublicForgeVideosRoute
   '/api/public/gaffer-check': typeof ApiPublicGafferCheckRoute
   '/api/public/live-board': typeof ApiPublicLiveBoardRoute
   '/api/public/new-user-alert': typeof ApiPublicNewUserAlertRoute
   '/api/public/ogcash': typeof ApiPublicOgcashRoute
+  '/api/public/owner-message': typeof ApiPublicOwnerMessageRoute
+  '/api/public/revenuecat': typeof ApiPublicRevenuecatRoute
   '/api/public/signal-engine': typeof ApiPublicSignalEngineRoute
   '/api/public/signal-scan': typeof ApiPublicSignalScanRoute
   '/api/public/song-audio': typeof ApiPublicSongAudioRoute
@@ -1047,6 +1137,7 @@ export interface FileRouteTypes {
     | '/welcome'
     | '/.mcp/list-tools'
     | '/.well-known/oauth-protected-resource'
+    | '/bots'
     | '/change-password'
     | '/community'
     | '/copier'
@@ -1062,6 +1153,7 @@ export interface FileRouteTypes {
     | '/signals'
     | '/sports'
     | '/store'
+    | '/videos'
     | '/api/og-chat'
     | '/auth/callback'
     | '/portal/$slug'
@@ -1091,6 +1183,8 @@ export interface FileRouteTypes {
     | '/admin/webhooks'
     | '/buy-coins/return'
     | '/library/$songId'
+    | '/api/public/boss-alert'
+    | '/api/public/cash-proof'
     | '/api/public/copier-app'
     | '/api/public/copier-connect'
     | '/api/public/copier-link'
@@ -1098,10 +1192,16 @@ export interface FileRouteTypes {
     | '/api/public/copier-rfs'
     | '/api/public/copier-status'
     | '/api/public/copy-feed'
+    | '/api/public/forge-chat'
+    | '/api/public/forge-pictures'
+    | '/api/public/forge-songs'
+    | '/api/public/forge-videos'
     | '/api/public/gaffer-check'
     | '/api/public/live-board'
     | '/api/public/new-user-alert'
     | '/api/public/ogcash'
+    | '/api/public/owner-message'
+    | '/api/public/revenuecat'
     | '/api/public/signal-engine'
     | '/api/public/signal-scan'
     | '/api/public/song-audio'
@@ -1154,6 +1254,7 @@ export interface FileRouteTypes {
     | '/welcome'
     | '/.mcp/list-tools'
     | '/.well-known/oauth-protected-resource'
+    | '/bots'
     | '/change-password'
     | '/community'
     | '/copier'
@@ -1169,6 +1270,7 @@ export interface FileRouteTypes {
     | '/signals'
     | '/sports'
     | '/store'
+    | '/videos'
     | '/api/og-chat'
     | '/auth/callback'
     | '/portal/$slug'
@@ -1199,6 +1301,8 @@ export interface FileRouteTypes {
     | '/admin/webhooks'
     | '/buy-coins/return'
     | '/library/$songId'
+    | '/api/public/boss-alert'
+    | '/api/public/cash-proof'
     | '/api/public/copier-app'
     | '/api/public/copier-connect'
     | '/api/public/copier-link'
@@ -1206,10 +1310,16 @@ export interface FileRouteTypes {
     | '/api/public/copier-rfs'
     | '/api/public/copier-status'
     | '/api/public/copy-feed'
+    | '/api/public/forge-chat'
+    | '/api/public/forge-pictures'
+    | '/api/public/forge-songs'
+    | '/api/public/forge-videos'
     | '/api/public/gaffer-check'
     | '/api/public/live-board'
     | '/api/public/new-user-alert'
     | '/api/public/ogcash'
+    | '/api/public/owner-message'
+    | '/api/public/revenuecat'
     | '/api/public/signal-engine'
     | '/api/public/signal-scan'
     | '/api/public/song-audio'
@@ -1263,6 +1373,7 @@ export interface FileRouteTypes {
     | '/welcome'
     | '/.mcp/list-tools'
     | '/.well-known/oauth-protected-resource'
+    | '/_authenticated/bots'
     | '/_authenticated/change-password'
     | '/_authenticated/community'
     | '/_authenticated/copier'
@@ -1278,6 +1389,7 @@ export interface FileRouteTypes {
     | '/_authenticated/signals'
     | '/_authenticated/sports'
     | '/_authenticated/store'
+    | '/_authenticated/videos'
     | '/api/og-chat'
     | '/auth_/callback'
     | '/portal/$slug'
@@ -1308,6 +1420,8 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/webhooks'
     | '/_authenticated/buy-coins/return'
     | '/_authenticated/library/$songId'
+    | '/api/public/boss-alert'
+    | '/api/public/cash-proof'
     | '/api/public/copier-app'
     | '/api/public/copier-connect'
     | '/api/public/copier-link'
@@ -1315,10 +1429,16 @@ export interface FileRouteTypes {
     | '/api/public/copier-rfs'
     | '/api/public/copier-status'
     | '/api/public/copy-feed'
+    | '/api/public/forge-chat'
+    | '/api/public/forge-pictures'
+    | '/api/public/forge-songs'
+    | '/api/public/forge-videos'
     | '/api/public/gaffer-check'
     | '/api/public/live-board'
     | '/api/public/new-user-alert'
     | '/api/public/ogcash'
+    | '/api/public/owner-message'
+    | '/api/public/revenuecat'
     | '/api/public/signal-engine'
     | '/api/public/signal-scan'
     | '/api/public/song-audio'
@@ -1381,6 +1501,8 @@ export interface RootRouteChildren {
   TrackSongIdRoute: typeof TrackSongIdRoute
   DotlovableOauthConsentRoute: typeof DotlovableOauthConsentRoute
   Char91DotmcpChar93InvokeToolToolRoute: typeof Char91DotmcpChar93InvokeToolToolRoute
+  ApiPublicBossAlertRoute: typeof ApiPublicBossAlertRoute
+  ApiPublicCashProofRoute: typeof ApiPublicCashProofRoute
   ApiPublicCopierAppRoute: typeof ApiPublicCopierAppRoute
   ApiPublicCopierConnectRoute: typeof ApiPublicCopierConnectRoute
   ApiPublicCopierLinkRoute: typeof ApiPublicCopierLinkRoute
@@ -1388,10 +1510,16 @@ export interface RootRouteChildren {
   ApiPublicCopierRfsRoute: typeof ApiPublicCopierRfsRoute
   ApiPublicCopierStatusRoute: typeof ApiPublicCopierStatusRoute
   ApiPublicCopyFeedRoute: typeof ApiPublicCopyFeedRoute
+  ApiPublicForgeChatRoute: typeof ApiPublicForgeChatRoute
+  ApiPublicForgePicturesRoute: typeof ApiPublicForgePicturesRoute
+  ApiPublicForgeSongsRoute: typeof ApiPublicForgeSongsRoute
+  ApiPublicForgeVideosRoute: typeof ApiPublicForgeVideosRoute
   ApiPublicGafferCheckRoute: typeof ApiPublicGafferCheckRoute
   ApiPublicLiveBoardRoute: typeof ApiPublicLiveBoardRoute
   ApiPublicNewUserAlertRoute: typeof ApiPublicNewUserAlertRoute
   ApiPublicOgcashRoute: typeof ApiPublicOgcashRoute
+  ApiPublicOwnerMessageRoute: typeof ApiPublicOwnerMessageRoute
+  ApiPublicRevenuecatRoute: typeof ApiPublicRevenuecatRoute
   ApiPublicSignalEngineRoute: typeof ApiPublicSignalEngineRoute
   ApiPublicSignalScanRoute: typeof ApiPublicSignalScanRoute
   ApiPublicSongAudioRoute: typeof ApiPublicSongAudioRoute
@@ -1611,6 +1739,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedIndexRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/bots': {
+      id: '/_authenticated/bots'
+      path: '/bots'
+      fullPath: '/bots'
+      preLoaderRoute: typeof AuthenticatedBotsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/change-password': {
       id: '/_authenticated/change-password'
       path: '/change-password'
@@ -1714,6 +1849,13 @@ declare module '@tanstack/react-router' {
       path: '/store'
       fullPath: '/store'
       preLoaderRoute: typeof AuthenticatedStoreRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/videos': {
+      id: '/_authenticated/videos'
+      path: '/videos'
+      fullPath: '/videos'
+      preLoaderRoute: typeof AuthenticatedVideosRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/api/og-chat': {
@@ -1940,6 +2082,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedLibrarySongIdRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/api/public/boss-alert': {
+      id: '/api/public/boss-alert'
+      path: '/api/public/boss-alert'
+      fullPath: '/api/public/boss-alert'
+      preLoaderRoute: typeof ApiPublicBossAlertRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/cash-proof': {
+      id: '/api/public/cash-proof'
+      path: '/api/public/cash-proof'
+      fullPath: '/api/public/cash-proof'
+      preLoaderRoute: typeof ApiPublicCashProofRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/copier-app': {
       id: '/api/public/copier-app'
       path: '/api/public/copier-app'
@@ -1989,6 +2145,34 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicCopyFeedRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/forge-chat': {
+      id: '/api/public/forge-chat'
+      path: '/api/public/forge-chat'
+      fullPath: '/api/public/forge-chat'
+      preLoaderRoute: typeof ApiPublicForgeChatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/forge-pictures': {
+      id: '/api/public/forge-pictures'
+      path: '/api/public/forge-pictures'
+      fullPath: '/api/public/forge-pictures'
+      preLoaderRoute: typeof ApiPublicForgePicturesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/forge-songs': {
+      id: '/api/public/forge-songs'
+      path: '/api/public/forge-songs'
+      fullPath: '/api/public/forge-songs'
+      preLoaderRoute: typeof ApiPublicForgeSongsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/forge-videos': {
+      id: '/api/public/forge-videos'
+      path: '/api/public/forge-videos'
+      fullPath: '/api/public/forge-videos'
+      preLoaderRoute: typeof ApiPublicForgeVideosRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/gaffer-check': {
       id: '/api/public/gaffer-check'
       path: '/api/public/gaffer-check'
@@ -2015,6 +2199,20 @@ declare module '@tanstack/react-router' {
       path: '/api/public/ogcash'
       fullPath: '/api/public/ogcash'
       preLoaderRoute: typeof ApiPublicOgcashRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/owner-message': {
+      id: '/api/public/owner-message'
+      path: '/api/public/owner-message'
+      fullPath: '/api/public/owner-message'
+      preLoaderRoute: typeof ApiPublicOwnerMessageRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/revenuecat': {
+      id: '/api/public/revenuecat'
+      path: '/api/public/revenuecat'
+      fullPath: '/api/public/revenuecat'
+      preLoaderRoute: typeof ApiPublicRevenuecatRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/signal-engine': {
@@ -2184,6 +2382,7 @@ const AuthenticatedAdminUsersRouteWithChildren =
   )
 
 interface AuthenticatedRouteRouteChildren {
+  AuthenticatedBotsRoute: typeof AuthenticatedBotsRoute
   AuthenticatedChangePasswordRoute: typeof AuthenticatedChangePasswordRoute
   AuthenticatedCommunityRoute: typeof AuthenticatedCommunityRoute
   AuthenticatedCopierRoute: typeof AuthenticatedCopierRoute
@@ -2199,6 +2398,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedSignalsRoute: typeof AuthenticatedSignalsRoute
   AuthenticatedSportsRoute: typeof AuthenticatedSportsRoute
   AuthenticatedStoreRoute: typeof AuthenticatedStoreRoute
+  AuthenticatedVideosRoute: typeof AuthenticatedVideosRoute
   AuthenticatedIndexRoute: typeof AuthenticatedIndexRoute
   AuthenticatedAdminApiKeysRoute: typeof AuthenticatedAdminApiKeysRoute
   AuthenticatedAdminAuditRoute: typeof AuthenticatedAdminAuditRoute
@@ -2227,6 +2427,7 @@ interface AuthenticatedRouteRouteChildren {
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
+  AuthenticatedBotsRoute: AuthenticatedBotsRoute,
   AuthenticatedChangePasswordRoute: AuthenticatedChangePasswordRoute,
   AuthenticatedCommunityRoute: AuthenticatedCommunityRoute,
   AuthenticatedCopierRoute: AuthenticatedCopierRoute,
@@ -2242,6 +2443,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedSignalsRoute: AuthenticatedSignalsRoute,
   AuthenticatedSportsRoute: AuthenticatedSportsRoute,
   AuthenticatedStoreRoute: AuthenticatedStoreRoute,
+  AuthenticatedVideosRoute: AuthenticatedVideosRoute,
   AuthenticatedIndexRoute: AuthenticatedIndexRoute,
   AuthenticatedAdminApiKeysRoute: AuthenticatedAdminApiKeysRoute,
   AuthenticatedAdminAuditRoute: AuthenticatedAdminAuditRoute,
@@ -2309,6 +2511,8 @@ const rootRouteChildren: RootRouteChildren = {
   TrackSongIdRoute: TrackSongIdRoute,
   DotlovableOauthConsentRoute: DotlovableOauthConsentRoute,
   Char91DotmcpChar93InvokeToolToolRoute: Char91DotmcpChar93InvokeToolToolRoute,
+  ApiPublicBossAlertRoute: ApiPublicBossAlertRoute,
+  ApiPublicCashProofRoute: ApiPublicCashProofRoute,
   ApiPublicCopierAppRoute: ApiPublicCopierAppRoute,
   ApiPublicCopierConnectRoute: ApiPublicCopierConnectRoute,
   ApiPublicCopierLinkRoute: ApiPublicCopierLinkRoute,
@@ -2316,10 +2520,16 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicCopierRfsRoute: ApiPublicCopierRfsRoute,
   ApiPublicCopierStatusRoute: ApiPublicCopierStatusRoute,
   ApiPublicCopyFeedRoute: ApiPublicCopyFeedRoute,
+  ApiPublicForgeChatRoute: ApiPublicForgeChatRoute,
+  ApiPublicForgePicturesRoute: ApiPublicForgePicturesRoute,
+  ApiPublicForgeSongsRoute: ApiPublicForgeSongsRoute,
+  ApiPublicForgeVideosRoute: ApiPublicForgeVideosRoute,
   ApiPublicGafferCheckRoute: ApiPublicGafferCheckRoute,
   ApiPublicLiveBoardRoute: ApiPublicLiveBoardRoute,
   ApiPublicNewUserAlertRoute: ApiPublicNewUserAlertRoute,
   ApiPublicOgcashRoute: ApiPublicOgcashRoute,
+  ApiPublicOwnerMessageRoute: ApiPublicOwnerMessageRoute,
+  ApiPublicRevenuecatRoute: ApiPublicRevenuecatRoute,
   ApiPublicSignalEngineRoute: ApiPublicSignalEngineRoute,
   ApiPublicSignalScanRoute: ApiPublicSignalScanRoute,
   ApiPublicSongAudioRoute: ApiPublicSongAudioRoute,

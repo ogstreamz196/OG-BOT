@@ -1,7 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("./copy-settings-bot.server", () => ({
-  isBossChat: async (_a: unknown, id: number) => ({ ok: id === 1, userId: "boss" }),
+  tradingRights: async (_a: unknown, id: number) => ({
+    ok: id === 1,
+    boss: id === 1,
+    userId: "boss",
+  }),
 }));
 vi.mock("./signal-chat.server", () => ({ signalsChatId: async () => -100 }));
 // The Boss's Vantage account: two of the bot's positions, one in profit.

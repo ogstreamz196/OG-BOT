@@ -607,12 +607,13 @@ export function applyPanelAction(
 /* ── typed commands (for values the buttons don't offer) ───────────────── */
 
 /** The Boss's reply-keyboard: the settings button beside the ⚡ signal button. */
-export function bossKeyboard(generateText: string) {
+export function bossKeyboard(generateText: string, boss = true) {
   return {
     keyboard: [
       // The BTC test trade replaces manual trade; ⚡ and 💰 share the bottom row (the Boss, 2026-12-01).
       [{ text: OPEN_BUTTON }, { text: TEST_BUTTON }],
-      [{ text: "👥 Copier users" }, { text: "🧹 Purge & reset" }],
+      // Members' keys and wiping the group are the Boss's alone, not a bot admin's.
+      ...(boss ? [[{ text: "👥 Copier users" }, { text: "🧹 Purge & reset" }]] : []),
       [{ text: generateText }, { text: "💰 Close trades" }],
     ],
     is_persistent: true,
@@ -715,6 +716,36 @@ export async function isBossChat(
     (r) => r.role === "admin" || r.role === "boss",
   );
   return { ok, userId: profile.id };
+}
+
+/**
+ * Who may use the trading buttons (copier settings, test trade, manual trade, close trades): the Boss, or a bot
+ * admin by Telegram's permanent account number (the Boss, 2026-12-28: "Yes, trading too"). The list is read fresh, so
+ * removing someone counts at once; any doubt is a no. The PC, purge and members' keys still ask isBossChat.
+ */
+export async function tradingRights(
+  admin: Admin,
+  chatId: number,
+): Promise<{ ok: boolean; boss: boolean; userId?: string }> {
+  try {
+    const who = await isBossChat(admin, chatId);
+    if (who.ok) return { ...who, boss: true };
+    if (!who.userId) return { ok: false, boss: false };
+    const { loadBotAdmins } = await import("./bot-admins.server");
+    const ok = (await loadBotAdmins(admin)).some(
+      (a) => a.telegramId === chatId && a.userId === who.userId,
+    );
+    return { ok, boss: false, userId: who.userId };
+  } catch {
+    return { ok: false, boss: false };
+  }
+}
+
+/** The card as a bot admin sees it: the rebate and the month's costs are for the Boss's eyes only. Pure. */
+export function boardFor(board: Board | undefined, boss: boolean): Board | undefined {
+  if (boss || !board?.account) return board;
+  const { rebate: _rebate, month: _month, ...account } = board.account;
+  return { ...board, account };
 }
 
 async function loadSettings(admin: Admin): Promise<CopySettings> {
@@ -864,7 +895,12 @@ export async function loadBoard(admin: Admin, now = Date.now()): Promise<Board |
       rebate,
       month: monthNet,
     };
-    return { group: cfg.group, status: scanStatus(log, now), account, frameMax: cfg.frameMax };
+    return {
+      group: cfg.group,
+      status: scanStatus(log, now, cfg.group.posting),
+      account,
+      frameMax: cfg.frameMax,
+    };
   } catch {
     return undefined;
   }
@@ -999,12 +1035,10 @@ export async function testTradeReply(
   sent: string,
 ): Promise<Panel | null> {
   if (sent.trim() !== TEST_BUTTON) return null;
-  const boss = await isBossChat(admin, chatId).catch(
-    () => ({ ok: false }) as { ok: boolean; userId?: string },
-  );
+  const boss = await tradingRights(admin, chatId);
   if (!boss.ok) return null;
   const r = await applyCopierAction(admin, String(boss.userId ?? ""), "cs:test:btc");
-  return card(r.settings, r.strategies, r.toast, r.board);
+  return card(r.settings, r.strategies, r.toast, boardFor(r.board, boss.boss));
 }
 
 export async function copySettingsReply(
@@ -1015,13 +1049,11 @@ export async function copySettingsReply(
   const text = asCommand(sent);
   const cmd = settingsCommand(text);
   if (!cmd) return null;
-  const boss = await isBossChat(admin, chatId).catch(
-    () => ({ ok: false }) as { ok: boolean; userId?: string },
-  );
+  const boss = await tradingRights(admin, chatId);
   if (!boss.ok) return null;
   const current = await loadSettings(admin);
   const strat = await loadStrategies(admin);
-  const board = await loadBoard(admin);
+  const board = boardFor(await loadBoard(admin), boss.boss);
   if (cmd === "settings" || cmd === "copysettings") return card(current, strat, undefined, board);
   const { next, reply } = applyCommand(current, text);
   if (!next) return card(current, strat, reply, board);
@@ -1039,9 +1071,7 @@ export async function copySettingsTap(
   fromId: number,
   data: string,
 ): Promise<{ toast: string; panel: Panel | null }> {
-  const boss = await isBossChat(admin, fromId).catch(
-    () => ({ ok: false }) as { ok: boolean; userId?: string },
-  );
+  const boss = await tradingRights(admin, fromId);
   if (!boss.ok) return { toast: "Only the Boss can change these.", panel: null };
 
   // A switchboard tap (eg:…) edits the signals group's switches in the engine config.
@@ -1052,7 +1082,7 @@ export async function copySettingsTap(
     const { next: nextCfg, toast } = applyGroupTap(cfg, data);
     const settings = await loadSettings(admin);
     if (nextCfg) await saveEngineConfig(admin, nextCfg, boss.userId).catch(() => null);
-    const board = await loadBoard(admin);
+    const board = boardFor(await loadBoard(admin), boss.boss);
     return {
       toast: nextCfg ? `✅ ${toast}` : toast || "Up to date",
       panel: card(settings, cfg.strategies, undefined, board),
@@ -1061,9 +1091,12 @@ export async function copySettingsTap(
   // Time frames (ef:) and the BTC test button go through the same handler as the website.
   if (data.startsWith("ef:") || data === "cs:test:btc") {
     const r = await applyCopierAction(admin, String(boss.userId ?? ""), data);
-    return { toast: r.toast, panel: card(r.settings, r.strategies, undefined, r.board) };
+    return {
+      toast: r.toast,
+      panel: card(r.settings, r.strategies, undefined, boardFor(r.board, boss.boss)),
+    };
   }
-  const board = await loadBoard(admin);
+  const board = boardFor(await loadBoard(admin), boss.boss);
   // A strategy switch (es:…) edits the engine config, not the copier settings.
   if (data.startsWith("es:")) {
     const { engineConfig, saveEngineConfig } = await import("./engine-config.server");

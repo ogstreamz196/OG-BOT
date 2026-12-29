@@ -20,7 +20,12 @@ export type SubAppSignals = {
 function cookieValue(cookie: string | null | undefined, name: string): string | null {
   for (const part of (cookie ?? "").split(";")) {
     const [k, ...v] = part.trim().split("=");
-    if (k === name) return decodeURIComponent(v.join("="));
+    if (k !== name) continue;
+    try {
+      return decodeURIComponent(v.join("="));
+    } catch {
+      return null; // a damaged cookie is no preview, not a broken page
+    }
   }
   return null;
 }
@@ -79,15 +84,18 @@ export function musicAppRedirect(
 }
 
 /**
- * A main-look sub app (features.mainShell, OG Music) on its own address: a page it doesn't have (Home,
+ * A main-look sub app (features.mainShell, Di55 TRACKZ) on its own address: a page it doesn't have (Home,
  * OG B0T, Earnings...) opens on ogbot.co.uk, like moving between OG B0T's modules. Its "/" and previews
  * stay inside. Pure: the address to go to, or null.
  */
 export function mainSiteRedirect(
   app: SubApp,
-  s: { hostname?: string | null; pathname: string; search?: string | null },
+  s: { hostname?: string | null; pathname: string; search?: string | null; native?: boolean },
 ): string | null {
+  // The phone app is only this app: the rest of OG B0T isn't in it, and signing in is per address.
+  if (s.native) return null;
   const path = s.pathname.replace(/\/+$/, "") || "/";
-  if (!app.features.mainShell || (s.hostname ?? "").toLowerCase() !== app.host || path === "/") return null;
+  if (!app.features.mainShell || (s.hostname ?? "").toLowerCase() !== app.host || path === "/")
+    return null;
   return `https://ogbot.co.uk${path}${s.search ?? ""}`;
 }

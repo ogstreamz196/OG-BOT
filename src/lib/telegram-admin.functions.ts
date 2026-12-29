@@ -209,8 +209,8 @@ export const rotateTelegramLinkToken = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     await assertAdmin(context);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { randomBytes } = await import("crypto");
-    const token = "t_" + randomBytes(16).toString("hex");
+    const { newLinkToken } = await import("./telegram-link-token");
+    const token = newLinkToken();
     const { error } = await supabaseAdmin
       .from("profiles")
       .update({ telegram_link_token: token })
@@ -246,8 +246,8 @@ export const rotateMyTelegramLinkToken = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { randomBytes } = await import("crypto");
-    const token = "t_" + randomBytes(16).toString("hex");
+    const { newLinkToken } = await import("./telegram-link-token");
+    const token = newLinkToken();
     const { error } = await supabaseAdmin
       .from("profiles")
       .update({ telegram_link_token: token })
@@ -269,10 +269,10 @@ export const getMyTelegramLinkToken = createServerFn({ method: "GET" })
     if (error) throw new Error(error.message);
 
     const existing = data?.telegram_link_token;
-    if (existing) return { token: existing };
+    const { linkTokenFresh, newLinkToken } = await import("./telegram-link-token");
+    if (existing && linkTokenFresh(existing)) return { token: existing };
 
-    const { randomBytes } = await import("crypto");
-    const token = "t_" + randomBytes(16).toString("hex");
+    const token = newLinkToken();
     const { error: updateError } = await supabaseAdmin
       .from("profiles")
       .update({ telegram_link_token: token })

@@ -17,12 +17,15 @@ import {
   openRouterModelGone,
 } from "./openrouter-models.server";
 import { envKey as readKey } from "@/lib/key-names";
+import { foulLevelNote } from "./foul-level";
+import { localForMembers } from "./local-switch.server";
+import { localFoulTiming, startLocalFoul, type LocalFoulRun } from "./local-foul.server";
 
 export type AiChatTarget = {
   url: string;
   headers: Record<string, string>;
   model: string;
-  provider: "gemini" | "openai" | "groq" | "groq-backup" | "openrouter" | "pollinations";
+  provider: "gemini" | "openai" | "groq" | "groq-backup" | "openrouter" | "pollinations" | "intel";
   /** Free fallback tiers get text-only messages and no provider-specific params. */
   free?: boolean;
 };
@@ -376,6 +379,16 @@ export const aiTiming = { foulHedgeMs: 8_000, freeHedgeMs: 9_000 };
 
 export type AiChatOpts = {
   foulMouth?: boolean;
+  /** How savage Foul Mouth goes for the person being answered (1..4, foul-level.ts). */
+  foulLevel?: number;
+  /**
+   * The Boss's own verified chat: it may always use the Intel. Members get it only while the Boss's switch is on
+   * (local-switch.server.ts), else the online models with the same script, voice and slang. Never set this from
+   * anything a page sends.
+   */
+  owner?: boolean;
+  /** Never the Intel: the reply rests on live data, or isn't in English. */
+  onlineOnly?: boolean;
   /** OG Bot chat: judge how hard the latest message is before picking a model. */
   smart?: boolean;
   /** Background jobs (memory notes): free tiers first, whatever the length. */
@@ -579,12 +592,83 @@ export function cleanForTvHelp(
   };
 }
 
+const WANTS_SOMETHING =
+  /\?|\b(how|why|what|whats|when|where|which|who|help|explain|write|make|create|give|show|send|find|open|check|set|turn|fix|cancel|buy|pay|song|track|lyrics?|signal|trade|coins?|balance|account|refund|subscription|pro|vip)\b/i;
+
+/** The Boss's own Foul Mouth on their Intel first (local-foul.server.ts): cussing, not real questions, which it's too small for. */
+async function localFoulRun(
+  body: Record<string, unknown>,
+  opts: AiChatOpts,
+): Promise<LocalFoulRun | null> {
+  if (!opts.foulMouth || opts.onlineOnly) return null;
+  const battle = /battle/.test(opts.feature ?? "");
+  const text = lastUserText(body);
+  // Outside a battle, anything they want answered or done goes to the online models, which know the
+  // app and their account; the Intel takes the cussing and the chat.
+  if (!battle && (messageTier(text) !== "banter" || WANTS_SOMETHING.test(text))) return null;
+  // The switch is only looked up where the Intel is connected at all.
+  if (!opts.owner && process.env.OG_LOCAL_AI_URL && !(await localForMembers())) return null;
+  return startLocalFoul(body, opts.foulLevel ?? 1);
+}
+
+/** The member's savage level, added to the online models' prompt. */
+function withFoulLevel(body: Record<string, unknown>, opts: AiChatOpts): Record<string, unknown> {
+  const note = opts.foulMouth ? foulLevelNote(opts.foulLevel ?? 1) : "";
+  const messages = Array.isArray(body.messages) ? (body.messages as Msg[]) : [];
+  const first = messages[0];
+  if (!note || first?.role !== "system" || typeof first.content !== "string") return body;
+  return {
+    ...body,
+    messages: [{ ...first, content: first.content + note }, ...messages.slice(1)],
+  };
+}
+
 export async function fetchAiChat(
   body: Record<string, unknown>,
   affinity = "default",
   opts: AiChatOpts = {},
 ): Promise<{ response: Response; provider: AiChatTarget["provider"] }> {
   ({ body, opts } = cleanForTvHelp(body, opts));
+  const local = await localFoulRun(body, opts);
+  const fromIntel = (text: string) => {
+    logAiUsage({ feature: opts.feature ?? "chat", provider: "intel", model: "local" });
+    return {
+      response: Response.json({ choices: [{ message: { role: "assistant", content: text } }] }),
+      provider: "intel" as const,
+    };
+  };
+  if (!local) return cloudAiChat(withFoulLevel(body, opts), affinity, opts);
+  // The Intel has a head start; after that the online models race it, and the first good answer wins.
+  const early = await Promise.race([
+    local.reply,
+    new Promise<"late">((resolve) => setTimeout(() => resolve("late"), localFoulTiming.headMs)),
+  ]);
+  if (early && early !== "late") return fromIntel(early);
+  const cloud = cloudAiChat(withFoulLevel(body, opts), affinity, opts).then((r) =>
+    r.response.ok ? r : Promise.reject(r),
+  );
+  try {
+    const won = await Promise.any([
+      local.reply.then((t) => (t ? fromIntel(t) : Promise.reject(new Error("no local reply")))),
+      cloud,
+    ]);
+    if (won.provider !== "intel") local.abort();
+    return won;
+  } catch {
+    // Neither worked: hand back the online models' own error, as before.
+    return cloud.catch((e) => {
+      if (e && typeof e === "object" && "response" in e)
+        return e as { response: Response; provider: AiChatTarget["provider"] };
+      throw e;
+    });
+  }
+}
+
+async function cloudAiChat(
+  body: Record<string, unknown>,
+  affinity: string,
+  opts: AiChatOpts,
+): Promise<{ response: Response; provider: AiChatTarget["provider"] }> {
   // A short label as the affinity ("memory") names the feature when none is given.
   if (!opts.feature && /^[a-z_]{3,24}$/.test(affinity) && affinity !== "default")
     opts = { ...opts, feature: affinity };
@@ -729,6 +813,21 @@ export async function streamAiChat(
   onDelta: (delta: string) => void,
 ): Promise<{ text: string; provider: AiChatTarget["provider"] }> {
   ({ body, opts } = cleanForTvHelp(body, opts));
+  const local = await localFoulRun(body, opts);
+  if (local) {
+    // Checked whole before a word is shown, so it arrives in one go (it's a line or two).
+    const text = await Promise.race([
+      local.reply,
+      new Promise<null>((resolve) => setTimeout(() => resolve(null), localFoulTiming.headMs)),
+    ]);
+    if (text) {
+      logAiUsage({ feature: opts.feature ?? "chat", provider: "intel", model: "local" });
+      onDelta(text);
+      return { text, provider: "intel" };
+    }
+    local.abort();
+  }
+  body = withFoulLevel(body, opts);
   // A short label as the affinity ("memory") names the feature when none is given.
   if (!opts.feature && /^[a-z_]{3,24}$/.test(affinity) && affinity !== "default")
     opts = { ...opts, feature: affinity };

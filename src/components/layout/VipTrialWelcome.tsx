@@ -7,6 +7,8 @@ import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { useRole } from "@/hooks/use-role";
+import { useIsNativeApp } from "@/hooks/use-signals-portal";
+import { perksForApp } from "@/lib/app-cuss-copy";
 import { useVisitNumber } from "@/hooks/use-visit-number";
 
 const PERKS = [
@@ -15,7 +17,7 @@ const PERKS = [
   ["⚡", "Priority AI", "Fast-lane replies and song writing"],
   ["🪙", "Daily safety net", "10 free O.G CA$H a day if you run low"],
   ["🖼️", "Free image edits", "1 free private-chat edit every 4 hours"],
-  ["👑", "Gold PRO badge", "Stand out in Battle Zone and releases"],
+  ["👑", "Gold PRO badge", "Stand out in 0G F0RUM and releases"],
 ] as const;
 
 function fmt(ms: number) {
@@ -33,6 +35,7 @@ export function VipTrialWelcome() {
   const qc = useQueryClient();
   const started = useRef(false);
   const [open, setOpen] = useState(false);
+  const native = useIsNativeApp() === true;
   const [now, setNow] = useState(() => Date.now());
   // Not on the first visit: a new member lands on the Music hub with nothing
   // in the way, and hears about the trial next time (the Boss, 2026-11-24).
@@ -90,7 +93,7 @@ export function VipTrialWelcome() {
           </div>
         </div>
         <ul className="mt-2 space-y-2">
-          {PERKS.map(([icon, title, body]) => (
+          {perksForApp(PERKS, native).map(([icon, title, body]) => (
             <li key={title} className="flex gap-3 rounded-lg border border-border bg-card/60 p-2">
               <span className="text-xl" aria-hidden>
                 {icon}

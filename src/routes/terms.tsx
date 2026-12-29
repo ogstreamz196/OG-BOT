@@ -52,9 +52,11 @@ function TermsPage() {
       <div className="mt-10 space-y-8">
         <Section title="1. Your account">
           <p>
-            You must be 13 or older to hold an account. Keep your sign-in details secure; you are
-            responsible for activity on your account. We may suspend accounts used for abuse, fraud,
-            or to farm free credits.
+            You must be 13 or older to hold an account, and give your real date of birth when we
+            ask. Under 18s get a version without swearing; the full version is for people aged 18
+            and over, on the website only. Keep your sign-in details secure; you are responsible for
+            activity on your account. We may suspend accounts used for abuse, fraud, or to farm free
+            credits.
           </p>
         </Section>
 
@@ -109,10 +111,10 @@ function TermsPage() {
           </p>
           <p>
             We have zero tolerance for objectionable content or abusive users. Tracks, lyrics,
-            Community and Battle Zone posts are moderated. Every track has a Report button: a
-            reported track is hidden straight away while we review it, and we act on every report
-            within 24 hours, removing content that breaks these rules and closing the account
-            responsible. You can also block a creator so their tracks no longer play for you.
+            Community and 0G F0RUM posts are moderated. Every track has a Report button: a reported
+            track is hidden straight away while we review it, and we act on every report within 24
+            hours, removing content that breaks these rules and closing the account responsible. You
+            can also block a creator so their tracks no longer play for you.
           </p>
           <p>
             Diss tracks are for fun. Don't use them to bully, threaten or harass a real person, or

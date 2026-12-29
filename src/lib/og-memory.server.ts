@@ -1,5 +1,5 @@
 // Storage for OG Bot's memory of a member (see og-memory.ts). Server only.
-// Private chat and Telegram read and write it; Battle Zone never sees it.
+// Private chat and Telegram read and write it; 0G F0RUM never sees it.
 import {
   MAX_MEMORIES,
   extractorPrompt,

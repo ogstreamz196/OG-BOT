@@ -48,23 +48,6 @@ export const refundDissTrack = createServerFn({ method: "POST" })
   })
   .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const refundRef = `diss_refund:${data.attemptId}`;
-    const { data: rows } = await supabaseAdmin
-      .from("coin_transactions")
-      .select("reference, amount")
-      .eq("user_id", context.userId)
-      .in("reference", [data.attemptId, refundRef]);
-    const charged = (rows ?? []).find(
-      (r) => r.reference === data.attemptId && Number(r.amount) < 0,
-    );
-    const refunded = (rows ?? []).some((r) => r.reference === refundRef);
-    if (!charged || refunded) return { refunded: false };
-    const { error } = await (supabaseAdmin.rpc as unknown as Rpc)("credit_coin_transaction", {
-      _user_id: context.userId,
-      _amount: DISS_TRACK_COST,
-      _type: "refund",
-      _reference: refundRef,
-    });
-    if (error) throw new Error("Refund failed — message support.");
-    return { refunded: true };
+    const { refundDissCharge } = await import("./cash-refund.server");
+    return refundDissCharge(supabaseAdmin, context.userId, data.attemptId);
   });

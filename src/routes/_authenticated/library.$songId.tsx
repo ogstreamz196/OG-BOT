@@ -26,6 +26,7 @@ import { useSettings } from "@/hooks/use-settings";
 import { Button } from "@/components/ui/button";
 import type { Song } from "@/components/SongCard";
 import { SongWorkspace } from "@/components/library/SongWorkspace";
+import { InsultVideo } from "@/components/library/InsultVideo";
 import { PublishToggle } from "@/components/library/PublishToggle";
 import { UnlockConfirmDialog } from "@/components/library/UnlockConfirmDialog";
 import { OwnerUnlockDialog } from "@/components/library/OwnerUnlockDialog";
@@ -117,6 +118,7 @@ function SongDetailPage() {
               <PlayerCard song={data} onRefresh={refetch} />
             )}
             <OwnerPublishToggle song={data} onChanged={refetch} />
+            <OwnerInsultVideo song={data} />
             <SongWorkspace song={data} onSaved={refetch} onRefresh={refetch} />
           </>
         )}
@@ -129,6 +131,19 @@ function OwnerPublishToggle({ song, onChanged }: { song: FullSong; onChanged: ()
   const { user } = useAuth();
   if (!user || song.user_id !== user.id) return null;
   return <PublishToggle songId={song.id} isPublic={!!song.is_public} onChanged={onChanged} />;
+}
+
+function OwnerInsultVideo({ song }: { song: FullSong }) {
+  const { user } = useAuth();
+  const { isBoss } = useRole();
+  if (!user || song.user_id !== user.id) return null;
+  return (
+    <InsultVideo
+      songId={song.id}
+      title={song.title ?? ""}
+      ready={song.status === "completed" && (!!song.unlocked || isBoss)}
+    />
+  );
 }
 
 function SkeletonState({ message }: { message: string }) {
@@ -320,7 +335,9 @@ function PlayerCard({ song, onRefresh }: { song: FullSong; onRefresh: () => void
     try {
       const data = await buyOwnerTrack({ data: { songId: song.id } });
       if (!data?.already) {
-        toast.success(`Full track unlocked + Take 2 free · -${data?.cost ?? fullUnlockCost} O.G CA$H`);
+        toast.success(
+          `Full track unlocked + Take 2 free · -${data?.cost ?? fullUnlockCost} O.G CA$H`,
+        );
       }
       setOwnerUnlockOpen(false);
       await Promise.all([

@@ -20,10 +20,28 @@ const CANONICAL: Record<string, string> = {
   "/delete-account": `${SITE_URL}/delete-account`,
 };
 
-export function canonicalFor(pathname: string): string | null {
+export const MUSIC_URL = "https://music.ogbot.co.uk";
+
+/** Di55 TRACKZ's front page is its own page; everything else there belongs to ogbot.co.uk. */
+export function canonicalFor(pathname: string, music = false): string | null {
   const clean = pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname;
+  if (music && (clean === "/" || clean === "/welcome")) return `${MUSIC_URL}/welcome`;
   return CANONICAL[clean] ?? null;
 }
+
+/** What Google and link previews show for each front page. */
+export const WELCOME_HEAD = {
+  main: {
+    title: "OG B0T | AI Diss Track Maker & 0G F0RUM",
+    description:
+      "Create a personalised AI diss track or song with OG B0T, then step into 0G F0RUM for savage cuss battles. Make music, trade disses and earn O.G CA$H.",
+  },
+  music: {
+    title: "0G B0T - Di55 TRACKZ | AI Diss Track & Song Maker",
+    description:
+      "Make AI diss tracks and songs about anyone. Pick a style and OG B0T writes and sings it, with cover art and a link to share. Clean PG or uncensored 18+.",
+  },
+} as const;
 
 // OG B0T (letter O, zero in B0T) is the official name; the old spellings stay so
 // searches for "og bot" still find the site.

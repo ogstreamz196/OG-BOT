@@ -18,13 +18,15 @@ export type SportsGuideHub = {
   telegramLinked: boolean;
   posts: SportsGuidePost[];
   reminders: string[]; // post ids
+  /** When the newest listing came in, null when it isn't known: shown before buying too, so nobody unlocks a quiet guide unawares. */
+  latestAt: string | null;
 };
 
 export const getSportsGuideHub = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }): Promise<SportsGuideHub> => {
     const { supabase, userId } = context;
-    const [{ data: owned }, item, profile] = await Promise.all([
+    const [{ data: owned, error: ownedError }, item, profile] = await Promise.all([
       supabase.rpc("has_sports_guide_access", { _user: userId }),
       supabase
         .from("store_items")
@@ -37,6 +39,8 @@ export const getSportsGuideHub = createServerFn({ method: "GET" })
         .eq("id", userId)
         .maybeSingle(),
     ]);
+    // "Couldn't check" is never "locked": someone who owns it must not be offered it again.
+    if (ownedError) throw new Error("The guide didn't load. Try again.");
     let posts: SportsGuidePost[] = [];
     let reminders: string[] = [];
     if (owned) {
@@ -52,10 +56,27 @@ export const getSportsGuideHub = createServerFn({ method: "GET" })
           .eq("user_id", userId)
           .is("sent_at", null),
       ]);
+      if (p.error) throw new Error("The guide didn't load. Try again.");
       posts = (p.data ?? []) as SportsGuidePost[];
       reminders = (r.data ?? []).map((x) => x.post_id);
     }
+    let latestAt: string | null = posts[0]?.posted_at ?? null;
+    if (!latestAt) {
+      try {
+        const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+        const { data } = await supabaseAdmin
+          .from("sports_guide_posts")
+          .select("posted_at")
+          .order("posted_at", { ascending: false })
+          .limit(1)
+          .maybeSingle();
+        latestAt = data?.posted_at ?? null;
+      } catch {
+        /* unknown: say nothing */
+      }
+    }
     return {
+      latestAt,
       owned: !!owned,
       coinPrice: item.data?.coin_price ?? null,
       balance: Number(profile.data?.coin_balance ?? 0),
@@ -69,7 +90,8 @@ export const syncSportsGuide = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     const { supabase, userId } = context;
-    const { data: owned } = await supabase.rpc("has_sports_guide_access", { _user: userId });
+    const { data: owned, error } = await supabase.rpc("has_sports_guide_access", { _user: userId });
+    if (error) throw new Error("Couldn't check for new listings. Try again.");
     if (!owned) throw new Error("Unlock Sports Guide first");
     const { sweepDeletedSportsGuidePosts } = await import("./sports-guide.server");
     const removed = await sweepDeletedSportsGuidePosts();

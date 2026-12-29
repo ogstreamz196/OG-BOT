@@ -1,14 +1,16 @@
 {
   "id": "og-music",
-  "name": "OG B0T Music",
-  "shortName": "OG Music",
+  "name": "0G B0T - Di55 TRACKZ",
+  "shortName": "Di55 TRACKZ",
   "appId": "og.bot.music",
   "iosBundleId": "uk.co.ogbot.music",
   "host": "music.ogbot.co.uk",
   "startUrl": "https://music.ogbot.co.uk/library",
   "userAgentTag": "OGSubApp/og-music",
   "accent": "#ef4444",
-  "nativeShell": false,
+  "nativeShell": true,
   "manifest": "/manifests/og-music.webmanifest",
-  "version": "1.0.0"
+  "version": "1.0.1",
+  "iosShell": false,
+  "versionCode": 2
 }

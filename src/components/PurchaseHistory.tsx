@@ -590,8 +590,8 @@ export function PurchaseHistory({ collapsible = false }: { collapsible?: boolean
   const summary = isLoading
     ? "Loading…"
     : purchases.length === 0
-      ? "Nothing bought by card yet."
-      : `${purchases.length} card ${purchases.length === 1 ? "purchase" : "purchases"} · last on ${new Date(latest!).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })}`;
+      ? "Nothing bought yet."
+      : `${purchases.length} ${purchases.length === 1 ? "purchase" : "purchases"} · last on ${new Date(latest!).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })}`;
 
   if (collapsible && !open) {
     return (

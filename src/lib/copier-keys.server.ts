@@ -3,6 +3,7 @@
 // Boss's users card in the Copy Trader B0T. Keys live in site_content
 // ("copy.key.<hash>", service-only), so there's no migration and a missing
 // row simply means no access.
+import { keepAlive } from "./keep-alive.server";
 import {
   ACCESS_MESSAGE,
   BALANCE_FLOOR,
@@ -201,7 +202,9 @@ export async function copierLogin(
 /* ── the copy feed ──────────────────────────────────────────────────────── */
 
 export type CopyAccess =
-  { kind: "master" } | { kind: "user"; access: Access; message?: string } | null;
+  | { kind: "master" }
+  | { kind: "user"; access: Access; message?: string }
+  | null;
 
 /**
  * Who a copy-feed request is from: the Boss's own token (as before), a user's
@@ -443,7 +446,7 @@ export async function setMyCopierPaused(
   if (!stored) return null;
   const next = setPaused(stored.key, paused);
   if (!(await saveKey(admin, stored.hash, next))) return null;
-  void restateSoon(admin, stored.hash, next).catch(() => undefined);
+  await keepAlive(restateSoon(admin, stored.hash, next));
   return myCopier(next, Date.now());
 }
 
@@ -475,8 +478,8 @@ export async function myCopierReply(
   const start = /^\/start(?:@\w+)?(?:\s|$)/i.test(sent.trim());
   if (!start && !isMyCommand(sent)) return null;
   if (start) {
-    const { isBossChat } = await import("./copy-settings-bot.server");
-    if ((await isBossChat(admin, chatId).catch(() => ({ ok: false }))).ok) return null;
+    const { tradingRights } = await import("./copy-settings-bot.server");
+    if ((await tradingRights(admin, chatId)).ok) return null;
   }
   const userId = await accountOfChat(admin, chatId).catch(() => null);
   if (!userId) return start ? null : { text: NOT_LINKED, reply_markup: { inline_keyboard: [] } };
@@ -518,7 +521,7 @@ export async function memberControlReply(
       reply_markup: { inline_keyboard: [] },
     };
   // The pinned status card shows the change too (edited in place; the sweep would within a minute anyway).
-  void restateSoon(admin, stored.hash, next).catch(() => undefined);
+  await keepAlive(restateSoon(admin, stored.hash, next));
   return {
     text: pause
       ? "⏸ Copy is OFF now — nothing new opens. Your open trades keep their stop and take profit."
@@ -733,7 +736,7 @@ export async function myCopierTap(
   if (!(await saveKey(admin, stored.hash, changed.key)))
     return { toast: "⚠️ Couldn't save that. Try again.", panel: null };
   // The pinned status shows the change too (the sweep would within a minute).
-  void restateSoon(admin, stored.hash, changed.key).catch(() => undefined);
+  await keepAlive(restateSoon(admin, stored.hash, changed.key));
   return {
     toast: changed.toast,
     panel: typeof tap === "object" ? mySettingsPanel(changed.key) : myPanel(changed.key, now),
@@ -759,7 +762,7 @@ export async function setMyCopierSetting(
   if (!stored) return null;
   const next = applySettingTap(stored.key, setting).key;
   if (!(await saveKey(admin, stored.hash, next))) return null;
-  void restateSoon(admin, stored.hash, next).catch(() => undefined);
+  await keepAlive(restateSoon(admin, stored.hash, next));
   return myCopier(next, Date.now());
 }
 

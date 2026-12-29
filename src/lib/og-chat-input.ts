@@ -10,6 +10,12 @@ export type OgChatInput = {
   language: string;
   /** Sent from the Android/iOS app: no trading signals or broker links there (store rules). */
   nativeApp?: boolean;
+  /** The 0G F0RUM's phone app: talks like the site (18+ is still checked on the account). */
+  sitePersona?: boolean;
+  /** From the Boss's own OG Messenger, where pictures are made on the spot. Set by the server only. */
+  forge?: boolean;
+  /** The Forge's own swearing switch, used instead of the site's one there. */
+  forgeFoul?: boolean;
 };
 
 export interface ChatReply {
@@ -29,6 +35,7 @@ export const parseOgChatInput = (data: {
   attachmentDataUrl?: string;
   language?: string;
   nativeApp?: boolean;
+  sitePersona?: boolean;
 }) => {
   if (!data || !Array.isArray(data.messages)) throw new Error("messages required");
   const messages = data.messages.slice(-30).map((m) => ({
@@ -57,5 +64,6 @@ export const parseOgChatInput = (data: {
     attachmentDataUrl,
     language,
     nativeApp: data.nativeApp === true,
+    sitePersona: data.sitePersona === true,
   };
 };

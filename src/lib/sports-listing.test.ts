@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dedupe, parseListing, searchListing } from "./sports-listing";
+import { dedupe, parseListing, quietSince, searchListing, upcomingListing } from "./sports-listing";
 
 const dazn = {
   id: "1",
@@ -86,5 +86,29 @@ describe("sports listings (real channel formats)", () => {
       raw_text: "DAZN UK 31.12.2026\nDAZN UK 01: Boxing 01-01 01:00 GMT",
     });
     expect(l.fixtures[0].at?.toISOString()).toBe("2027-01-01T01:00:00.000Z");
+  });
+});
+
+describe("a quiet guide", () => {
+  const now = Date.UTC(2026, 11, 27, 12, 0);
+  const post = (raw_text: string, posted_at: string) =>
+    parseListing({ id: "x", raw_text, posted_at, telegram_message_id: 1 });
+
+  it("puts fixtures that are over aside and keeps the ones to come", () => {
+    const old = post("ESPN+ 93: Milwaukee vs. SIUE 11-08 19:00 GMT", "2026-11-08T14:00:00Z");
+    expect(upcomingListing(old, now)).toBeNull();
+    const today = post(
+      "SKY 01: Leeds vs. Hull 12-27 05:00 GMT\nSKY 02: Fulham vs. Spurs 12-27 15:00 GMT",
+      "2026-12-27T04:00:00Z",
+    );
+    expect(upcomingListing(today, now)?.fixtures.map((f) => f.channel)).toEqual(["SKY 02"]);
+    expect(upcomingListing(post("5.1 feeds fixed", "2026-11-08T14:00:00Z"), now)).toBeNull();
+    expect(upcomingListing(post("5.1 feeds fixed", "2026-12-27T08:00:00Z"), now)).not.toBeNull();
+  });
+
+  it("stops saying Live two days after the last listing", () => {
+    expect(quietSince("2026-11-08T14:47:14Z", now)?.getUTCDate()).toBe(8);
+    expect(quietSince("2026-12-27T08:00:00Z", now)).toBeNull();
+    expect(quietSince(null, now)).toBeNull();
   });
 });

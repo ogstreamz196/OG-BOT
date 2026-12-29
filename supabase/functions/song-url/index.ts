@@ -9,6 +9,7 @@
 import { handlePreflight, jsonResponse } from "../_shared/cors.ts";
 import { adminClient, requireUser } from "../_shared/clients.ts";
 import { songAudioUrl } from "../_shared/song-audio-link.ts";
+import { isSongsFile } from "../_shared/song-file.ts";
 
 type Outcome =
   | "ok"
@@ -50,7 +51,9 @@ Deno.serve(async (req) => {
   const admin = adminClient();
   const { data: song, error: songErr } = await admin
     .from("songs")
-    .select("user_id, audio_path, drive_audio_id, sample_path, status, unlocked, revealed, is_public")
+    .select(
+      "user_id, audio_path, drive_audio_id, sample_path, status, unlocked, revealed, is_public",
+    )
     .eq("id", song_id)
     .maybeSingle();
 
@@ -210,6 +213,10 @@ Deno.serve(async (req) => {
     );
     log("ok", { user_id: user.id, song_id, mode, owner: isOwner, from: "drive" });
     return jsonResponse({ url, mode, unlocked: !!song.unlocked });
+  }
+  if (!isSongsFile(song_id, path)) {
+    log("not_this_song", { user_id: user.id, song_id, mode });
+    return jsonResponse({ error: "Song not available", code: "not_this_song" }, 404);
   }
   let { data, error } = await admin.storage
     .from("song-files")

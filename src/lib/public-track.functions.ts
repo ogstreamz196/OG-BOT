@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import { isExplicitSong } from "./explicit-songs";
 import { z } from "zod";
 
 export type PublicSharedTrack = {
@@ -67,7 +68,7 @@ export const listPublicCommunityTracks = createServerFn({ method: "GET" }).handl
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: songs } = await supabaseAdmin
       .from("songs")
-      .select("id,title,style,cover_url,audio_path,drive_audio_id")
+      .select("id,title,style,cover_url,audio_path,drive_audio_id,lyrics,foul_mouth")
       .eq("status", "completed")
       .eq("is_public", true)
       .neq("revealed", false)
@@ -77,7 +78,10 @@ export const listPublicCommunityTracks = createServerFn({ method: "GET" }).handl
     // One card per song (each prompt makes two versions with the same title), and a short style label.
     const { oncePerTitle, shortStyle } = await import("@/lib/track-style");
     const rows = oncePerTitle(
-      (songs ?? []).filter((s) => s.audio_path).map((s) => ({ ...s, title: s.title || "OG B0T track" })),
+      // Anyone can open the welcome page, whatever their age: no 18+ songs there.
+      (songs ?? [])
+        .filter((s) => s.audio_path && !isExplicitSong(s))
+        .map((s) => ({ ...s, title: s.title || "OG B0T track" })),
     );
     if (rows.length === 0) return [];
     const { fullSongUrls } = await import("@/lib/song-audio.server");

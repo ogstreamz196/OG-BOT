@@ -12,7 +12,10 @@ export const Route = createFileRoute("/styles/rap")({
         content:
           "OG B0T's AI rap generator turns your idea into a full rap track with real vocals and cover art. UK drill, grime, trap, boom-bap and foul-mouth diss tracks — battle the bot, then let it cook.",
       },
-      { property: "og:title", content: "AI Rap Generator — Cook Drill, Grime & Diss Tracks | OG B0T" },
+      {
+        property: "og:title",
+        content: "AI Rap Generator — Cook Drill, Grime & Diss Tracks | OG B0T",
+      },
       {
         property: "og:description",
         content:
@@ -73,9 +76,9 @@ function RapLandingPage() {
             AI Rap Generator that actually spits
           </h1>
           <p className="mx-auto mt-4 max-w-2xl text-lg text-muted-foreground">
-            Type an idea and OG B0T cooks a full rap track — real vocals, a hard beat and
-            cover art. UK drill, grime, trap, boom-bap, or a foul-mouth diss track aimed at
-            whoever's asking for it.
+            Type an idea and OG B0T cooks a full rap track — real vocals, a hard beat and cover art.
+            UK drill, grime, trap, boom-bap, or a foul-mouth diss track aimed at whoever's asking
+            for it.
           </p>
           <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
             <Button asChild size="lg" className="w-full sm:w-auto">
@@ -120,9 +123,8 @@ function RapLandingPage() {
           <Coins className="mx-auto h-8 w-8 text-primary" />
           <h2 className="mt-3 text-2xl font-bold">Earn O.G CA$H while you're at it</h2>
           <p className="mx-auto mt-2 max-w-xl text-muted-foreground">
-            Battle OG B0T in the Battle Zone, grab daily drops and earn lifetime referral
-            commission — O.G CA$H you can spend on more tracks. 2 tracks for the price of 1 on
-            your first unlock.
+            Battle OG B0T in the 0G F0RUM, grab daily drops and earn lifetime referral commission —
+            O.G CA$H you can spend on more tracks. 2 tracks for the price of 1 on your first unlock.
           </p>
           <Button asChild size="lg" className="mt-6">
             <Link to="/welcome">Cook your first rap</Link>

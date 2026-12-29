@@ -3,7 +3,17 @@
 import { useEffect, type ReactNode } from "react";
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { Bot, Coins, Copy, LineChart, LogOut, Music2, Trophy, UserRound } from "lucide-react";
+import {
+  Bot,
+  Coins,
+  Copy,
+  LineChart,
+  LogOut,
+  Music2,
+  Swords,
+  Trophy,
+  UserRound,
+} from "lucide-react";
 import { CoinBalance } from "@/components/dashboard/CoinBalance";
 import { ConnectCodeChip } from "@/components/copier/ConnectCode";
 import { UsernamePrompt } from "@/components/auth/UsernamePrompt";
@@ -24,6 +34,7 @@ const TAB_ICONS: Record<SubAppTab["icon"], typeof Music2> = {
   copier: Bot,
   copy: Copy,
   results: Trophy,
+  forum: Swords,
 };
 
 /**
@@ -34,7 +45,14 @@ export function useSubAppHead(app: SubApp) {
   useEffect(() => {
     document.title = app.name;
     document.querySelector('meta[name="theme-color"]')?.setAttribute("content", "#0a0a0a");
-    const iconFolder = app.id === "og-music" ? "music" : app.id === "og-signals" ? "signals" : null;
+    const iconFolder =
+      app.id === "og-music"
+        ? "music"
+        : app.id === "og-signals"
+          ? "signals"
+          : app.id === "og-forum"
+            ? "forum"
+            : null;
     const iconLinks = iconFolder
       ? (["icon", "apple-touch-icon"] as const).flatMap((rel) => {
           const link = document.querySelector(`link[rel="${rel}"]`);

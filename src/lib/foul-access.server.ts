@@ -2,6 +2,7 @@
 // and staff, anyone on a VIP trial, and every signed-in member while the
 // Boss's free-access promo is on. It's on by default for them; their own
 // switch (user_preferences.foul_mouth) turns it off.
+import { clampFoulLevel } from "./foul-level";
 import { cached } from "./server-cache";
 
 type Row = { key: string; value: unknown };
@@ -41,7 +42,9 @@ export type FoulAccess = {
 };
 
 export async function foulAccess(admin: any, userId: string, roles: string[]): Promise<FoulAccess> {
-  const [settings, profile, pref] = await Promise.all([
+  const { ageBand } = await import("./age.server");
+  const { savagePassUntil } = await import("./savage-pass.server");
+  const [settings, profile, pref, band, pass] = await Promise.all([
     cached("free-access-flags", 30_000, async () => {
       const { data } = await admin
         .from("app_settings")
@@ -51,12 +54,34 @@ export async function foulAccess(admin: any, userId: string, roles: string[]): P
     }),
     admin.from("profiles").select("vip_trial_ends_at").eq("id", userId).maybeSingle(),
     admin.from("user_preferences").select("foul_mouth").eq("user_id", userId).maybeSingle(),
+    ageBand(admin, userId),
+    savagePassUntil(admin, userId),
   ]);
+  // Under 18: never (age-mode.ts). Not asked yet: Telegram keeps its own rule until they open the website.
+  if (band === "teen" || band === "child") return { allowed: false, on: false };
   const trialEnds = (profile.data as { vip_trial_ends_at?: string | null } | null)
     ?.vip_trial_ends_at;
-  const allowed = foulAllowed(roles, trialEnds, freeAccessOn(settings));
+  const allowed =
+    foulAllowed(roles, trialEnds, freeAccessOn(settings)) || (band === "adult" && !!pass);
   const choice = (pref.data as { foul_mouth?: boolean } | null)?.foul_mouth;
   return { allowed, on: allowed && (choice ?? true) };
+}
+
+/** The member's own savage level (foul-level.ts). 1, today's savage, when unknown. Never throws. */
+export async function foulLevelFor(admin: any, userId: string | null | undefined): Promise<number> {
+  if (!userId) return 1;
+  try {
+    return await cached(`foul-level:${userId}`, 15_000, async () => {
+      const { data } = await admin
+        .from("user_preferences")
+        .select("foul_level")
+        .eq("user_id", userId)
+        .maybeSingle();
+      return clampFoulLevel((data as { foul_level?: number } | null)?.foul_level);
+    });
+  } catch {
+    return 1;
+  }
 }
 
 /** Flips the member's own foul-mouth switch. */

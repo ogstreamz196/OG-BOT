@@ -2,7 +2,7 @@
  * Shared opener/closer bank for OG Bot (Telegram + web/in-app chat).
  * Each user is served unseen lines first; when a user exhausts a pool a cheap
  * background batch of fresh lines is generated and added for everyone.
- * Battle Zone does NOT use this — it stays fresh every message.
+ * 0G F0RUM does NOT use this — it stays fresh every message.
  */
 import {
   freeFallbackTargets,

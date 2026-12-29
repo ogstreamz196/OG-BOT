@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { DEV_ACCOUNT_EMAIL, isDevPinUser, readDevPinCheck } from "./dev-pin";
+import { readFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { isDevEmail } from "./dev-identity";
+import { isDevPinUser, readDevPinCheck } from "./dev-pin";
+import { BOSS_ACCOUNT, ownerClaims, OWNERS } from "./owners.server";
+import { sha256 } from "./scramble";
 
 describe("dev.b055 sign-in", () => {
   it("only dev.b055 (any case, spaces trimmed) uses the dev PIN", () => {
@@ -10,8 +15,29 @@ describe("dev.b055 sign-in", () => {
     expect(isDevPinUser(null)).toBe(false);
   });
 
-  it("signs in to the Boss's D.EV account", () => {
-    expect(DEV_ACCOUNT_EMAIL).toBe("ogstreamz196@gmail.com");
+  it("knows the Boss's account, and what the pages load doesn't say it", () => {
+    expect([isDevEmail(BOSS_ACCOUNT.toUpperCase()), isDevEmail("a@b.c")]).toEqual([true, false]);
+    for (const f of [
+      "src/lib/dev-identity.ts",
+      "src/lib/dev-pin.ts",
+      "src/hooks/use-dev-mode.tsx",
+      "src/routes/welcome.tsx",
+      "src/components/admin/DevPinPanel.tsx",
+    ])
+      expect(readFileSync(f, "utf8"), f).not.toMatch(
+        /b055\b(?!_)|ogstreamz196@|ogbot007@|faiyaz196@/i,
+      );
+    expect(sha256("abc")).toBe(createHash("sha256").update("abc").digest("hex"));
+  });
+
+  it("the Boss's four Gmails count, but only as a Google sign-in", () => {
+    const g = { app_metadata: { providers: ["google"] } };
+    expect(OWNERS.map((email) => ownerClaims({ email, ...g }))).toEqual([true, true, true, true]);
+    expect(
+      ownerClaims({ email: "ogbot007@gmail.com", app_metadata: { providers: ["email"] } }),
+    ).toBe(false);
+    expect(ownerClaims({ email: "a@b.c", ...g })).toBe(false);
+    expect(ownerClaims({ email: "ogbot007@gmail.com" })).toBe(false);
   });
 
   it("reads the hub's answer safely", () => {

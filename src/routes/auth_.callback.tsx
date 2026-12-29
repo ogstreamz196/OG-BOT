@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { sameSitePath } from "@/lib/safe-next";
 
 export const Route = createFileRoute("/auth_/callback")({
   ssr: false,
@@ -19,8 +20,8 @@ export const Route = createFileRoute("/auth_/callback")({
 });
 
 function safeNext(): string {
-  const raw = new URLSearchParams(window.location.search).get("next");
-  if (!raw || !raw.startsWith("/") || raw.startsWith("//")) return "/";
+  const raw = sameSitePath(new URLSearchParams(window.location.search).get("next"));
+  if (!raw) return "/";
   const path = raw.split(/[?#]/)[0].replace(/\/+$/, "").toLowerCase();
   if (["", "/dashboard", "/home", "/welcome", "/login", "/auth", "/auth/callback"].includes(path))
     return "/";

@@ -6,7 +6,6 @@ add to it before merging. See `CLAUDE.md` for the routine.
 ## In progress
 
 <!-- One line per open task: who · branch · what · files it touches -->
-- Codex · codex/intel-signal-review · Intel signal quality review, isolated offline strategy replay in tools/signal-review and this log. Claude with Intel access, please check the handover below. No changes to trading, copier, deploy or migration files.
 
 
 
@@ -15,6 +14,8 @@ add to it before merging. See `CLAUDE.md` for the routine.
 
 
 
+- Pocket Claude (GPD4) · **2026-12-27** · **Edge functions still to deploy** after #698: song-url, lyric-video (a link is only made for a
+  song's own file; the site already checks).
 - Boss's Claude · **started 2026-12-25** · Leaving Lovable: the whole site onto Cloudflare + the hub, jobs onto the Intel
   PC (the Boss, 2026-12-25: "lovable has finished credits, can you now make everything on my intel and alternative
   cloudflare ect"). Running ogbot.co.uk on Lovable cost ~19 credits in the week to 2026-12-25 (database ~15, network ~3,
@@ -171,8 +172,21 @@ not built yet; the newest hand-over goes first. Formerly "Planned". -->
 ## Where things stand (handover)
 
 - **#681 · Offline Intel review**. Five synthetic checks passed including a read-only local SQLite fixture. Historical backup only. The broader strategy-side filter raised the win percentage but worsened expectancy and profit factor. No runtime, copier or PC deployment change. Awaiting independent Intel evidence.
+- **#695, CODEX-1** is merged; refund_once.sql awaits the owner. Move MusicDesk unlocking to an authorized server action before considering the draft song grants.
 
 <!-- Whoever finishes a session updates this so the other Claude can pick up. -->
+
+- **0G F0RUM app and Di55 TRACKZ rename (2026-12-28):** built, not sent to Google. Di55 TRACKZ needs version 1.0.1 (2) signed on the Intel and the new name typed into Play Console; the forum app waits for the Boss to decide about Google (its swearing breaks their profanity rule).
+
+- **OG BOT on Google Play (2026-12-27, #694):** version 13 (1.1.1) is on internal testing and the app's wording matches what it
+  has. Left for the Boss: listing, age and trader forms, a test purchase, then the send for review.
+
+- **Signals are switched off (2026-12-27, #689):** posting off and the copier paused, so the PC makes no price, news or
+  practice calls until the Boss turns posting back on (#690: it also reads its settings from its own memory). Any new repeating signal job must check `signals-off.server.ts`.
+
+- **OG Music on Google Play (2026-12-26, #683, #684):** on Internal testing (1.0.0). Six products live in Play and linked in
+  RevenueCat, listing saved as a draft (`SUB-APPS/og-music/store/LISTING.md`). Left for the Boss: reviewer login, content
+  rating terms, the RevenueCat service-account file, sending it for review.
 
 - **Owner visual correction (2026-12-24, #674):** restore original flat member nav/active color, Signals display font and panel arrangement, Settings avatar/name/status/inline balance and bare rounded Music filter pills. Keep only measured full values/labels, wrap, 44/56px targets, focus and popover bounds. Existing actions/roles/native data and SEO untouched. [Full](https://github.com/ogstreamz196/OG-BOT/actions/runs/51652726462), [comparison](https://github.com/ogstreamz196/OG-BOT/actions/runs/51652726403) and all four strict visual runs green at reviewed source. [Independent original/previous/restored images](https://github.com/ogstreamz196/OG-BOT/actions/runs/51652726403/artifacts/17795042740) approved; final exact checks include original Settings nav negative gutter diagnostic, no actual page overflow. Root coordinates publication separately.
 
@@ -451,6 +465,138 @@ merged work, not open work.
   progress).
 
 ## Log
+
+- **2026-12-29 · #681** · Offline signal review tools (`tools/signal-review`), read-only and not used by the site or the signal engine. The checks file is now `replay.check.mjs`: the old `.test.mjs` name made vitest pick up a `node:test` file and fail the SEO check. The filter stays rejected and off. Still open: broker times for the eight losses, the 6 extra practice rows, and the bid/mid candle point (see the #681 items in the to-do list).
+- **2026-12-28 · Pocket Claude (GPD4) · branch `claude/bot-hub`, merged straight in** · Bots page `/bots`: every bot, backup and restore, bot admins by Telegram number. Closed: @name alone linking the Boss. No migration. Left: the Boss confirms @faiyaz196's number, then adds it on the page. Plan: `docs/bot-hub-plan.md`.
+
+### 2026-12-28 · Pocket Claude · Members can't change their own referral code in the database (RCODE-1)
+
+A third guard on `profiles`, `protect_referral_code`, applied live by hand with the Boss's yes and checked in the catalog (read only; no member save
+tried live). A PRO ID still becomes the code, also when a PRO member changes their username. No app code changed, so nothing to publish. SQL, undo and
+check are in `docs/proposed-migrations`, not in drizzle/migrations: don't add them there. Merged without a pull request. Still open, minor: members can
+write their own `created_at`, `sign_in_count` and `boss_notified_at`.
+
+### 2026-12-28 · Pocket Claude · Members can't change their own Telegram number or profile email in the database (TGLINK-1, EMAIL-1)
+
+Two guards on `profiles`, applied live by hand on 28 Dec with the Boss's yes and checked in the catalog (read only; no member save tried live):
+`protect_telegram_link` (a member can only unlink their own number) and `protect_profile_email` (only the server changes it). No app code changed, so
+nothing to publish. SQL, undo and checks are in `docs/proposed-migrations`; they're not in drizzle/migrations, so don't add them there. Merged without a
+pull request. Still open: a member without a PRO ID can set their own `referral_code` to any free code; `created_at`, `sign_in_count` and
+`boss_notified_at` are writable too.
+
+### 2026-12-28 · Pocket Claude · #702 reviewed, and three database steps on the live site
+
+The Boss: "Check and release Codex". Review of #702 closed two gaps Dot had reproduced: an alert is now queued before it's sent, so a server stopped half way or a queue that is briefly down no longer loses it.
+Found on the way: ogbot.co.uk still runs on Lovable Cloud (`public`), while hub/11 and hub/12 had only gone to the hub at the morning release. So from 03:33 UTC saving an age and store grants failed on the live site. No new member joined in that time, and the one who signed in already had an age. All three steps are now live there (`supabase/migrations/20261228120000_store_age_report_steps.sql`, safe to run again) and on the hub (hub/13). Function bodies compared: identical. `live-db-steps.test.ts` keeps the files equal; AGENTS.md has the rule. 1,916 tests pass. No real report, payment or Telegram message was sent.
+
+### 2026-12-28: The nightly R2 backup finishes again
+The Boss: "Fix and deploy". Killed at the CPU limit every night from 11 to 27 December, with nothing reported. It now copies in small steps each minute from 03:17 UTC, saves whole rows, and `_status` row `_r2` says "unfinished" until the last table is in. Deployed to the hub; the timer is now `17-59 3-6 * * *`. The 28 December copy was read back: 69 tables, 399,754 rows, same fingerprints as the hub. See `SUB-APPS/hub/backup.md`.
+
+### 2026-12-28 · Claude (Control Center) · Boss dashboard says what needs the Boss
+- The Boss: "check the other four on screen, then merge all six". `admin.index.tsx` and `BossOverview.tsx`: one sentence on top, and a number that can't be read says
+  "Couldn't read", never 0. Checked in Chrome with made-up data (phone and computer), types and tests. No migration. Merged straight into `lovable-sync`, no PR number.
+
+- **Pocket Claude · 2026-12-27 · #698** · 18+ insult videos for PRO made on the Forge, the 18+ Videos page (first three films added), videos
+  offered for the channel, CODEX-1's review points fixed, and work after an answer kept (`keepAlive`: chat memory, Boss alerts, copier
+  status). Published. No migration. Not tested: a real signed-in order. The PRO / REAL OG badge no longer folds into a column.
+
+### 2026-12-28 · Pocket Claude · 0G F0RUM, Q&A, Di55 TRACKZ and one OG B0T for the site and the Boss's messenger
+The Boss renamed things: Battle Zone is 0G F0RUM, private chat is Q&A, OG Music is 0G B0T - Di55 TRACKZ (site, app and listing; ids and
+addresses unchanged). New sub app `og-forum` (0G B0T -Q&A F0RUM, Android only) opens the site's own `/messenger` with the site's swearing.
+Savage mode is now the foul mouth switch itself: off still insults, but clean. Asking OG B0T for a picture (18+, website) gets a rude no, and
+the Boss's Forge makes it whenever it's next on. The Boss's messenger talks to this OG B0T (`/api/public/forge-chat`) and can change his
+script, voice and slang for everyone. A switch in the messenger says whether
+the Intel's AI may answer members (on by default); the online models take over when it's off. Four owner Gmails get dev
+access after a confirmed Google sign-in, and no page holds the addresses. No migration. 1,869 tests, types and build pass. Not tested: a real
+member picture end to end, the Android apps on a phone, Google Play review (it bans profanity, so ask the Boss before sending the forum app).
+
+### 2026-12-28: Store orders retried, and the age answer saved once (#701 and 3eb985db)
+The Boss: "Do it". A paid store item that fails to arrive is tried again and given only once (`og_bot.fulfil_store_checkout`), and two tabs can't both save an age (`og_bot.save_age_once`). Both files, `supabase/hub/11_` and `12_`, were applied to the hub before publishing. 1,851 tests pass. No real payment was tested.
+
+### 2026-12-27 · Pocket Claude · #697 A read-only O.G CA$H ledger for OG Apps
+The owner's new app manager (apps.ogbot.co.uk, HUB-1 in the shared notes) keeps a sealed copy of every O.G CA$H record, so a
+changed, missing or doubled one shows up. It reads through `/api/public/cash-proof` (hub admin key, like gaffer-check). Members
+and payment references leave only as one-way hashes (`src/lib/cash-proof.ts`). It can't write anything. No migration.
+
+- **Boss's Claude · 2026-12-27 · #696** · The Intel site updater can download its builds from a private repo: `GITHUB_UPDATE_KEY` in site.env (read-only, OG-BOT only) goes through GitHub's API; without a key it still uses the public link. The website process never receives the key. Setup copies the files next to it instead of downloading them. The PC keeps its old `C:\OG-SITE\site-server.mjs` until setup is run there once: do that before the repo goes private. Not tested on the Intel or against a private repo.
+
+### 2026-12-27 · Boss's Claude · #694 The phone app only promises what it has
+The phone app is the under-18 version, but its welcome page, home and PRO screens still sold the Battle Zone, O.G CA$H for every
+hit and Foul Mouth. In the app they now say "Cuss OG B0T: private chat, no swearing" (`src/lib/app-cuss-copy.ts`). The website's
+text is unchanged (the Boss: "leave website as it is"). Needed before OG BOT goes to Google for review. No migration.
+
+### 2026-12-27 · Boss's Claude · #691 An old switch value is never used when a settings check fails
+Found by Dot (SCAN-47 in the shared notes), and right: if the PC noticed a check had failed, #690 still used its own copy of
+the settings for up to 90 seconds, so a switch just turned off could still read as on. Now the moment a check fails, or takes
+over 10 seconds, every read goes to the cloud until a check works again. Tested. No migration.
+
+### 2026-12-27 · Claude (GPD4) · #695 merged, refunds pay once
+Merged CODEX-1. Refund rows now show as "Refund" to members. The older repeats came from the database function refund_generation_charge; the fix is supabase/migrations/20261227160000_refund_once.sql, tested on a throwaway PostgreSQL. The owner said yes on 27 Dec; Lovable applies it.
+
+### 2026-12-27 · Codex Cloud · #695 CODEX-1 refund safety
+Twelve concurrent requests paid once in each mocked refund path. TypeScript and 13 focused tests passed.
+See docs/CODEX-1.md for ledger reporting, the browser write inventory and the separate video branch review.
+The proposed SQL stays outside the migration runner pending owner approval. No live tests or deployment.
+
+### 2026-12-27 · Boss's Claude · #690 The engine reads its settings from the PC, daily copies while off
+The Boss: "move the signal engine fully to my intel it doesnt need to query database, just the odd daily synch". Measured
+before: about 35 cloud requests every 22 seconds (some 137,000 a day), most of them the same settings read again. New
+`settings-mirror.ts` (details in AGENTS.md); trade reads, scans and copies rest while signals are off. Live signals and trades
+stay in the cloud, because members' apps read them. The Telegram card says "Signals are off, so nothing is being scanned"
+instead of warning that the scan stopped. No migration.
+
+### 2026-12-27 · Boss's Claude · #689 Signals off means off; CoDUB checks every 10 minutes
+The Boss, after Supabase said its free allowance was used up (1.08 million hub function calls of 500,000): "dont do any
+signal calls when its turned off via telegram or anywhere", "do codub checks every 10mins", "news feeds off if signal is
+off". The off switch only stopped posting; the PC's practice, spread readings, news and CoDUB check carried on, about
+16,500 calls a day. New `signals-off.ts` / `signals-off.server.ts`: with posting and EA MODE off and nothing live, they all
+stop (details in AGENTS.md). Position reads, orders, the loss cap and hidden stops carry on. `POLL_MS` in
+`codub-worker.ts` is 10 minutes (was 20 s), straight after each build, and 2 minutes after a failed check. No migration.
+
+### 2026-12-27 · Boss's Claude · #688 Music heading out of blue
+Second scan of the live site after #687: 13 pages at phone width with no overflow, broken pictures or wrong wording. The Music
+page's "OG Studio · Live desk" line and the name beside "Hey" were blue text; they are silver (`text-coin`) now, and Windows scrollbars are dark. No migration.
+Publish after the merge.
+
+### 2026-12-27 · Boss's Claude · #687 Every module checked on a phone, and what was wrong fixed
+The Boss: "check each module on ogbot and make the improvements and tweaks as u seee fit." Every page opened signed in at
+375 px. Fixed: **members stay signed in when they open Music** (a signed-in member was sent to music.ogbot.co.uk, where they
+are signed out; now only visitors go there); the picked timeframe and market on OG Signals were blank white pills (text in the
+see-through page colour: `.text-background` is now solid site-wide); the Sports Guide hides fixtures that are over and says
+"Last update 8 November" instead of "Live" once it has been quiet for two days, also before anyone buys it (**its Telegram feed
+has posted nothing since 8 Nov 2026**: the Boss needs to check TeleFeed / the bot in that group); "26667 days left" reads "No
+end date"; the phone header no longer runs off the edge (next-track button from 430 px); store wording "p per O.G CA$H" and no
+"OG Coins"; British dates and full song names on Home. New `src/lib/days-left.ts`, `upcomingListing`/`quietSince` in
+`sports-listing.ts`, tested. No migration, no new secret. tsc, 1,726 vitest and build pass. Publish after the merge.
+
+### 2026-12-27 · Boss's Claude · Leaving Lovable: Google sign-in ready for the Intel
+The Boss: prepare ogbot.co.uk's move to the Intel, no switch-over. On the Intel build (`VITE_DB_SCHEMA=og_bot`) the Google
+button uses the hub's own sign-in (`src/integrations/supabase/hub-auth.ts`); on today's site it is unchanged. The plan lists
+what's left: the Boss's clicks and the guest sign-in setting. No migration, no new secret, nothing to publish.
+
+### 2026-12-26 · Boss's Claude · Forge songs: the owner's songs open in OFFLINE FORGE's music video maker
+The Boss: "music videos from music tracks created on ogbot.co.uk or the music app". New read-only `GET /api/public/forge-songs`
+(`src/lib/forge-songs.server.ts`): checks the Forge's own Google sign-in, only the owner's two accounts, and lists their
+finished songs with one-hour links. `song-audio` can now be read by other pages (the ticket is still what lets you in).
+Nothing on the site looks different. No migration, no new secret. Publish ogbot.co.uk after the merge.
+
+### 2026-12-26 · Boss's Claude · #684 OG Music's store listing, and Google Play news on Telegram
+The Boss: "link it so i get updates on my telegram about my listings". The PC engine reads the public store pages hourly and
+messages him (`play-listings.ts`, AGENTS.md). OG Music's listing text, graphics and screenshots are in
+`SUB-APPS/og-music/store`, with nothing about OG VAULT (his rule). The sub apps' "Coins" tab now reads O.G CA$H. No migration.
+Also SEO (the Boss: "fix seo"): `/` no longer says noindex/nofollow (canonical stays /welcome), and music.ogbot.co.uk has its own
+title, copy and canonical. The sitemaps for ogbot.co.uk, shared tracks and Carrom had never been sent to Google: submitted in
+Search Console on 2026-12-26 and read (6, 138 and 4 pages).
+
+### 2026-12-26 · Boss's Claude · #683 OG Music for Android, and app-store purchases credited
+The Boss: "make the ogbot music apk for google playstore with foul mouth settings", "set up google and revcat billing for
+music store items". New Android app `og.bot.music` (SUB-APPS/og-music/android, 1.0.0 (1)) that opens music.ogbot.co.uk with
+its own header and tabs; its upload key is only on the Boss's Intel (C:\OG-ANDROID\keys). Purchases in every phone app are
+now credited by the server after asking RevenueCat (`store-purchases.server.ts`), once each; before this nothing credited
+them. `/api/public/boss-alert` messages the Boss on Telegram (Google Play listing news). The savage slider hides itself
+until its column exists; `user_preferences.foul_level` was added to the live database directly on 2026-12-26, and the
+migration in #682 is safe to run again. Waiting on the Boss: the Google service-account file in RevenueCat and
+`REVENUECAT_WEBHOOK_AUTH`. iOS for OG Music isn't built.
 
 ### 2026-12-25 · Boss's Claude · #679 The website on the Intel PC (OG B0T SITE SERVER)
 The Boss chose his Intel over Workers Paid ("Yes build it on my Intel, change the rule"); CLAUDE.md rule changed. Every
@@ -2735,3 +2881,17 @@ The Boss asked to remove Apple sign-in. The welcome page now offers only "Contin
   migration), shadow trades (`signal_shadows` migration), Boss signal report,
   timing (learned time stops, blackouts), pair checks (dollar, order flow),
   15-minute scalps, learned alert bar, AI desk daily budget, learned filters.
+
+## 2026-12-27: Dot's scan findings (SCAN-48, 51, 52, 53, 55, 56, 57, 59, 60, 61)
+- **Visitors' Battle Zone (48)**: the server works out the age group from the date of birth and signs an 18+ pass for that visitor id (90 days, `guest-age.server.ts`); all three public pages check it. Adult visitors without a pass are asked once more.
+- **Insult videos (52)**: an order older than 7 days is refunded when the Forge looks or by the timed job (hourly inside `sports-guide-reminders`); it can't be started, uploaded or finished any more.
+- **Deleting an account (53)**: the account goes first, then every video file (all pages of the list); what can't be removed is noted in `insult-videos/forget/` and finished by the timed job. A failed deletion loses nothing.
+- **Links after sign-in (55)**: one check, `safe-next.ts`. **Telegram links (56)**: one use, 24 hours. **PC engine (57)**: a failed save says so; an unreadable switch shows as unknown.
+- **Sports Guide (59)**: "couldn't load" is never "locked"; next-day kick-offs are right when the clocks change; no "Live" without a known last post. **Community (60)**: other people's messages wait until the block list is known; a repeated report doesn't message the Boss again. **61**: a damaged preview cookie is ignored. **51**: the hub key is re-checked every 5 minutes.
+- No database changes.
+
+## 2026-12-28: Bot admins get Copy Trader B0T's trading buttons (BOTS-1)
+- **Who**: `tradingRights` (`copy-settings-bot.server.ts`) = the Boss, or an entry in `telegram.bot_admins`. It covers copier settings, the test trade, manual trade and close trades. The PC card, purge and members' keys still ask `isBossChat`.
+- **Entries need both** the Telegram number and the member account it was linked to when the Boss added it: members can edit `profiles.telegram_chat_id` on their own row, so a number alone isn't proof on the website.
+- A bot admin has their own manual-trade draft, doesn't see the rebate or month costs, and never takes over the Boss's self-updating card. Actions are logged with their account.
+- No database changes.

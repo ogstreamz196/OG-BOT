@@ -1,5 +1,6 @@
 import { cached } from "@/lib/server-cache";
 import { createFileRoute } from "@tanstack/react-router";
+import { isSongsFile } from "@/lib/song-file";
 import { timingSafeEqual } from "crypto";
 import { buildSystemPrompt, detectSongIntent } from "@/lib/og-persona.server";
 import { pickCatchphrases, catchphraseNote, toneFor } from "@/lib/og-catchphrases.server";
@@ -22,6 +23,7 @@ import {
   withoutOneMinute,
 } from "@/lib/telegram-signals";
 import { escapeTelegramHtml as esc, telegramApi } from "@/lib/telegram-api.server";
+import { isBotAdmin } from "@/lib/bot-admins.server";
 import { mapPool } from "@/lib/map-pool";
 import {
   WORKERS,
@@ -104,7 +106,9 @@ async function sendTrackAudio(chat_id: number, songId: string) {
   const { fullSongUrl } = await import("@/lib/song-audio.server");
   const signed = full
     ? { signedUrl: await fullSongUrl(admin, song, 600) }
-    : (await admin.storage.from("song-files").createSignedUrl(path, 600)).data;
+    : isSongsFile(song.id, path)
+      ? (await admin.storage.from("song-files").createSignedUrl(path, 600)).data
+      : null;
   const { telegramSignInLinker } = await import("@/lib/telegram-signin.server");
   const unlockUrl = await telegramSignInLinker(admin, me.id)(`/library/${song.id}`);
   const title = song.title || "OG B0T track";
@@ -331,7 +335,8 @@ async function handleCallbackQuery(cq: {
   // Unlink Telegram from the menu, with a confirm step (the Boss, 2026-12-06).
   if ((menuKey === "unlink" || menuKey === "unlinkyes") && privateChat) {
     const admin = await loadAdmin();
-    const { unlinkTelegramChat, UNLINK_CONFIRM_TEXT } = await import("@/lib/telegram-unlink.server");
+    const { unlinkTelegramChat, UNLINK_CONFIRM_TEXT } =
+      await import("@/lib/telegram-unlink.server");
     if (menuKey === "unlink") {
       await answer("");
       await screen(chatHere, UNLINK_CONFIRM_TEXT, {
@@ -946,7 +951,9 @@ async function loadAdmin() {
 async function isAdmin(admin: Awaited<ReturnType<typeof loadAdmin>>, userId: string) {
   const { data } = await admin.from("user_roles").select("role").eq("user_id", userId);
   const roles = (data ?? []).map((r) => r.role);
-  return { admin: roles.some((r) => r === "admin" || r === "boss" || r === "dev"), roles };
+  const staff = roles.some((r) => r === "admin" || r === "boss" || r === "dev");
+  // Or their linked Telegram account's number is on the bot admins list (bot-admins.server.ts).
+  return { admin: staff || (await isBotAdmin(admin, userId)), roles };
 }
 
 async function verifyTelegramChat(chat_id: number): Promise<boolean> {
@@ -978,10 +985,13 @@ async function maybeBootstrapBossTelegram(
 
   const { data: boss } = await admin
     .from("profiles")
-    .select("id, display_name, email, coin_balance")
+    .select("id, display_name, email, coin_balance, telegram_chat_id")
     .eq("email", BOSS_EMAIL)
     .maybeSingle();
   if (!boss?.id) return false;
+  // The name alone proves nothing: names can change hands. Only the account number already linked
+  // counts; a new Telegram account goes through Connect Telegram, signed in on the site.
+  if (Number(boss.telegram_chat_id) !== chat_id) return false;
 
   const { admin: isBoss } = await isAdmin(admin, boss.id as string);
   if (!isBoss) return false;
@@ -1452,7 +1462,7 @@ async function runChatAI(
     /\b(coin|coins|balance|vip|pro|vault|song|songs|track|tracks|account|subscription|plan|bought|purchase|refund|paid|pay|wallet|referr|cashback|expire|status|my id|username)\b/i.test(
       userText,
     );
-  const { foulAccess } = await import("@/lib/foul-access.server");
+  const { foulAccess, foulLevelFor } = await import("@/lib/foul-access.server");
   const [profileRes, foul, siteRes, historyRes, dossier, promo, sportsBlock] = await Promise.all([
     admin
       .from("profiles")
@@ -1615,6 +1625,8 @@ async function runChatAI(
     ];
     const aiOpts = {
       foulMouth,
+      foulLevel: foulMouth ? await foulLevelFor(admin, profileId) : 1,
+      onlineOnly: !!(footballBlock || research),
       smart: true,
       feature: group ? "telegram_group_chat" : "telegram_chat",
     };
@@ -1681,10 +1693,14 @@ async function runChatAI(
     }
     // Remember anything lasting the member just told us (never blocks the
     // reply). Memory only ever learns from private chat.
-    if (!group)
-      void import("@/lib/og-memory.server").then((m) =>
-        m.learnFromMessage(admin as never, profileId, userText, memories),
+    if (!group) {
+      const { keepAlive } = await import("@/lib/keep-alive.server");
+      await keepAlive(
+        import("@/lib/og-memory.server").then((m) =>
+          m.learnFromMessage(admin as never, profileId, userText, memories),
+        ),
       );
+    }
     if (foulMouth && !firstReply) {
       // The touch of swearing that fits their level (og-heat.ts).
       const { flavourForLevel } = await import("@/lib/og-persona.server");
@@ -2315,8 +2331,8 @@ async function handleGroupMessage(
     await scheduleDelete(chat_id, res, DEFAULT_TTL_MS);
     return Response.json({ ok: true, group: "nudged" });
   };
-  // A roast battle, Battle Zone style.
-  // A roast battle, Battle Zone style. A burst of messages gets one reply (to
+  // A roast battle, 0G F0RUM style.
+  // A roast battle, 0G F0RUM style. A burst of messages gets one reply (to
   // the latest), and spammers go on slow mode (see telegram-group-battle).
   const battle = async (line: string) => {
     const profileId = await linkedProfileId(admin, fromId);
@@ -2536,13 +2552,11 @@ export const Route = createFileRoute("/api/public/telegram/webhook")({
             if (!sg.looksLikeListing(body)) {
               const sgAdmin = await loadAdmin();
               if (typeof updateId === "number") {
-                const { error: dup } = await sgAdmin
-                  .from("telegram_processed_updates")
-                  .insert({
-                    update_id: updateId,
-                    chat_id: SPORTS_GUIDE_CHAT_ID,
-                    kind: "sports_group",
-                  });
+                const { error: dup } = await sgAdmin.from("telegram_processed_updates").insert({
+                  update_id: updateId,
+                  chat_id: SPORTS_GUIDE_CHAT_ID,
+                  kind: "sports_group",
+                });
                 if (dup?.code === "23505") return Response.json({ ok: true, duplicate: true });
               }
               return await handleSportsGroupChat(sgAdmin, sgPost as GroupMessage);
@@ -2677,7 +2691,8 @@ async function handleTelegramUpdate(
 
     // A button from the old signals bar (📈 Signals → BTC / Holding / Back):
     // the new bar goes in first, then the tap does what it said.
-    if (oldSignalBarButton(trimmed)) await setKeys(chat_id, MAIN_KEYS_TEXT, await mainKeys(chat_id));
+    if (oldSignalBarButton(trimmed))
+      await setKeys(chat_id, MAIN_KEYS_TEXT, await mainKeys(chat_id));
     if (trimmed === BACK_BUTTON) {
       await tidyScreens(chat_id);
       return Response.json({ ok: true, menu: "back" });
@@ -2727,7 +2742,8 @@ async function handleTelegramUpdate(
     }
     if (trimmed === MENU || /^\/menu\b/i.test(trimmed) || OLD_MENU_BUTTONS.has(trimmed)) {
       // An old category keyboard gets swapped back to the normal bottom bar first.
-      if (OLD_MENU_BUTTONS.has(trimmed)) await setKeys(chat_id, MAIN_KEYS_TEXT, await mainKeys(chat_id));
+      if (OLD_MENU_BUTTONS.has(trimmed))
+        await setKeys(chat_id, MAIN_KEYS_TEXT, await mainKeys(chat_id));
       const { foulAccess } = await import("@/lib/foul-access.server");
       const foul = await foulAccess(admin, linkedProfile.id, roles);
       await screen(chat_id, MENU_TEXT, {
@@ -3127,13 +3143,14 @@ async function handleTelegramUpdate(
 
   let profileId: string | null = null;
 
+  const { linkTokenFresh, consumeLinkToken } = await import("@/lib/telegram-link-token");
   if (token.startsWith("t_")) {
     const { data: byToken } = await admin
       .from("profiles")
       .select("id")
       .eq("telegram_link_token", token)
       .limit(2);
-    if (!byToken || byToken.length !== 1) {
+    if (!byToken || byToken.length !== 1 || !linkTokenFresh(token)) {
       await reply(
         chat_id,
         "⚠️ That Telegram connect link has expired or was already used. Please generate/open a fresh link from OG Streamz → Settings.",
@@ -3162,15 +3179,23 @@ async function handleTelegramUpdate(
     return Response.json({ ok: true, rejected: "chat_verification_failed" }, { status: 200 });
   }
 
-  const { error: linkError } = await admin
-    .from("profiles")
-    .update({
-      telegram_chat_id: chat_id,
-      telegram_username: msg?.from?.username ?? null,
-      telegram_linked_at: new Date().toISOString(),
-      telegram_link_token: null,
-    })
-    .eq("id", profileId);
+  let linked = false;
+  let linkError: unknown = null;
+  try {
+    linked = await consumeLinkToken(admin, profileId, token, {
+      id: chat_id,
+      username: msg?.from?.username ?? null,
+    });
+  } catch (e) {
+    linkError = e;
+  }
+  if (!linkError && !linked) {
+    await reply(
+      chat_id,
+      "⚠️ That Telegram connect link has expired or was already used. Please generate/open a fresh link from OG Streamz → Settings.",
+    );
+    return Response.json({ ok: true, rejected: "link_used" });
+  }
 
   if (linkError) {
     console.error("[telegram] link failed", linkError);

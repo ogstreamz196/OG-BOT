@@ -68,8 +68,9 @@ function BrandLockup({ compact = false }: { compact?: boolean }) {
 
 const routeTitles: Record<string, string> = {
   "/": "Home",
-  "/library": "Music",
-  "/messenger": "OG B0T",
+  "/library": "Di55 TRACKZ",
+  "/videos": "Music videos",
+  "/messenger": "Ask OG B0T",
   "/buy-coins": "Buy O.G CA$H",
   "/store": "OG Store",
   "/signals": "OG Signals",
@@ -163,7 +164,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               <div className="flex min-w-0 shrink-0 items-center gap-0.5 sm:gap-2">
                 <BackgroundMusicHeaderControl />
                 {!roleLoading && isAdmin && (
-                  <div className="hidden items-center gap-1.5 rounded-full border border-primary/40 bg-gradient-brand px-3 py-1 text-[0.7rem] font-bold uppercase tracking-wider text-primary-foreground shadow-glow md:flex">
+                  <div className="hidden shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-primary/40 bg-gradient-brand px-3 py-1 text-[0.7rem] font-bold uppercase tracking-wider text-primary-foreground shadow-glow md:flex">
                     <ShieldCheck className="h-3 w-3" />
                     Boss
                   </div>
@@ -176,7 +177,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                         ? "REAL OG: PRO and the Vault pass — manage subscription"
                         : "PRO membership — manage subscription"
                     }
-                    className="hidden items-center gap-1.5 rounded-full border border-primary/40 bg-gradient-brand px-3 py-1 text-[0.7rem] font-bold uppercase tracking-wider text-primary-foreground shadow-glow hover:opacity-90 md:flex"
+                    className="hidden shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-primary/40 bg-gradient-brand px-3 py-1 text-[0.7rem] font-bold uppercase tracking-wider text-primary-foreground shadow-glow hover:opacity-90 md:flex"
                   >
                     <Crown className="h-3 w-3" />
                     {badge === "REAL OG" ? "REAL OG" : "PRO"}

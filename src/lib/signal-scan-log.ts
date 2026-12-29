@@ -152,13 +152,15 @@ const ago = (ms: number) => {
  * The switchboard's status lines: when the last signal went out, what the last
  * scan saw, and the main reason nothing's going out over the last hour. Pure.
  */
-export function scanStatus(log: ScanLog, now: number): string[] {
+export function scanStatus(log: ScanLog, now: number, posting = true): string[] {
   const lines: string[] = [];
   lines.push(
     log.lastPostAt
       ? `Last signal: ${ago(now - log.lastPostAt)}`
       : "Last signal: none since the log started",
   );
+  // Switched off, the engine doesn't scan at all (signals-off.ts), so an old scan is nothing to worry about.
+  if (!posting) return [...lines, "Signals are off, so nothing is being scanned."];
   const last = log.runs.at(-1);
   if (!last) return [...lines, "No scan logged yet (the scan runs every minute)."];
   if (now - last.at > 5 * 60_000)

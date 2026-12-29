@@ -5,15 +5,22 @@ import { AppShell } from "@/components/layout/AppShell";
 import { SignInTracker } from "@/components/auth/SignInTracker";
 import { TrackReadyListener } from "@/components/library/TrackReadyListener";
 import { RoyaltyCelebration } from "@/components/celebration/RoyaltyCelebration";
-import { useSubApp } from "@/sub-apps/current";
+import { hasMainShell, useSubApp } from "@/sub-apps/current";
 import { SubAppShell } from "@/sub-apps/SubAppShell";
+import { AgeDialog } from "@/components/age/AgeDialog";
+import { TooYoung } from "@/components/age/TooYoung";
+import { useAge } from "@/hooks/use-age";
 
 // Floating OG Bot widget removed site-wide. The full chat lives on /messenger.
 // Sign-in telemetry is intentionally limited to account ID and timestamp.
 
 export const Route = createFileRoute("/_authenticated")({
   ssr: false,
-  head: () => ({ meta: [{ name: "robots", content: "noindex, nofollow" }] }),
+  // Members' pages stay out of search. The bare address doesn't say so: links to it count for /welcome, its canonical.
+  head: ({ matches }) =>
+    (matches[matches.length - 1]?.pathname ?? "/") === "/"
+      ? {}
+      : { meta: [{ name: "robots", content: "noindex, nofollow" }] },
   // Shown (also in the server's first HTML) while the app starts and checks the
   // sign-in, instead of a blank background on slow phones.
   pendingComponent: () => (
@@ -40,17 +47,21 @@ export const Route = createFileRoute("/_authenticated")({
   component: function AuthedLayout() {
     const { user } = Route.useRouteContext();
     // A sub app (SUB-APPS, e.g. Roast Tracks) gets its own header and tabs around the same pages.
-    // OG Music (features.mainShell) keeps the main site's own frame, so it looks exactly like ogbot.co.uk.
+    // Di55 TRACKZ (features.mainShell) keeps the main site's own frame, so it looks exactly like ogbot.co.uk.
     const subApp = useSubApp();
-    if (subApp && !subApp.features.mainShell)
+    const { band } = useAge();
+    if (band === "child") return <TooYoung />;
+    if (subApp && !hasMainShell(subApp))
       return (
         <SubAppShell app={subApp}>
+          <AgeDialog auto />
           <TrackReadyListener userId={user.id} />
           <Outlet />
         </SubAppShell>
       );
     return (
       <AppShell>
+        <AgeDialog auto />
         <SignInTracker userId={user.id} />
         <RoyaltyCelebration userId={user.id} />
         <TrackReadyListener userId={user.id} />

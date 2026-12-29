@@ -90,12 +90,13 @@ export function CommunityRoom() {
   const blocksFn = useServerFn(listMyCommunityBlocks);
   const blockFn = useServerFn(blockCommunityUser);
   const reportFn = useServerFn(reportCommunityMessage);
-  const { data: blockData } = useQuery({
-    queryKey: ["community-blocks"],
+  const blocks = useQuery({
+    queryKey: ["community-blocks", myId],
     queryFn: () => blocksFn(),
     enabled: !!myId,
     staleTime: 60_000,
   });
+  const blockData = blocks.data;
   const blockedSet = useMemo(() => new Set(blockData?.blocked ?? []), [blockData]);
   const [hiddenIds, setHiddenIds] = useState<Set<string>>(new Set());
   useEffect(() => {
@@ -129,7 +130,11 @@ export function CommunityRoom() {
   const blockUser = async (uid: string) => {
     try {
       await blockFn({ data: { userId: uid } });
-      await qc.invalidateQueries({ queryKey: ["community-blocks"] });
+      // Gone straight away, even if the list can't be read again just now.
+      qc.setQueryData<{ blocked: string[] }>(["community-blocks", myId], (had) =>
+        had ? { blocked: [...new Set([...had.blocked, uid])] } : had,
+      );
+      await qc.invalidateQueries({ queryKey: ["community-blocks", myId] });
       toast.success("Blocked — you won't see their messages any more.");
     } catch (e) {
       toast.error((e as Error).message || "Couldn't block");
@@ -173,9 +178,14 @@ export function CommunityRoom() {
   const messages: CommunityMessage[] = useMemo(
     () =>
       (data?.messages ?? []).filter(
-        (m) => !hiddenIds.has(m.id) && (!m.user_id || !blockedSet.has(m.user_id)),
+        (m) =>
+          !hiddenIds.has(m.id) &&
+          // Until we know who they've blocked, only OG B0T's and their own lines show.
+          (m.role === "bot" ||
+            (!!myId && m.user_id === myId) ||
+            (!!blockData && (!m.user_id || !blockedSet.has(m.user_id)))),
       ),
-    [data?.messages, blockedSet, hiddenIds],
+    [data?.messages, blockData, blockedSet, hiddenIds, myId],
   );
 
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -580,7 +590,7 @@ export function CommunityRoom() {
                 onSelect={() => {
                   if (
                     window.confirm(
-                      "Clear your Battle Zone history? Only your view is cleared — nobody else is affected.",
+                      "Clear your 0G F0RUM history? Only your view is cleared — nobody else is affected.",
                     )
                   ) {
                     clearMine.mutate();
@@ -594,7 +604,7 @@ export function CommunityRoom() {
                   className="text-destructive"
                   disabled={clear.isPending}
                   onSelect={() => {
-                    if (window.confirm("Wipe ALL Battle Zone messages? This cannot be undone.")) {
+                    if (window.confirm("Wipe ALL 0G F0RUM messages? This cannot be undone.")) {
                       clear.mutate();
                     }
                   }}
@@ -611,6 +621,19 @@ export function CommunityRoom() {
         <ArenaRoastOfDay name={roastOfDay.roast.displayName} content={roastOfDay.roast.content} />
       ) : null}
       {showBoard ? <ArenaRanks loading={boardLoading} rows={board?.rows ?? []} /> : null}
+
+      {blocks.isError && !blockData ? (
+        <p role="alert" className="px-4 py-2 text-center text-xs text-muted-foreground">
+          We couldn't check who you've blocked, so other people's messages are hidden for now.{" "}
+          <button
+            type="button"
+            className="min-h-11 px-2 font-bold underline"
+            onClick={() => void blocks.refetch()}
+          >
+            Try again
+          </button>
+        </p>
+      ) : null}
 
       <div className="relative min-h-0 flex-1">
         <div

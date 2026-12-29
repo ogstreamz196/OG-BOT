@@ -1,5 +1,5 @@
 /**
- * Battle Zone slang learning. OG Bot picks up words players use in roast
+ * 0G F0RUM slang learning. OG Bot picks up words players use in roast
  * battles and recycles the popular ones. Only words are stored (no user ids).
  */
 import { cached } from "@/lib/server-cache";
@@ -71,7 +71,7 @@ export async function learnedSlangBlock(admin: Admin): Promise<string> {
     }
     const words = pool.slice(0, 30);
     if (!words.length) return "";
-    return `\nSTREET SLANG LEARNED FROM THE BATTLE ZONE (players use these — weave a couple in naturally when they fit, never slurs): ${words.join(", ")}.`;
+    return `\nSTREET SLANG LEARNED FROM THE 0G F0RUM (players use these — weave a couple in naturally when they fit, never slurs): ${words.join(", ")}.`;
   } catch {
     return "";
   }

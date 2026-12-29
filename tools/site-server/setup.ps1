@@ -6,7 +6,7 @@
 $ErrorActionPreference = "Stop"
 $Dir = 'C:\OG-SITE'
 $Task = 'OG B0T site'
-$Raw = 'https://raw.githubusercontent.com/ogstreamz196/OG-BOT/lovable-sync/tools/site-server'
+$Src = $PSScriptRoot  # tools/site-server in a copy of the repo (the repo is private: nothing is downloaded without a key)
 $Port = 8787
 
 function Say($t, $c = 'Gray') { Write-Host $t -ForegroundColor $c }
@@ -42,22 +42,38 @@ else {
 }
 
 Step 2 'The site server'
+foreach ($f in 'site-server.mjs', 'RUN.bat', 'site.env.example') {
+  if (-not (Test-Path (Join-Path $Src $f))) { Fail ($f + ' is missing next to setup.ps1. Run this from a full copy of the repo.') }
+}
 if (Get-ScheduledTask -TaskName $Task -ErrorAction SilentlyContinue) { Stop-ScheduledTask -TaskName $Task -ErrorAction SilentlyContinue }
 Get-CimInstance Win32_Process -Filter "Name='node.exe'" | Where-Object { $_.CommandLine -match 'site-server\.mjs|OG-SITE\\versions' } |
   ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
 New-Item -ItemType Directory -Force -Path $Dir | Out-Null
-Invoke-WebRequest ($Raw + '/site-server.mjs') -OutFile (Join-Path $Dir 'site-server.mjs') -UseBasicParsing
-Invoke-WebRequest ($Raw + '/RUN.bat') -OutFile (Join-Path $Dir 'RUN.bat') -UseBasicParsing
-Say '     Downloaded.' 'Green'
+Copy-Item (Join-Path $Src 'site-server.mjs') (Join-Path $Dir 'site-server.mjs') -Force
+Copy-Item (Join-Path $Src 'RUN.bat') (Join-Path $Dir 'RUN.bat') -Force
+Say '     Copied.' 'Green'
 
 Step 3 'The site''s secrets (site.env)'
 $envFile = Join-Path $Dir 'site.env'
 if (-not (Test-Path $envFile)) {
-  Invoke-WebRequest ($Raw + '/site.env.example') -OutFile $envFile -UseBasicParsing
+  Copy-Item (Join-Path $Src 'site.env.example') $envFile
   Say '     Notepad opens now. Paste each value after its = (copy them from Lovable and the hub), save, close Notepad.' 'Yellow'
   Say '     Leave a line empty if you don''t have it: that feature quietly waits until you add it.' 'Yellow'
   Start-Process notepad.exe $envFile -Wait
 } else { Say '     Kept your site.env (edit C:\OG-SITE\site.env any time, then restart the PC or run this again).' 'Green' }
+# The key that lets this PC download updates while the repo is private. Typed in here once, hidden; Enter skips it.
+$lines = @(Get-Content $envFile -Encoding UTF8)
+if (-not ($lines -match '^\s*GITHUB_UPDATE_KEY\s*=\s*\S')) {
+  Say '     Paste the read-only GitHub update key for OG-BOT (it stays hidden). Without it a private repo sends no updates.' 'Yellow'
+  $sec = Read-Host '     Key' -AsSecureString
+  $key = [Runtime.InteropServices.Marshal]::PtrToStringAuto([Runtime.InteropServices.Marshal]::SecureStringToBSTR($sec))
+  if ($key) {
+    $keep = @($lines | Where-Object { $_ -notmatch '^\s*GITHUB_UPDATE_KEY\s*=' }) + ('GITHUB_UPDATE_KEY=' + $key.Trim())
+    [IO.File]::WriteAllLines($envFile, [string[]]$keep, (New-Object Text.UTF8Encoding $false))
+    Say '     Saved.' 'Green'
+  } else { Say '     Skipped: run this again when you have it.' 'Yellow' }
+  $key = $null
+}
 # Only administrators and the system can read it.
 icacls $envFile /inheritance:r /grant:r '*S-1-5-18:(F)' '*S-1-5-32-544:(F)' | Out-Null
 

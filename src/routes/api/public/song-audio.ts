@@ -1,8 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { isSongsFile } from "@/lib/song-file";
 
 // Streams a full song from the Boss's Google Drive, for a signed, expiring
 // ticket (?t=, see src/lib/song-audio-link.ts). Range requests pass through
 // so players can seek. If Drive can't serve it, the stored copy is used.
+// Any page may read the audio: the ticket is what lets you in (OFFLINE FORGE
+// fetches the owner's songs this way, see src/lib/forge-songs.server.ts).
 async function serve(request: Request, head: boolean) {
   const { readSongTicket } = await import("@/lib/song-audio-link");
   const secret = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -29,6 +32,7 @@ async function serve(request: Request, head: boolean) {
       const out = new Headers({
         "content-type": "audio/mpeg",
         "accept-ranges": "bytes",
+        "access-control-allow-origin": "*",
         "cache-control": "private, max-age=3600",
       });
       for (const h of ["content-length", "content-range", "etag", "last-modified"]) {
@@ -42,11 +46,15 @@ async function serve(request: Request, head: boolean) {
   }
 
   // The stored copy, while it's still there.
-  if (song.audio_path && !/^https?:\/\//.test(song.audio_path)) {
+  if (song.audio_path && isSongsFile(song.id, song.audio_path)) {
     const { data } = await supabaseAdmin.storage
       .from("song-files")
       .createSignedUrl(song.audio_path, 600, ticket.d ? { download: ticket.d } : undefined);
-    if (data?.signedUrl) return Response.redirect(data.signedUrl, 302);
+    if (data?.signedUrl)
+      return new Response(null, {
+        status: 302,
+        headers: { location: data.signedUrl, "access-control-allow-origin": "*" },
+      });
   }
   return new Response("Track unavailable", { status: 404 });
 }

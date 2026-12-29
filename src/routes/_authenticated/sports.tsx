@@ -3,7 +3,15 @@ import { useDeferredValue, useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { Copy, Loader2, Lock, RefreshCw, Search, SlidersHorizontal, Tv, X } from "lucide-react";
-import { dedupe, parseListing, searchListing, type Fixture, type Listing } from "@/lib/sports-listing";
+import {
+  dedupe,
+  parseListing,
+  quietSince,
+  searchListing,
+  upcomingListing,
+  type Fixture,
+  type Listing,
+} from "@/lib/sports-listing";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -11,7 +19,11 @@ import { Input } from "@/components/ui/input";
 // WebP copies of the 2.7MB sports guide logo: the locked-screen card and the icon.
 import sportsGuideLogo from "@/assets/og-bot-sports-guide-900.webp";
 import sportsGuideIcon from "@/assets/og-bot-sports-guide-160.webp";
-import { getSportsGuideHub, syncSportsGuide, type SportsGuidePost } from "@/lib/sports-guide.functions";
+import {
+  getSportsGuideHub,
+  syncSportsGuide,
+  type SportsGuidePost,
+} from "@/lib/sports-guide.functions";
 import { purchaseSportsGuideAccess } from "@/lib/store.functions";
 import { copyText } from "@/lib/copy-text";
 
@@ -19,9 +31,15 @@ export const Route = createFileRoute("/_authenticated/sports")({
   head: () => ({
     meta: [
       { title: "Sports Guide | OG B0T — AI Songs & Diss Tracks" },
-      { name: "description", content: "Live daily fixtures, fight cards and TV listings — search any team instantly." },
+      {
+        name: "description",
+        content: "Live daily fixtures, fight cards and TV listings — search any team instantly.",
+      },
       { property: "og:title", content: "Sports Guide | OG B0T — AI Songs & Diss Tracks" },
-      { property: "og:description", content: "Live daily fixtures, fight cards and TV listings from OG Sports Guide." },
+      {
+        property: "og:description",
+        content: "Live daily fixtures, fight cards and TV listings from OG Sports Guide.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -52,19 +70,26 @@ function SportsGuidePage() {
     if (!owned) return;
     const ch = supabase
       .channel(`sports-guide-live-${Math.random().toString(36).slice(2)}`)
-      .on("postgres_changes", { event: "*", schema: "public", table: "sports_guide_posts" }, (payload) => {
-        qc.setQueryData(KEY, (old: typeof hub.data) => {
-          if (!old) return old;
-          if (payload.eventType === "DELETE") {
-            const id = (payload.old as { id?: string })?.id;
-            return { ...old, posts: old.posts.filter((p) => p.id !== id) };
-          }
-          const row = payload.new as SportsGuidePost;
-          if (!row?.id) return old;
-          const rest = old.posts.filter((p) => p.id !== row.id);
-          return { ...old, posts: [row, ...rest].sort((a, b) => b.posted_at.localeCompare(a.posted_at)) };
-        });
-      })
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "sports_guide_posts" },
+        (payload) => {
+          qc.setQueryData(KEY, (old: typeof hub.data) => {
+            if (!old) return old;
+            if (payload.eventType === "DELETE") {
+              const id = (payload.old as { id?: string })?.id;
+              return { ...old, posts: old.posts.filter((p) => p.id !== id) };
+            }
+            const row = payload.new as SportsGuidePost;
+            if (!row?.id) return old;
+            const rest = old.posts.filter((p) => p.id !== row.id);
+            return {
+              ...old,
+              posts: [row, ...rest].sort((a, b) => b.posted_at.localeCompare(a.posted_at)),
+            };
+          });
+        },
+      )
       .subscribe((status) => {
         if (status === "SUBSCRIBED") qc.invalidateQueries({ queryKey: KEY });
       });
@@ -88,14 +113,32 @@ function SportsGuidePage() {
   const sync = useMutation({
     mutationFn: () => runSync(),
     onSuccess: async (r) => {
-      await qc.invalidateQueries({ queryKey: KEY });
-      toast.success(r.removed > 0 ? `Synced — removed ${r.removed} deleted post${r.removed === 1 ? "" : "s"}` : "Synced — everything up to date");
+      const fresh = await hub.refetch();
+      if (fresh.isError) return void toast.error("Couldn't check for new listings. Try again.");
+      toast.success(
+        r.removed > 0
+          ? `Checked: ${r.removed} deleted post${r.removed === 1 ? "" : "s"} taken out`
+          : "Checked: these are all the listings we have",
+      );
     },
     onError: (e: Error) => toast.error(e.message),
   });
 
   const words = useMemo(() => dq.toLowerCase().split(/\s+/).filter(Boolean), [dq]);
-  const listings = useMemo(() => dedupe(hub.data?.posts ?? []).map(parseListing), [hub.data?.posts]);
+  // Only what's still to come: fixtures that are over step aside.
+  const listings = useMemo(() => {
+    const now = hub.dataUpdatedAt || Date.now();
+    return dedupe(hub.data?.posts ?? [])
+      .map(parseListing)
+      .map((l) => upcomingListing(l, now))
+      .filter((l): l is Listing => !!l);
+  }, [hub.data?.posts, hub.dataUpdatedAt]);
+  const latest = hub.data?.posts[0]?.posted_at ?? hub.data?.latestAt ?? null;
+  const latestMs = latest ? Date.parse(latest) : NaN;
+  // Unreadable, or dated in the future: never called "Live".
+  const lastUpdateKnown = latestMs <= Date.now() + 300_000;
+  const quiet = lastUpdateKnown ? quietSince(latest, Date.now()) : null;
+  const quietDay = quiet?.toLocaleDateString("en-GB", { day: "numeric", month: "long" });
   const results = useMemo(
     () => listings.map((l) => searchListing(l, words)).filter((l): l is Listing => !!l),
     [listings, words],
@@ -148,7 +191,11 @@ function SportsGuidePage() {
       <div className="mx-auto max-w-xl space-y-5 px-4 pb-24 pt-4">
         <div className="overflow-hidden rounded-3xl border-2 border-primary/40 bg-card shadow-glow">
           <div className="relative">
-            <img src={sportsGuideLogo} alt="OG Sports Guide" className="aspect-[4/3] w-full object-cover" />
+            <img
+              src={sportsGuideLogo}
+              alt="OG Sports Guide"
+              className="aspect-[4/3] w-full object-cover"
+            />
             <div className="absolute inset-0 grid place-items-center bg-background/55 backdrop-blur-[2px]">
               <div className="grid h-16 w-16 place-items-center rounded-full border-2 border-primary bg-background/80">
                 <Lock className="h-8 w-8 text-primary" />
@@ -169,6 +216,17 @@ function SportsGuidePage() {
                 {price != null ? `${price} O.G CA$H` : "—"}
               </span>
             </div>
+            {!lastUpdateKnown && (
+              <p className="rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm text-foreground">
+                We couldn't check when the last listing came in.
+              </p>
+            )}
+            {quietDay && (
+              <p className="rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm text-foreground">
+                The guide is quiet right now: the last listing came in on {quietDay}. It fills up
+                again as soon as new ones are posted.
+              </p>
+            )}
             {short ? (
               <Button asChild className="w-full bg-gradient-brand font-bold uppercase">
                 <Link to="/buy-coins">Top up O.G CA$H to unlock</Link>
@@ -179,11 +237,17 @@ function SportsGuidePage() {
                 disabled={unlock.isPending || price == null}
                 onClick={() => unlock.mutate()}
               >
-                {unlock.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Lock className="mr-2 h-4 w-4" />}
+                {unlock.isPending ? (
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                ) : (
+                  <Lock className="mr-2 h-4 w-4" />
+                )}
                 Unlock Sports Guide
               </Button>
             )}
-            <p className="text-center text-xs text-muted-foreground">One-time unlock · yours to keep</p>
+            <p className="text-center text-xs text-muted-foreground">
+              One-time unlock · yours to keep
+            </p>
             <Link
               to="/buy-coins"
               className="block rounded-xl border border-coin/40 bg-coin/10 px-4 py-3 text-center text-xs font-bold text-coin"
@@ -196,7 +260,6 @@ function SportsGuidePage() {
     );
   }
 
-
   return (
     <div className="mx-auto max-w-2xl px-3 pb-24 pt-3 sm:px-4">
       <header className="relative overflow-hidden rounded-3xl border-2 border-pitch/60 bg-card shadow-glow">
@@ -208,13 +271,31 @@ function SportsGuidePage() {
               "repeating-linear-gradient(90deg, color-mix(in oklab, var(--pitch) 38%, transparent) 0 40px, color-mix(in oklab, var(--pitch) 24%, transparent) 40px 80px)",
           }}
         />
-        <div aria-hidden className="absolute inset-0 bg-gradient-to-b from-background/30 via-background/50 to-background/90" />
+        <div
+          aria-hidden
+          className="absolute inset-0 bg-gradient-to-b from-background/30 via-background/50 to-background/90"
+        />
         <div className="relative flex items-center gap-3 p-4 sm:gap-4 sm:p-5">
-          <img src={sportsGuideIcon} alt="" className="h-16 w-16 shrink-0 rounded-2xl border-2 border-coin object-cover shadow-lg sm:h-20 sm:w-20" />
+          <img
+            src={sportsGuideIcon}
+            alt=""
+            className="h-16 w-16 shrink-0 rounded-2xl border-2 border-coin object-cover shadow-lg sm:h-20 sm:w-20"
+          />
           <div className="min-w-0 flex-1">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-destructive px-2.5 py-0.5 text-[0.7rem] font-black uppercase tracking-widest text-destructive-foreground shadow">
-              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-destructive-foreground" /> Live
-            </span>
+            {!lastUpdateKnown ? (
+              <span className="inline-flex items-center rounded-full border border-border bg-background/70 px-2.5 py-0.5 text-[0.7rem] font-black uppercase tracking-widest text-muted-foreground">
+                Last update unknown
+              </span>
+            ) : quietDay ? (
+              <span className="inline-flex items-center rounded-full border border-border bg-background/70 px-2.5 py-0.5 text-[0.7rem] font-black uppercase tracking-widest text-muted-foreground">
+                Last update {quietDay}
+              </span>
+            ) : (
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-destructive px-2.5 py-0.5 text-[0.7rem] font-black uppercase tracking-widest text-destructive-foreground shadow">
+                <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-destructive-foreground" />{" "}
+                Live
+              </span>
+            )}
             <h1 className="mt-1 truncate font-display text-3xl font-black uppercase italic leading-none tracking-tight drop-shadow sm:text-4xl">
               Match <span className="text-coin">Centre</span>
             </h1>
@@ -282,7 +363,9 @@ function SportsGuidePage() {
                       className="flex min-w-0 items-center justify-between gap-2 rounded-xl bg-card px-3 py-2 text-left text-sm font-bold hover:bg-coin hover:text-coin-foreground"
                     >
                       <span className="truncate">{t}</span>
-                      <span className="shrink-0 text-[0.7rem] font-black text-muted-foreground">{n}</span>
+                      <span className="shrink-0 text-[0.7rem] font-black text-muted-foreground">
+                        {n}
+                      </span>
                     </button>
                   ))}
                 </div>
@@ -305,7 +388,11 @@ function SportsGuidePage() {
               {listings.length ? "No fixtures found" : "Waiting for kick-off"}
             </p>
             <p className="text-sm text-muted-foreground">
-              {listings.length ? "Try another team, league or channel." : "New listings appear here the moment they're posted."}
+              {listings.length
+                ? "Try another team, league or channel."
+                : quietDay
+                  ? `The last listing came in on ${quietDay}, and those games are over. New ones appear here the moment they're posted.`
+                  : "New listings appear here the moment they're posted."}
             </p>
             {q && (
               <Button variant="outline" size="sm" className="mt-3" onClick={() => setQ("")}>
@@ -325,7 +412,9 @@ function Stat({ label, value }: { label: string; value: number }) {
   return (
     <div className="border-r border-border/60 py-2">
       <div className="font-display text-lg font-black text-foreground">{value}</div>
-      <div className="text-[0.7rem] font-bold uppercase tracking-widest text-muted-foreground">{label}</div>
+      <div className="text-[0.7rem] font-bold uppercase tracking-widest text-muted-foreground">
+        {label}
+      </div>
     </div>
   );
 }
@@ -338,7 +427,9 @@ function Highlight({ text, terms }: { text: string; terms: string[] }) {
     <>
       {parts.map((part, i) =>
         i % 2 === 1 ? (
-          <mark key={i} className="rounded bg-coin/30 px-0.5 text-foreground">{part}</mark>
+          <mark key={i} className="rounded bg-coin/30 px-0.5 text-foreground">
+            {part}
+          </mark>
         ) : (
           <span key={i}>{part}</span>
         ),
@@ -347,7 +438,8 @@ function Highlight({ text, terms }: { text: string; terms: string[] }) {
   );
 }
 
-const fmtTime = (d: Date) => d.toLocaleTimeString("en-GB", { timeZone: "Europe/London", hour: "2-digit", minute: "2-digit" });
+const fmtTime = (d: Date) =>
+  d.toLocaleTimeString("en-GB", { timeZone: "Europe/London", hour: "2-digit", minute: "2-digit" });
 const fmtDay = (d: Date) => {
   const key = (x: Date) => x.toLocaleDateString("en-CA", { timeZone: "Europe/London" });
   const today = key(new Date());
@@ -355,7 +447,12 @@ const fmtDay = (d: Date) => {
   const k = key(d);
   if (k === today) return "Today";
   if (k === tom) return "Tomorrow";
-  return d.toLocaleDateString("en-GB", { timeZone: "Europe/London", weekday: "short", day: "numeric", month: "short" });
+  return d.toLocaleDateString("en-GB", {
+    timeZone: "Europe/London",
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+  });
 };
 
 function splitTeams(event: string) {
@@ -372,7 +469,13 @@ function FixtureRow({ f, terms }: { f: Fixture; terms: string[] }) {
         {f.at ? (
           <>
             <span className="font-mono text-sm font-black text-coin">{fmtTime(f.at)}</span>
-            <span className={live ? "text-[0.7rem] font-black uppercase text-destructive" : "text-[0.7rem] font-bold uppercase text-muted-foreground"}>
+            <span
+              className={
+                live
+                  ? "text-[0.7rem] font-black uppercase text-destructive"
+                  : "text-[0.7rem] font-bold uppercase text-muted-foreground"
+              }
+            >
               {live ? "● Live" : fmtDay(f.at)}
             </span>
           </>
@@ -390,7 +493,9 @@ function FixtureRow({ f, terms }: { f: Fixture; terms: string[] }) {
             )}
             <div className="text-sm font-bold leading-snug">
               <Highlight text={teams.home} terms={terms} />
-              <span className="mx-1.5 text-[0.7rem] font-black text-muted-foreground">{teams.sep}</span>
+              <span className="mx-1.5 text-[0.7rem] font-black text-muted-foreground">
+                {teams.sep}
+              </span>
               <Highlight text={teams.away} terms={terms} />
             </div>
           </>
@@ -411,7 +516,11 @@ function ListingCard({ listing: l, terms }: { listing: Listing; terms: string[] 
   const [open, setOpen] = useState(false);
   const limit = terms.length ? 50 : 6;
   const shown = open ? l.fixtures : l.fixtures.slice(0, limit);
-  const text = [l.title && `${l.title}${l.date ? ` ${l.date}` : ""}`, ...l.fixtures.map((f) => f.raw), ...l.notes]
+  const text = [
+    l.title && `${l.title}${l.date ? ` ${l.date}` : ""}`,
+    ...l.fixtures.map((f) => f.raw),
+    ...l.notes,
+  ]
     .filter(Boolean)
     .join("\n");
   return (
@@ -422,7 +531,9 @@ function ListingCard({ listing: l, terms }: { listing: Listing; terms: string[] 
           {l.title ? <Highlight text={l.title} terms={terms} /> : "OG Sports Guide"}
         </h2>
         <span className="shrink-0 text-[0.7rem] font-bold uppercase text-muted-foreground">
-          {l.fixtures.length ? `${l.fixtures.length} ${l.fixtures.length === 1 ? "fixture" : "fixtures"}` : fmtDay(new Date(l.postedAt))}
+          {l.fixtures.length
+            ? `${l.fixtures.length} ${l.fixtures.length === 1 ? "fixture" : "fixtures"}`
+            : fmtDay(new Date(l.postedAt))}
         </span>
       </div>
       {shown.length > 0 && (
@@ -433,7 +544,10 @@ function ListingCard({ listing: l, terms }: { listing: Listing; terms: string[] 
         </ul>
       )}
       {l.fixtures.length > shown.length && (
-        <button onClick={() => setOpen(true)} className="w-full border-t border-border py-2 text-xs font-black uppercase tracking-wider text-coin">
+        <button
+          onClick={() => setOpen(true)}
+          className="w-full border-t border-border py-2 text-xs font-black uppercase tracking-wider text-coin"
+        >
           Show all {l.fixtures.length} fixtures
         </button>
       )}

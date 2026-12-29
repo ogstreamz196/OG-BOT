@@ -1,8 +1,8 @@
 /**
- * Battle Zone, in Telegram groups. OG B0T roasts whoever comes at it (a reply
+ * 0G F0RUM, in Telegram groups. OG B0T roasts whoever comes at it (a reply
  * to one of its messages, an @mention or /roast) in full Foul Mouth, and
  * when several people pile on it takes them all on in one reply, naming each
- * one and using their own recent lines, the same way the Battle Zone does.
+ * one and using their own recent lines, the same way the 0G F0RUM does.
  * New members get roasted by name the moment they join.
  *
  * A burst of messages from one person gets one reply, to the latest, covering
@@ -244,7 +244,11 @@ async function battleAnswer(
   turn: { role: "user"; content: string },
   speaker: string | null,
   bond: { note: string; friend: boolean } = { note: "", friend: false },
+  profileId?: string,
 ): Promise<string | null> {
+  const { foulLevelFor } = await import("@/lib/foul-access.server");
+  // A friend never gets more than the usual.
+  const foulLevel = bond.friend ? 1 : await foulLevelFor(admin, profileId);
   const lex = await import("@/lib/battle-lexicon.server");
   const slang = await lex.learnedSlangBlock(admin);
   const { fetchAiChat } = await import("@/lib/ai-endpoint.server");
@@ -270,7 +274,7 @@ async function battleAnswer(
       ],
     },
     `telegram-group:${chatId}`,
-    { foulMouth: true, freeOnly: true, feature: "group_battle" },
+    { foulMouth: true, foulLevel, freeOnly: true, feature: "group_battle" },
   ).catch(() => null);
   const response = reply?.response;
   if (!response?.ok) return null;
@@ -406,7 +410,7 @@ export async function groupBattleTurn(
     name,
     text: pending.map((l) => l.content).join("\n"),
   });
-  const answer = await battleAnswer(admin, chatId, history, turn, name, bond);
+  const answer = await battleAnswer(admin, chatId, history, turn, name, bond, opts.profileId);
   if (!answer) return busyNotice(chatId);
   await saveLine(admin, chatId, {
     role: "bot",

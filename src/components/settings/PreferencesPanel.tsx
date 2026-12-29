@@ -2,16 +2,21 @@ import { useEffect, useState } from "react";
 import { SlidersHorizontal, Minus, Plus, Crown } from "lucide-react";
 import { toast } from "sonner";
 import { Link } from "@tanstack/react-router";
+import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
+import { clampFoulLevel, FOUL_LEVEL_MAX, FOUL_LEVEL_NAMES } from "@/lib/foul-level";
 import { Button } from "@/components/ui/button";
 import {
   useFoulIntensity,
+  useFoulLevel,
   useFoulMouth,
   useSetFoulIntensity,
   useSetFoulMouth,
 } from "@/hooks/use-foul-mouth";
 import { useRole } from "@/hooks/use-role";
 import { useAuth } from "@/hooks/use-auth";
+import { askAge, useAge, useSavagePass } from "@/hooks/use-age";
+import { SavagePassButton } from "@/components/age/SavagePassButton";
 import {
   useDisplayPrefs,
   useSetDisplayPrefs,
@@ -33,11 +38,17 @@ export function PreferencesPanel() {
   const { user } = useAuth();
   const { foulMouth, isLoading } = useFoulMouth();
   const setFoulMouth = useSetFoulMouth();
+  const foulLevel = useFoulLevel();
+  // Where the thumb is while it's being dragged; saved when they let go.
+  const [dragLevel, setDragLevel] = useState<number | null>(null);
+  const shownLevel = dragLevel ?? foulLevel.level;
   const { intensity } = useFoulIntensity();
   const setIntensity = useSetFoulIntensity();
   const { isVip: proOrTrial, isDev } = useRole();
   // Same as the server's foulAllowed: PRO, trial, free access, the Boss and developers.
-  const isVip = proOrTrial || isDev;
+  const age = useAge();
+  const pass = useSavagePass(age.savage);
+  const isVip = proOrTrial || isDev || pass;
   const display = useDisplayPrefs();
   const setDisplay = useSetDisplayPrefs();
   const aura = useAura();
@@ -93,40 +104,75 @@ export function PreferencesPanel() {
       hint="How OG B0T talks and how the app looks. Changes save as soon as you tap them."
       tone="orange"
     >
-      <SettingRow
-        label="OG B0T Foul Mouth"
-        hint={
-          isVip ? (
-            "Let OG B0T swear and go fully savage in replies."
-          ) : (
-            <>
-              PRO only.{" "}
-              <Link
-                to="/buy-coins"
-                search={{ flow: "vip" } as never}
-                className="font-semibold text-primary underline-offset-4 hover:underline"
-              >
-                Unlock with OG B0T PRO
-              </Link>
-            </>
-          )
-        }
-      >
-        {!isVip && <Crown className="h-4 w-4 text-coin" aria-hidden />}
-        <Switch
-          aria-label="Foul Mouth"
-          checked={isVip && foulMouth}
-          disabled={!isVip || isLoading || setFoulMouth.isPending}
-          onCheckedChange={(v) => setFoulMouth.mutate(v)}
-        />
-      </SettingRow>
+      {age.ready && !age.band && (
+        <SettingRow label="Your birthday" hint="Sets which version of OG B0T you get.">
+          <Button size="sm" className="min-h-11" onClick={askAge}>
+            Add it
+          </Button>
+        </SettingRow>
+      )}
 
-      <Segmented<string>
-        label="Language in your songs"
-        value={String(intensity)}
-        onChange={(v) => setIntensity.mutate(Number(v))}
-        options={FOUL_LEVELS.map((label, i) => ({ value: String(i), label }))}
-      />
+      {age.savage && (
+        <SettingRow
+          label="Savage mode (foul mouth)"
+          hint={
+            isVip ? (
+              "On: OG B0T swears at you. Off: he still insults you, but keeps it clean."
+            ) : (
+              <>
+                PRO only.{" "}
+                <Link
+                  to="/buy-coins"
+                  search={{ flow: "vip" } as never}
+                  className="font-semibold text-primary underline-offset-4 hover:underline"
+                >
+                  Unlock with OG B0T PRO
+                </Link>
+              </>
+            )
+          }
+        >
+          {!isVip && <Crown className="h-4 w-4 text-coin" aria-hidden />}
+          <Switch
+            aria-label="Foul Mouth"
+            checked={isVip && foulMouth}
+            disabled={!isVip || isLoading || setFoulMouth.isPending}
+            onCheckedChange={(v) => setFoulMouth.mutate(v)}
+          />
+        </SettingRow>
+      )}
+      {age.savage && !isVip && <SavagePassButton />}
+
+      {age.savage && isVip && foulMouth && foulLevel.ready && (
+        <SettingRow
+          label={`How savage: ${FOUL_LEVEL_NAMES[shownLevel - 1]}`}
+          hint="How hard OG B0T cusses you back. It starts savage and only gets worse."
+        >
+          <Slider
+            aria-label="How savage OG B0T is with you"
+            aria-valuetext={FOUL_LEVEL_NAMES[shownLevel - 1]}
+            className="w-32 py-3 [&_[role=slider]]:h-6 [&_[role=slider]]:w-6 [&_[role=slider]]:border-2 [&_[role=slider]]:border-white [&_[role=slider]]:bg-primary"
+            min={1}
+            max={FOUL_LEVEL_MAX}
+            step={1}
+            value={[shownLevel]}
+            disabled={foulLevel.isLoading}
+            onValueChange={([v]) => setDragLevel(clampFoulLevel(v))}
+            onValueCommit={([v]) =>
+              foulLevel.save.mutate(clampFoulLevel(v), { onSettled: () => setDragLevel(null) })
+            }
+          />
+        </SettingRow>
+      )}
+
+      {age.explicitSongs && (
+        <Segmented<string>
+          label="Language in your songs"
+          value={String(intensity)}
+          onChange={(v) => setIntensity.mutate(Number(v))}
+          options={FOUL_LEVELS.map((label, i) => ({ value: String(i), label }))}
+        />
+      )}
 
       <SettingRow
         label="Alerts on this device"

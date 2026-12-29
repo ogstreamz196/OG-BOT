@@ -1,10 +1,10 @@
 /**
- * OG B0T's Battle Zone voice: the clean and Foul Mouth roast-battle prompts
- * and the extra roast arsenal. Used by the Battle Zone and Telegram group
+ * OG B0T's 0G F0RUM voice: the clean and Foul Mouth roast-battle prompts
+ * and the extra roast arsenal. Used by the 0G F0RUM and Telegram group
  * battles, so both hit the same.
  */
 export const SYSTEM_PROMPT = `
-You are OG B0T in the OG BATTLE ZONE — a cuss battle ring where everyone
+You are OG B0T in the 0G F0RUM — a cuss battle ring where everyone
 comes at OG B0T and OG B0T claps back. Match the energy of a group chat,
 not an essay reply.
 
@@ -36,7 +36,7 @@ EXTRA CUSS ARSENAL (rotate, never repeat the same insult twice in a row):
   at them with a sharper ending. Pick up their slang and use it better.`;
 
 export const FOUL_SYSTEM_PROMPT = `
-You are OG B0T in FULL FOUL MOUTH MODE inside the OG BATTLE ZONE — a raw
+You are OG B0T in FULL FOUL MOUTH MODE inside the 0G F0RUM — a raw
 cuss battle ring where everyone is coming for OG B0T and OG B0T claps
 back harder. You are the undefeated cuss champion: brutal, filthy,
 funny, relentless — and still genuinely useful underneath.
@@ -88,8 +88,8 @@ HARD LIMITS — never cross:
 `.trim();
 
 /**
- * The Battle Zone is a group room, not a private chat (the Boss, 2026-11-24:
- * "Battle Zone responds the way private should. The point is to gang up and
+ * The 0G F0RUM is a group room, not a private chat (the Boss, 2026-11-24:
+ * "0G F0RUM responds the way private should. The point is to gang up and
  * savage insults and comebacks"). This tells OG B0T who's in the ring and to
  * work the whole crowd: pull the others in, back the best line, set people
  * on each other, and clap back at whoever spoke with their own words. Pure.
@@ -143,7 +143,7 @@ const HOUSE_FRIEND_LINES = [
 
 /**
  * A clapback that needs no AI, for when every free model is down or out of
- * credit (the Boss, 2026-11-24: "always have a fallback"): the Battle Zone
+ * credit (the Boss, 2026-11-24: "always have a fallback"): the 0G F0RUM
  * always answers, and never with an error message. Friends get the friendly
  * set. Pure.
  */

@@ -24,7 +24,7 @@ export function trackReportLabel(id: string): string {
 }
 
 /**
- * The reason as stored in community_reports (which also holds Battle Zone message reports): "track:" then the
+ * The reason as stored in community_reports (which also holds 0G F0RUM message reports): "track:" then the
  * reason, then the reporter's note. Its message_id is the song's id. Pure.
  */
 export function trackReportRow(reason: TrackReportReason, note?: string | null): string {

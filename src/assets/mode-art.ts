@@ -1,8 +1,10 @@
 // Home and landing mode-card art with a 480px copy for phones, where each
 // card is about 180px wide; the 960px original is only fetched for big
 // screens (see ModeCard's srcSet/sizes).
-import battleZone from "./og-bot-battle-zone.webp";
-import battleZone480 from "./og-bot-battle-zone-480.webp";
+import battleZone from "./og-bot-forum.webp";
+import battleZone480 from "./og-bot-forum-480.webp";
+// The phone app has no 0G F0RUM (app-cuss-copy.ts): the store icon stands in.
+import cussChat from "./og-bot-cuss-480.webp";
 import createTrack from "./og-bot-create-track.webp";
 import createTrack480 from "./og-bot-create-track-480.webp";
 import sportsGuide from "./og-bot-sports-guide-badge.webp";
@@ -32,6 +34,7 @@ const art = (small: string, full: string): ModeArt => ({
 
 export const modeArt = {
   battleZone: art(battleZone480, battleZone),
+  cussChat: { src: cussChat, srcSet: `${cussChat} 480w` },
   createTrack: art(createTrack480, createTrack),
   // Already 480px.
   sportsGuide: { src: sportsGuide, srcSet: `${sportsGuide} 480w` },

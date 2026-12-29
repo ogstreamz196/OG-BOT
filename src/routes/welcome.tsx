@@ -28,9 +28,11 @@ import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 
 import { lovable } from "@/integrations/lovable";
+import { onHub, signInOnHub } from "@/integrations/supabase/hub-auth";
 import { getDeviceId } from "@/lib/device-id";
 import { checkDeviceAccountAllowed } from "@/lib/device-limit.functions";
 import { supabase } from "@/integrations/supabase/client";
+import { sameSitePath } from "@/lib/safe-next";
 import { toast } from "sonner";
 import { ogBotLogo } from "@/assets/ogbot-logo";
 import { modeArt } from "@/assets/mode-art";
@@ -38,13 +40,17 @@ import { FamilyAppCards } from "@/components/home/FamilyAppCards";
 import { PrintingCard } from "@/components/home/PrintingCard";
 import masterLogo from "@/assets/og-bot-master-logo-900.webp";
 import { ModeCard } from "@/components/welcome/ModeCard";
+import { APP_CUSS_CARD } from "@/lib/app-cuss-copy";
 import { OgPowers } from "@/components/welcome/OgPowers";
-import { SHARE_IMAGE } from "@/lib/seo";
+import { SHARE_IMAGE, WELCOME_HEAD } from "@/lib/seo";
+import { onMusicHost } from "@/lib/seo-host";
 import { WelcomeBackdrop } from "@/components/layout/WelcomeBackdrop";
 import { BackgroundMusicHeaderControl } from "@/components/PersistentBackgroundMusic";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { CommunityShowcase } from "@/components/welcome/CommunityShowcase";
 import { GuestBattle } from "@/components/welcome/GuestBattle";
+import { AgeDialog } from "@/components/age/AgeDialog";
+import { AGE_CLOSED, askAge, useAge } from "@/hooks/use-age";
 import {
   GuestStudio,
   guestCreationAvailable,
@@ -84,6 +90,8 @@ function OgBotLogo({ className = "h-8 w-8" }: { className?: string }) {
   );
 }
 
+const welcomeHead = () => (onMusicHost() ? WELCOME_HEAD.music : WELCOME_HEAD.main);
+
 export const Route = createFileRoute("/welcome")({
   ssr: false,
   // Crawlers get the landing copy as HTML; people get the real page on load.
@@ -91,29 +99,17 @@ export const Route = createFileRoute("/welcome")({
   component: WelcomePage,
   head: () => ({
     meta: [
-      { title: "OG B0T | AI Diss Track Maker & Battle Zone" },
-      {
-        name: "description",
-        content:
-          "Create a personalised AI diss track or song with OG B0T, then step into Battle Zone for savage cuss battles. Make music, trade disses and earn O.G CA$H.",
-      },
-      { property: "og:title", content: "OG B0T | AI Diss Track Maker & Battle Zone" },
-      {
-        property: "og:description",
-        content:
-          "Create a personalised AI diss track or song with OG B0T, then step into Battle Zone for savage cuss battles. Make music, trade disses and earn O.G CA$H.",
-      },
+      { title: welcomeHead().title },
+      { name: "description", content: welcomeHead().description },
+      { property: "og:title", content: welcomeHead().title },
+      { property: "og:description", content: welcomeHead().description },
+      { name: "twitter:title", content: welcomeHead().title },
+      { name: "twitter:description", content: welcomeHead().description },
       { property: "og:image", content: SHARE_IMAGE },
       { property: "og:image:width", content: "1200" },
       { property: "og:image:height", content: "630" },
-      { property: "og:image:alt", content: "OG B0T Battle Zone badge" },
+      { property: "og:image:alt", content: "0G F0RUM badge" },
       { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:title", content: "OG B0T | AI Diss Track Maker & Battle Zone" },
-      {
-        name: "twitter:description",
-        content:
-          "Create a personalised AI diss track or song with OG B0T, then step into Battle Zone for savage cuss battles. Make music, trade disses and earn O.G CA$H.",
-      },
       { name: "twitter:image", content: SHARE_IMAGE },
     ],
   }),
@@ -134,10 +130,8 @@ const PENDING_REF_KEY = "og_pending_ref";
 
 function safeRelativeNext(): string | null {
   if (typeof window === "undefined") return null;
-  const raw = new URLSearchParams(window.location.search).get("next");
+  const raw = sameSitePath(new URLSearchParams(window.location.search).get("next"));
   if (!raw) return null;
-  // Same-origin relative path only.
-  if (!raw.startsWith("/") || raw.startsWith("//")) return null;
   // Legacy or auth-only paths would 404 or loop after sign-in — send home.
   const path = raw.split(/[?#]/)[0].replace(/\/+$/, "").toLowerCase();
   const legacy = [
@@ -232,10 +226,12 @@ function useOAuthSignIn() {
               // page then sends them on to the Music hub (after-sign-in.ts).
               window.location.origin;
         if (!next && !isNativeApp) markSignInLanding();
-        const result = await lovable.auth.signInWithOAuth(provider, {
-          redirect_uri: redirectUri,
-          extraParams: provider === "google" ? { prompt: "select_account" } : undefined,
-        });
+        const result = onHub()
+          ? await signInOnHub(provider, redirectUri)
+          : await lovable.auth.signInWithOAuth(provider, {
+              redirect_uri: redirectUri,
+              extraParams: provider === "google" ? { prompt: "select_account" } : undefined,
+            });
         if (result.error) {
           const raw = (result.error.message ?? "").toLowerCase();
           const transient =
@@ -443,7 +439,7 @@ function EmailAuthPanel({
       }
       setBusy(true);
       try {
-        // 0) dev.b055 + the dev PIN (the same in every OGSTREAMZ app).
+        // 0) The dev username + the dev PIN (the same in every OGSTREAMZ app).
         if (isDevPinUser(handle)) {
           const res = await signInDev({ data: { username: handle, pin: password } });
           if (!res.ok) {
@@ -980,7 +976,7 @@ function WelcomePage() {
         className="safe-top safe-bottom safe-x relative min-h-dvh overflow-x-hidden text-foreground"
       >
         {subApp ? (
-          // OG Music (a "main shell" app) gets the rich, graphical landing that mirrors the main
+          // Di55 TRACKZ (a "main shell" app) gets the rich, graphical landing that mirrors the main
           // site; the other sub apps keep their own plain landing.
           subApp.features.mainShell ? (
             <MusicLanding app={subApp} />
@@ -1114,6 +1110,7 @@ function MasterLogo() {
 
 /** The two main actions, used in the hero and again at the bottom of the page. */
 function PrimaryActions({ className = "" }: { className?: string }) {
+  const native = useIsNativeApp();
   return (
     <div className={`mx-auto grid w-full max-w-xl gap-3 sm:grid-cols-2 ${className}`}>
       <Button
@@ -1122,7 +1119,7 @@ function PrimaryActions({ className = "" }: { className?: string }) {
         onClick={openBattle}
         className="h-14 rounded-2xl text-base font-black uppercase tracking-wide shadow-glow"
       >
-        Enter Battle Zone
+        {native ? APP_CUSS_CARD.title : "Enter 0G F0RUM"}
       </Button>
       <Button
         size="lg"
@@ -1135,32 +1132,75 @@ function PrimaryActions({ className = "" }: { className?: string }) {
   );
 }
 
-/** Battle Zone opens as its own popup so the page stays clean. */
+/** 0G F0RUM opens as its own popup so the page stays clean. */
 function BattleModal() {
+  const age = useAge();
+  const waiting = useRef(false);
   const [open, setOpen] = useState(false);
   useEffect(() => {
-    const on = () => setOpen(true);
+    // On the website, someone we haven't asked yet gets the birthday screen first (age-mode.ts).
+    const on = () => {
+      if (age.band || age.phone) return setOpen(true);
+      waiting.current = true;
+      askAge();
+    };
+    const asked = () => {
+      if (waiting.current) setOpen(true);
+      waiting.current = false;
+    };
     window.addEventListener(OPEN_BATTLE, on);
-    return () => window.removeEventListener(OPEN_BATTLE, on);
-  }, []);
+    window.addEventListener(AGE_CLOSED, asked);
+    return () => {
+      window.removeEventListener(OPEN_BATTLE, on);
+      window.removeEventListener(AGE_CLOSED, asked);
+    };
+  }, [age.band, age.phone]);
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogContent className="flex max-h-[94dvh] w-[calc(100vw-1rem)] max-w-xl flex-col overflow-hidden border-0 bg-transparent p-0 shadow-none">
-        <DialogTitle className="sr-only">Battle Zone — cuss OG B0T</DialogTitle>
-        <GuestBattle
-          onNeedAccount={() => {
-            setOpen(false);
-            setTimeout(openAuthFromBattle, 150);
-          }}
-        />
-      </DialogContent>
-    </Dialog>
+    <>
+      <AgeDialog />
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent className="flex max-h-[94dvh] w-[calc(100vw-1rem)] max-w-xl flex-col overflow-hidden border-0 bg-transparent p-0 shadow-none">
+          <DialogTitle className="sr-only">
+            {age.phone ? "Cuss OG B0T" : "0G F0RUM — cuss OG B0T"}
+          </DialogTitle>
+          {age.savage ? (
+            <GuestBattle
+              onNeedAccount={() => {
+                setOpen(false);
+                setTimeout(openAuthFromBattle, 150);
+              }}
+            />
+          ) : (
+            <div className="space-y-3 rounded-2xl border border-border bg-card p-6 text-center">
+              <h2 className="font-display text-xl font-black">Cuss OG B0T one to one</h2>
+              <p className="text-sm text-muted-foreground">
+                {age.band === "child"
+                  ? "OG B0T is for people aged 13 and over."
+                  : "Sign in and trade insults with OG B0T in your own private chat."}
+              </p>
+              {age.band !== "child" && (
+                <Button
+                  className="min-h-11 w-full"
+                  onClick={() => {
+                    setOpen(false);
+                    setTimeout(openAuthFromBattle, 150);
+                  }}
+                >
+                  Sign in to cuss OG B0T
+                </Button>
+              )}
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }
 
 function Hero() {
   const signalsPortal = useSignalsPortal();
   const carrom = useCarromLink({ guest: true });
+  const native = useIsNativeApp();
   return (
     <section className="relative mx-auto max-w-5xl px-3 pt-3 pb-8 sm:px-8 sm:pt-6 sm:pb-14">
       <MasterLogo />
@@ -1177,8 +1217,9 @@ function Hero() {
         </h1>
 
         <p className="mx-auto mt-3 max-w-xl text-sm font-medium text-foreground/85 sm:mt-4 sm:text-lg md:max-w-2xl">
-          Step into the world of OG B0T. Enter the battle, create your sound and unleash your
-          creativity. Your ideas. Your rules. No limits.
+          {native
+            ? "Step into the world of OG B0T. Trade cusses, create your sound and share it."
+            : "Step into the world of OG B0T. Enter the battle, create your sound and unleash your creativity. Your ideas. Your rules. No limits."}
         </p>
       </div>
 
@@ -1190,13 +1231,17 @@ function Hero() {
           <ModeCard
             tone="crimson"
             className="og-rise"
-            image={modeArt.battleZone}
-            imageAlt="OG B0T Battle Zone badge"
-            eyebrow="Live now"
-            live
-            title="Battle Zone"
-            description="Cuss OG B0T. Bank O.G CA$H for every hit."
-            cta="Enter Battle Zone"
+            {...(native
+              ? APP_CUSS_CARD
+              : {
+                  image: modeArt.battleZone,
+                  imageAlt: "0G F0RUM badge",
+                  eyebrow: "Live now",
+                  live: true,
+                  title: "0G F0RUM",
+                  description: "Cuss OG B0T. Bank O.G CA$H for every hit.",
+                  cta: "Enter 0G F0RUM",
+                })}
             onClick={openBattle}
           />
           <ModeCard

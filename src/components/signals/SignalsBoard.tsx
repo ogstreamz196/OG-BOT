@@ -188,7 +188,7 @@ export function SignalsBoard() {
     <div className="mx-auto max-w-6xl space-y-4 px-3 pb-24 pt-3 sm:px-4">
       <SignalsHero
         seed={7}
-        badge={<LiveBadge>Live · Control room</LiveBadge>}
+        badge={open ? <LiveBadge>Live · Control room</LiveBadge> : undefined}
         title="OG"
         accent="Signals"
         line={

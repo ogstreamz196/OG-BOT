@@ -63,6 +63,7 @@ import { ogBotLogo } from "@/assets/ogbot-logo";
 import type { TablesUpdate } from "@/integrations/supabase/types";
 import { useRole } from "@/hooks/use-role";
 import { SendToTelegramButton } from "@/components/library/SendToTelegramButton";
+import { useAge } from "@/hooks/use-age";
 import { POOLS, orderLanguages, isFreeStyle } from "@/lib/library-utils";
 import { LENGTH_OPTIONS, MIN_LENGTH, MAX_LENGTH } from "./CreateNowWizard";
 import { useSubApp } from "@/sub-apps/current";
@@ -221,7 +222,8 @@ export function SongWorkspace({ song, onSaved, onRefresh }: Props) {
   const { intensity: foulIntensity } = useFoulIntensity();
   const setFoulIntensity = useSetFoulIntensity();
   const [foulIntensityLocal, setFoulIntensityLocal] = useState<number | null>(null);
-  const displayedFoulIntensity = foulIntensityLocal ?? foulIntensity;
+  const { explicitSongs } = useAge();
+  const displayedFoulIntensity = explicitSongs ? (foulIntensityLocal ?? foulIntensity) : 0;
   // A song's swearing is its own language setting, never OG B0T's chat
   // foul mouth (the PRO switch in Settings).
   const foulMouth = displayedFoulIntensity > 0;
@@ -1074,25 +1076,27 @@ export function SongWorkspace({ song, onSaved, onRefresh }: Props) {
                     {dirty && (
                       <span className="mr-auto text-xs text-muted-foreground">Unsaved changes</span>
                     )}
-                    <label
-                      htmlFor="foul-mouth-toggle"
-                      className="col-span-2 grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 rounded-md border border-border/60 bg-muted/30 px-3 py-2 text-xs font-medium sm:col-span-1 sm:flex sm:w-auto sm:py-1.5"
-                      title="Allow explicit language in generated lyrics"
-                    >
-                      <span aria-hidden>🤬</span>
-                      <span className="min-w-0 whitespace-normal">Foul Mouth</span>
-                      <Switch
-                        id="foul-mouth-toggle"
-                        checked={foulMouth}
-                        onCheckedChange={(explicit) => {
-                          const value = explicit ? 3 : 0;
-                          setFoulIntensityLocal(value);
-                          setFoulIntensity.mutate(value);
-                        }}
-                        disabled={setFoulIntensity.isPending || isNasheed}
-                      />
-                    </label>
-                    {!isNasheed && (
+                    {explicitSongs && (
+                      <label
+                        htmlFor="foul-mouth-toggle"
+                        className="col-span-2 grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 rounded-md border border-border/60 bg-muted/30 px-3 py-2 text-xs font-medium sm:col-span-1 sm:flex sm:w-auto sm:py-1.5"
+                        title="Allow explicit language in generated lyrics"
+                      >
+                        <span aria-hidden>🤬</span>
+                        <span className="min-w-0 whitespace-normal">Foul Mouth</span>
+                        <Switch
+                          id="foul-mouth-toggle"
+                          checked={foulMouth}
+                          onCheckedChange={(explicit) => {
+                            const value = explicit ? 3 : 0;
+                            setFoulIntensityLocal(value);
+                            setFoulIntensity.mutate(value);
+                          }}
+                          disabled={setFoulIntensity.isPending || isNasheed}
+                        />
+                      </label>
+                    )}
+                    {explicitSongs && !isNasheed && (
                       <div className="col-span-2 grid w-full grid-cols-[auto_minmax(7rem,1fr)_auto] items-center gap-2 rounded-md border border-border/60 bg-muted/30 px-3 py-2 sm:col-span-1 sm:w-64">
                         <span className="text-[0.7rem] font-semibold text-muted-foreground">
                           Clean

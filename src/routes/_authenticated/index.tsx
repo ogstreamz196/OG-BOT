@@ -38,6 +38,7 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 
 import { useAuth } from "@/hooks/use-auth";
+import { useIsNativeApp } from "@/hooks/use-signals-portal";
 import { useDevMode } from "@/hooks/use-dev-mode";
 import { useProfile } from "@/hooks/use-profile";
 import { useRole } from "@/hooks/use-role";
@@ -53,6 +54,7 @@ import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { ModeCard } from "@/components/welcome/ModeCard";
+import { APP_CUSS_CARD } from "@/lib/app-cuss-copy";
 import { OgPowers } from "@/components/welcome/OgPowers";
 import { useCarromLink } from "@/hooks/use-carrom-link";
 import { useSignalsPortal } from "@/hooks/use-signals-portal";
@@ -79,7 +81,7 @@ export const Route = createFileRoute("/_authenticated/")({
       {
         name: "description",
         content:
-          "Your OG B0T studio: cook AI songs, cuss the bot in Battle Zone, and keep track of your O.G CA$H and PRO.",
+          "Your OG B0T studio: cook AI songs, cuss the bot in 0G F0RUM, and keep track of your O.G CA$H and PRO.",
       },
       { property: "og:title", content: "AI Music Studio | OG B0T — AI Songs & Diss Tracks" },
       {
@@ -90,7 +92,6 @@ export const Route = createFileRoute("/_authenticated/")({
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
-    links: [{ rel: "canonical", href: "https://ogbot.co.uk/" }],
   }),
 });
 
@@ -133,6 +134,9 @@ const EXAMPLE_PROMPTS: PromptIdea[] = [
 ];
 
 function DashboardHome() {
+  const native = useIsNativeApp() === true;
+  // Telegram is paused in the phone app (native-policy.ts).
+  const phone = useIsNativeApp() !== false;
   const { user } = useAuth();
   const dev = useDevMode();
   const { data: profile } = useProfile();
@@ -160,7 +164,7 @@ function DashboardHome() {
     tg.data?.state === "verified" || !!(tg.data as { linked?: boolean } | undefined)?.linked;
   const emailDone = !!user?.email && !user.email.toLowerCase().endsWith("@ogstreamz.app");
   const nameDone = isValidUsername(profile?.display_name ?? "");
-  const profileDone = nameDone && emailDone && tgDone;
+  const profileDone = nameDone && emailDone && (tgDone || phone);
   // "Say hi" = any message from this user in web chat (stored on this device) or via Telegram.
   const [webHi, setWebHi] = useState(false);
   useEffect(() => {
@@ -329,18 +333,20 @@ function DashboardHome() {
               compact
               tone="crimson"
               className="og-rise"
-              image={modeArt.battleZone}
-              imageAlt="OG B0T Battle Zone badge"
-              eyebrow="Live now"
-              live
-              badge={isVip ? "PRO unlocked" : "Free entry"}
-              title="Battle Zone"
-              description={
-                isVip
-                  ? "Cuss OG B0T. Bank O.G CA$H for every hit."
-                  : "Cuss OG B0T. PRO lets him swear back."
-              }
-              cta="Enter Battle Zone"
+              {...(native
+                ? { ...APP_CUSS_CARD, badge: "Free entry" }
+                : {
+                    image: modeArt.battleZone,
+                    imageAlt: "0G F0RUM badge",
+                    eyebrow: "Live now",
+                    live: true,
+                    badge: isVip ? "PRO unlocked" : "Free entry",
+                    title: "0G F0RUM",
+                    description: isVip
+                      ? "Cuss OG B0T. Bank O.G CA$H for every hit."
+                      : "Cuss OG B0T. PRO lets him swear back.",
+                    cta: "Enter 0G F0RUM",
+                  })}
               onClick={() => navigate({ to: "/messenger", search: { live: true } })}
             />
             <ModeCard
@@ -503,7 +509,7 @@ function DashboardHome() {
             <QuickAction
               to="/library"
               icon={<Library className="h-7 w-7" />}
-              label="Music"
+              label="Di55 TRACKZ"
               tone="cyan"
             />
             <QuickAction
@@ -538,7 +544,11 @@ function DashboardHome() {
               <CardContent className="space-y-3">
                 <ChecklistItem
                   done={profileDone}
-                  label="Complete your profile (username, email & Telegram)"
+                  label={
+                    phone
+                      ? "Complete your profile (username & email)"
+                      : "Complete your profile (username, email & Telegram)"
+                  }
                   to="/settings"
                 />
                 <ChecklistItem done={hasSongs} label="Create your first song" to="/library" />
@@ -679,6 +689,7 @@ function AskOgCta() {
 }
 
 function ContinuityDemo() {
+  const phone = useIsNativeApp() !== false;
   return (
     <section className="relative overflow-hidden rounded-[2rem] border-2 border-white/15 bg-card/55 p-6 shadow-[0_18px_50px_-20px_rgba(80,60,255,0.35)] backdrop-blur-xl sm:p-8">
       <div
@@ -713,7 +724,7 @@ function ContinuityDemo() {
           </span>
         </div>
         <ChatBubbleCard
-          channel="MusicHub · Telegram"
+          channel={phone ? "MusicHub" : "MusicHub · Telegram"}
           icon={<Smartphone className="h-4 w-4" />}
           userMsg="Drill. Make it dark."
           botMsg="Got it — using the late nights / big dreams hook from earlier. Generating now."
@@ -721,8 +732,8 @@ function ContinuityDemo() {
         />
       </div>
       <p className="relative mt-5 text-center text-xs text-muted-foreground sm:text-sm">
-        Every OG B0T — web, Messenger, Telegram, MusicHub — shares the same memory. Pick up exactly
-        where you left off.
+        Every OG B0T — web, Messenger, {phone ? "" : "Telegram, "}MusicHub — shares the same memory.
+        Pick up exactly where you left off.
       </p>
     </section>
   );
@@ -858,15 +869,22 @@ function RecentRow({ song }: { song: RecentSong }) {
         <div className="min-w-0 flex-1">
           <p className="truncate text-base font-semibold">{title}</p>
           <p className="truncate text-sm text-muted-foreground">
-            {new Date(song.created_at).toLocaleDateString()}
+            {new Date(song.created_at).toLocaleDateString("en-GB", {
+              day: "numeric",
+              month: "short",
+              year: "numeric",
+            })}
           </p>
         </div>
-        <Badge
-          variant="outline"
-          className="shrink-0 border-white/10 bg-white/[0.04] text-sm capitalize"
-        >
-          {song.status}
-        </Badge>
+        {/* A finished song needs no label; the title gets the room. */}
+        {song.status !== "completed" && (
+          <Badge
+            variant="outline"
+            className="shrink-0 border-white/10 bg-white/[0.04] text-sm capitalize"
+          >
+            {song.status}
+          </Badge>
+        )}
         <ArrowRight className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-primary" />
       </Link>
     </li>

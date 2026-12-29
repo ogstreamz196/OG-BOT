@@ -66,6 +66,9 @@ describe("fullSongUrl", () => {
     },
   };
 
+  const A = "11111111-1111-4111-8111-111111111111";
+  const B = "22222222-2222-4222-8222-222222222222";
+
   test("songs on Drive play from Drive; others from the stored file", async () => {
     process.env.SUPABASE_SERVICE_ROLE_KEY = SECRET;
     const { fullSongUrl } = await import("./song-audio.server");
@@ -73,8 +76,10 @@ describe("fullSongUrl", () => {
       await fullSongUrl(admin, { id: "a", audio_path: "a.mp3", drive_audio_id: "drive-a" }, 60),
     ).toMatch(/\/api\/public\/song-audio\?t=/);
     expect(
-      await fullSongUrl(admin, { id: "b", audio_path: "b.mp3", drive_audio_id: null }, 60),
-    ).toBe("https://stored/b.mp3");
+      await fullSongUrl(admin, { id: B, audio_path: `${A}/${B}.mp3`, drive_audio_id: null }, 60),
+    ).toBe(`https://stored/${A}/${B}.mp3`);
+    // A row pointed at another member's song gets no link.
+    expect(await fullSongUrl(admin, { id: B, audio_path: `${A}/${A}.mp3` }, 60)).toBeNull();
     expect(await fullSongUrl(admin, { id: "c", audio_path: null }, 60)).toBeNull();
   });
 });

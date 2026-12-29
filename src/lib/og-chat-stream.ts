@@ -13,6 +13,7 @@ export async function streamOgChat(
     language?: string;
     pageContext?: string;
     nativeApp?: boolean;
+    sitePersona?: boolean;
   },
   onDelta: (delta: string) => void,
 ): Promise<ChatReply> {

@@ -1,5 +1,5 @@
 /**
- * Banter names for Battle Zone guests, in OG Bot's foul-mouth British style.
+ * Banter names for 0G F0RUM guests, in OG Bot's foul-mouth British style.
  * Plain data only: the name is the guest's display name, and OG Bot roasts
  * it through its existing prompts. Same guest id → same name every time.
  */

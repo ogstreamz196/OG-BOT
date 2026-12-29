@@ -40,8 +40,10 @@ import {
   createVipCheckoutSession,
   createCustomCoinCheckoutSession,
 } from "@/lib/payments.functions";
+import { perksForApp } from "@/lib/app-cuss-copy";
 import { Capacitor } from "@capacitor/core";
 import { useRevenueCat } from "@/components/revenuecat/RevenueCatProvider";
+import { PURCHASE_PENDING } from "@/lib/revenuecat-keys";
 import { StripeCheckoutDialog } from "@/components/payments/StripeCheckoutDialog";
 import { getStripeEnvironment } from "@/lib/stripe";
 import { useProfile } from "@/hooks/use-profile";
@@ -458,9 +460,11 @@ export function CoinStore({
 
                               const success = await rcPurchase(pkg);
                               if (success) {
-                                toast.success(
-                                  "Purchase successful! Your account has been credited.",
-                                );
+                                if (success === "credited")
+                                  toast.success(
+                                    "Purchase successful! Your account has been credited.",
+                                  );
+                                else toast.info(PURCHASE_PENDING);
                                 navigate({ to: "/store" });
                               }
                             } catch (e) {
@@ -671,7 +675,7 @@ export function CoinStore({
                   Browse member unlocks
                 </span>
                 <span className="og-st-muted mt-1 block text-sm">
-                  Sports Guide, the OG Vault and more.
+                  {isNativeApp ? "Extras for PRO members." : "Sports Guide, the OG Vault and more."}
                 </span>
               </span>
               <span aria-hidden className="og-store-feature__go og-st-purple">
@@ -694,7 +698,8 @@ export function CoinStore({
               </span>
               <span className="og-st-muted mt-1 block text-sm">
                 {CURRENCY_SYMBOL}
-                {(bestPack.priceCents / 100).toFixed(2)} · {(bestPerCoin * 100).toFixed(1)}p a O.G CA$H
+                {(bestPack.priceCents / 100).toFixed(2)} · {(bestPerCoin * 100).toFixed(1)}p per O.G
+                CA$H
                 {bestSave > 0 ? ` · save ${bestSave}%` : ""}
               </span>
             </span>
@@ -742,10 +747,16 @@ export function CoinStore({
               />
             ))}
           </div>
-          <CustomAmount onBuy={(units) => pickSelection({ type: "custom", units })} />
+          {/* The app stores only sell fixed packs. */}
+          {!isNativeApp && (
+            <CustomAmount onBuy={(units) => pickSelection({ type: "custom", units })} />
+          )}
           <p className="og-st-muted mt-4 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-center text-xs">
-            <Lock className="h-3 w-3" /> Secure checkout · Apple Pay · Google Pay · Card · O.G CA$H
-            never expire
+            <Lock className="h-3 w-3" />{" "}
+            {isNativeApp
+              ? `Billed securely through ${nativeStoreName}`
+              : "Secure checkout · Apple Pay · Google Pay · Card"}{" "}
+            · O.G CA$H never expire
           </p>
         </section>
 
@@ -774,8 +785,12 @@ export function CoinStore({
                   </h3>
                   <p className="og-st-muted mt-1 text-xs sm:text-sm">
                     {hasVipRole
-                      ? "All styles, foul-mouth mode and 13% cashback are yours."
-                      : "Every style, unfiltered OG B0T, gold status and double cashback."}
+                      ? isNativeApp
+                        ? "All styles, priority replies and 13% cashback are yours."
+                        : "All styles, foul-mouth mode and 13% cashback are yours."
+                      : isNativeApp
+                        ? "Every style, priority replies, gold status and double cashback."
+                        : "Every style, unfiltered OG B0T, gold status and double cashback."}
                   </p>
                 </div>
                 <div className="og-store__balance grid h-12 w-12 shrink-0 place-items-center p-0">
@@ -865,16 +880,19 @@ export function CoinStore({
                   </span>
                 </div>
                 <div className="divide-y divide-border">
-                  {[
-                    ["Chat + 29 languages", "✓", "✓"],
-                    ["Music styles & moods", "6", "All"],
-                    ["Request styles/languages", "🔒", "✓"],
-                    ["Foul-mouth OG B0T", "🔒", "✓"],
-                    ["Priority replies", "🔒", "✓"],
-                    ["OG PRO ID + gold badge", "🔒", "✓"],
-                    ["Daily 10 O.G CA$H safety net", "🔒", "✓"],
-                    ["Referral cashback", "6%", "13%"],
-                  ].map(([f, a, b]) => (
+                  {perksForApp(
+                    [
+                      ["Chat + 29 languages", "✓", "✓"],
+                      ["Music styles & moods", "6", "All"],
+                      ["Request styles/languages", "🔒", "✓"],
+                      ["Foul-mouth OG B0T", "🔒", "✓"],
+                      ["Priority replies", "🔒", "✓"],
+                      ["OG PRO ID + gold badge", "🔒", "✓"],
+                      ["Daily 10 O.G CA$H safety net", "🔒", "✓"],
+                      ["Referral cashback", "6%", "13%"],
+                    ],
+                    isNativeApp,
+                  ).map(([f, a, b]) => (
                     <div
                       key={f}
                       className="grid grid-cols-[minmax(0,1fr)_56px_64px] items-center px-3 py-2 text-xs"
@@ -1696,7 +1714,9 @@ function CustomPackCard({ onBuy }: { onBuy: (units: number) => void }) {
           disabled={atMax}
           aria-label={`Add ${CUSTOM_COIN_UNIT.coins} O.G CA$H`}
           title={
-            atMax ? `Already at maximum (${maxCoins} O.G CA$H)` : `Add ${CUSTOM_COIN_UNIT.coins} O.G CA$H`
+            atMax
+              ? `Already at maximum (${maxCoins} O.G CA$H)`
+              : `Add ${CUSTOM_COIN_UNIT.coins} O.G CA$H`
           }
         >
           <Plus className="h-7 w-7" />

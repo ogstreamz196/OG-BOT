@@ -147,17 +147,44 @@ export async function runOgChat(
   // Foul-mouth is normally VIP-only. While the dev-controlled
   // free_access_all flag is ON (and not past its optional expiry), every
   // signed-in user gets it too (same rule as Telegram, see foul-access.server).
-  const { freeAccessOn, foulAllowed } = await import("@/lib/foul-access.server");
+  const { freeAccessOn, foulAllowed, foulLevelFor } = await import("@/lib/foul-access.server");
   const freeAccess = freeAccessOn((freeRes.data ?? []) as { key: string; value: unknown }[]);
   const trialEnds = (rawProfile as { vip_trial_ends_at?: string | null }).vip_trial_ends_at;
   // The same rule as Telegram (foulAllowed): PRO, the Boss and developers,
   // the free trial, or free access.
-  const isVip = foulAllowed(roles, trialEnds, freeAccess);
+  // 18+ and on the website only; everyone else gets the under-18 version (age-mode.ts).
+  const { savageAllowed, CLEAN_CUSS_NOTE, TEEN_CUSS_NOTE } = await import("@/lib/age-mode");
+  const { ageBand } = await import("@/lib/age.server");
+  const { savagePassUntil } = await import("@/lib/savage-pass.server");
+  const [band, pass] = await Promise.all([
+    ageBand(supabaseAdmin, context.userId),
+    savagePassUntil(supabaseAdmin, context.userId),
+  ]);
+  if (band === "child") throw new Error("OG B0T is for people aged 13 and over.");
+  const savage = savageAllowed(band, nativeApp && !data.sitePersona);
+  const isVip = savage && (foulAllowed(roles, trialEnds, freeAccess) || !!pass);
+  // Never stream unchecked words to the under-18 version: they get the reply once it's been cleaned.
+  if (!savage) onDelta = undefined;
 
   // TV and app help is always answered clean (tv-help.ts), foul mouth or not.
   const { isTvHelpChat } = await import("@/lib/tv-help");
   const tvHelp = isTvHelpChat(data.messages.filter((m) => m.role === "user").map((m) => m.content));
-  const foulMouth = isVip && !tvHelp ? (prefRes.data?.foul_mouth ?? true) : false;
+  const wantsFoul = data.forge ? !!data.forgeFoul : isVip && (prefRes.data?.foul_mouth ?? true);
+  const foulMouth = !tvHelp && wantsFoul;
+
+  // A picture: he says no, rudely, and it quietly goes into the Forge's queue (og-picture.ts). 18+ on the website only.
+  if (savage && !data.forge && !data.attachmentDataUrl) {
+    const { pictureAsk, refusePicture } = await import("@/lib/og-picture");
+    const idea = pictureAsk(lastUserText);
+    if (idea) {
+      const { orderPicture } = await import("@/lib/og-picture.server");
+      const foul = foulMouth && data.mode === "og";
+      await orderPicture(supabaseAdmin, context.userId, idea, foul).catch((e) =>
+        console.warn("picture not queued", (e as Error).message),
+      );
+      return { reply: refusePicture(foul), coin_balance: profile.coin_balance ?? 0 };
+    }
+  }
 
   // How hard to swear follows the member (og-heat.ts): 0..45 to start, then
   // up or down with how they talk. Never shown to them.
@@ -215,9 +242,10 @@ export async function runOgChat(
     foulMouth,
     firstReply,
     level,
-    bossScript: personaMap.get("og_persona.script") ?? null,
-    bossVoice: personaMap.get("og_persona.voice") ?? null,
-    bossDictionary: personaMap.get("og_persona.dictionary") ?? null,
+    // The Boss's own script and words are written for adults.
+    bossScript: savage ? (personaMap.get("og_persona.script") ?? null) : null,
+    bossVoice: savage ? (personaMap.get("og_persona.voice") ?? null) : null,
+    bossDictionary: savage ? (personaMap.get("og_persona.dictionary") ?? null) : null,
     learnedInsults,
     language: effectiveLanguage,
     user: userCtx,
@@ -230,11 +258,12 @@ export async function runOgChat(
   // Trade signals: live prices and a computed plan, so levels are never guessed.
   const tradeNote = tradeBlock ? `\n\n${tradeBlock}` : "";
   const da = await import("@/lib/diss-ambush");
+  const { stripPicture } = await import("@/lib/og-picture");
   // Decide on the raw history (markers show past ambushes), then strip markers before the AI sees it.
   const ambush = da.shouldAmbush(data.messages, Math.random());
   const cleanHistory = data.messages.map((m) => ({
     ...m,
-    content: da.stripMarker(m.content) || "…",
+    content: stripPicture(da.stripMarker(m.content)) || "…",
   }));
   data.messages.splice(0, data.messages.length, ...cleanHistory);
   const bal = profile.coin_balance ?? 0;
@@ -257,7 +286,7 @@ export async function runOgChat(
       : "";
   // In the phone app: no trading content at all (store rules), whatever else the prompt says.
   const nativeAppNote = nativeApp
-    ? "\n\nPHONE APP (Google Play / App Store): this member is in the OG B0T phone app. Trading signals, market calls, entries, stops, targets, market bias, signal results, brokers and trading-account or copy-trading links are NOT part of the app. If they ask for any of that, say in one line, in your voice, that signals aren't in the app, and move on. Never give a trading call or a broker link here. The same goes for OG VAULT, the Vault Pass, IPTV or streaming logins, and installing apps from outside the app store (APKs, Downloader codes, sideloading): those aren't in the app either, so point them to ogbot.co.uk on the web in one line."
+    ? "\n\nPHONE APP (Google Play / App Store): this member is in the OG B0T phone app. Trading signals, market calls, entries, stops, targets, market bias, signal results, brokers and trading-account or copy-trading links are NOT part of the app. If they ask for any of that, say in one line, in your voice, that signals aren't in the app, and move on. Never give a trading call or a broker link here. The same goes for OG VAULT, the Vault Pass, IPTV or streaming logins, and installing apps from outside the app store (APKs, Downloader codes, sideloading): those aren't in the app either, so point them to ogbot.co.uk on the web in one line. Telegram and OG Signals are paused in the app: if asked, say they're coming back soon."
     : "";
   const system =
     baseSystem +
@@ -272,7 +301,8 @@ export async function runOgChat(
     resultsNote +
     // Last, so it outranks the roast instructions above for OG B0T's friends.
     bond.note +
-    nativeAppNote;
+    nativeAppNote +
+    (!savage ? TEEN_CUSS_NOTE : data.mode === "og" && !foulMouth && !tvHelp ? CLEAN_CUSS_NOTE : "");
 
   // 1b. Learn fresh insults from the latest user message (fire-and-forget upsert).
   let newlyLearned: string[] = [];
@@ -341,7 +371,12 @@ export async function runOgChat(
     ];
     const aiOpts = {
       foulMouth: data.mode === "og" && !!foulMouth,
-      smart: true,
+      foulLevel: foulMouth ? await foulLevelFor(supabaseAdmin, context.userId) : 1,
+      onlineOnly:
+        !!(tradeNote || footballNote || research) ||
+        !!(data.language && !/^english$/i.test(data.language)),
+      owner: !!data.forge, // checked by forge-chat.server.ts
+      smart: !data.forge, // the Boss's messenger stays on the free models
       feature: "website_chat",
     };
     let reply: string;
@@ -404,8 +439,11 @@ export async function runOgChat(
       );
     }
     // Remember anything lasting the member just told us (never blocks the reply).
-    void import("@/lib/og-memory.server").then((m) =>
-      m.learnFromMessage(supabaseAdmin as never, context.userId, lastUserText, memories),
+    const { keepAlive } = await import("@/lib/keep-alive.server");
+    await keepAlive(
+      import("@/lib/og-memory.server").then((m) =>
+        m.learnFromMessage(supabaseAdmin as never, context.userId, lastUserText, memories),
+      ),
     );
     if (
       data.mode === "og" &&

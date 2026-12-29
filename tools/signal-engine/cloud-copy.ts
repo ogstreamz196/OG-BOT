@@ -1,5 +1,6 @@
 // The PC's copy of the cloud database (the Boss, 2026-12-09: "Let it synch with all db").
-// - Live: the signal tables the desktop app shows are copied into <Data>\Cloud-Copy\cloud.db every 5 minutes
+// - Live: the signal tables the desktop app shows are copied into <Data>\Cloud-Copy\cloud.db every hour, or once a
+//   day while the signals are off
 //   (only what changed: by updated_at, or the last 3 days by created_at, plus one full refresh a day), so the
 //   app reads the PC's disk instead of the cloud.
 // - Nightly: every table in the cloud goes to <Data>\Backups\Cloud-Nightly\<date>\<table>.jsonl.gz (newest
@@ -46,7 +47,10 @@ export const ALL_TABLES: string[] =
 /** Kept on the PC itself (local-db.ts), so not copied again. */
 const PC_TABLES = new Set(["signal_shadows"]);
 
-const LIVE_EVERY_MS = 5 * 60_000;
+const CHECK_EVERY_MS = 5 * 60_000;
+/** Once an hour while the signals run, once a day while they're off (the Boss, 2026-12-27: "just the odd daily synch"). */
+const LIVE_EVERY_MS = 60 * 60_000;
+const QUIET_EVERY_MS = 24 * 60 * 60_000;
 const PAGE = 1000;
 const RECENT_MS = 3 * 86_400_000;
 /** The nightly copy starts after this local hour. */
@@ -65,6 +69,8 @@ export async function startCloudCopy(opts: {
   log: Log;
   cloud: Cloud;
   isSecretKey: (k: string) => boolean;
+  /** Signals off with nothing live (signals-off.ts). */
+  quiet?: () => Promise<boolean>;
 }): Promise<CloudCopy | null> {
   const { paths, log, cloud } = opts;
   let db: SqlDb;
@@ -245,7 +251,8 @@ export async function startCloudCopy(opts: {
     if (busy) return;
     busy = true;
     try {
-      await live();
+      const age = Date.now() - (Date.parse(getMeta("live_at") ?? "") || 0);
+      if (age >= LIVE_EVERY_MS && (age >= QUIET_EVERY_MS || !(await opts.quiet?.()))) await live();
       await nightly();
     } catch (e) {
       log(`cloud copy failed: ${(e as Error).message}`);
@@ -254,7 +261,7 @@ export async function startCloudCopy(opts: {
     }
   };
   void tick();
-  setInterval(() => void tick(), LIVE_EVERY_MS).unref();
+  setInterval(() => void tick(), CHECK_EVERY_MS).unref();
 
   return {
     from(rel) {

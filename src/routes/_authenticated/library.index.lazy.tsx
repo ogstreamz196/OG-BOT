@@ -47,6 +47,8 @@ import {
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
+import { useAge } from "@/hooks/use-age";
+import { explicitSongIds } from "@/lib/explicit-songs.functions";
 import { useDevMode } from "@/hooks/use-dev-mode";
 import { useRole } from "@/hooks/use-role";
 import { useProfile } from "@/hooks/use-profile";
@@ -316,6 +318,8 @@ function LibraryPage() {
   const [improving, setImproving] = useState(false);
   const [improveError, setImproveError] = useState<string | null>(null);
   const prepayTrackFn = useServerFn(prepayTrack);
+  const explicitIdsFn = useServerFn(explicitSongIds);
+  const { explicitSongs } = useAge();
   const improveDescription = useServerFn(improveLyricDescription);
   const listDrafts = useServerFn(listSongBriefDrafts);
   const deleteDraft = useServerFn(deleteSongBriefDraft);
@@ -1227,6 +1231,10 @@ function LibraryPage() {
       if (unlockError) throw unlockError;
       for (const unlock of unlocks ?? []) unlockedIds.add(unlock.song_id);
     }
+    // The under-18 version leaves 18+ songs out (marked here, dropped below, so the paging still works).
+    const hidden = new Set(
+      explicitSongs || !ids.length ? [] : (await explicitIdsFn({ data: { ids } })).ids,
+    );
     // Merge the listener's unlock ledger into the safe public track fields.
     // artistUnlocked mirrors the creator's unlock: once the artist unlocks a
     // track, everyone can listen free — only download/share still costs coins.
@@ -1234,6 +1242,7 @@ function LibraryPage() {
       prompt: "",
       ...s,
       artistUnlocked: !!s.unlocked,
+      hidden18: hidden.has(String(s.id)),
       // Your own Community tracks follow your own unlock state.
       unlocked: unlockedIds.has(String(s.id)) || (s.user_id === user?.id && !!s.unlocked),
     })) as unknown as Song[];
@@ -1242,7 +1251,7 @@ function LibraryPage() {
   // refreshes when the app comes back into view; refetching an infinite
   // query reloads every page, so it is not polled.
   const community = useInfiniteQuery({
-    queryKey: ["library-community", user?.id],
+    queryKey: ["library-community", user?.id, explicitSongs],
     enabled: !!user,
     initialPageParam: 0,
     queryFn: ({ pageParam }) => fetchCommunityPage(pageParam as number),
@@ -1256,7 +1265,7 @@ function LibraryPage() {
   // other users' songs can't stream via realtime (private rows), so poll just
   // the newest page and show it ahead of the rest.
   const communityHead = useQuery({
-    queryKey: ["library-community-head", user?.id],
+    queryKey: ["library-community-head", user?.id, explicitSongs],
     enabled: !!user && !!community.data,
     queryFn: () => fetchCommunityPage(0),
     staleTime: 15_000,
@@ -1264,7 +1273,10 @@ function LibraryPage() {
     refetchOnWindowFocus: true,
   });
   const communityTracks = useMemo(
-    () => mergeCommunityPages(communityHead.data, community.data?.pages),
+    () =>
+      mergeCommunityPages(communityHead.data, community.data?.pages).filter(
+        (s) => !(s as Song & { hidden18?: boolean }).hidden18,
+      ),
     [communityHead.data, community.data],
   );
   const communityStyles = useMemo(
@@ -1635,11 +1647,11 @@ function LibraryPage() {
         <div aria-hidden className="studio-rail -mx-4 mb-3 h-[3px] opacity-60 sm:-mx-5" />
         <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
           <div className="min-w-0">
-            <p className="text-[0.7rem] font-black uppercase tracking-[0.34em] text-primary/80">
+            <p className="text-[0.7rem] font-black uppercase tracking-[0.34em] text-coin">
               OG Studio · Live desk
             </p>
             <h1 className="truncate font-display text-2xl font-black leading-[1.1] tracking-[-0.02em] sm:text-4xl">
-              Hey <span className="text-gradient-brand">{firstName}</span>
+              Hey <span className="text-coin">{firstName}</span>
             </h1>
           </div>
           <div className="flex shrink-0 items-center gap-3">
@@ -1708,8 +1720,8 @@ function LibraryPage() {
 
           {/* Track length now lives in step 1 of the wizard — keep this clean. */}
           <p className="text-center text-xs font-semibold text-muted-foreground">
-            {cardAvailable ? `${coinCost} O.G CA$H or £0.99` : `${coinCost} O.G CA$H`} · {targetMinutes}{" "}
-            min
+            {cardAvailable ? `${coinCost} O.G CA$H or £0.99` : `${coinCost} O.G CA$H`} ·{" "}
+            {targetMinutes} min
           </p>
 
           {/* Hazard robotic CREATE button — a big 3D push-button on a base plate */}
@@ -2201,7 +2213,7 @@ function LibraryPage() {
                   )}
                 </div>
                 <p className="mt-4 font-display text-xl font-black leading-tight sm:text-2xl">
-                  {activeJobs.length > 0 ? "Generating your first track…" : "Your vault is empty"}
+                  {activeJobs.length > 0 ? "Generating your first track…" : "Your library is empty"}
                 </p>
                 <p className="mt-2 text-sm leading-relaxed text-muted-foreground sm:text-base">
                   {activeJobs.length > 0

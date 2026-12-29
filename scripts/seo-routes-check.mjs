@@ -12,8 +12,8 @@ import { chromium } from "playwright";
 const base = new URL(process.env.BASE_URL ?? "http://127.0.0.1:8080");
 assert(["127.0.0.1", "localhost", "[::1]"].includes(base.hostname), "Use an isolated loopback preview");
 const site = "https://ogbot.co.uk";
-const privatePages = ["/", "/library", "/settings", "/admin", "/messenger", "/buy-coins", "/change-password"];
-const publicPages = ["/welcome", "/styles/rap", "/policy", "/terms", "/trust", "/delete-account"];
+const privatePages = ["/library", "/settings", "/admin", "/messenger", "/buy-coins", "/change-password"];
+const publicPages = ["/", "/welcome", "/styles/rap", "/policy", "/terms", "/trust", "/delete-account"];
 const viewportSizes = [
   { name: "portrait", width: 390, height: 844 },
   { name: "landscape", width: 844, height: 390 },
@@ -43,18 +43,14 @@ for (const path of [...privatePages, ...publicPages]) {
   if (privatePages.includes(path)) {
     assert(values.includes("noindex") && values.includes("nofollow"), `${path}: robots allow indexing/following`);
     assert(!values.includes("index") && !values.includes("follow"), `${path}: contradictory robots`);
-    if (path === "/") {
-      assert.equal(canonical.length, 1);
-      assert.equal(attr(canonical[0], "href"), `${site}/welcome`);
-    } else {
-      assert.equal(canonical.length, 0, `${path}: private route has a public canonical`);
-    }
+    assert.equal(canonical.length, 0, `${path}: private route has a public canonical`);
   } else {
     assert(values.includes("index") && values.includes("follow"), `${path}: public robots changed`);
     assert(!values.includes("noindex") && !values.includes("nofollow"), `${path}: contradictory public robots`);
     assert.equal(canonical.length, 1, `${path}: expected exactly one canonical`);
-    assert.equal(attr(canonical[0], "href"), `${site}${path}`);
-    assert(/<h1[\s>]/i.test(html), `${path}: missing public heading in server HTML`);
+    // "/" is the members' app: it counts for /welcome, and has no public heading of its own.
+    assert.equal(attr(canonical[0], "href"), `${site}${path === "/" ? "/welcome" : path}`);
+    if (path !== "/") assert(/<h1[\s>]/i.test(html), `${path}: missing public heading in server HTML`);
   }
   console.log(`SSR OK ${path}`);
 }

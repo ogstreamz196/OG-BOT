@@ -191,7 +191,12 @@ export const Route = createFileRoute("/api/public/worker-bots/$id")({
                 key,
               );
             // The Boss's main card (cs:/es:/eg:) is the one kept up to date (copy-card-live.server.ts).
-            if (res.panel && /^(cs|es|eg):/.test(press.data))
+            const { isBossChat } = await import("@/lib/copy-settings-bot.server");
+            if (
+              res.panel &&
+              /^(cs|es|eg):/.test(press.data) &&
+              (await isBossChat(admin, press.from.id).catch(() => ({ ok: false }))).ok
+            )
               await (
                 await import("@/lib/copy-card-live.server")
               ).rememberCopyCard(admin, {
@@ -485,11 +490,13 @@ export const Route = createFileRoute("/api/public/worker-bots/$id")({
               );
               return Response.json({ ok: true });
             }
-            const { copySettingsReply } = await import("@/lib/copy-settings-bot.server");
+            const { copySettingsReply, tradingRights } =
+              await import("@/lib/copy-settings-bot.server");
             const settings = await copySettingsReply(admin, msg.chat.id, msg.text).catch(
               () => null,
             );
             if (settings) {
+              const { boss: isBoss } = await tradingRights(admin, msg.chat.id);
               // On /start, the Boss's keyboard first (⚙️ Copier settings
               // beside the ⚡ signal button), then the settings card.
               if (/^\/start/i.test(msg.text.trim())) {
@@ -500,8 +507,8 @@ export const Route = createFileRoute("/api/public/worker-bots/$id")({
                   "sendMessage",
                   {
                     chat_id: msg.chat.id,
-                    text: "👋 Boss controls ready. Tap ⚙️ Copier settings any time.",
-                    reply_markup: bossKeyboard(GENERATE_SIGNAL_TEXT),
+                    text: `👋 ${isBoss ? "Boss" : "Trading"} controls ready. Tap ⚙️ Copier settings any time.`,
+                    reply_markup: bossKeyboard(GENERATE_SIGNAL_TEXT, isBoss),
                   },
                   key,
                 );
@@ -514,7 +521,7 @@ export const Route = createFileRoute("/api/public/worker-bots/$id")({
               );
               // The newest card is kept up to date by itself (copy-card-live.server.ts).
               const msgId = (sent as { result?: { message_id?: number } }).result?.message_id;
-              if (sent.ok && msgId)
+              if (isBoss && sent.ok && msgId)
                 await (
                   await import("@/lib/copy-card-live.server")
                 ).rememberCopyCard(admin, {

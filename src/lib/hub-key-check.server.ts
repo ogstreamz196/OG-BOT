@@ -4,8 +4,8 @@ import { createHash } from "node:crypto";
 // OGSTREAMZ apps call (e.g. /api/public/gaffer-check from the CoDUB alerts bot). The hub's own
 // functions hold its service-role key, which differs from the new-style key OG B0T keeps as
 // OG_HUB_SERVICE_KEY, so a key that isn't ours is checked with the hub itself: only an admin key
-// may list the hub's users. Good answers are remembered for an hour (by hash, never the key).
-const OK_FOR_MS = 60 * 60 * 1000;
+// may list the hub's users. Good answers are remembered for five minutes (by hash, never the key).
+const OK_FOR_MS = 5 * 60 * 1000;
 const known = new Map<string, number>();
 
 export async function isHubAdminKey(

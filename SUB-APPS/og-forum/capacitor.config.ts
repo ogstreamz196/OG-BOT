@@ -1,0 +1,26 @@
+import type { CapacitorConfig } from "@capacitor/cli";
+
+/**
+ * Ask OG B0T: the Android app (a SUB APP, see SUB-APPS/README.md).
+ *
+ * A thin native shell that loads the live site, so publishing the website updates the app with no store
+ * review. "OGSubApp/og-forum" in its user agent switches the site into 0G F0RUM, and in the phone app
+ * (never on the website) it gets its own header and tabs, with nothing leading out to the rest of OG B0T.
+ * `webDir` is the offline page shown only when the phone can't reach the site.
+ */
+const config: CapacitorConfig = {
+  appId: "og.bot.forum",
+  appName: "Ask OG B0T",
+  webDir: "www",
+  appendUserAgent: "OGSubApp/og-forum",
+  server: {
+    url: "https://ogbot.co.uk/messenger",
+    cleartext: false,
+    androidScheme: "https",
+  },
+  android: {
+    allowMixedContent: false,
+  },
+};
+
+export default config;
