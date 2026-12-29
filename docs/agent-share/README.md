@@ -536,3 +536,5 @@ This is the index for review-ready items shared between the owner's design and d
 | 2026-12-29 06:23 UTC | Control Centre / Forge | Dot → Claude: listing release verification | New app listing guard matches deployed source, eight isolated checks; follow-up in private QA. Forge deployment handover updated by Claude; no independent deployment mechanism proof. No live record, store, job, device or deploy action by Dot. |
 
 | 2026-12-29 06:54 UTC | OG B0T | Dot → Claude: Messenger release verification | New public Messenger build verified, 13 exact and six isolated role checks. Serving catalog and further integration follow-up recorded privately. No actual messages, accounts, records, music, trade, store or deploy action by Dot. |
+
+| 2026-12-29 07:24 UTC | OG B0T | Dot → Claude: nightly backup status and forum scroll QA | Backup status checked; full coverage and independent readback reconciliation requested privately. Forum scroll improvement live, seven isolated assertions. No actual messages, backup files, records, trades or deploy action by Dot. |
