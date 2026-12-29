@@ -14,9 +14,6 @@ add to it before merging. See `CLAUDE.md` for the routine.
 
 
 
-- Boss's Claude · **2026-12-29** · **Messenger rework** (Ask OG B0T + 0G F0RUM), three PRs in order: `claude/messenger-security`,
-  `claude/messenger-reliability`, `claude/messenger-moderation`. Files: `src/components/messenger/*`, `src/components/battle/Arena.tsx`,
-  `src/components/welcome/GuestBattle.tsx`, `src/routes/_authenticated/messenger.tsx`, `src/lib/community.functions.ts`, `src/lib/og-chat*`.
 - Pocket Claude (GPD4) · **2026-12-27** · **Edge functions still to deploy** after #698: song-url, lyric-video (a link is only made for a
   song's own file; the site already checks).
 - Boss's Claude · **started 2026-12-25** · Leaving Lovable: the whole site onto Cloudflare + the hub, jobs onto the Intel
@@ -174,7 +171,7 @@ not built yet; the newest hand-over goes first. Formerly "Planned". -->
 
 ## Where things stand (handover)
 
-- **Messenger rework (2026-12-29):** three branches, each built on the one before, to merge in this order: `claude/messenger-security`, `claude/messenger-reliability`, `claude/messenger-moderation`. Checked on the PC (types, tests, build, on-screen preview with a made-up member); not merged or published. `20261229120000_forum_lock.sql` is not on the live database: it needs the Boss's yes, and the site works with or without it. Not tried against the real server yet: sending in the room, removing one line.
+- **Messenger rework (2026-12-29):** #703, #704, #705, each built on the one before, to merge in that order. Checked on the PC (types, tests, build, on-screen preview with a made-up member); not merged or published. `20261229120000_forum_lock.sql` is not on the live database: it needs the Boss's yes, and the site works with or without it. Not tried against the real server yet: sending in the room, removing one line.
 - **#681 · Offline Intel review**. Five synthetic checks passed including a read-only local SQLite fixture. Historical backup only. The broader strategy-side filter raised the win percentage but worsened expectancy and profit factor. No runtime, copier or PC deployment change. Awaiting independent Intel evidence.
 - **#695, CODEX-1** is merged; refund_once.sql awaits the owner. Move MusicDesk unlocking to an authorized server action before considering the draft song grants.
 
@@ -470,6 +467,7 @@ merged work, not open work.
 
 ## Log
 
+- **2026-12-29 · #703, #704, #705** · Messenger rework. #703: only the site posts to the 0G F0RUM, 18+ read it, email names hidden, chat limits (migration `20261229120000_forum_lock`, hub 14, waiting for the Boss's yes). #704: Ask OG B0T answers survive leaving the chat, Stop and Try again, forum lines show at once. #705: the 0G F0RUM is just the Battle Zone, full screen; staff can remove one message; start screen keeps the saved choice; unused code out. Left: merge, publish, then try real sending and removing one message on the live site.
 - **2026-12-29 · #681** · Offline signal review tools (`tools/signal-review`), read-only and not used by the site or the signal engine. The checks file is now `replay.check.mjs`: the old `.test.mjs` name made vitest pick up a `node:test` file and fail the SEO check. The filter stays rejected and off. Still open: broker times for the eight losses, the 6 extra practice rows, and the bid/mid candle point (see the #681 items in the to-do list).
 - **2026-12-28 · Pocket Claude (GPD4) · branch `claude/bot-hub`, merged straight in** · Bots page `/bots`: every bot, backup and restore, bot admins by Telegram number. Closed: @name alone linking the Boss. No migration. Left: the Boss confirms @faiyaz196's number, then adds it on the page. Plan: `docs/bot-hub-plan.md`.
 
