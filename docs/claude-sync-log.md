@@ -7,6 +7,10 @@ add to it before merging. See `CLAUDE.md` for the routine.
 
 <!-- One line per open task: who · branch · what · files it touches -->
 
+- Intel Claude · **2026-12-29** · `claude/pro-ending-reminders` · PRO ending reminders to the member and the Boss, plans that won't renew
+  included; a later date set by the Boss survives the plan running out. `pro-ending*.ts`, `stripe-events.server.ts`,
+  `sports-guide-reminders.ts`. Types and all tests pass; not built. Waits for the Boss's yes to go live.
+
 
 
 
