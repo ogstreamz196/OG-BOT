@@ -23,7 +23,7 @@ type Props = {
 };
 
 /**
- * Always the first thing people see (the owner, 2026-12-28): a friendly "Ask me anything" with a few ideas to tap. The question
+ * The first thing people see when they go private (the owner, 2026-12-28): a friendly "Ask me anything" with a few ideas to tap. The question
  * goes to Ask OG B0T, the private chat.
  */
 export function MessengerWelcomeDialog({
