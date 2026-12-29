@@ -135,17 +135,16 @@ export async function moveDaySpend(
     if (amount > 0 && !room.ok) return "full";
     // A new day has started since: nothing to give back.
     if (amount < 0 && day?.day !== today) return "ok";
-    const row = {
-      value: JSON.stringify({ day: today, spent: Math.max(0, room.spent + amount) }),
-      updated_at: new Date().toISOString(),
-    };
+    const value = JSON.stringify({ day: today, spent: Math.max(0, room.spent + amount) });
     if (before === undefined) {
-      const made = await admin.from("site_content").insert({ key, ...row });
+      const made = await admin
+        .from("site_content")
+        .insert({ key, value, updated_at: new Date().toISOString() });
       if (!made.error) return "ok";
     } else {
       const { data: won } = await admin
         .from("site_content")
-        .update(row)
+        .update({ value, updated_at: new Date().toISOString() })
         .eq("key", key)
         .eq("value", before)
         .select("key");
