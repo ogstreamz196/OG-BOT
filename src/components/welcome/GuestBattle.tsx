@@ -258,9 +258,8 @@ export function GuestBattle({ onNeedAccount }: { onNeedAccount: () => void }) {
           {isLoading || !guestId || messages.length === 0 ? (
             <ArenaEmpty loading={isLoading || !guestId} />
           ) : (
-            messages.map((m, i) => {
+            messages.map((m) => {
               const isBot = m.role === "bot";
-              const prev = messages[i - 1];
               return (
                 <ArenaMessage
                   key={m.id}
@@ -272,8 +271,8 @@ export function GuestBattle({ onNeedAccount }: { onNeedAccount: () => void }) {
                   vip={!isBot && m.vip}
                   vipId={m.vip_id}
                   realOg={!isBot && !!m.real_og}
-                  scoreTenths={isBot && prev?.role === "user" ? prev.score_tenths : null}
-                  heat={isBot && prev?.role === "user" ? heatTier(prev.score_tenths) : null}
+                  scoreTenths={isBot ? null : m.score_tenths}
+                  heat={isBot ? null : heatTier(m.score_tenths)}
                   menu={
                     !m.mine && !isBot ? (
                       <DropdownMenu>

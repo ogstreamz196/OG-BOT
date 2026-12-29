@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { BATTLE_PAGE, insertInOrder, keepOlderPages } from "./battle-feed";
+import {
+  addSending,
+  BATTLE_PAGE,
+  insertInOrder,
+  keepOlderPages,
+  keepSending,
+  landLine,
+  SENDING,
+} from "./battle-feed";
 
 const line = (n: number) => ({
   id: `m${n}`,
@@ -27,5 +35,31 @@ describe("keepOlderPages", () => {
   it("drops the cache once the history was cleared or fits on one page", () => {
     expect(keepOlderPages([], range(0, 20))).toEqual([]);
     expect(keepOlderPages([line(30)], range(0, 20))).toEqual([line(30)]);
+  });
+});
+
+describe("a line on its way", () => {
+  const said = (n: number, content: string, user_id: string | null = "me") => ({
+    ...line(n),
+    content,
+    user_id,
+  });
+  const mine = { ...said(0, "take that"), id: `${SENDING}1` };
+
+  it("shows last at once and is swapped for the saved one, never doubled", () => {
+    const shown = addSending([said(5, "hi", "them")], mine, Date.parse(line(3).created_at));
+    expect(shown.map((l) => l.content)).toEqual(["hi", "take that"]);
+    const landed = landLine(shown, said(6, "take that"));
+    expect(landed.map((l) => l.id)).toEqual(["m5", "m6"]);
+    expect(landLine(landed, said(6, "take that"))).toBe(landed);
+  });
+  it("isn't swapped for someone else saying the same", () => {
+    const shown = addSending([], mine, Date.parse(line(3).created_at));
+    expect(landLine(shown, said(4, "take that", "them"))).toHaveLength(2);
+  });
+  it("survives a refetch until it's in it", () => {
+    const shown = addSending([said(1, "hi", "them")], mine, Date.parse(line(3).created_at));
+    expect(keepSending([said(1, "hi", "them")], shown)).toHaveLength(2);
+    expect(keepSending([said(1, "hi", "them"), said(4, "take that")], shown)).toHaveLength(2);
   });
 });

@@ -35,10 +35,18 @@ export const Route = createFileRoute("/api/og-chat")({
         }
 
         const encoder = new TextEncoder();
+        // They pressed Stop or left: finish quietly instead of writing to a closed stream.
+        let gone = false;
         const stream = new ReadableStream<Uint8Array>({
           async start(controller) {
-            const send = (obj: unknown) =>
-              controller.enqueue(encoder.encode(`${JSON.stringify(obj)}\n`));
+            const send = (obj: unknown) => {
+              if (gone) return;
+              try {
+                controller.enqueue(encoder.encode(`${JSON.stringify(obj)}\n`));
+              } catch {
+                gone = true;
+              }
+            };
             try {
               const { runOgChat } = await import("@/lib/og-chat.server");
               const reply = await runOgChat(input, { userId }, (d) => send({ t: "delta", d }));
@@ -46,8 +54,11 @@ export const Route = createFileRoute("/api/og-chat")({
             } catch (e) {
               send({ t: "error", message: (e as Error).message || "OG B0T couldn't respond" });
             } finally {
-              controller.close();
+              if (!gone) controller.close();
             }
+          },
+          cancel() {
+            gone = true;
           },
         });
         return new Response(stream, {

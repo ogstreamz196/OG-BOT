@@ -16,6 +16,7 @@ export async function streamOgChat(
     sitePersona?: boolean;
   },
   onDelta: (delta: string) => void,
+  signal?: AbortSignal,
 ): Promise<ChatReply> {
   const { data } = await supabase.auth.getSession();
   const token = data.session?.access_token;
@@ -26,8 +27,10 @@ export async function streamOgChat(
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
       body: JSON.stringify(input),
+      signal,
     });
-  } catch {
+  } catch (e) {
+    if (signal?.aborted) throw e;
     throw new StreamUnavailable("network");
   }
   if (res.status === 400) throw new Error((await res.text().catch(() => "")) || "Bad request");
