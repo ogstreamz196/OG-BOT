@@ -6,6 +6,7 @@ add to it before merging. See `CLAUDE.md` for the routine.
 ## In progress
 
 <!-- One line per open task: who · branch · what · files it touches -->
+- Intel PC Claude · `pc/practice-bid-candles` · **2026-12-29** · Shadow and practice trades: MT5 candles are bid prices but were judged as mid, so buys filled and stopped half a spread early. Fixed in `followShadows` only; `brokerLevels` and live trade tracking are unchanged. **Not for merging without the Boss's yes**: shadow results feed the learning, so new results aren't comparable with earlier ones. Files: `src/lib/signal-shadows.server.ts`, `src/lib/signal-shadows.test.ts`.
 
 
 

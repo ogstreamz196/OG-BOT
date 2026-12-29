@@ -235,13 +235,17 @@ export async function followShadows(admin: Admin, now = Date.now()): Promise<str
     const { candles } = await import("./trade-signal-context.server");
     const { detectTradeIntent } = await import("./trade-signal");
     const { shiftCandles } = await import("./trade-signal-extras");
+    const { BROKER_SOURCE } = await import("./broker-candles.server");
     const byMarket = new Map<string, ShadowRow[]>();
     for (const r of rows) byMarket.set(r.market, [...(byMarket.get(r.market) ?? []), r]);
     let closed = 0;
     for (const [market, group] of byMarket) {
       const inst = detectTradeIntent(`${market} signal 5m`);
       if (!inst) continue;
-      const { data: raw } = await candles(inst, "1m").catch(() => ({ data: [] }));
+      const { data: raw, source } = await candles(inst, "1m").catch(() => ({
+        data: [],
+        source: "",
+      }));
       const done = raw.filter((c) => c.t + MINUTE <= now);
       // A market with no measured spread yet (a practice market on the PC): Vantage's spread right now.
       const liveSpread =
@@ -249,13 +253,15 @@ export async function followShadows(admin: Admin, now = Date.now()): Promise<str
           ? ((await bq.brokerQuote(market).catch(() => null))?.spread ?? 0)
           : 0;
       for (const row of group) {
-        const bars = shiftCandles(done, Number(row.offset) || 0);
+        // Judged on Vantage's bid and ask, like live trades.
+        const half = (bq.typicalSpread(spreads, market, now) ?? liveSpread) / 2;
+        // MT5 draws its candles on the bid; brokerLevels works on the mid, half a spread higher.
+        const toMid = source === BROKER_SOURCE ? half : 0;
+        const bars = shiftCandles(done, (Number(row.offset) || 0) + toMid);
         const from = Math.floor(Date.parse(row.created_at) / MINUTE) * MINUTE + MINUTE;
         const seen = row.last_candle_at ? Date.parse(row.last_candle_at) : -Infinity;
         const fresh = bars.filter((c) => c.t >= from && c.t > seen);
         const tp = Number(row.tp);
-        // Judged on Vantage's bid and ask, like live trades.
-        const half = (bq.typicalSpread(spreads, market, now) ?? liveSpread) / 2;
         const res = advanceSignal(
           brokerLevels(
             {
