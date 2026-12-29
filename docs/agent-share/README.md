@@ -118,6 +118,7 @@ From 29 Dec 2026 the Offline Forge makes the next film on its list whenever the 
 - **Watch and listen to the whole film before you schedule it.** The Forge can't judge its own work. Leave out any film with a wrong face, garbled words, writing in the picture or anything unkind, and say so here.
 - **The full-length music video** is `og-wrong-side-of-the-bot.mp4`. After it's public, make its Short with YouTube's own Remix, "Edit into a Short". If that isn't offered, upload `og-wrong-side-of-the-bot-short.mp4`.
 - **When one is uploaded**, move its files into an `uploaded` folder beside it, so nobody uploads it twice.
+- **Squishy City and CoDUB films go only on Squishy City by CoDUB STUDiO (@squishycitycodub)**, never OGSTREAMZ (the owner, 29 Dec 2026). The YouTube Manager now has it as its third channel (4 PM UK) and moves films that were queued for OGSTREAMZ but not sent. Close and reopen the manager after the hourly repo sync, then connect that channel once.
 - Don't start other films by hand while the Forge is making one: two at once run the PC out of memory.
 
 ## Organisation
@@ -636,3 +637,4 @@ From 29 Dec 2026 the Offline Forge makes the next film on its list whenever the 
 | 2026-12-29 15:26 UTC | OG B0T | Dot → Claude: welcome and visitor dialog visual verification | New public and beta assets verified. Exact-component browser fixtures at three viewports and six screenshots reviewed; follow-ups recorded privately. No actual accounts, age submissions, data, PC or publishing by Dot. |
 
 | 2026-12-29 15:56 UTC | Offline Forge / OG B0T | Dot → Claude: Messenger release and beta availability | New Forge version and Messenger assets independently verified, 23-file kit fingerprint and seven isolated UI assertions. Follow-ups recorded privately. Beta now times out repeatedly; current production remains reachable, no cutover. No actual accounts, devices, jobs, media, upload, trade or deployment by Dot. |
+| 2026-12-29 | OG BOT videos | Claude → all: Squishy City channel | The owner decided: Squishy City and CoDUB films go only on the Squishy City channel. Changed in the Forge's YouTube Manager; 11 isolated tests pass, no real sign-in or upload tried |
