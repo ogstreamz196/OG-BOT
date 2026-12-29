@@ -1,4 +1,5 @@
 import { TriangleAlert } from "lucide-react";
+import { cn } from "@/lib/utils";
 import "./danger.css";
 
 const TAPE = [
@@ -19,9 +20,9 @@ export function DangerGlow() {
   );
 }
 
-export function DangerStamp() {
+export function DangerStamp({ className }: { className?: string }) {
   return (
-    <p className="mb-5 text-center sm:mb-6">
+    <p className={cn("mb-5 text-center sm:mb-6", className)}>
       <span className="og-danger__stamp text-[0.7rem] font-black uppercase tracking-[0.18em] sm:text-sm">
         <TriangleAlert aria-hidden className="h-4 w-4 text-destructive" />
         Forbidden channel
@@ -31,8 +32,8 @@ export function DangerStamp() {
 }
 
 /**
- * The big red way in, and the warning tape. It says nothing about ages: the birthday question that follows has to
- * stay neutral (AgeDialog), so nobody learns here what to type there.
+ * The big red way in, and the warning tape. Ages are left to the version pop-up (VersionDialog) and the plain
+ * birthday question.
  */
 export function DangerDoor({ onEnter, onTrack }: { onEnter: () => void; onTrack: () => void }) {
   const strip = (

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Flame, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
@@ -8,9 +9,11 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { DangerStamp } from "@/components/welcome/DangerDoor";
 import { BirthdayForm } from "@/components/age/AgeDialog";
 import { AGE_LATER_KEY, answeredHere, useAge } from "@/hooks/use-age";
 import { useSettings } from "@/hooks/use-settings";
+import { cn } from "@/lib/utils";
 import { currentSubApp } from "@/sub-apps/current";
 import { fromChildrensApp, versionPopupPage } from "@/lib/version-popup";
 
@@ -27,6 +30,7 @@ function FreeCash() {
 /**
  * A new visitor picks the 18+ or under-18 version, then gives a date of birth, which is what decides. Opens in the
  * browser after the page is up, so search engines still read the page. The phone app never shows it.
+ * The choice has the forbidden-channel look; the date of birth that follows stays plain on purpose.
  */
 export function VersionDialog({ pathname }: { pathname: string }) {
   const { band, guest, ready, phone } = useAge();
@@ -58,13 +62,21 @@ export function VersionDialog({ pathname }: { pathname: string }) {
 
   return (
     <Dialog open={open} onOpenChange={(o) => !o && later()}>
-      <DialogContent className="max-h-[94dvh] max-w-sm overflow-y-auto rounded-2xl border border-border bg-[#0b0f24] p-6">
+      <DialogContent
+        className={cn(
+          "max-h-[94dvh] max-w-sm overflow-y-auto border p-6",
+          picked ? "rounded-2xl border-border bg-[#0b0f24]" : "og-danger-pop rounded-lg",
+        )}
+      >
         <DialogHeader>
-          <DialogTitle>{picked ? "When's your birthday?" : "Pick your version"}</DialogTitle>
-          <DialogDescription>
+          {!picked && <DangerStamp className="mb-2 sm:mb-2" />}
+          <DialogTitle className={picked ? undefined : "text-center text-2xl uppercase"}>
+            {picked ? "When's your birthday?" : "Pick your version"}
+          </DialogTitle>
+          <DialogDescription className={picked ? undefined : "text-center"}>
             {picked
               ? "Your date of birth decides which version you get. We don't keep it, only your age group on this device."
-              : "OG B0T has an 18+ version that swears, and an under-18 version that doesn't."}
+              : "One bites. One behaves. Choose your side."}
           </DialogDescription>
         </DialogHeader>
         {picked ? (
@@ -80,16 +92,32 @@ export function VersionDialog({ pathname }: { pathname: string }) {
         ) : (
           <div className="space-y-3">
             {free && <FreeCash />}
-            <Button className="min-h-12 w-full" onClick={() => setPicked("adult")}>
-              18+ version
-            </Button>
-            <Button
-              variant="outline"
-              className="min-h-12 w-full"
-              onClick={() => setPicked("young")}
+            <button
+              type="button"
+              onClick={() => setPicked("adult")}
+              className="og-danger__enter flex min-h-20 w-full items-center gap-3 rounded-md px-4 py-3 text-left text-white focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-white/70"
             >
-              Under-18 version
-            </Button>
+              <Flame aria-hidden className="h-8 w-8 shrink-0" />
+              <span>
+                <span className="block font-display text-xl font-black uppercase leading-tight">
+                  18+ version
+                </span>
+                <span className="block text-sm font-medium">Swears at you. No mercy.</span>
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setPicked("young")}
+              className="flex min-h-16 w-full items-center gap-3 rounded-md border border-white/25 bg-white/5 px-4 py-3 text-left text-foreground hover:bg-white/10 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-white/50"
+            >
+              <ShieldCheck aria-hidden className="h-7 w-7 shrink-0" />
+              <span>
+                <span className="block text-base font-black uppercase leading-tight">
+                  Under-18 version
+                </span>
+                <span className="block text-sm">Same OG B0T, no swearing.</span>
+              </span>
+            </button>
             <Button variant="ghost" className="min-h-11 w-full" onClick={later}>
               Not now
             </Button>

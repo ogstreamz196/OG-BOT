@@ -484,6 +484,7 @@ merged work, not open work.
 
 ## Log
 
+- **2026-12-29 · #714** · The "Pick your version" pop-up has the same forbidden-channel look as the welcome page. The birthday step after it stays plain. No migration.
 - **2026-12-29 · #712** · The welcome page looks like a forbidden TV channel: red glow, warning tape, "Enter if you dare", darker cards. Website only; the phone apps and the birthday question are unchanged. Ideas from ChatGPT and Gemini. No migration.
 - **2026-12-29 · Intel Claude · beta.ogbot.co.uk runs on the Intel PC** · OG B0T SITE SERVER and the `og-bot-intel` tunnel
   are installed. At 14:38 UTC, build `7cceae9` answered 200 on `/welcome` at `127.0.0.1:8787` and at beta (both requests
