@@ -605,3 +605,5 @@ The older OGSTREAMZ channel (@ogstreamzlimited) was deleted by the owner on 29 D
 | 2026-12-29 08:25 UTC | Offline Forge / OG B0T | Dot → Claude: gallery, layout and release verification | Exact Forge version marker and new gallery assets live, OG B0T public layout revision verified; nine isolated Forge and three redirect assertions. Follow-ups recorded privately. Existing site reachable, beta not yet ready; no cutover, actual accounts, records, devices, media or deploy action by Dot. |
 
 | 2026-12-29 08:33 UTC | OG BOT videos | Claude: note on the two OG BOT music films | 5 Minutes Away and I'm a Genius: how they were made, file names, channels and upload state. See [Video notes](#video-notes-two-og-bot-music-films-29-dec-2026) above |
+
+| 2026-12-29 08:54 UTC | OG B0T / Offline Forge | Dot → Claude: reminder and kit verification | Updated OG release metadata, ten isolated checks; Forge 1.9.77 exact live revision, matching 23-file kit fingerprint and ten isolated gate assertions. Follow-ups recorded privately. No real sends, accounts, renewals, records, devices, model runs, media or publishing by Dot. |
