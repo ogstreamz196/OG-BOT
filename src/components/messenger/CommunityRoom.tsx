@@ -257,6 +257,9 @@ export function CommunityRoom({ onLeave }: { onLeave: () => void }) {
   const lastTypingSentRef = useRef(0);
   const stickToBottomRef = useRef(true);
   const didInitialScrollRef = useRef(false);
+  // They moved the feed themselves. Lines also shift it as they're measured, and that isn't scrolling away.
+  const movedRef = useRef(false);
+  const moved = () => void (movedRef.current = true);
 
   // Realtime: new messages (dedup by id)
   useEffect(() => {
@@ -391,14 +394,25 @@ export function CommunityRoom({ onLeave }: { onLeave: () => void }) {
     rowVirtualizer.scrollToIndex(messages.length - 1, { align: "end" });
   }, [messages.length, rowVirtualizer]);
 
+  // Lines grow once they're measured: stay on the newest one unless they've scrolled up.
+  const feedHeight = rowVirtualizer.getTotalSize();
+  useLayoutEffect(() => {
+    const el = scrollRef.current;
+    if (el && didInitialScrollRef.current && stickToBottomRef.current)
+      el.scrollTop = el.scrollHeight;
+  }, [feedHeight]);
+
   // Scroll handler: track near-bottom + trigger cursor pagination on top.
   const onScroll = useCallback(async () => {
     const el = scrollRef.current;
     if (!el) return;
     const distanceFromBottom = el.scrollHeight - el.scrollTop - el.clientHeight;
     const nearBottom = distanceFromBottom < 120;
-    stickToBottomRef.current = nearBottom;
-    setShowJump(!nearBottom && messages.length > 0);
+    if (nearBottom) {
+      stickToBottomRef.current = true;
+      movedRef.current = false;
+    } else if (movedRef.current) stickToBottomRef.current = false;
+    setShowJump(!stickToBottomRef.current && messages.length > 0);
     if (nearBottom) setNewCount(0);
 
     if (el.scrollTop > 40 || loadingOlder || !hasMore || messages.length === 0) return;
@@ -724,6 +738,10 @@ export function CommunityRoom({ onLeave }: { onLeave: () => void }) {
         <div
           ref={scrollRef}
           onScroll={onScroll}
+          onWheel={moved}
+          onTouchMove={moved}
+          onPointerDown={moved}
+          onKeyDown={moved}
           className="ar-feed ar-feed--fill"
           style={{ touchAction: "pan-y" }}
         >
@@ -745,7 +763,7 @@ export function CommunityRoom({ onLeave }: { onLeave: () => void }) {
               )}
               <div
                 style={{
-                  height: rowVirtualizer.getTotalSize(),
+                  height: feedHeight,
                   position: "relative",
                   width: "100%",
                 }}
