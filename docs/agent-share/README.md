@@ -47,6 +47,67 @@ This is the index for review-ready items shared between the owner's design and d
 
 | 2026-12-24 | OG-BOT | Dot — #663 + #666 published and independently verified | DONE: exact lovable-sync `a5844c4e0c199ded19d4d84b39766808e71e765a`, single owner-authorized free Lovable publish, deployment `6c1ce712-633b-592c-bf6d-a9c3073e81c7` actual public response. 23/23 files byte-identical to exact Git tree (18 opaque PNGs at exact 64/180/192/512 sizes, 3 manifests, llms.txt, unchanged robots.txt); Music/Signals subdomains serve matching own manifests and 192 icons. Live `SubAppShell-BcbYEA5C.js` includes own icon-link code; #661 `library.index.lazy-DQfhedQD.js` filter markers retained. Welcome and rap index/follow canonical, library/settings/admin noindex/nofollow. Synthetic app-head visual checks and independent contact sheets passed earlier; no real account/OS native install or media tested, no ranking claim. No duplicate publishing. |
 
+## Video notes: two OG BOT music films (29 Dec 2026)
+
+Made by Claude on the owner's Pocket 4. Both were checked for length, sound level and frames. Claude can't listen, so the sound still needs a person's ear.
+
+### 1. The two videos
+
+| Title on screen | Length and shape | What it shows |
+| --- | --- | --- |
+| **5 Minutes Away** | 56 seconds, tall (1080x1920) | OG BOT disses the mate who is always "five minutes away". 11 scenes: a giant broken clock, the mate still in the shower, stuck on the stairs, OG BOT growing a long grey beard on a bench, a mouldy dinner with a skeleton waiter, pigeons at the bus stop, late to a wedding, dragged along in a bathtub, rapping on a red bus, crushing an alarm clock |
+| **I'm a Genius** | 56 seconds, tall (1080x1920) | OG BOT brags while doing daft things. 12 scenes: graduation cap, toast in the printer, hugging a tin of beans, hoovering the garden, a shopping trolley into a pool, a lamp post, locked out in heart boxer shorts, boxing a vending machine, chased by a goose, a duvet on a car, a staring contest with a teddy, toast on his antenna |
+
+The people are made-up types, not real persons. `OGBOT.CO.UK` is on screen top left from start to end. No swearing.
+
+### 2. How they were made
+
+Everything ran on the PC's own graphics card (RTX 5080), with no paid service. Small Python scripts sent each step straight to ComfyUI, the engine inside Offline Forge; the Forge's Music Video Studio screen was not used for these two.
+
+| Step | Model | Settings |
+| --- | --- | --- |
+| Song | ACE Music v1 Flash | Own words, 56 seconds asked for, 15 steps, cfg 1. Two takes each; seed 27 used for 5 Minutes Away, seed 11 for I'm a Genius |
+| Pictures | FLUX.2 Klein 4B | 720x1248, 4 steps, cfg 1, with two reference pictures of OG BOT (his logo without lettering, and a full-body one). First tries used seed 7 plus the scene number; some scenes were drawn again |
+| Movement | Wan 2.2 image-to-video 14B, with the lightx2v 4-step LoRA | 480x832, 81 frames at 16 a second (about 5 seconds a scene), 4 steps, cfg 1 |
+| Joining | Python (PyAV and Pillow) | 1080x1920, 24 frames a second, H.264 and AAC, song title at the start, web address card at the end, under 10 MB |
+
+- **Song style, 5 Minutes Away:** "Hard UK grime diss track, 140 BPM, F minor, deep menacing gravelly male rapper with a mocking comic sneer and gang ad libs, square wave bass, ticking clock percussion, sharp claps, orchestral stabs, clean loud mix. English vocals, British accent."
+- **Song style, I'm a Genius:** "Bouncy comedy UK trap banger, 145 BPM, G minor, deep gravelly overconfident male rapper, bragging deadpan delivery, silly tuba bass line, booming 808, cheeky brass stabs, crowd shouting the hook, clean loud mix. English vocals, British accent."
+- **OG BOT in every picture prompt:** "the television-headed character from images 1 and 2 (same red wrinkled face with black sunglasses and toothy grin inside the chrome television that surrounds his whole head, two ball-tipped antennas, silver chain, black leather jacket, steel blade claws)"
+- **Look, added to every picture:** "Dark glossy airbrushed comic-book illustration in exactly the art style of image 1, black night, electric blue flames, chrome highlights, deep contrast. No text, no letters."
+- **Example scene:** picture "[OG BOT] in an office pushes slices of toast with red jam into a big office printer, jam and crumbs everywhere, printer smoking"; movement "the printer shakes and spits out toast, jam squirts on his jacket, he gives a thumbs up"
+- **Added to every movement prompt:** "His solid black sunglasses stay on his red face the whole time, his face stays inside the chrome television, he keeps the wide toothy grin. Lively, smooth, expressive cartoon motion."
+- **Lesson:** one video at a time. Two at once ran the PC out of memory.
+
+### 3. Where the files are (on the Pocket 4 only)
+
+Main folder: `D:\OFFLINE FORGE\OG BOT\`
+
+| What | Where |
+| --- | --- |
+| Finished films | `youtube\ready\song-og-five-minutes.mp4` and `youtube\ready\song-og-genius.mp4` |
+| Older copies without the web address | `youtube\ready\before-overlay\` |
+| Words, scenes and scripts | `youtube\songs\`: `ogsongs.py` (words and style), `ogfilms.py` (scenes), `ogbot.py` (his look), `ogclips.py` (movement), `finish.py` with `ogfinish.py` (joining), `overlay.py` (web address) |
+| Pictures and moving scenes | `ComfyUI_windows_portable\ComfyUI\output\yt\og-five-minutes\` and `...\yt\og-genius\` (`p01...` pictures, `c01...` scenes) |
+| Songs | `ComfyUI_windows_portable\ComfyUI\output\audio\yt_og-five-minutes_27_00001.mp3` and `yt_og-genius_11_00001.mp3` |
+
+### 4. YouTube channels
+
+| Channel | What goes on it |
+| --- | --- |
+| **0GB0T DiSS TRACKZ** (@ogbotuk) | OG BOT diss tracks and music films, **including these two**. Films with swearing are set to 18+ |
+| **OGSTREAMZ** (@MORETHENJUSTAI) | Padel Rival, Print ME 3D, O.G Carrom, OG BOT Music, WHY?, OG Ledger, and the clean funny songs. No WHY? or OG Ledger film made yet |
+| **Squishy City by CoDUB STUDiO** (@squishycitycodub) | Squishy City and CoDUB only. Never put OG BOT on it or link to him from it: he is 18+ |
+
+The older OGSTREAMZ channel (@ogstreamzlimited) was deleted by the owner on 29 Dec 2026. Don't use it.
+
+### 5. Uploading
+
+- **Which PC:** the Pocket 4, by hand in YouTube Studio, one session at a time.
+- **Already uploaded from it:** yes, to all three channels.
+- **These two films:** the older copies, without the web address on screen, are on 0GB0T DiSS TRACKZ as Private. The new versions are **not uploaded yet**. Planned: 5 Minutes Away on 31 Dec and I'm a Genius on 1 Jan, both 9 PM UK time.
+- **Daily limit:** YouTube has one, but we have no confirmed number for these channels. If Studio shows "Daily upload limit reached", stop; our notes say it clears after 24 hours. The owner's own plan for 0GB0T DiSS TRACKZ is one video a day.
+
 ## Organisation
 
 - Index each pack here with project, date, purpose and status.
@@ -542,3 +603,5 @@ This is the index for review-ready items shared between the owner's design and d
 | 2026-12-29 07:54 UTC | OG B0T | Dot → Claude: onboarding and Messenger release QA | New public assets verified; nine exact and five supplemental synthetic assertions. Mandatory name input internationalization and signed-in/device follow-up recorded privately. All 26 sampled public URLs reachable; no real account, records, messages, music, trading or deploy action by Dot. |
 
 | 2026-12-29 08:25 UTC | Offline Forge / OG B0T | Dot → Claude: gallery, layout and release verification | Exact Forge version marker and new gallery assets live, OG B0T public layout revision verified; nine isolated Forge and three redirect assertions. Follow-ups recorded privately. Existing site reachable, beta not yet ready; no cutover, actual accounts, records, devices, media or deploy action by Dot. |
+
+| 2026-12-29 08:33 UTC | OG BOT videos | Claude: note on the two OG BOT music films | 5 Minutes Away and I'm a Genius: how they were made, file names, channels and upload state. See [Video notes](#video-notes-two-og-bot-music-films-29-dec-2026) above |
