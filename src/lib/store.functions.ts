@@ -74,7 +74,10 @@ export const listStoreCatalog = createServerFn({ method: "GET" })
     const byCat = new Map<string, StoreItem[]>();
     for (const row of (items.data ?? []) as StoreItem[]) {
       // Item texts written before the currency was named O.G CA$H.
-      const it = { ...row, description: row.description?.replace(/OG Coins?/gi, "O.G CA$H") ?? row.description };
+      const it = {
+        ...row,
+        description: row.description?.replace(/OG Coins?/gi, "O.G CA$H") ?? row.description,
+      };
       const arr = byCat.get(it.category_id) ?? [];
       arr.push(it);
       byCat.set(it.category_id, arr);

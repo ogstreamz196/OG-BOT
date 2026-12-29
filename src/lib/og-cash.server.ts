@@ -106,6 +106,56 @@ export async function cashBalance(admin: Admin, user: unknown) {
     : { ok: true as const, balance };
 }
 
+/**
+ * Add to (or give back from) an app's spend today. The row only changes if it still holds what was read, so two
+ * requests at once can't both use the same room; the loser reads again. Can't be sure = not allowed.
+ */
+export async function moveDaySpend(
+  admin: Admin,
+  app: Pick<AppEntry, "dailyCap"> & { id: string },
+  today: string,
+  amount: number,
+): Promise<"ok" | "full" | "busy"> {
+  const key = `${CASH_DAY_PREFIX}${app.id}`;
+  for (let attempt = 0; attempt < 12; attempt++) {
+    const { data, error } = await admin
+      .from("site_content")
+      .select("value")
+      .eq("key", key)
+      .maybeSingle();
+    if (error) return "busy";
+    const before = (data as { value: string } | null)?.value;
+    let day: { day?: string; spent?: number } | null = null;
+    try {
+      day = JSON.parse(before ?? "null");
+    } catch {
+      day = null;
+    }
+    const room = capRoom(day, today, amount, app.dailyCap);
+    if (amount > 0 && !room.ok) return "full";
+    // A new day has started since: nothing to give back.
+    if (amount < 0 && day?.day !== today) return "ok";
+    const row = {
+      value: JSON.stringify({ day: today, spent: Math.max(0, room.spent + amount) }),
+      updated_at: new Date().toISOString(),
+    };
+    if (before === undefined) {
+      const made = await admin.from("site_content").insert({ key, ...row });
+      if (!made.error) return "ok";
+    } else {
+      const { data: won } = await admin
+        .from("site_content")
+        .update(row)
+        .eq("key", key)
+        .eq("value", before)
+        .select("key");
+      if (won?.length === 1) return "ok";
+    }
+    await new Promise((next) => setTimeout(next, 10 + Math.random() * 40 * (attempt + 1)));
+  }
+  return "busy";
+}
+
 export async function cashSpend(
   admin: Admin,
   app: AppEntry & { id: string },
@@ -132,26 +182,24 @@ export async function cashSpend(
   // The app's daily cap (the Boss has no limit).
   const boss = await isBossUser(admin, userId);
   const today = new Date().toISOString().slice(0, 10);
-  const dayKey = `${CASH_DAY_PREFIX}${app.id}`;
-  let day: { day?: string; spent?: number } | null = null;
-  try {
-    day = JSON.parse((await readValue(admin, dayKey)) ?? "null");
-  } catch {
-    day = null;
+  if (boss !== true) {
+    // The day's room is taken before the O.G CA$H, so requests at the same moment can't share it.
+    const held = await moveDaySpend(admin, app, today, amount);
+    if (held !== "ok")
+      return { ok: false as const, reason: held === "full" ? "app_daily_cap" : "failed" };
   }
-  const room = capRoom(day, today, amount, app.dailyCap);
-  if (boss !== true && !room.ok) return { ok: false as const, reason: "app_daily_cap" };
   const { data: balance, error } = await admin.rpc("deduct_coins", {
     p_user: userId,
     p_amount: amount,
     p_reference: reference,
   });
-  if (error)
+  if (error) {
+    if (boss !== true) await moveDaySpend(admin, app, today, -amount);
     return {
       ok: false as const,
       reason: /insufficient/i.test(error.message ?? "") ? "not_enough" : "failed",
     };
-  if (boss !== true) await writeValue(admin, dayKey, { day: today, spent: room.spent + amount });
+  }
   return { ok: true as const, charged: true, balance: Number(balance) };
 }
 

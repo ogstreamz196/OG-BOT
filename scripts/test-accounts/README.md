@@ -23,3 +23,5 @@ Each address keeps its own sign-in, so all five can be open together.
 - Nothing real can happen: no Telegram, Stripe or AI keys are loaded. So real payments, songs and bot replies can't be
   tried here, and the database starts empty.
 - Running it rewrites `src/routeTree.gen.ts`: `git checkout -- src/routeTree.gen.ts` before committing.
+- O.G CA$H end to end (mint, spend, same order twice, too little, refund twice, wrong key, receipt twice, daily limit):
+  `node node_modules/vitest/vitest.mjs run --config scripts/test-accounts/vitest.cash-check.mjs`. It takes back what it mints.

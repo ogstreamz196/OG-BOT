@@ -481,6 +481,7 @@ merged work, not open work.
 
 ## Log
 
+- **2026-12-29 · Intel Claude · `claude/cash-day-limit`, merged straight in** · O.G CA$H for other apps: the daily limit now holds when requests arrive together (each spend takes its room before the O.G CA$H), and `scripts/test-accounts/cash-check.mjs` tries the whole thing end to end on the PC's private database. Card payments: the return page and Stripe's events file a payment the same way, and an ended PRO plan's old receipt no longer counts (`stripe-session.server.ts`). No migration.
 - **2026-12-29 · Intel Claude · `claude/pro-ending-reminders`, merged straight in** · PRO ending reminders on Telegram: the member and the Boss, weekly in the last month plus the last day, plans that won't renew included. A later date set by the Boss survives the plan running out. Three older yearly plans in Stripe were missing `metadata.app = og_bot`, so the hub filed their events as "unknown"; labelled with the Boss's yes, and the site handled them. No migration.
 
 ### 2026-12-29 · Boss's Claude · #711 OG B0T's data copied from Lovable to the hub
