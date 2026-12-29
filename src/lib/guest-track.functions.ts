@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { type StripeEnv, createStripeClient, getStripeErrorMessage } from "@/lib/stripe.server";
+import { siteStripeEnv } from "@/lib/stripe-session.server";
 import { songIsNasheed, trackCardQuantity } from "@/lib/nasheed";
 import { dbSchema } from "@/integrations/supabase/db-schema";
 
@@ -26,7 +27,7 @@ export const createGuestTrackCheckout = createServerFn({ method: "POST" })
       .object({
         songId: z.string().uuid(),
         returnUrl: z.string().url().max(2048),
-        environment: z.enum(["sandbox", "live"]),
+        environment: z.enum(["sandbox", "live"]).transform(siteStripeEnv),
       })
       .parse(d),
   )

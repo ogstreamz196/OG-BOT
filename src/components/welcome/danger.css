@@ -1,0 +1,137 @@
+/* The website's front door as a forbidden TV channel (the Boss, 2026-12-29: "make it look risky so adults get
+   excited to enter", nothing sexual). Scoped under .og-danger, which the phone apps never get. Text stays white,
+   silver, gold or red. Nothing flashes, and everything stands still with reduced motion. */
+.og-danger {
+  isolation: isolate;
+}
+
+/* Red heat behind the mascot, breathing slowly. */
+.og-danger__heat {
+  position: absolute;
+  inset: -4rem -20vw auto;
+  height: min(46rem, 120vw);
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse 48% 46% at 50% 38%,
+    oklch(0.55 0.23 26 / 0.5),
+    oklch(0.4 0.18 26 / 0.18) 55%,
+    transparent 76%
+  );
+  animation: og-danger-heat 5s ease-in-out infinite;
+}
+
+/* Old TV lines, and the wallpaper turned down behind them. */
+.og-danger__lines {
+  position: absolute;
+  inset: -4rem -20vw 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    repeating-linear-gradient(to bottom, oklch(1 0 0 / 0.045) 0 1px, transparent 1px 4px),
+    oklch(0.07 0.02 275 / 0.55);
+  -webkit-mask-image: linear-gradient(to bottom, black 40%, transparent 85%);
+  mask-image: linear-gradient(to bottom, black 40%, transparent 85%);
+}
+
+.og-danger__stamp {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.35rem 0.7rem;
+  border: 2px solid var(--color-destructive);
+  border-radius: 0.25rem;
+  background: oklch(0.12 0.05 25 / 0.85);
+  color: var(--color-foreground);
+  transform: rotate(-2deg);
+}
+
+/* Black and yellow warning tape. */
+.og-danger__tape {
+  position: relative;
+  width: 100vw;
+  left: 50%;
+  overflow: hidden;
+  transform: translateX(-50%) rotate(-1.2deg) scale(1.02);
+  border-block: 0.4rem solid;
+  border-image: repeating-linear-gradient(
+      -45deg,
+      oklch(0.84 0.17 88) 0 0.8rem,
+      oklch(0.12 0.01 90) 0.8rem 1.6rem
+    )
+    7;
+  background: oklch(0.1 0.01 60);
+  color: oklch(0.87 0.16 90);
+}
+.og-danger__tape > div {
+  display: flex;
+  width: max-content;
+  animation: og-danger-tape 40s linear infinite;
+}
+
+.og-danger__enter {
+  background: linear-gradient(180deg, oklch(0.6 0.23 26), oklch(0.46 0.2 26));
+  box-shadow:
+    0 0 0 1px oklch(0.75 0.18 28 / 0.7),
+    0 0 2.2rem oklch(0.58 0.23 26 / 0.6),
+    inset 0 1px 0 oklch(1 0 0 / 0.3);
+  transition:
+    box-shadow 0.15s,
+    transform 0.15s;
+}
+.og-danger__enter:hover {
+  box-shadow:
+    0 0 0 2px oklch(0.8 0.17 30),
+    0 0 3.2rem oklch(0.6 0.24 26 / 0.85),
+    inset 0 1px 0 oklch(1 0 0 / 0.3);
+}
+
+/* "Pick your version" (VersionDialog): the same channel, before the plain birthday question. */
+.og-danger-pop {
+  border-color: oklch(0.6 0.22 26 / 0.8);
+  background:
+    repeating-linear-gradient(to bottom, oklch(1 0 0 / 0.04) 0 1px, transparent 1px 4px),
+    radial-gradient(ellipse 90% 60% at 50% 0%, oklch(0.42 0.18 26 / 0.7), transparent 75%),
+    oklch(0.12 0.02 270);
+  box-shadow: 0 0 3.5rem oklch(0.55 0.22 26 / 0.45);
+}
+
+/* Harder cards with a hot edge. */
+.og-danger article {
+  border-radius: 0.6rem;
+  border-color: oklch(0.55 0.2 26 / 0.45);
+  background: linear-gradient(180deg, oklch(0.17 0.045 22 / 0.95), oklch(0.11 0.02 270 / 0.96));
+}
+.og-danger article:hover,
+.og-danger article:focus-within {
+  border-color: oklch(0.65 0.23 26);
+  box-shadow:
+    0 0 0 1px oklch(0.65 0.23 26),
+    0 0 1.6rem oklch(0.55 0.22 26 / 0.45);
+}
+.og-danger article button {
+  border-radius: 0.4rem;
+}
+
+@keyframes og-danger-heat {
+  0%,
+  100% {
+    opacity: 0.7;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.05);
+  }
+}
+@keyframes og-danger-tape {
+  to {
+    transform: translateX(-50%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .og-danger__heat,
+  .og-danger__tape > div {
+    animation: none;
+  }
+}

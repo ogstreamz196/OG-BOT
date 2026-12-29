@@ -25,6 +25,7 @@ import { DisplayPrefsBridge } from "@/hooks/use-display-prefs";
 import { AuraBridge } from "@/hooks/use-aura";
 import { SingleAudioBridge } from "@/components/SingleAudioBridge";
 import { InstallAppPrompt } from "@/components/InstallAppPrompt";
+import { VersionDialog } from "@/components/age/VersionDialog";
 import { UserActivityArchiver } from "@/hooks/use-user-activity-archiver";
 import { PersistentBackgroundMusic } from "@/components/PersistentBackgroundMusic";
 import { TrackUnlockReturnHandler } from "@/components/library/TrackUnlockReturnHandler";
@@ -405,6 +406,7 @@ function RootComponent() {
           <UserActivityArchiver />
           <NativeAppLinkBridge />
           {(subApp && !hasMainShell(subApp)) || pathname === "/live" ? null : <InstallAppPrompt />}
+          {subApp ? null : <VersionDialog pathname={pathname} />}
           {blocked ? null : <Outlet />}
           <TrackReadyNotifier />
           <Toaster position="top-center" offset={72} />

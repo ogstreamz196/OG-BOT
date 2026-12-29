@@ -7,6 +7,13 @@ import {
   getStripeErrorMessage,
 } from "@/lib/stripe.server";
 import {
+  countsOnThisSite,
+  planStillRunning,
+  purchaseReference,
+  sessionEnv,
+  siteStripeEnv,
+} from "@/lib/stripe-session.server";
+import {
   findCoinPackByPriceId,
   findCoinPackByBundleId,
   isVipBundle,
@@ -65,9 +72,7 @@ export const createCoinCheckoutSession = createServerFn({ method: "POST" })
     if (!/^[a-zA-Z0-9_-]+$/.test(data.priceId)) throw new Error("Invalid priceId");
     const pack = findCoinPackByPriceId(data.priceId);
     if (!pack) throw new Error("Unknown O.G CA$H pack");
-    if (data.environment !== "sandbox" && data.environment !== "live") {
-      throw new Error("Invalid environment");
-    }
+    data.environment = siteStripeEnv(data.environment);
     if (!/^https?:\/\//.test(data.returnUrl)) throw new Error("Invalid returnUrl");
     return data;
   })
@@ -179,9 +184,7 @@ export const createVipCheckoutSession = createServerFn({ method: "POST" })
       plan?: "monthly" | "yearly";
       noAutoRenew?: boolean;
     }) => {
-      if (data.environment !== "sandbox" && data.environment !== "live") {
-        throw new Error("Invalid environment");
-      }
+      data.environment = siteStripeEnv(data.environment);
       if (!/^https?:\/\//.test(data.returnUrl)) throw new Error("Invalid returnUrl");
       if (data.plan !== undefined && data.plan !== "monthly" && data.plan !== "yearly") {
         throw new Error("Invalid plan");
@@ -256,9 +259,7 @@ export const createCustomCoinCheckoutSession = createServerFn({ method: "POST" }
         `Units must be between ${CUSTOM_COIN_UNIT.minUnits} and ${CUSTOM_COIN_UNIT.maxUnits}`,
       );
     }
-    if (data.environment !== "sandbox" && data.environment !== "live") {
-      throw new Error("Invalid environment");
-    }
+    data.environment = siteStripeEnv(data.environment);
     if (!/^https?:\/\//.test(data.returnUrl)) throw new Error("Invalid returnUrl");
     return data;
   })
@@ -352,8 +353,7 @@ export const reconcileCoinSession = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .validator((data: { sessionId: string; environment: StripeEnv }) => {
     if (!/^cs_(test|live)_[A-Za-z0-9]+$/.test(data.sessionId)) throw new Error("Invalid sessionId");
-    if (data.environment !== "sandbox" && data.environment !== "live")
-      throw new Error("Invalid environment");
+    data.environment = siteStripeEnv(data.environment);
     return data;
   })
   .handler(async ({ data, context }): Promise<ReconcileResult> => {
@@ -366,6 +366,7 @@ export const reconcileCoinSession = createServerFn({ method: "POST" })
       if (meta.userId !== userId) {
         return { error: "Session does not belong to this user" };
       }
+      if (!countsOnThisSite(session)) return { error: "That was a test payment." };
       if (
         session.status !== "complete" ||
         (session.payment_status &&
@@ -380,6 +381,8 @@ export const reconcileCoinSession = createServerFn({ method: "POST" })
 
       // VIP subscription path
       if (bundleId && isVipBundle(bundleId)) {
+        if (!(await planStillRunning(stripe, session)))
+          return { error: "That PRO plan isn't running any more." };
         const { error } = await supabaseAdmin
           .from("user_roles")
           .upsert({ user_id: userId, role: "vip" }, { onConflict: "user_id,role" });
@@ -414,7 +417,7 @@ export const reconcileCoinSession = createServerFn({ method: "POST" })
       const coins = Number.isFinite(metaCoins) && metaCoins > 0 ? metaCoins : (pack?.coins ?? 0);
       if (!coins || coins <= 0) return { error: "Could not determine O.G CA$H amount" };
 
-      const reference = `stripe:${data.environment}:${session.id}`;
+      const reference = await purchaseReference(supabaseAdmin, session.id, sessionEnv(session));
       const { data: result, error: creditErr } = await (supabaseAdmin as any).rpc(
         "credit_coin_transaction",
         {
@@ -448,9 +451,7 @@ export const createTrackUnlockCheckoutSession = createServerFn({ method: "POST" 
   .middleware([requireSupabaseAuth])
   .validator((data: { songId: string; returnUrl: string; environment: StripeEnv }) => {
     if (!UUID_RE.test(data.songId)) throw new Error("Invalid songId");
-    if (data.environment !== "sandbox" && data.environment !== "live") {
-      throw new Error("Invalid environment");
-    }
+    data.environment = siteStripeEnv(data.environment);
     if (!/^https?:\/\//.test(data.returnUrl)) throw new Error("Invalid returnUrl");
     return data;
   })
@@ -530,8 +531,7 @@ export const reconcileTrackUnlock = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .validator((data: { sessionId: string; environment: StripeEnv }) => {
     if (!/^cs_(test|live)_[A-Za-z0-9]+$/.test(data.sessionId)) throw new Error("Invalid sessionId");
-    if (data.environment !== "sandbox" && data.environment !== "live")
-      throw new Error("Invalid environment");
+    data.environment = siteStripeEnv(data.environment);
     return data;
   })
   .handler(
@@ -549,6 +549,7 @@ export const reconcileTrackUnlock = createServerFn({ method: "POST" })
         const session = await stripe.checkout.sessions.retrieve(data.sessionId);
         const meta = (session.metadata ?? {}) as Record<string, string | undefined>;
         if (meta.userId !== userId) return { error: "Session does not belong to this user" };
+        if (!countsOnThisSite(session)) return { error: "That was a test payment." };
         if (meta.kind !== "track_unlock" || !meta.songId)
           return { error: "Not a track unlock session" };
         if (
@@ -567,7 +568,7 @@ export const reconcileTrackUnlock = createServerFn({ method: "POST" })
         const result = await grantTrackUnlock(
           userId,
           meta.songId,
-          `stripe:${data.environment}:${session.id}`,
+          `stripe:${sessionEnv(session)}:${session.id}`,
           session.amount_total,
         );
         if (!result.ok) return { error: result.error };
@@ -787,8 +788,7 @@ export const getStripeReceiptUrl = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .validator((data: { sessionId: string; environment: StripeEnv }) => {
     if (!/^cs_(test|live)_[A-Za-z0-9]+$/.test(data.sessionId)) throw new Error("Invalid sessionId");
-    if (data.environment !== "sandbox" && data.environment !== "live")
-      throw new Error("Invalid environment");
+    data.environment = siteStripeEnv(data.environment);
     return data;
   })
   .handler(async ({ data, context }): Promise<ReceiptResult> => {
@@ -825,8 +825,7 @@ export const refundCoinPurchase = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .validator((data: { sessionId: string; environment: StripeEnv }) => {
     if (!/^cs_(test|live)_[A-Za-z0-9]+$/.test(data.sessionId)) throw new Error("Invalid sessionId");
-    if (data.environment !== "sandbox" && data.environment !== "live")
-      throw new Error("Invalid environment");
+    data.environment = siteStripeEnv(data.environment);
     return data;
   })
   .handler(async ({ data, context }): Promise<RefundResult> => {
@@ -851,8 +850,6 @@ export const refundCoinPurchase = createServerFn({ method: "POST" })
       if (!pi?.id || !charge) return { error: "No charge to refund" };
 
       const currency = (charge.currency ?? "usd") as string;
-      const reference = `stripe:${data.environment}:${session.id}`;
-
       if (charge.refunded || (charge.amount_refunded ?? 0) >= (charge.amount ?? 0)) {
         return {
           status: "already_refunded",
@@ -873,6 +870,7 @@ export const refundCoinPurchase = createServerFn({ method: "POST" })
       // them have been spent. Doing it after the Stripe refund left a gap in
       // which coins could be spent and the money still refunded.
       const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+      const reference = await purchaseReference(supabaseAdmin, session.id, sessionEnv(session));
       const { data: clawback, error: clawErr } = await (supabaseAdmin as any).rpc(
         "clawback_stripe_purchase",
         {
@@ -922,9 +920,7 @@ type PortalResult = { url: string } | { error: string };
 export const createBillingPortalSession = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .validator((data: { returnUrl: string; environment: StripeEnv }) => {
-    if (data.environment !== "sandbox" && data.environment !== "live") {
-      throw new Error("Invalid environment");
-    }
+    data.environment = siteStripeEnv(data.environment);
     if (!/^https?:\/\//.test(data.returnUrl)) throw new Error("Invalid returnUrl");
     return data;
   })
