@@ -7,9 +7,6 @@ add to it before merging. See `CLAUDE.md` for the routine.
 
 <!-- One line per open task: who · branch · what · files it touches -->
 
-- Intel Claude · **2026-12-29** · `claude/pro-ending-reminders` · PRO ending reminders to the member and the Boss, plans that won't renew
-  included; a later date set by the Boss survives the plan running out. `pro-ending*.ts`, `stripe-events.server.ts`,
-  `sports-guide-reminders.ts`. Types and all tests pass; not built. Waits for the Boss's yes to go live.
 
 
 
@@ -459,6 +456,8 @@ merged work, not open work.
   progress).
 
 ## Log
+
+- **2026-12-29 · Intel Claude · `claude/pro-ending-reminders`, merged straight in** · PRO ending reminders on Telegram: the member and the Boss, weekly in the last month plus the last day, plans that won't renew included. A later date set by the Boss survives the plan running out. Three older yearly plans in Stripe were missing `metadata.app = og_bot`, so the hub filed their events as "unknown"; labelled with the Boss's yes, and the site handled them. No migration.
 
 - **2026-12-28 · Pocket Claude (GPD4) · branch `claude/bot-hub`, merged straight in** · Bots page `/bots`: every bot, backup and restore, bot admins by Telegram number. Closed: @name alone linking the Boss. No migration. Left: the Boss confirms @faiyaz196's number, then adds it on the page. Plan: `docs/bot-hub-plan.md`.
 
