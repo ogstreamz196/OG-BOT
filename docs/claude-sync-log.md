@@ -14,8 +14,8 @@ add to it before merging. See `CLAUDE.md` for the routine.
 
 
 
-- Intel Claude (from GPD4) · **2026-12-29** · `claude/track-to-video` · Track to music video for 5 O.G CA$H with saved consent (OGVID-3 in
-  shared-notes) · insult-video*, forge-videos.server.ts, InsultVideo, VideoOffers, FreshTrackCard, MusicVideosPage, policy.
+- Intel Claude · **2026-12-29** · `claude/track-to-video`, draft #716 · Track to music video for 5 O.G CA$H (OGVID-3 in shared-notes). Written and
+  tested. **Don't merge or publish** until the Forge's `ogbot` look exists, GPD4 has made one real order and the Boss says yes.
 - Pocket Claude (GPD4) · **2026-12-27** · **Edge functions still to deploy** after #698: song-url, lyric-video (a link is only made for a
   song's own file; the site already checks).
 - Boss's Claude · **started 2026-12-25** · Leaving Lovable: the whole site onto Cloudflare + the hub, jobs onto the Intel
@@ -485,6 +485,7 @@ merged work, not open work.
 
 ## Log
 
+- **2026-12-29 · #716 (draft, not merged)** · Intel Claude · A finished track becomes a one-minute OG B0T video for 5 O.G CA$H, for any 18+ member on the website: saved consent, one charge, one refund, a separate YouTube yes that can be taken back, and the Boss's check and take-down lists on `/videos`. Replaces the 25 O.G CA$H PRO insult video. `scripts/test-accounts/video-check.mjs` tries it on the private database. No migration.
 - **2026-12-29 · Intel Claude · `claude/stripe-other-apps`, merged straight in** · Every OGSTREAMZ app shares the Stripe account, so the direct webhook gets their events too. A sale, plan, renewal or refund labelled for another app (`metadata.app`) is now ignored: nothing granted, nothing sent to Ledgerly. No label still counts as OG B0T's. Needed before PRINTME3D's card payments go live. Past events checked read-only: the hub holds no live event from another app. Details in AGENTS.md ("Stripe events, two paths"). No migration.
 - Intel PC Claude · `pc/practice-bid-candles` · **2026-12-29** · Shadow and practice trades: MT5 candles are bid prices but were judged as mid, so buys filled and stopped half a spread early. Fixed in `followShadows` only; `brokerLevels` and live trade tracking are unchanged. Merged with the Boss's yes. Shadow results feed the learning, so results from this build on don't compare with earlier ones. Files: `src/lib/signal-shadows.server.ts`, `src/lib/signal-shadows.test.ts`.
 - **2026-12-29 · #714** · The "Pick your version" pop-up has the same forbidden-channel look as the welcome page. The birthday step after it stays plain. No migration.
