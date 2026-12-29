@@ -111,7 +111,8 @@ export function InsultVideo({
       on ? "Saved. A person checks it before it goes up" : "Taken back",
     );
 
-  const open = v && ["none", "failed", "cancelled"].includes(v.state);
+  // Never while locked, even if an older answer is still in the cache.
+  const open = unlocked && v && ["none", "failed", "cancelled"].includes(v.state);
   const balance = profile?.coin_balance;
   const short = balance != null && balance < VIDEO_COST;
   return (
@@ -264,7 +265,7 @@ export function InsultVideo({
         </div>
       )}
 
-      {v && !open && (
+      {v && !["none", "failed", "cancelled"].includes(v.state) && (
         <div className="space-y-3 border-t border-border pt-4">
           <h3 className="text-sm font-semibold">YouTube</h3>
           {v.share === "no" ? (
