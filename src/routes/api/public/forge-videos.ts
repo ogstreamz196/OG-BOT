@@ -8,7 +8,7 @@ async function answer(request: Request) {
   );
 }
 
-// The members' insult videos, for OFFLINE FORGE to make (see src/lib/forge-videos.server.ts).
+// The members' track videos, for OFFLINE FORGE to make (see src/lib/forge-videos.server.ts).
 export const Route = createFileRoute("/api/public/forge-videos")({
   server: {
     handlers: {

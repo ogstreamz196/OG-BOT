@@ -108,12 +108,7 @@ type Paid = "paid" | "refunded" | "unpaid";
  * The ledger decides, not the job: a refund that happens at the same moment as a delivery always wins. Only the exact
  * price counts, so a smaller payment under the same reference is no payment and is never "given back" in full.
  */
-export async function payment(
-  admin: any,
-  user: string,
-  ref: string,
-  price: number,
-): Promise<Paid> {
+export async function payment(admin: any, user: string, ref: string, price: number): Promise<Paid> {
   const { data, error } = await admin
     .from("coin_transactions")
     .select("reference, amount, type")
@@ -158,7 +153,7 @@ export type VideoView = {
   /** Their own YouTube answer, and when they gave it. */
   youtube?: boolean;
   agreedAt?: number;
-  /** How many are in front of it while it waits. */
+  /** How many are in front of it while it waits, or would be if they ordered now. */
   ahead?: number;
 };
 
@@ -167,13 +162,19 @@ const NONE: VideoView = { state: "none", pct: 0, note: "", url: null };
 export async function viewJob(admin: any, user: string, song: string): Promise<VideoView> {
   let j = await readJob(admin, user, song);
   if (j && overdue(j)) j = await endJob(admin, j, "failed", TOO_LONG);
-  if (!j) return NONE;
+  // Nothing on order: how many are waiting now, for an honest wait before they pay.
+  const none = async (more: Partial<VideoView> = {}): Promise<VideoView> => ({
+    ...NONE,
+    ahead: (await queueMarks(admin)).length,
+    ...more,
+  });
+  if (!j) return none();
   if (
     (waiting(j.state) || j.state === "done") &&
     (await payment(admin, user, j.ref, priceOf(j))) !== "paid"
   )
-    return { ...NONE, state: "cancelled" };
-  if (!waiting(j.state) && j.state !== "done") return { ...NONE, state: j.state, note: j.note };
+    return none({ state: "cancelled" });
+  if (!waiting(j.state) && j.state !== "done") return none({ state: j.state, note: j.note });
   const [consent, marks, link] = await Promise.all([
     readConsent(admin, j),
     j.state === "queued" ? queueMarks(admin) : [],
@@ -238,7 +239,9 @@ export async function orderVideo(
   if (line.length >= QUEUE_MAX)
     throw new Error("The video queue is full right now. Try again tomorrow. Nothing was taken.");
   if (line.filter((m) => m.user === user && m.song !== songId).length >= MINE_MAX)
-    throw new Error(`You have ${MINE_MAX} videos waiting already. Order this one after they're made.`);
+    throw new Error(
+      `You have ${MINE_MAX} videos waiting already. Order this one after they're made.`,
+    );
   const n = (had?.n ?? 0) + 1;
   const ref = videoRef(songId, n);
   // Before any O.G CA$H moves: no record, no charge.
@@ -403,10 +406,7 @@ export async function endOverdue(admin: any, now = Date.now()): Promise<number> 
 
 /** The Forge has handed the film over. It waits for the Boss only if the member said yes to YouTube. */
 export async function finishVideo(admin: any, j: VideoJob): Promise<void> {
-  const yes = youtubeYes(
-    j,
-    await readConsent(admin, j).catch(() => null),
-  );
+  const yes = youtubeYes(j, await readConsent(admin, j).catch(() => null));
   if (yes) await put(admin, offerPath(j), {});
   await saveJob(admin, { ...j, state: "done", pct: 100, ...(yes ? { share: "asked" } : {}) });
 }
@@ -436,7 +436,9 @@ export async function setYoutube(
   if (on) {
     if (j.share === "no") throw new Error("This one can't go on the channel.");
     if (j.share === "withdrawn")
-      throw new Error("You took this one back, so it's coming off the channel. Message us to change that.");
+      throw new Error(
+        "You took this one back, so it's coming off the channel. Message us to change that.",
+      );
     const { ageBand } = await import("./age.server");
     if ((await ageBand(admin, user)) !== "adult")
       throw new Error("Videos aren't available on this account.");
@@ -446,7 +448,10 @@ export async function setYoutube(
   const now: ConsentRecord = {
     ...(old ?? { song, user, n: j.n, at: j.at, version: "before 2026-12-29", said: [], log: [] }),
     youtube: on,
-    log: [...(old?.log ?? []), { at, youtube: on, version: CONSENT_VERSION, words: CONSENT.youtube }],
+    log: [
+      ...(old?.log ?? []),
+      { at, youtube: on, version: CONSENT_VERSION, words: CONSENT.youtube },
+    ],
   };
   await put(admin, consentPath(j), now);
   // Again: the Boss or the Forge may have moved on since.

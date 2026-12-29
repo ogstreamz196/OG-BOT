@@ -116,9 +116,9 @@ export function MusicVideosPage() {
           <section className="space-y-3 rounded-2xl border border-border bg-card/60 p-4 sm:p-6">
             <h2 className="text-lg font-semibold">Want one of your own?</h2>
             <p className="text-sm text-muted-foreground">
-              PRO members can turn their own track into a one-minute cartoon for {VIDEO_COST} O.G
-              CA$H. Open a finished track and choose Insult video. Like how it came out? Offer it
-              for the community section of our YouTube channel.
+              OG B0T can star in a one-minute video of your own track for {VIDEO_COST} O.G CA$H.
+              Open a finished track and choose "Turn it into a music video". Only you see it, unless
+              you also say yes to our YouTube channel.
             </p>
             <Button asChild className="min-h-11">
               <Link to="/library">Open my tracks</Link>
