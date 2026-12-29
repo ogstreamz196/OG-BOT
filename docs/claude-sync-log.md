@@ -14,6 +14,9 @@ add to it before merging. See `CLAUDE.md` for the routine.
 
 
 
+- Boss's Claude · **2026-12-29** · **Messenger rework** (Ask OG B0T + 0G F0RUM), three PRs in order: `claude/messenger-security`,
+  `claude/messenger-reliability`, `claude/messenger-moderation`. Files: `src/components/messenger/*`, `src/components/battle/Arena.tsx`,
+  `src/components/welcome/GuestBattle.tsx`, `src/routes/_authenticated/messenger.tsx`, `src/lib/community.functions.ts`, `src/lib/og-chat*`.
 - Pocket Claude (GPD4) · **2026-12-27** · **Edge functions still to deploy** after #698: song-url, lyric-video (a link is only made for a
   song's own file; the site already checks).
 - Boss's Claude · **started 2026-12-25** · Leaving Lovable: the whole site onto Cloudflare + the hub, jobs onto the Intel

@@ -33,6 +33,8 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useAuth } from "@/hooks/use-auth";
+import { useProfile } from "@/hooks/use-profile";
+import { publicName } from "@/lib/public-name";
 import { useFoulMouth } from "@/hooks/use-foul-mouth";
 import { useRole } from "@/hooks/use-role";
 import {
@@ -68,6 +70,11 @@ type BattleTally = {
 export function CommunityRoom() {
   const { user } = useAuth();
   const myId = user?.id ?? null;
+  const { data: profile } = useProfile();
+  // The same name the server puts on their lines: never part of an email address.
+  const myName = myId
+    ? publicName({ display_name: profile?.display_name, email: user?.email }, myId)
+    : "OG member";
   // The realtime subscription below is set up once, so read the id through a
   // ref: auth can still be resolving when it mounts, and the member may be
   // posting from another tab or device.
@@ -292,10 +299,10 @@ export function CommunityRoom() {
       event: "typing",
       payload: {
         userId: myId,
-        name: user?.user_metadata?.display_name || user?.email?.split("@")[0] || "OG member",
+        name: myName,
       },
     });
-  }, [myId, user]);
+  }, [myId, myName]);
 
   // Virtualizer — windows the message list so very long histories stay smooth.
   const rowVirtualizer = useVirtualizer({
@@ -550,8 +557,6 @@ export function CommunityRoom() {
   }
 
   const activeTypers = Object.values(typingUsers);
-
-  const myName = user?.user_metadata?.display_name || user?.email?.split("@")[0] || "OG member";
 
   return (
     <ArenaFrame className="h-full font-sans">

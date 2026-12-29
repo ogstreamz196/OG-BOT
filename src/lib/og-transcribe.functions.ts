@@ -19,7 +19,10 @@ export const transcribeOgAudio = createServerFn({ method: "POST" })
     const mime = (data.mime || "audio/webm").toLowerCase();
     return { audioBase64: data.audioBase64, mime };
   })
-  .handler(async ({ data }): Promise<{ text: string }> => {
+  .handler(async ({ data, context }): Promise<{ text: string }> => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { limitChat } = await import("@/lib/chat-limits.server");
+    await limitChat(supabaseAdmin, "voice", context.userId);
     const baseMime = data.mime.split(";")[0].trim();
     const bytes = Buffer.from(data.audioBase64, "base64");
     if (bytes.length < 512) {
