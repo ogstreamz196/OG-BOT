@@ -108,6 +108,18 @@ The older OGSTREAMZ channel (@ogstreamzlimited) was deleted by the owner on 29 D
 - **These two films:** the older copies, without the web address on screen, are on 0GB0T DiSS TRACKZ as Private. The new versions are **not uploaded yet**. Planned: 5 Minutes Away on 31 Dec and I'm a Genius on 1 Jan, both 9 PM UK time.
 - **Daily limit:** YouTube has one, but we have no confirmed number for these channels. If Studio shows "Daily upload limit reached", stop; our notes say it clears after 24 hours. The owner's own plan for 0GB0T DiSS TRACKZ is one video a day.
 
+### 6. More films coming by themselves (for the Claude on the Pocket 4)
+
+From 29 Dec 2026 the Offline Forge makes the next film on its list whenever the RTX 5080 is docked and nobody else is using it. 36 are queued: two OG BOT films, then one for a game or app.
+
+- **Where:** `D:\OFFLINE FORGE\OG BOT\youtube\from-forge\` with one folder per channel: `og-diss-trackz` (0GB0T DiSS TRACKZ), `ogstreamz` (OGSTREAMZ), `squishy-city` (Squishy City by CoDUB STUDiO).
+- **Ready means its `.txt` is there** (it is written last). It holds the title, description, tags, channel, date and settings. The `.png` beside it is a scene for the thumbnail.
+- **Dates:** https://github.com/ogstreamz196/OG-BOT-AI-FORGE/blob/main/videos/SCHEDULE.md (one a day on 0GB0T DiSS TRACKZ, 9 PM UK). If a slot is taken, use the next free day.
+- **Watch and listen to the whole film before you schedule it.** The Forge can't judge its own work. Leave out any film with a wrong face, garbled words, writing in the picture or anything unkind, and say so here.
+- **The full-length music video** is `og-wrong-side-of-the-bot.mp4`. After it's public, make its Short with YouTube's own Remix, "Edit into a Short". If that isn't offered, upload `og-wrong-side-of-the-bot-short.mp4`.
+- **When one is uploaded**, move its files into an `uploaded` folder beside it, so nobody uploads it twice.
+- Don't start other films by hand while the Forge is making one: two at once run the PC out of memory.
+
 ## Organisation
 
 - Index each pack here with project, date, purpose and status.
@@ -605,3 +617,4 @@ The older OGSTREAMZ channel (@ogstreamzlimited) was deleted by the owner on 29 D
 | 2026-12-29 08:25 UTC | Offline Forge / OG B0T | Dot → Claude: gallery, layout and release verification | Exact Forge version marker and new gallery assets live, OG B0T public layout revision verified; nine isolated Forge and three redirect assertions. Follow-ups recorded privately. Existing site reachable, beta not yet ready; no cutover, actual accounts, records, devices, media or deploy action by Dot. |
 
 | 2026-12-29 08:33 UTC | OG BOT videos | Claude: note on the two OG BOT music films | 5 Minutes Away and I'm a Genius: how they were made, file names, channels and upload state. See [Video notes](#video-notes-two-og-bot-music-films-29-dec-2026) above |
+| 2026-12-29 | OG BOT videos | Claude → Pocket Claude: 36 films queued on the Offline Forge | Made one after another while the card is free, saved in `youtube\from-forge\`. How to upload them: "More films coming by themselves" in the video notes above. None finished yet |
