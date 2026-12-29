@@ -468,7 +468,7 @@ merged work, not open work.
 
 ## Log
 
-- **2026-12-29 · #711** · The welcome page looks like a forbidden TV channel: red glow, warning tape, "Enter if you dare", darker cards. Website only; the phone apps and the birthday question are unchanged. Ideas from ChatGPT and Gemini. No migration.
+- **2026-12-29 · #712** · The welcome page looks like a forbidden TV channel: red glow, warning tape, "Enter if you dare", darker cards. Website only; the phone apps and the birthday question are unchanged. Ideas from ChatGPT and Gemini. No migration.
 - **2026-12-29 · #710** · Test accounts (`scripts/test-accounts`): open the site on the Boss's PC as guest, new, member, PRO and Boss at once, no passwords, against the PC's private database only. Nothing on the site uses it.
 - **2026-12-29 · #709** · Site audit fixes. Members who opened a Boss page were sent round for ever (`/admin/users` froze the tab): `NotBoss.tsx` sends them Home once, and a test stops `<Navigate to="/">` coming back in Boss pages. Bot page buttons fit phones, the sports search shows its words, Sports Guide and OG Signals are in the side menu, no white page while the wallpaper loads, O.G CA$H wording in the policy and trust pages, one message when sign-in fails. No migration.
 - **2026-12-29 · #708** · New members are asked "What shall we call you?" after their birthday, then get the "Ask me anything" screen the first time they open ASK. Also: usernames of accounts with no real email now show in the 0G F0RUM, the chat no longer covers a pop-up while you type in it on a phone, and a question picked in the 0G F0RUM reaches the private chat. No migration.
