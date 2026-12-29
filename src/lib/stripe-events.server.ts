@@ -24,6 +24,22 @@ export function log(
   else console.log(JSON.stringify(line));
 }
 
+// ─── whose event is it ─────────────────────────────────────────────────────
+/**
+ * Every OGSTREAMZ app shares one Stripe account, so the direct webhook gets
+ * their events too. Returns the other app's name when an object is labelled
+ * for one (metadata.app, or an invoice's subscription metadata: the same
+ * order as the hub's ogstreamz-stripe-webhook), else null. No label counts as
+ * OG B0T's: its older purchases have none.
+ */
+export function otherAppOf(object: any): string | null {
+  const app =
+    object?.metadata?.app ||
+    object?.subscription_details?.metadata?.app ||
+    object?.parent?.subscription_details?.metadata?.app;
+  return app && app !== "og_bot" ? String(app) : null;
+}
+
 // ─── idempotency ───────────────────────────────────────────────────────────
 /**
  * Returns true if this event has been seen before (already processed).
@@ -334,6 +350,12 @@ async function upsertRefundRow(opts: {
         limit: 1,
       });
       const s = sessions.data[0];
+      // A refund doesn't carry the app label, but its checkout does.
+      const app = otherAppOf(s);
+      if (app) {
+        log("info", "another app's refund ignored", { refundId: opts.refundId, app });
+        return;
+      }
       if (s) {
         sessionId = s.id;
         userId = (s.metadata?.userId as string | undefined) ?? null;
@@ -508,6 +530,7 @@ async function switchOffRefundedToken(charge: any, env: StripeEnv) {
       const pi = await createStripeClient(env).paymentIntents.retrieve(piId);
       meta = (pi?.metadata ?? {}) as Record<string, string | undefined>;
     }
+    if (otherAppOf({ metadata: meta })) return;
     const { tokenPerkDays } = await import("@/lib/copier-keys");
     if (!meta.userId || !tokenPerkDays(meta.perkSlug)) return;
     const supabase = await getAdminClient();
@@ -614,6 +637,11 @@ export async function handleEvent(
   event: { id: string; type: string; data: { object: any } },
   env: StripeEnv,
 ) {
+  const app = otherAppOf(event.data?.object);
+  if (app) {
+    log("info", "another app's event ignored", { eventId: event.id, type: event.type, env, app });
+    return;
+  }
   log("info", "handling event", { eventId: event.id, type: event.type, env });
   switch (event.type) {
     case "checkout.session.completed":
