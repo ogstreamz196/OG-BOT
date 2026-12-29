@@ -116,3 +116,14 @@ keys (`FREE_GROQ_API_KEY`, `FREE_OPENROUTER_API_KEY`, `FREE_POLLINATIONS_API_KEY
 each with `_2` …, and `FREE_GEMINI_API_KEY_1` …) and forwards an OpenAI-style
 chat request to `?provider=groq|openrouter|pollinations|gemini`, trying each key
 in turn. `GET ?check=1` shows which keys are accepted. Never the paid key.
+
+## Data copy, 2026-12-29 (Boss's Claude)
+
+Refreshed with `11_data_import.sql` and the temporary edge function `og-bot-import` (it only calls
+`og_bot.import_rows`, which checks a one-time token whose sha256 sits in `og_bot.import_state`). Upserts by
+primary key, so a re-run updates changed rows; triggers and foreign-key checks are off per batch
+(`session_replication_role = replica`). Order: `auth.users` (existing hub accounts with the same email are mapped
+in `og_bot.import_user_map`, never overwritten), `auth.identities`, then any table. From Lovable, `net.http_post`
+batches of about 350 KB, at most 12 per statement, about 40 s apart: bigger or more concurrent sends fail with
+"Stream error in the HTTP/2 framing layer", and over ~1 MB a batch hits the statement timeout. Failed batches are
+found by comparing key ranges and re-sent. Close with `select og_bot.import_close();`.

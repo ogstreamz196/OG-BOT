@@ -22,6 +22,9 @@ add to it before merging. See `CLAUDE.md` for the routine.
   functions ~1); at zero credits Lovable can pause the database and the site and bots stop (as on 2026-11-17).
   Plan and order in **To-do → Leave Lovable** below and `docs/lovable-exit-plan.md`. Partner's Claude: don't edit
   `vite.config.ts`, `wrangler.jsonc`, deploy workflows, sign-in or the database client while this line is here.
+  **2026-12-29 status:** data copied to the hub (see Log). Waiting on the Boss: create Cloudflare Tunnel `og-bot-intel`
+  (Claude's Cloudflare key can't create tunnels) and run `INSTALL-OG-SITE.bat` on the Intel. Lovable stays for its
+  secrets and read-only database checks (the Boss, 2026-12-29). Nothing is deleted from Lovable's database.
 
 
 
@@ -467,6 +470,20 @@ merged work, not open work.
   progress).
 
 ## Log
+
+### 2026-12-29 · Boss's Claude · #PRNUM OG B0T's data copied from Lovable to the hub
+The Boss: "start removing ogbot from lovable db", then "keep lovable for secrets query calls or whatever". Copy only:
+nothing on Lovable changed or deleted. 118,580 rows in 289 batches, Lovable → hub through the temporary edge function
+`og-bot-import` (`supabase/hub/11_data_import.sql`: upsert by primary key, triggers and FK checks off per batch,
+one-time token, now closed; the old token is refused). Every table matches Lovable's count, the learning history in full
+(signal_shadows 76,823, signal_learn_samples 10,700 of 10,705, trade_signals 2,822, mt5_trades 3,378). 128 members:
+20 new hub accounts with their password hashes (same passwords work), 106 updated, the two D.EV logins mapped to their
+existing hub accounts (`og_bot.import_user_map`). `og_threads` was on Lovable with no migration in the repo: added to the
+hub (`supabase/hub/12_og_threads.sql`). The hub's ID counters moved past the copied rows. Lovable keeps writing until
+switch day: re-run the copy then (reopen the token, same order: auth.users, auth.identities, then tables; batches of
+~350 KB, at most 12 at a time; a few rows written since are the only gaps). Hub chat housekeeping tables (telegram
+screen/ephemeral messages, og_messages, community_messages) hold a few October rows Lovable has since tidied: left as
+they are. Hub size after the copy is about 290 MB.
 
 - **2026-12-29 · #709** · Site audit fixes. Members who opened a Boss page were sent round for ever (`/admin/users` froze the tab): `NotBoss.tsx` sends them Home once, and a test stops `<Navigate to="/">` coming back in Boss pages. Bot page buttons fit phones, the sports search shows its words, Sports Guide and OG Signals are in the side menu, no white page while the wallpaper loads, O.G CA$H wording in the policy and trust pages, one message when sign-in fails. No migration.
 - **2026-12-29 · #708** · New members are asked "What shall we call you?" after their birthday, then get the "Ask me anything" screen the first time they open ASK. Also: usernames of accounts with no real email now show in the 0G F0RUM, the chat no longer covers a pop-up while you type in it on a phone, and a question picked in the 0G F0RUM reaches the private chat. No migration.
