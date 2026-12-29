@@ -1037,6 +1037,8 @@ export async function placeAutoTrade(admin: Admin, plan: SignalPlan): Promise<st
     if (!metaApiConfigured()) return "skipped: MetaApi not set up";
     if (plan.feeds?.bias) return "skipped: bias call";
     if (!MARKETS.includes(plan.market)) return "skipped: market";
+    if ((await import("./flood-rules")).bossBenched(plan.market))
+      return "skipped: the Boss benched this market (it keeps losing)";
     // 🤖 EA MODE (ea-mode.ts): while it's on only its own trades go on the account, and its trades only while it's on.
     // It runs on its own switch, not the Copy switch (members' copying stays on the Boss's Copy switch).
     const isEa = !!(plan.feeds as { ea?: boolean } | undefined)?.ea;
@@ -1682,8 +1684,9 @@ async function runLadders(admin: Admin, trades: Mt5Trade[], positions: Position[
     return (data ?? []) as import("./strategy-records").StrategyResult[];
   }).catch(() => [] as import("./strategy-records").StrategyResult[]);
   const { strategyBenched } = await import("./strategy-records");
-  const { probationDue } = await import("./flood-rules");
+  const { probationDue, bossBenched } = await import("./flood-rules");
   const dcaBenched = (m: string) => {
+    if (bossBenched(m)) return true;
     if (!strategyBenched(dcaRows, m, "dca")) return false;
     const last = Math.max(
       0,

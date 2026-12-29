@@ -484,6 +484,10 @@ merged work, not open work.
 
 ## Log
 
+### 2026-12-29: XAUJPY benched by the Boss (#PRNUM)
+
+- The Boss: "Bench XAUJPY, it keeps losing" (about -$273 over 30 days, 27 trades, after the 77 fast fills got their opened time back). New `BOSS_BENCHED` / `bossBenched` in flood-rules.ts: no trades at all on a listed market, from any strategy, no test trades, until the Boss says so. Checked in `placeAutoTrade`, flood fill's `marketOk` and the DCA ladder start. Results stay stored.
+
 - **2026-12-29 · Intel Claude · `claude/stripe-other-apps`, merged straight in** · Every OGSTREAMZ app shares the Stripe account, so the direct webhook gets their events too. A sale, plan, renewal or refund labelled for another app (`metadata.app`) is now ignored: nothing granted, nothing sent to Ledgerly. No label still counts as OG B0T's. Needed before PRINTME3D's card payments go live. Past events checked read-only: the hub holds no live event from another app. Details in AGENTS.md ("Stripe events, two paths"). No migration.
 - Intel PC Claude · `pc/practice-bid-candles` · **2026-12-29** · Shadow and practice trades: MT5 candles are bid prices but were judged as mid, so buys filled and stopped half a spread early. Fixed in `followShadows` only; `brokerLevels` and live trade tracking are unchanged. Merged with the Boss's yes. Shadow results feed the learning, so results from this build on don't compare with earlier ones. Files: `src/lib/signal-shadows.server.ts`, `src/lib/signal-shadows.test.ts`.
 - **2026-12-29 · #714** · The "Pick your version" pop-up has the same forbidden-channel look as the welcome page. The birthday step after it stays plain. No migration.

@@ -179,6 +179,16 @@ export function floodSessionOff(
 }
 
 /**
+ * The Boss's own bench (2026-12-29: "Bench XAUJPY, it keeps losing"): these markets open no trades at all, from any
+ * strategy, with no test trades, until the Boss brings them back. Gold in yen lost about $273 over its
+ * last 30 days (27 trades). Its results stay stored (never deleted).
+ */
+export const BOSS_BENCHED: ReadonlySet<string> = new Set(["XAUJPY"]);
+export function bossBenched(market: string): boolean {
+  return BOSS_BENCHED.has(market.toUpperCase());
+}
+
+/**
  * Keep learning, keep changing (the Boss, 2026-12-10: "Always change up strat to avoid loosing, constantly learn and
  * keep self improving"). A market that loses on its own record (at least BENCH_MIN of its last trades in
  * FLOOD_REC_DAYS, losing money AND winning under BENCH_WIN of them) goes on the bench: its trades stop and the
