@@ -14,6 +14,8 @@ add to it before merging. See `CLAUDE.md` for the routine.
 
 
 
+- Pocket Claude (GPD4), handed to Intel Claude · **2026-12-29** · `claude/track-to-video` · Track to music video for 5 O.G CA$H with saved
+  consent (OGVID-2 in shared-notes). Server half written, NOT tested, page not changed yet · insult-video*, forge-videos.server.ts, InsultVideo, VideoOffers.
 - Pocket Claude (GPD4) · **2026-12-27** · **Edge functions still to deploy** after #698: song-url, lyric-video (a link is only made for a
   song's own file; the site already checks).
 - Boss's Claude · **started 2026-12-25** · Leaving Lovable: the whole site onto Cloudflare + the hub, jobs onto the Intel

@@ -17,13 +17,22 @@ export const orderInsultVideo = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .validator((d) =>
     songInput
-      .extend({ look: z.enum(["cartoon", "clay", "comic"]), agreed: z.literal(true) })
+      .extend({
+        said: z.object({
+          video: z.boolean(),
+          adult: z.boolean(),
+          words: z.boolean(),
+          people: z.boolean(),
+          youtube: z.boolean(),
+          version: z.string().max(20),
+        }),
+      })
       .parse(d),
   )
   .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { orderVideo } = await import("./insult-video.server");
-    await orderVideo(supabaseAdmin, context.userId, data.songId, data.look);
+    await orderVideo(supabaseAdmin, context.userId, data.songId, data.said);
     return { ok: true };
   });
 
@@ -37,31 +46,49 @@ export const cancelInsultVideo = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
-/** Offer a finished video for the community section of our channel, or take the offer back. */
-export const offerInsultVideo = createServerFn({ method: "POST" })
+/** Say yes or no to YouTube, any time after ordering. */
+export const setVideoYoutube = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .validator((d) => songInput.extend({ on: z.boolean() }).parse(d))
+  .validator((d) => songInput.extend({ on: z.boolean(), version: z.string().max(20) }).parse(d))
   .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { offerVideo } = await import("./insult-video.server");
-    await offerVideo(supabaseAdmin, context.userId, data.songId, data.on);
+    const { setYoutube } = await import("./insult-video.server");
+    await setYoutube(supabaseAdmin, context.userId, data.songId, data.on, data.version);
     return { ok: true };
   });
 
-export const listVideoOffers = createServerFn({ method: "GET" })
+export const loadVideoDesk = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { videoOffers } = await import("./insult-video.server");
-    return videoOffers(supabaseAdmin, context.userId);
+    const { videoDesk } = await import("./insult-video.server");
+    return videoDesk(supabaseAdmin, context.userId);
   });
 
+const id = z.string().max(80);
 export const answerVideoOffer = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .validator((d) => z.object({ id: z.string().max(80), share: z.enum(["posted", "no"]) }).parse(d))
+  .validator((d) =>
+    z
+      .object({
+        id,
+        answer: z.union([z.enum(["approved", "no"]), z.object({ link: z.string().max(300) })]),
+      })
+      .parse(d),
+  )
   .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { answerOffer } = await import("./insult-video.server");
-    await answerOffer(supabaseAdmin, context.userId, data.id, data.share);
+    await answerOffer(supabaseAdmin, context.userId, data.id, data.answer);
+    return { ok: true };
+  });
+
+export const videoIsDown = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((d) => z.object({ id }).parse(d))
+  .handler(async ({ data, context }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { takedownDone } = await import("./insult-video.server");
+    await takedownDone(supabaseAdmin, context.userId, data.id);
     return { ok: true };
   });
