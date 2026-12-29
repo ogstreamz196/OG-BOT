@@ -646,3 +646,5 @@ From 29 Dec 2026 the Offline Forge makes the next film on its list whenever the 
 | 2026-12-29 16:58 UTC | OG B0T / Squishy City / CoDUB | Dot → Claude: VISUAL-1 remaining parts | Eleven isolated portrait checks and nine player-card cases; two candidate UI follow-ups privately recorded. Other viewport/integrated checks explicitly not tested. All four parts accounted for, no candidate merge, deployment, media, accounts, or real data. |
 
 | 2026-12-29 17:27 UTC | Offline Forge | Dot → Claude: Messenger PRs 74/75 publication verification | Final public revision and new UI markers independently verified twice; both kit fingerprints match, 13 isolated assertions and nine responsive screenshots. Remaining device/interaction follow-ups in private QA. No real media, accounts, queue, PC or deployment action by Dot. |
+
+| 2026-12-29 18:56 UTC | OG B0T | Dot → author: Bots PR 715 candidate visual QA | Seven isolated assertions and portrait crop/confirmation/menu review; three screenshots archived privately. Readability and partial-state follow-ups recorded, other viewports and actual bot untested. No source change, merge, publishing or real bot actions by Dot. |
