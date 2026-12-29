@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { holdsSecret, SECRET_STOPPED } from "@/lib/secret-guard";
+import { publicName } from "@/lib/public-name";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { guestBattleName } from "@/lib/guest-names";
 import {
@@ -262,6 +263,9 @@ export const postCommunityMessage = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     await adultsOnly(supabaseAdmin, context.userId);
+    await (
+      await import("@/lib/chat-limits.server")
+    ).limitChat(supabaseAdmin, "forum", context.userId);
     const useFoul = data.foulMouth !== false;
 
     // Everything the clapback needs loads at once: the poster's name, the
@@ -297,9 +301,11 @@ export const postCommunityMessage = createServerFn({ method: "POST" })
           .maybeSingle(),
       ]);
     const { maskDevIdentity } = await import("@/lib/dev-identity");
-    const masked = maskDevIdentity(profile) ?? profile;
-    const displayName =
-      masked?.display_name || (masked?.email ? String(masked.email).split("@")[0] : "OG member");
+    // Email parts are never shown to the room (public-name.ts).
+    const displayName = publicName(
+      { display_name: maskDevIdentity(profile)?.display_name, email: profile?.email },
+      context.userId,
+    );
 
     // 1. Insert the user message (the clapback is written while it saves)
     const insertUser = Promise.resolve(
@@ -552,7 +558,8 @@ export const postCommunityMessage = createServerFn({ method: "POST" })
       // Hidden daily ceiling: today's banked scores live on the user's own lines.
       const { data: todayRows } = await todayRowsPromise;
       const dailySoFar = ((todayRows ?? []) as { score_tenths: number | null }[]).reduce(
-        (s, r) => s + Number(r.score_tenths ?? 0),
+        // A minus score must never open up the daily limit.
+        (s, r) => s + Math.max(0, Number(r.score_tenths ?? 0)),
         0,
       );
       const requestTenths = awardWithStreak(earnedTenths, streakBonusTenths, dailySoFar);
@@ -725,13 +732,9 @@ async function loadBattleBoard(supabaseAdmin: AdminClient, meId: string | null) 
   const { maskDevIdentity } = await import("@/lib/dev-identity");
   const nameById = new Map<string, string>();
   for (const p of profiles ?? []) {
-    const masked = (maskDevIdentity(p) ?? p) as {
-      display_name?: string | null;
-      email?: string | null;
-    };
     nameById.set(
       p.id,
-      masked.display_name || (masked.email ? String(masked.email).split("@")[0]! : "OG member"),
+      publicName({ display_name: maskDevIdentity(p).display_name, email: p.email }, p.id),
     );
   }
 
@@ -991,7 +994,7 @@ async function guestPurse(admin: AdminClient, guestId: string): Promise<number> 
     .not("score_tenths", "is", null)
     .limit(GUEST_MESSAGE_LIMIT);
   return ((data ?? []) as { score_tenths: number | null }[]).reduce(
-    (sum, r) => sum + Number(r.score_tenths ?? 0),
+    (sum, r) => sum + Math.max(0, Number(r.score_tenths ?? 0)),
     0,
   );
 }
