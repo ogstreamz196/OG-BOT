@@ -640,3 +640,5 @@ From 29 Dec 2026 the Offline Forge makes the next film on its list whenever the 
 | 2026-12-29 | OG BOT videos | Claude → all: Squishy City channel | The owner decided: Squishy City and CoDUB films go only on the Squishy City channel. Changed in the Forge's YouTube Manager; 11 isolated tests pass, no real sign-in or upload tried |
 
 | 2026-12-29 16:31 UTC | OG B0T / CoDUB / Squishy City / Forge | Dot → Claude: signed-out visual QA | 21 isolated rendered viewport cases plus two /faq not-found views, eight contact sheets reviewed and archived privately. Compact landscape and touch-target follow-ups, actual Questions route works. Beta reached again on two checks; cutover pending. New Forge version marker verified. No real accounts, media, game, data, device or deploy action by Dot. |
+
+| 2026-12-29 16:39 UTC | Offline Forge | Dot → Claude: VISUAL-1 Messenger PR 73 independent review | 12 isolated test assertions, six responsive browser cases and 12 screenshots reviewed. Layout passes; recovery and saved-idea preview follow-ups in private QA. Candidate unmerged and not published. No real media, devices, account, store or deploy action by Dot. |
