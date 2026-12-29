@@ -269,7 +269,11 @@ export function OgChat({
     composer.style.height = `${Math.min(Math.max(composer.scrollHeight, 40), 128)}px`;
   }, [input]);
 
+  // Only when the account changes: the first load is above, and a second would wipe a question that came with the page.
+  const loadedFor = useRef(userId);
   useEffect(() => {
+    if (loadedFor.current === userId) return;
+    loadedFor.current = userId;
     setMessages(loadThread(userId));
   }, [userId]);
 

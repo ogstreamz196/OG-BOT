@@ -13,12 +13,11 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { supabase } from "@/integrations/supabase/client";
-import { AGE_CLOSED, ASK_AGE, saveGuestAge, useAge } from "@/hooks/use-age";
+import { AGE_CLOSED, AGE_LATER_KEY, ASK_AGE, saveGuestAge, useAge } from "@/hooks/use-age";
 import { cleanBirthday } from "@/lib/age-mode";
 import { setGuestAge, setMyAge } from "@/lib/age.functions";
 import { guestId } from "@/lib/guest-id";
 
-const LATER_KEY = "og:age-later";
 const FIELDS = [
   { key: "d", label: "Day", max: 2, hint: "DD", auto: "bday-day" },
   { key: "m", label: "Month", max: 2, hint: "MM", auto: "bday-month" },
@@ -45,7 +44,7 @@ export function AgeDialog({ auto = false }: { auto?: boolean }) {
   useEffect(() => {
     if (!auto || !ready || guest || band) return;
     try {
-      if (sessionStorage.getItem(LATER_KEY)) return;
+      if (sessionStorage.getItem(AGE_LATER_KEY)) return;
     } catch {
       /* ask */
     }
@@ -59,7 +58,7 @@ export function AgeDialog({ auto = false }: { auto?: boolean }) {
   const later = () => {
     close();
     try {
-      sessionStorage.setItem(LATER_KEY, "1");
+      sessionStorage.setItem(AGE_LATER_KEY, "1");
     } catch {
       /* asks again next page */
     }

@@ -6,7 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { useRole } from "@/hooks/use-role";
 import { useVisitNumber } from "@/hooks/use-visit-number";
-import { isValidUsername } from "@/components/auth/UsernamePrompt";
+import { isValidUsername } from "@/lib/call-name";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";

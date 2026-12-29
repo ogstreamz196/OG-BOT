@@ -12,6 +12,8 @@ const CHANGED = "og:guest-age-changed";
 export const ASK_AGE = "og:ask-age";
 /** Sent when the birthday screen closes, answered or not. */
 export const AGE_CLOSED = "og:age-closed";
+/** This visit's "Not now". */
+export const AGE_LATER_KEY = "og:age-later";
 
 /** Opens the birthday screen (AgeDialog). */
 export const askAge = () => window.dispatchEvent(new Event(ASK_AGE));
