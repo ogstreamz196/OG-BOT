@@ -28,6 +28,7 @@ import {
   keepOlderPages,
   keepSending,
   landLine,
+  sendError,
   SENDING,
 } from "@/lib/battle-feed";
 import { BackgroundMusicHeaderControl } from "@/components/PersistentBackgroundMusic";
@@ -50,6 +51,7 @@ import { useRole } from "@/hooks/use-role";
 import {
   ArenaComposer,
   ArenaEmpty,
+  ArenaFailed,
   ArenaFrame,
   ArenaHeader,
   ArenaMessage,
@@ -178,7 +180,12 @@ export function CommunityRoom({ onLeave }: { onLeave: () => void }) {
   };
 
   const [live, setLive] = useState(true);
-  const { data, isLoading } = useQuery({
+  const {
+    data,
+    isLoading,
+    isError: loadFailed,
+    refetch: reload,
+  } = useQuery({
     queryKey: ["community-messages"],
     queryFn: async () => {
       const fresh = await listFn();
@@ -532,7 +539,7 @@ export function CommunityRoom({ onLeave }: { onLeave: () => void }) {
         (prev) => prev && { messages: prev.messages.filter((l) => l.id !== ctx?.id) },
       );
       setText((cur) => (cur.trim() ? cur : content));
-      toast.error(err.message);
+      toast.error(sendError(err));
     },
   });
 
@@ -638,6 +645,7 @@ export function CommunityRoom({ onLeave }: { onLeave: () => void }) {
           </button>
         }
         subtitle={live ? `Live battle · you're ${myName}` : "Reconnecting to the live feed…"}
+        offline={!live}
         thinking={send.isPending}
         purse={`${pendingCoins} OG`}
         earned={lastEarned}
@@ -719,7 +727,9 @@ export function CommunityRoom({ onLeave }: { onLeave: () => void }) {
           className="ar-feed ar-feed--fill"
           style={{ touchAction: "pan-y" }}
         >
-          {isLoading || messages.length === 0 ? (
+          {loadFailed && messages.length === 0 ? (
+            <ArenaFailed onRetry={() => void reload()} />
+          ) : isLoading || messages.length === 0 ? (
             <ArenaEmpty loading={isLoading} />
           ) : (
             <>

@@ -1,4 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { sendError } from "@/lib/battle-feed";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { Eraser, MoreVertical } from "lucide-react";
@@ -17,6 +18,7 @@ import {
 import {
   ArenaComposer,
   ArenaEmpty,
+  ArenaFailed,
   ArenaFrame,
   ArenaHeader,
   ArenaMessage,
@@ -67,6 +69,8 @@ export function GuestBattle({ onNeedAccount }: { onNeedAccount: () => void }) {
   const extrasFn = useServerFn(getGuestBattleExtras);
   const [text, setText] = useState("");
   const [sending, setSending] = useState(false);
+  // Their line on its way: shown at once, until the room has the saved one.
+  const [outgoing, setOutgoing] = useState("");
   const [showBoard, setShowBoard] = useState(false);
   const [lastEarned, setLastEarned] = useState<number | null>(null);
   const [coinBurst, setCoinBurst] = useState(0);
@@ -85,7 +89,12 @@ export function GuestBattle({ onNeedAccount }: { onNeedAccount: () => void }) {
     }
   }, []);
 
-  const { data, isLoading } = useQuery({
+  const {
+    data,
+    isLoading,
+    isError: loadFailed,
+    refetch: reload,
+  } = useQuery({
     queryKey: ["guest-battle", guestId],
     queryFn: () => listFn({ data: { guestId: guestId!, pass: guestAdultPass() ?? "" } }),
     enabled: !!guestId,
@@ -121,7 +130,7 @@ export function GuestBattle({ onNeedAccount }: { onNeedAccount: () => void }) {
   useEffect(() => {
     if (!atBottom.current && !sending) return;
     scroller.current?.scrollTo({ top: scroller.current.scrollHeight });
-  }, [messages.length, sending]);
+  }, [messages.length, sending, outgoing]);
 
   // Automatically prompt sign-in once the guest limit is reached,
   // after a short beat so the bot's last comeback is seen.
@@ -142,13 +151,18 @@ export function GuestBattle({ onNeedAccount }: { onNeedAccount: () => void }) {
     if (remaining <= 0) return onNeedAccount();
     const content = text.trim();
     setSending(true);
+    setOutgoing(content);
+    setText("");
+    atBottom.current = true;
+    // Not sent: give the words back, unless they've typed something new.
+    const giveBack = () => setText((cur) => (cur.trim() ? cur : content));
     try {
       const res = await postFn({ data: { guestId, content, pass: guestAdultPass() ?? "" } });
       if (!res.ok) {
+        giveBack();
         if (res.reason === "limit") onNeedAccount();
         else toast("OG B0T's swamped — try again in a minute.");
       } else {
-        setText((cur) => (cur.trim() === content ? "" : cur));
         const earned = res.award?.earnedTenths ?? 0;
         if (earned > 0) {
           setLastEarned(earned);
@@ -160,8 +174,10 @@ export function GuestBattle({ onNeedAccount }: { onNeedAccount: () => void }) {
       }
       await qc.invalidateQueries({ queryKey: ["guest-battle", guestId] });
     } catch (err) {
-      toast.error((err as Error).message || "Couldn't send that one");
+      giveBack();
+      toast.error(sendError(err));
     } finally {
+      setOutgoing("");
       setSending(false);
     }
   }
@@ -252,7 +268,9 @@ export function GuestBattle({ onNeedAccount }: { onNeedAccount: () => void }) {
             atBottom.current = el.scrollHeight - el.scrollTop - el.clientHeight < 120;
           }}
         >
-          {isLoading || !guestId || messages.length === 0 ? (
+          {loadFailed && !data ? (
+            <ArenaFailed onRetry={() => void reload()} />
+          ) : isLoading || !guestId || (messages.length === 0 && !outgoing) ? (
             <ArenaEmpty loading={isLoading || !guestId} />
           ) : (
             messages.map((m) => {
@@ -291,6 +309,16 @@ export function GuestBattle({ onNeedAccount }: { onNeedAccount: () => void }) {
               );
             })
           )}
+          {outgoing ? (
+            <ArenaMessage
+              kind="user"
+              mine
+              name={myName || "You"}
+              time="now"
+              content={outgoing}
+              sending
+            />
+          ) : null}
         </div>
 
         {sending ? <ArenaTyping label="OG B0T is cooking a comeback…" /> : null}

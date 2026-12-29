@@ -174,6 +174,7 @@ not built yet; the newest hand-over goes first. Formerly "Planned". -->
 
 ## Where things stand (handover)
 
+- **Messenger rework (2026-12-29):** three branches, each built on the one before, to merge in this order: `claude/messenger-security`, `claude/messenger-reliability`, `claude/messenger-moderation`. Checked on the PC (types, tests, build, on-screen preview with a made-up member); not merged or published. `20261229120000_forum_lock.sql` is not on the live database: it needs the Boss's yes, and the site works with or without it. Not tried against the real server yet: sending in the room, removing one line.
 - **#681 · Offline Intel review**. Five synthetic checks passed including a read-only local SQLite fixture. Historical backup only. The broader strategy-side filter raised the win percentage but worsened expectancy and profit factor. No runtime, copier or PC deployment change. Awaiting independent Intel evidence.
 - **#695, CODEX-1** is merged; refund_once.sql awaits the owner. Move MusicDesk unlocking to an authorized server action before considering the draft song grants.
 

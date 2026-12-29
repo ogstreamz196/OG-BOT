@@ -150,6 +150,24 @@ function MessengerPage() {
     };
   }, [kbPin, room, fillRef]);
 
+  // The site behind the room can't be tabbed to or read out. Not the notices, which share the page with it.
+  useEffect(() => {
+    if (!room) return;
+    const off: Element[] = [];
+    let el: HTMLElement | null = fillRef.current;
+    while (el?.parentElement && el !== document.body) {
+      for (const other of el.parentElement === document.body ? [] : el.parentElement.children) {
+        if (other === el || other.hasAttribute("inert")) continue;
+        if (other.matches('[aria-label^="Notifications"]')) continue;
+        if (other.querySelector('[aria-label^="Notifications"]')) continue;
+        other.setAttribute("inert", "");
+        off.push(other);
+      }
+      el = el.parentElement;
+    }
+    return () => off.forEach((o) => o.removeAttribute("inert"));
+  }, [room, fillRef]);
+
   // Coming back from the full screen, the chat has to measure its space again.
   useEffect(() => {
     if (!room) window.dispatchEvent(new Event("resize"));

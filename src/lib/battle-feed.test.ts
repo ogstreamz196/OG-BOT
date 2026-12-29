@@ -6,6 +6,7 @@ import {
   keepOlderPages,
   keepSending,
   landLine,
+  sendError,
   SENDING,
 } from "./battle-feed";
 
@@ -61,5 +62,12 @@ describe("a line on its way", () => {
     const shown = addSending([said(1, "hi", "them")], mine, Date.parse(line(3).created_at));
     expect(keepSending([said(1, "hi", "them")], shown)).toHaveLength(2);
     expect(keepSending([said(1, "hi", "them"), said(4, "take that")], shown)).toHaveLength(2);
+  });
+});
+
+describe("sendError", () => {
+  it("says a dropped connection in plain words and keeps the server's own reasons", () => {
+    expect(sendError(new TypeError("Failed to fetch"))).toMatch(/^No connection/);
+    expect(sendError(new Error("Slow down"))).toBe("Slow down");
   });
 });

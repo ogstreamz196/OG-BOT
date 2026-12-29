@@ -125,6 +125,10 @@
   box-shadow: 0 0 8px var(--ar-green);
   animation: ar-blink 1.8s ease-in-out infinite;
 }
+.ar-live-dot--off {
+  background: var(--ar-gold);
+  box-shadow: 0 0 8px var(--ar-gold);
+}
 .ar-title {
   font-family: var(--font-display);
   font-size: 0.95rem;

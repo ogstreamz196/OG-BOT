@@ -79,7 +79,10 @@ export function useSetMessengerMode() {
     },
     // The switch still works for this visit; only remembering it failed.
     onError: () => {
-      toast.error("Couldn't save your choice, so it only lasts for this visit.");
+      toast.error("Couldn't save your choice, so it only lasts for this visit.", {
+        id: "messenger-mode-toggle",
+        description: null,
+      });
     },
     onSuccess: (next) => {
       toast.success(next === "community" ? "⚔️ 0G F0RUM: ON" : "🤖 Ask OG B0T: ON", {
