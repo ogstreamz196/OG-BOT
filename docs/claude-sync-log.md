@@ -468,6 +468,7 @@ merged work, not open work.
 
 ## Log
 
+- **2026-12-29 · #709** · Test accounts (`scripts/test-accounts`): open the site on the Boss's PC as guest, new, member, PRO and Boss at once, no passwords, against the PC's private database only. Nothing on the site uses it.
 - **2026-12-29 · #708** · Site audit fixes. Members and guests who opened a Boss page were sent round for ever (`/admin/users` froze the tab): `NotBoss.tsx` sends them Home once, and a test stops `<Navigate to="/">` coming back in Boss pages. Bot page buttons fit phones, the sports search shows its words, Sports Guide and OG Signals are in the side menu, no white page while the wallpaper loads, O.G CA$H wording in the policy and trust pages, one message when sign-in fails. No migration.
 - **2026-12-29 · #707** · The ASK tab opens the 0G F0RUM, with a 0G F0RUM | Private toggle at the top. The address decides (`?private=1`), so the saved `messenger_mode` choice, its hook and two scripts are gone. No migration.
 - **2026-12-29 · #706** · The 0G F0RUM opens on the newest message: lines growing as they're measured no longer count as scrolling up.
