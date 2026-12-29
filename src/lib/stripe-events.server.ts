@@ -4,6 +4,7 @@
 // (stripe-hub-events.server.ts), so both paths handle an event the same way
 // and the idempotency table (stripe_webhook_events) stops it running twice.
 import type { StripeEnv } from "@/lib/stripe.server";
+import { purchaseReference } from "@/lib/stripe-session.server";
 import { findCoinPackByBundleId, isVipBundle } from "@/lib/coin-packs";
 
 export async function getAdminClient() {
@@ -93,7 +94,7 @@ async function creditCoinsForSession(session: any, env: StripeEnv) {
 
   const supabase = await getAdminClient();
   const sessionId: string = session?.id ?? "unknown_session";
-  const reference = `stripe:${env}:${sessionId}`;
+  const reference = await purchaseReference(supabase, sessionId, env);
 
   // Atomic + idempotent: the DB helper inserts the Stripe ledger row and only
   // the caller that wins that insert increments the wallet. This prevents both
@@ -139,13 +140,19 @@ async function grantVipRole(userId: string, ctx: Record<string, unknown>) {
   else log("info", "VIP granted", { userId, ...ctx });
 }
 
-async function revokeVipRole(userId: string, ctx: Record<string, unknown>) {
+/** True when a plan stopped because its paid time was used up, not because of a refund or an early cancel. */
+export function planRanOut(subscription: any, now = Date.now()) {
+  const end =
+    subscription?.items?.data?.[0]?.current_period_end ?? subscription?.current_period_end;
+  return typeof end === "number" && now >= end * 1000 - 3_600_000;
+}
+
+async function revokeVipRole(userId: string, ctx: Record<string, unknown>, ranOut = false) {
   const supabase = await getAdminClient();
-  const { error } = await supabase
-    .from("user_roles")
-    .delete()
-    .eq("user_id", userId)
-    .eq("role", "vip");
+  let q = supabase.from("user_roles").delete().eq("user_id", userId).eq("role", "vip");
+  // The Boss renewed them by hand before the plan ran out: his later date stands.
+  if (ranOut) q = q.or(`expires_at.is.null,expires_at.lte.${new Date().toISOString()}`);
+  const { error } = await q;
   if (error) log("error", "VIP revoke failed", { userId, err: error.message, ...ctx });
   else log("info", "VIP revoked", { userId, ...ctx });
 }
@@ -223,12 +230,17 @@ async function syncVipFromSubscription(subscription: any, env: StripeEnv) {
     if (isYearlyPrice(priceId) || isYearlyPrice(subscription?.metadata?.bundleId)) {
       await assignOgVipId(userId, ctx);
     }
-  } else await revokeVipRole(userId, ctx);
+  } else await revokeVipRole(userId, ctx, planRanOut(subscription));
 }
 
 async function handleSubscriptionDeleted(subscription: any, env: StripeEnv) {
   const userId = await upsertSubscriptionRow({ ...subscription, status: "canceled" }, env);
-  if (userId) await revokeVipRole(userId, { subId: subscription.id, env, reason: "deleted" });
+  if (userId)
+    await revokeVipRole(
+      userId,
+      { subId: subscription.id, env, reason: "deleted" },
+      planRanOut(subscription),
+    );
 }
 
 // One-off VIP grant from checkout completion (bundleId === vip_monthly).
@@ -399,7 +411,7 @@ async function clawbackCoinsForRefund(opts: {
   env: StripeEnv;
 }) {
   const supabase = await getAdminClient();
-  const purchaseRef = `stripe:${opts.env}:${opts.sessionId}`;
+  const purchaseRef = await purchaseReference(supabase, opts.sessionId, opts.env);
   // Atomic and idempotent per purchase: refund.created, refund.updated and
   // charge.refunded all arrive for one refund, and a VIP instant refund has
   // already reversed the coins itself.

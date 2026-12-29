@@ -20,7 +20,9 @@ export const askAge = () => window.dispatchEvent(new Event(ASK_AGE));
 
 function readGuest(): unknown {
   try {
-    return JSON.parse(localStorage.getItem(GUEST_KEY) ?? "null");
+    return JSON.parse(
+      localStorage.getItem(GUEST_KEY) ?? sessionStorage.getItem(GUEST_KEY) ?? "null",
+    );
   } catch {
     return null;
   }
@@ -38,6 +40,9 @@ export function guestAdultPass(): string | null {
   }
 }
 
+/** This device already has an answer. An adult's stays even once their 0G F0RUM pass has run out. */
+export const answeredHere = (): boolean => bandOf(readGuest()) !== null;
+
 /** An adult needs the pass too: without a good one they're asked again. */
 function guestBand(): AgeBand | null {
   const band = bandOf(readGuest());
@@ -45,11 +50,21 @@ function guestBand(): AgeBand | null {
   return saysAdult && !guestAdultPass() ? null : band;
 }
 
-/** A visitor without an account: their group stays on this device. */
-export function saveGuestAge(record: AgeRecord, pass: string | null, id: string): void {
+/**
+ * A visitor without an account: their group stays on this device. With visitOnly (the version pop-up) an under-18
+ * answer lasts until the tab is closed, then they're asked again (the Boss, 2026-12-29); an adult's still stays.
+ */
+export function saveGuestAge(
+  record: AgeRecord,
+  pass: string | null,
+  id: string,
+  visitOnly = false,
+): void {
   try {
-    if (!guestBand())
-      localStorage.setItem(GUEST_KEY, JSON.stringify(pass ? { ...record, pass, id } : record));
+    if (!guestBand()) {
+      const store = visitOnly && !("adult" in record) ? sessionStorage : localStorage;
+      store.setItem(GUEST_KEY, JSON.stringify(pass ? { ...record, pass, id } : record));
+    }
   } catch {
     /* private mode: the under-18 version */
   }

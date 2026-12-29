@@ -12,6 +12,7 @@ let coins = 0;
 let passes = 0;
 let done = false;
 let fail = false;
+let filed: string[] = [];
 
 function deliver(id: string, bundleId = "store:item", payment_status = "paid") {
   const metadata = { bundleId, userId: "buyer", storeItemId: "item", coins: "5" };
@@ -27,6 +28,7 @@ beforeEach(() => {
   onRead = async () => {};
   coins = passes = item.stock_sold = item.coin_reward = 0;
   done = fail = false;
+  filed = [];
   item.perk_slug = "vault_pass";
   from.mockImplementation((table: string) => {
     if (table === "stripe_webhook_events")
@@ -46,6 +48,10 @@ beforeEach(() => {
     const query = {
       select: () => query,
       eq: () => query,
+      in: async (_: string, refs: string[]) => ({
+        data: refs.filter((r) => filed.includes(r)).map((reference) => ({ reference })),
+        error: null,
+      }),
       async maybeSingle() {
         const data = table === "store_items" ? item : coins || done ? {} : null;
         await onRead();
@@ -138,4 +144,27 @@ it("credits a coin pack when no payment is required and skips unpaid sessions", 
   expect(coins).toBe(0);
   await deliver("free", "pack", "no_payment_required");
   expect(coins).toBe(5);
+});
+
+it("keeps an early purchase under the reference it already has", async () => {
+  filed = ["stripe:sandbox:checkout"];
+  rpc.mockResolvedValue({ data: { credited: false, balance: 5 }, error: null });
+  await processStripeEvent(
+    {
+      id: "early",
+      type: "checkout.session.completed",
+      data: {
+        object: {
+          id: "checkout",
+          metadata: { bundleId: "coins_custom", userId: "buyer", coins: "5" },
+          payment_status: "no_payment_required",
+        },
+      },
+    },
+    "live",
+  );
+  expect(rpc).toHaveBeenLastCalledWith(
+    "credit_coin_transaction",
+    expect.objectContaining({ _reference: "stripe:sandbox:checkout" }),
+  );
 });
