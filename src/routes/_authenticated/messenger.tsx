@@ -24,6 +24,8 @@ import { Capacitor } from "@capacitor/core";
 import { useSubApp } from "@/sub-apps/current";
 import { useRole } from "@/hooks/use-role";
 import { useAge, useSavagePass } from "@/hooks/use-age";
+import { useFirstSteps } from "@/hooks/use-first-steps";
+import { isNewMember } from "@/lib/call-name";
 
 export const Route = createFileRoute("/_authenticated/messenger")({
   component: MessengerPage,
@@ -53,6 +55,22 @@ export const Route = createFileRoute("/_authenticated/messenger")({
   }),
 });
 
+const startKey = (uid: string) => `og:ask-start:${uid}`;
+function startSeen(uid: string): boolean {
+  try {
+    return !!localStorage.getItem(startKey(uid));
+  } catch {
+    return false;
+  }
+}
+function markStartSeen(uid: string) {
+  try {
+    localStorage.setItem(startKey(uid), "1");
+  } catch {
+    /* private mode: once a visit */
+  }
+}
+
 function MessengerPage() {
   const search = Route.useSearch();
   const navigate = useNavigate();
@@ -68,31 +86,39 @@ function MessengerPage() {
   const { isVip, isDev } = useRole();
   // The red foul-mouth look only when the member really has it (the server's rule).
   const foulMouth = age.savage && (isVip || isDev || pass) && foulChoice;
-  const [greetOpen, setGreetOpen] = useState(false);
+  const { settled } = useFirstSteps();
+  // "wait" until it's known whether the start screen opens.
+  const [greet, setGreet] = useState<"wait" | "open" | "done">("wait");
   const greeted = useRef(false);
   // A question from the start screen, sent once by the Ask OG B0T chat when it's on the page.
   const [history, setHistory] = useState(0);
   const [asked, setAsked] = useState<{ text: string; at: number } | null>(null);
 
-  // The first time they go private on a visit it starts on "Ask me anything".
+  // "Ask me anything", with things to do: a new member's first time here, whichever side opens, and the first time
+  // anyone goes private on a visit. Never on top of the birthday or name question.
   useEffect(() => {
-    if (!isReady || isCommunity || greeted.current) return;
-    greeted.current = true;
-    setGreetOpen(true);
-  }, [isReady, isCommunity]);
+    if (!isReady || !settled || !user) return;
+    const show = !greeted.current && (!isCommunity || (isNewMember(user) && !startSeen(user.id)));
+    if (show) {
+      greeted.current = true;
+      markStartSeen(user.id);
+      setGreet("open");
+    } else setGreet((g) => (g === "wait" ? "done" : g));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- a refreshed sign-in is still the same visit
+  }, [isReady, settled, isCommunity, user?.id]);
 
   // The 0G F0RUM is the Battle Zone on its own: the whole screen, none of the site's menus around it (the Boss, 2026-12-29).
   const room = isCommunity && isReady;
 
   // Stepping into the 0G F0RUM is what starts the background soundtrack.
   useEffect(() => {
-    if (!room) return;
+    if (!room || greet !== "done") return;
     window.dispatchEvent(new Event("og:background-music-enter-battle"));
-  }, [room]);
+  }, [room, greet]);
 
   // Replaces the address, so Back leaves the messenger instead of flipping the toggle.
   function pick(next: MessengerMode) {
-    setGreetOpen(false);
+    setGreet("done");
     void navigate({ to: "/messenger", search: searchFor(next), replace: true });
   }
 
@@ -282,7 +308,7 @@ function MessengerPage() {
       </div>
 
       <MessengerWelcomeDialog
-        open={greetOpen}
+        open={greet === "open"}
         displayName={
           (user?.user_metadata?.display_name as string | undefined) ??
           (user?.user_metadata?.username as string | undefined) ??
@@ -290,13 +316,13 @@ function MessengerPage() {
         }
         forum={age.savage}
         onAsk={(text) => {
-          setGreetOpen(false);
+          pick("loner");
           setAsked({ text, at: Date.now() });
         }}
         onForum={() => pick("community")}
-        onDismiss={() => setGreetOpen(false)}
+        onDismiss={() => setGreet("done")}
         onHistory={() => {
-          setGreetOpen(false);
+          pick("loner");
           setHistory(Date.now());
         }}
       />

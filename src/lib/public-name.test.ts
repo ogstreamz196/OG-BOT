@@ -12,6 +12,11 @@ describe("publicName", () => {
       expect(publicName({ display_name, email: "jane.doe@x.co" }, id)).toBe("OG member 1a2b");
     expect(publicName(null, id)).toBe("OG member 1a2b");
   });
+  it("shows the username of an account that has no real email", () => {
+    expect(publicName({ display_name: "Lexcel32", email: "lexcel32@ogstreamz.app" }, id)).toBe(
+      "Lexcel32",
+    );
+  });
   it("nobody can look like OG B0T", () => {
     for (const display_name of ["OG B0T", "og bot", "O.G B0T", "ＯＧ ＢＯＴ"])
       expect(publicName({ display_name, email: "a@x.co" }, id)).toBe("OG member 1a2b");
