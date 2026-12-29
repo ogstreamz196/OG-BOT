@@ -65,7 +65,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
 import { getMyTelegramStatus } from "@/lib/telegram-admin.functions";
-import { isValidUsername } from "@/components/auth/UsernamePrompt";
+import { isValidUsername } from "@/lib/call-name";
 import { DailyDrop } from "@/components/dashboard/DailyDrop";
 import { useMemberBadge } from "@/hooks/use-member-badge";
 
@@ -502,6 +502,7 @@ function DashboardHome() {
             />
             <QuickAction
               to="/messenger"
+              search={{ private: true }}
               icon={<Wand2 className="h-7 w-7" />}
               label="Ask OG"
               tone="pink"
@@ -552,7 +553,12 @@ function DashboardHome() {
                   to="/settings"
                 />
                 <ChecklistItem done={hasSongs} label="Create your first song" to="/library" />
-                <ChecklistItem done={saidHi} label="Say hi in OG B0T" to="/messenger" />
+                <ChecklistItem
+                  done={saidHi}
+                  label="Say hi in OG B0T"
+                  to="/messenger"
+                  search={{ private: true }}
+                />
                 <ChecklistItem done={isVip} label="Unlock PRO perks" to="/buy-coins" />
               </CardContent>
             </Card>
@@ -789,11 +795,13 @@ const QUICK_TONES = {
 
 function QuickAction({
   to,
+  search,
   icon,
   label,
   tone,
 }: {
   to: "/library" | "/messenger" | "/buy-coins" | "/referrals";
+  search?: { private: true };
   icon: React.ReactNode;
   label: string;
   tone: keyof typeof QUICK_TONES;
@@ -801,6 +809,7 @@ function QuickAction({
   return (
     <Link
       to={to}
+      search={search ?? {}}
       className="group flex min-w-0 flex-col items-center justify-center gap-2 rounded-2xl border border-white/10 bg-card/85 px-1 py-3 text-center backdrop-blur-md transition-all duration-200 hover:-translate-y-1 hover:border-primary/50 hover:bg-white/[0.08] hover:shadow-glow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:py-5"
     >
       <span
@@ -936,14 +945,17 @@ function ChecklistItem({
   done,
   label,
   to,
+  search,
 }: {
   done: boolean;
   label: string;
   to: "/library" | "/messenger" | "/settings" | "/buy-coins";
+  search?: { private: true };
 }) {
   return (
     <Link
       to={to}
+      search={search ?? {}}
       className="flex items-center gap-3 rounded-md border border-transparent px-2 py-3 transition-colors hover:border-border hover:bg-muted/40"
     >
       {done ? (

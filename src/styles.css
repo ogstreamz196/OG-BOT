@@ -236,7 +236,9 @@
   }
 
   html {
-    background-color: var(--color-background);
+    /* Solid, unlike --background (see-through so the wallpaper shows): it's painted under the wallpaper, so the
+       page is dark while that picture downloads, or if it never arrives. It used to be white under white text. */
+    background-color: oklch(0.1 0.04 265);
     /* Responsive base font-size — scales smoothly between mobile (15px) and desktop (17px),
        then multiplied by the user's saved text-scale (0.85 → 1.50). */
     font-size: calc(clamp(15px, 0.55vw + 13.5px, 17px) * var(--text-scale, 1));

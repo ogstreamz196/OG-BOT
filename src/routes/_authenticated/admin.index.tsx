@@ -1,4 +1,5 @@
-import { createFileRoute, Link, Navigate } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { NotBoss } from "@/components/admin/NotBoss";
 import { useQuery } from "@tanstack/react-query";
 import {
   AlertTriangle,
@@ -36,7 +37,7 @@ function AdminDashboard() {
       </DashboardShell>
     );
   }
-  if (!isAdmin) return <Navigate to="/" />;
+  if (!isAdmin) return <NotBoss />;
 
   return (
     <DashboardShell title="Boss dashboard">

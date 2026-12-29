@@ -48,21 +48,11 @@ async def run_one(playwright, label: str, viewport: dict) -> bool:
         "window.localStorage.removeItem('og-messenger:last-mode');"
     )
 
-    await page.goto(f"{BASE}/messenger", wait_until="domcontentloaded")
+    await page.goto(f"{BASE}/messenger?private=1", wait_until="domcontentloaded")
 
-    # Wait for Loner composer; if the page is in Community mode, flip it.
+    # The address opens the private side.
     composer = page.get_by_test_id("og-loner-composer")
-    try:
-        await composer.wait_for(timeout=8000)
-    except Exception:
-        toggle = page.get_by_role("switch", name=lambda n: "Loner" in (n or "") or "Community" in (n or ""))
-        if await toggle.count():
-            await toggle.first.click()
-            # Confirm dialog if present
-            confirm = page.get_by_role("button", name="Yes, back to Loner")
-            if await confirm.count():
-                await confirm.first.click()
-        await composer.wait_for(timeout=8000)
+    await composer.wait_for(timeout=8000)
 
     await composer.fill("hello loner")
     await page.get_by_test_id("og-loner-send").click()

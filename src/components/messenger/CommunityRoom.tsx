@@ -2,13 +2,14 @@ import { useServerFn } from "@tanstack/react-start";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
-import { ArrowDown, Loader2, Trash2, Eraser } from "lucide-react";
+import { ArrowLeft, ArrowDown, Loader2, Trash2, Eraser } from "lucide-react";
 import { toast } from "sonner";
 import {
   listCommunityMessages,
   listOlderCommunityMessages,
   postCommunityMessage,
   clearCommunityMessages,
+  removeCommunityMessage,
   clearMyBattleHistory,
   claimGuestBattleMessages,
   getBattleTally,
@@ -21,7 +22,17 @@ import {
   type BattleLeaderboardRow,
   type CommunityMessage,
 } from "@/lib/community.functions";
-import { insertInOrder, keepOlderPages } from "@/lib/battle-feed";
+import {
+  addSending,
+  isSending,
+  keepOlderPages,
+  keepSending,
+  landLine,
+  sendError,
+  SENDING,
+} from "@/lib/battle-feed";
+import { BackgroundMusicHeaderControl } from "@/components/PersistentBackgroundMusic";
+import { newId } from "@/lib/copy-text";
 import { supabase } from "@/integrations/supabase/client";
 import { BattleCapDialog } from "@/components/battle/BattleCapDialog";
 import { Capacitor } from "@capacitor/core";
@@ -33,11 +44,14 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useAuth } from "@/hooks/use-auth";
+import { useProfile } from "@/hooks/use-profile";
+import { publicName } from "@/lib/public-name";
 import { useFoulMouth } from "@/hooks/use-foul-mouth";
 import { useRole } from "@/hooks/use-role";
 import {
   ArenaComposer,
   ArenaEmpty,
+  ArenaFailed,
   ArenaFrame,
   ArenaHeader,
   ArenaMessage,
@@ -65,9 +79,14 @@ type BattleTally = {
   streakDays?: number;
 };
 
-export function CommunityRoom() {
+export function CommunityRoom({ onLeave }: { onLeave: () => void }) {
   const { user } = useAuth();
   const myId = user?.id ?? null;
+  const { data: profile } = useProfile();
+  // The same name the server puts on their lines: never part of an email address.
+  const myName = myId
+    ? publicName({ display_name: profile?.display_name, email: user?.email }, myId)
+    : "OG member";
   // The realtime subscription below is set up once, so read the id through a
   // ref: auth can still be resolving when it mounts, and the member may be
   // posting from another tab or device.
@@ -127,6 +146,25 @@ export function CommunityRoom() {
       toast.error((e as Error).message || "Couldn't send report");
     }
   };
+  const removeFn = useServerFn(removeCommunityMessage);
+  const dropLine = useCallback(
+    (id: string) =>
+      qc.setQueryData<{ messages: CommunityMessage[] } | undefined>(
+        ["community-messages"],
+        (prev) => prev && { messages: prev.messages.filter((l) => l.id !== id) },
+      ),
+    [qc],
+  );
+  const removeMsg = async (id: string) => {
+    if (!window.confirm("Remove this message for everyone? This cannot be undone.")) return;
+    try {
+      await removeFn({ data: { messageId: id } });
+      dropLine(id);
+      toast.success("Message removed for everyone.");
+    } catch (e) {
+      toast.error((e as Error).message || "Couldn't remove it");
+    }
+  };
   const blockUser = async (uid: string) => {
     try {
       await blockFn({ data: { userId: uid } });
@@ -141,14 +179,24 @@ export function CommunityRoom() {
     }
   };
 
-  const { data, isLoading } = useQuery({
+  const [live, setLive] = useState(true);
+  const {
+    data,
+    isLoading,
+    isError: loadFailed,
+    refetch: reload,
+  } = useQuery({
     queryKey: ["community-messages"],
     queryFn: async () => {
       const fresh = await listFn();
       const cached = qc.getQueryData<{ messages: CommunityMessage[] }>(["community-messages"]);
-      return { messages: keepOlderPages(fresh.messages, cached?.messages) };
+      return {
+        messages: keepSending(keepOlderPages(fresh.messages, cached?.messages), cached?.messages),
+      };
     },
     staleTime: 10_000,
+    // The live feed has dropped: ask every few seconds until it's back.
+    refetchInterval: live ? false : 8_000,
   });
   const { data: tally } = useQuery<BattleTally>({
     queryKey: ["battle-tally"],
@@ -209,9 +257,14 @@ export function CommunityRoom() {
   const lastTypingSentRef = useRef(0);
   const stickToBottomRef = useRef(true);
   const didInitialScrollRef = useRef(false);
+  // They moved the feed themselves. Lines also shift it as they're measured, and that isn't scrolling away.
+  const movedRef = useRef(false);
+  const moved = () => void (movedRef.current = true);
 
   // Realtime: new messages (dedup by id)
   useEffect(() => {
+    let gone = false;
+    let dropped = false;
     const channel = supabase
       .channel("community-messages")
       .on(
@@ -231,7 +284,7 @@ export function CommunityRoom() {
               const withBadge = known
                 ? { ...row, vip: known.vip, vip_id: known.vip_id, real_og: known.real_og }
                 : row;
-              return { messages: insertInOrder(existing, withBadge) };
+              return { messages: landLine(existing, withBadge) };
             },
           );
           if (!stickToBottomRef.current && row.user_id !== myIdRef.current) {
@@ -239,11 +292,28 @@ export function CommunityRoom() {
           }
         },
       )
-      .subscribe();
+      // A moderator took a line out: it goes from every open page.
+      .on(
+        "postgres_changes",
+        { event: "DELETE", schema: "public", table: "community_messages" },
+        (payload) => {
+          const id = (payload.old as { id?: string } | null)?.id;
+          if (id) dropLine(id);
+        },
+      )
+      .subscribe((status) => {
+        if (gone) return;
+        const on = status === "SUBSCRIBED";
+        // Back again: fetch whatever was said in between.
+        if (on && dropped) void qc.invalidateQueries({ queryKey: ["community-messages"] });
+        dropped = !on;
+        setLive(on);
+      });
     return () => {
+      gone = true;
       supabase.removeChannel(channel);
     };
-  }, [qc]);
+  }, [qc, dropLine]);
 
   // Realtime: typing indicator via broadcast
   useEffect(() => {
@@ -292,10 +362,10 @@ export function CommunityRoom() {
       event: "typing",
       payload: {
         userId: myId,
-        name: user?.user_metadata?.display_name || user?.email?.split("@")[0] || "OG member",
+        name: myName,
       },
     });
-  }, [myId, user]);
+  }, [myId, myName]);
 
   // Virtualizer — windows the message list so very long histories stay smooth.
   const rowVirtualizer = useVirtualizer({
@@ -324,14 +394,25 @@ export function CommunityRoom() {
     rowVirtualizer.scrollToIndex(messages.length - 1, { align: "end" });
   }, [messages.length, rowVirtualizer]);
 
+  // Lines grow once they're measured: stay on the newest one unless they've scrolled up.
+  const feedHeight = rowVirtualizer.getTotalSize();
+  useLayoutEffect(() => {
+    const el = scrollRef.current;
+    if (el && didInitialScrollRef.current && stickToBottomRef.current)
+      el.scrollTop = el.scrollHeight;
+  }, [feedHeight]);
+
   // Scroll handler: track near-bottom + trigger cursor pagination on top.
   const onScroll = useCallback(async () => {
     const el = scrollRef.current;
     if (!el) return;
     const distanceFromBottom = el.scrollHeight - el.scrollTop - el.clientHeight;
     const nearBottom = distanceFromBottom < 120;
-    stickToBottomRef.current = nearBottom;
-    setShowJump(!nearBottom && messages.length > 0);
+    if (nearBottom) {
+      stickToBottomRef.current = true;
+      movedRef.current = false;
+    } else if (movedRef.current) stickToBottomRef.current = false;
+    setShowJump(!stickToBottomRef.current && messages.length > 0);
     if (nearBottom) setNewCount(0);
 
     if (el.scrollTop > 40 || loadingOlder || !hasMore || messages.length === 0) return;
@@ -404,22 +485,44 @@ export function CommunityRoom() {
 
   const send = useMutation({
     mutationFn: (content: string) => postFn({ data: { content, foulMouth } }),
-    onSuccess: (res, content) => {
-      // Keep whatever they started typing while OG B0T was answering.
-      setText((cur) => (cur.trim() === content ? "" : cur));
+    onMutate: (content) => {
+      // Their line shows at once; the saved one takes its place.
+      const id = `${SENDING}${newId()}`;
       stickToBottomRef.current = true;
-      const award = (
-        res as {
-          award?: {
-            earnedTenths: number;
-            pendingTenths: number;
-            rounds: number;
-            streakDays?: number;
-            streakBonusTenths?: number;
-            capHit?: boolean;
+      setText("");
+      qc.setQueryData<{ messages: CommunityMessage[] } | undefined>(
+        ["community-messages"],
+        (prev) => ({
+          messages: addSending(prev?.messages ?? [], {
+            id,
+            user_id: myId,
+            role: "user",
+            content,
+            display_name: myName,
+            created_at: "",
+          }),
+        }),
+      );
+      return { id };
+    },
+    onSuccess: (res) => {
+      stickToBottomRef.current = true;
+      // Both lines come back with the answer, so they show even if the live feed missed them.
+      qc.setQueryData<{ messages: CommunityMessage[] } | undefined>(
+        ["community-messages"],
+        (prev) => {
+          let lines = landLine(prev?.messages ?? [], res.message);
+          if (res.reply) lines = landLine(lines, res.reply);
+          const score = res.award.earnedTenths;
+          return {
+            messages:
+              score > 0
+                ? lines.map((l) => (l.id === res.message.id ? { ...l, score_tenths: score } : l))
+                : lines,
           };
-        }
-      ).award;
+        },
+      );
+      const award = res.award;
       if (award) {
         qc.setQueryData(["battle-tally"], (prev: BattleTally | undefined) => ({
           pendingTenths: award.pendingTenths,
@@ -435,31 +538,6 @@ export function CommunityRoom() {
           setLastEarned(award.earnedTenths);
           setCoinBurst((k) => k + 1);
           window.setTimeout(() => setLastEarned(null), 2500);
-          // Attach the round's score to the member's own line so it shows on
-          // OG B0T's reply the instant it lands — even if the realtime echo of
-          // that line hasn't arrived yet. Realtime dedups on id, so adding it
-          // here is safe.
-          const sent = (res as { message?: CommunityMessage }).message;
-          if (sent?.id) {
-            qc.setQueryData<{ messages: CommunityMessage[] } | undefined>(
-              ["community-messages"],
-              (prev) => {
-                const existing = prev?.messages ?? [];
-                const idx = existing.findIndex((m) => m.id === sent.id);
-                if (idx >= 0) {
-                  const next = existing.slice();
-                  next[idx] = { ...next[idx], score_tenths: award.earnedTenths };
-                  return { messages: next };
-                }
-                return {
-                  messages: insertInOrder(existing, {
-                    ...sent,
-                    score_tenths: award.earnedTenths,
-                  }),
-                };
-              },
-            );
-          }
         }
         if ((award.streakBonusTenths ?? 0) > 0) {
           toast.success(
@@ -468,7 +546,15 @@ export function CommunityRoom() {
         }
       }
     },
-    onError: (err: Error) => toast.error(err.message),
+    onError: (err: Error, content, ctx) => {
+      // Not sent: take it out of the room and give the words back.
+      qc.setQueryData<{ messages: CommunityMessage[] } | undefined>(
+        ["community-messages"],
+        (prev) => prev && { messages: prev.messages.filter((l) => l.id !== ctx?.id) },
+      );
+      setText((cur) => (cur.trim() ? cur : content));
+      toast.error(sendError(err));
+    },
   });
 
   const quit = useMutation({
@@ -551,8 +637,6 @@ export function CommunityRoom() {
 
   const activeTypers = Object.values(typingUsers);
 
-  const myName = user?.user_metadata?.display_name || user?.email?.split("@")[0] || "OG member";
-
   return (
     <ArenaFrame className="h-full font-sans">
       <BattleCapDialog
@@ -563,8 +647,19 @@ export function CommunityRoom() {
         withdrawing={quit.isPending}
       />
       <ArenaHeader
-        compact
-        subtitle={`Live battle · you're ${myName}`}
+        leave={
+          <button
+            type="button"
+            className="ar-icon-btn"
+            aria-label="Leave the 0G F0RUM"
+            title="Leave the 0G F0RUM"
+            onClick={onLeave}
+          >
+            <ArrowLeft className="h-4 w-4" aria-hidden />
+          </button>
+        }
+        subtitle={live ? `Live battle · you're ${myName}` : "Reconnecting to the live feed…"}
+        offline={!live}
         thinking={send.isPending}
         purse={`${pendingCoins} OG`}
         earned={lastEarned}
@@ -575,45 +670,49 @@ export function CommunityRoom() {
         onBank={() => quit.mutate()}
         bankPending={quit.isPending}
         menu={
-          <DropdownMenu>
-            <DropdownMenuTrigger aria-label="Battle options" className="ar-icon-btn">
-              <MoreVertical className="h-4 w-4" />
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              {roastOfDay?.roast ? (
-                <DropdownMenuItem onSelect={() => setShowRoast((v) => !v)}>
-                  {showRoast ? "Hide cuss of the day" : "Show cuss of the day"}
-                </DropdownMenuItem>
-              ) : null}
-              <DropdownMenuItem
-                disabled={clearMine.isPending}
-                onSelect={() => {
-                  if (
-                    window.confirm(
-                      "Clear your 0G F0RUM history? Only your view is cleared — nobody else is affected.",
-                    )
-                  ) {
-                    clearMine.mutate();
-                  }
-                }}
-              >
-                <Eraser className="mr-2 h-4 w-4" /> Clear my history (only for me)
-              </DropdownMenuItem>
-              {canClear ? (
+          <>
+            {/* The room starts the soundtrack, so its switch has to be here too. */}
+            <BackgroundMusicHeaderControl />
+            <DropdownMenu>
+              <DropdownMenuTrigger aria-label="Battle options" className="ar-icon-btn">
+                <MoreVertical className="h-4 w-4" />
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                {roastOfDay?.roast ? (
+                  <DropdownMenuItem onSelect={() => setShowRoast((v) => !v)}>
+                    {showRoast ? "Hide cuss of the day" : "Show cuss of the day"}
+                  </DropdownMenuItem>
+                ) : null}
                 <DropdownMenuItem
-                  className="text-destructive"
-                  disabled={clear.isPending}
+                  disabled={clearMine.isPending}
                   onSelect={() => {
-                    if (window.confirm("Wipe ALL 0G F0RUM messages? This cannot be undone.")) {
-                      clear.mutate();
+                    if (
+                      window.confirm(
+                        "Clear your 0G F0RUM history? Only your view is cleared — nobody else is affected.",
+                      )
+                    ) {
+                      clearMine.mutate();
                     }
                   }}
                 >
-                  <Trash2 className="mr-2 h-4 w-4" /> Clear live chat for everyone
+                  <Eraser className="mr-2 h-4 w-4" /> Clear my history (only for me)
                 </DropdownMenuItem>
-              ) : null}
-            </DropdownMenuContent>
-          </DropdownMenu>
+                {canClear ? (
+                  <DropdownMenuItem
+                    className="text-destructive"
+                    disabled={clear.isPending}
+                    onSelect={() => {
+                      if (window.confirm("Wipe ALL 0G F0RUM messages? This cannot be undone.")) {
+                        clear.mutate();
+                      }
+                    }}
+                  >
+                    <Trash2 className="mr-2 h-4 w-4" /> Clear live chat for everyone
+                  </DropdownMenuItem>
+                ) : null}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </>
         }
       />
 
@@ -639,10 +738,16 @@ export function CommunityRoom() {
         <div
           ref={scrollRef}
           onScroll={onScroll}
+          onWheel={moved}
+          onTouchMove={moved}
+          onPointerDown={moved}
+          onKeyDown={moved}
           className="ar-feed ar-feed--fill"
           style={{ touchAction: "pan-y" }}
         >
-          {isLoading || messages.length === 0 ? (
+          {loadFailed && messages.length === 0 ? (
+            <ArenaFailed onRetry={() => void reload()} />
+          ) : isLoading || messages.length === 0 ? (
             <ArenaEmpty loading={isLoading} />
           ) : (
             <>
@@ -658,7 +763,7 @@ export function CommunityRoom() {
               )}
               <div
                 style={{
-                  height: rowVirtualizer.getTotalSize(),
+                  height: feedHeight,
                   position: "relative",
                   width: "100%",
                 }}
@@ -668,7 +773,6 @@ export function CommunityRoom() {
                   if (!m) return null;
                   const mine = m.role === "user" && m.user_id === myId;
                   const isBot = m.role === "bot";
-                  const prev = messages[vi.index - 1];
                   return (
                     <div
                       key={vi.key}
@@ -691,11 +795,13 @@ export function CommunityRoom() {
                         vip={!isBot && !!m.vip}
                         vipId={m.vip_id}
                         realOg={!isBot && !!m.real_og}
-                        scoreTenths={isBot && prev?.role === "user" ? prev.score_tenths : null}
-                        heat={isBot && prev?.role === "user" ? heatTier(prev.score_tenths) : null}
+                        // On the line that won it: a reply can land under someone else's.
+                        scoreTenths={isBot ? null : m.score_tenths}
+                        heat={isBot ? null : heatTier(m.score_tenths)}
+                        sending={isSending(m.id)}
                         onVipClick={hasVipRole ? undefined : () => setVipPromoOpen(true)}
                         menu={
-                          !mine && !isBot && m.user_id ? (
+                          !isSending(m.id) && (!mine || canClear) ? (
                             <DropdownMenu>
                               <DropdownMenuTrigger
                                 aria-label="Message options"
@@ -704,15 +810,27 @@ export function CommunityRoom() {
                                 <MoreVertical className="h-3.5 w-3.5" />
                               </DropdownMenuTrigger>
                               <DropdownMenuContent align="start">
-                                <DropdownMenuItem onSelect={() => void reportMsg(m.id)}>
-                                  Report message
-                                </DropdownMenuItem>
-                                <DropdownMenuItem
-                                  className="text-destructive"
-                                  onSelect={() => void blockUser(m.user_id!)}
-                                >
-                                  Block user
-                                </DropdownMenuItem>
+                                {!mine ? (
+                                  <DropdownMenuItem onSelect={() => void reportMsg(m.id)}>
+                                    Report message
+                                  </DropdownMenuItem>
+                                ) : null}
+                                {!mine && m.user_id ? (
+                                  <DropdownMenuItem
+                                    className="text-destructive"
+                                    onSelect={() => void blockUser(m.user_id!)}
+                                  >
+                                    Block user
+                                  </DropdownMenuItem>
+                                ) : null}
+                                {canClear ? (
+                                  <DropdownMenuItem
+                                    className="text-destructive"
+                                    onSelect={() => void removeMsg(m.id)}
+                                  >
+                                    Remove for everyone
+                                  </DropdownMenuItem>
+                                ) : null}
                               </DropdownMenuContent>
                             </DropdownMenu>
                           ) : null
@@ -770,7 +888,6 @@ export function CommunityRoom() {
         }}
         onSubmit={submit}
         pending={send.isPending}
-        disabled={send.isPending}
         maxLength={1000}
       />
       {nativeApp && (

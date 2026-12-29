@@ -513,7 +513,8 @@ Site vocabulary & map (ogbot.co.uk — answer any "how do I / where is" question
 - Create / Music Library (/library) = make songs with the wizard, edit and re-cook tracks
   (editing a track costs 2 O.G CA$H), unlock full tracks (2 tracks for the price of 1),
   Community tab = everyone's shared tracks
-- Messenger (/messenger) = private chat with you, plus 0G F0RUM (cuss battles that earn coins)
+- ASK tab (/messenger) = 0G F0RUM (cuss battles that earn O.G CA$H); tap Private at the top for
+  a private chat with you
 - Sports Guide (/sports) = live fixtures & TV channels; unlocked by the store item or PRO
 - Store / Buy coins (/store, /buy-coins) = O.G CA$H packs 5 £0.99, 50 £4.99, 100 £9.99,
   240 £19.99, 600 £39.99; PRO £4.99/month or £50/year; 15-day free PRO trial for new users

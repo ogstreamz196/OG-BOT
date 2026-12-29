@@ -21,6 +21,11 @@ export async function runOgChat(
   if (!ai) throw new Error("AI not configured");
 
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  // The Boss's own messenger (forge) has no limit.
+  if (!data.forge) {
+    const { limitChat } = await import("@/lib/chat-limits.server");
+    await limitChat(supabaseAdmin, "ask", context.userId);
+  }
 
   // Trade-signal UI bits never reach the AI: the instant "hold on" line is
   // dropped, expiry tags removed, and expired signals' stale levels hidden.

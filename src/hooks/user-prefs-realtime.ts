@@ -4,9 +4,8 @@ import type { RealtimeChannel } from "@supabase/supabase-js";
 export type UserPrefsPayload = { new?: Record<string, unknown>; old?: Record<string, unknown> };
 
 /**
- * The member's user_preferences row, one shared channel for useFoulMouth,
- * useMessengerMode and useDisplayPrefs (each reads its own columns from the
- * same event).
+ * The member's user_preferences row, one shared channel for useFoulMouth and
+ * useDisplayPrefs (each reads its own columns from the same event).
  */
 export const userPrefsChannel = {
   key: (uid: string | null) => (uid ? `user-prefs:${uid}` : null),

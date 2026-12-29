@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { holdsSecret, SECRET_STOPPED } from "@/lib/secret-guard";
+import { publicName } from "@/lib/public-name";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { guestBattleName } from "@/lib/guest-names";
 import {
@@ -262,6 +263,9 @@ export const postCommunityMessage = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     await adultsOnly(supabaseAdmin, context.userId);
+    await (
+      await import("@/lib/chat-limits.server")
+    ).limitChat(supabaseAdmin, "forum", context.userId);
     const useFoul = data.foulMouth !== false;
 
     // Everything the clapback needs loads at once: the poster's name, the
@@ -297,9 +301,11 @@ export const postCommunityMessage = createServerFn({ method: "POST" })
           .maybeSingle(),
       ]);
     const { maskDevIdentity } = await import("@/lib/dev-identity");
-    const masked = maskDevIdentity(profile) ?? profile;
-    const displayName =
-      masked?.display_name || (masked?.email ? String(masked.email).split("@")[0] : "OG member");
+    // Email parts are never shown to the room (public-name.ts).
+    const displayName = publicName(
+      { display_name: maskDevIdentity(profile)?.display_name, email: profile?.email },
+      context.userId,
+    );
 
     // 1. Insert the user message (the clapback is written while it saves)
     const insertUser = Promise.resolve(
@@ -395,6 +401,8 @@ export const postCommunityMessage = createServerFn({ method: "POST" })
         })
       : Promise.resolve("");
     let botReply: string | null = null;
+    // The saved clapback goes back with the answer, so it shows even when their live feed has dropped.
+    let botRow: CommunityMessage | null = null;
     if (ai) {
       // Live chat = foul mouth by default for everyone.
       // VIPs still get it (and can toggle off via their preference), but the
@@ -490,12 +498,12 @@ export const postCommunityMessage = createServerFn({ method: "POST" })
             botReply = reply;
             // The member's line always lands in the room before the clapback.
             await insertUser;
-            await supabaseAdmin.from("community_messages").insert({
-              user_id: null,
-              role: "bot",
-              content: reply,
-              display_name: "OG B0T",
-            });
+            const { data: saved } = await supabaseAdmin
+              .from("community_messages")
+              .insert({ user_id: null, role: "bot", content: reply, display_name: "OG B0T" })
+              .select("id, user_id, role, content, display_name, created_at")
+              .single();
+            botRow = saved as CommunityMessage | null;
           }
         }
       } catch (err) {
@@ -511,8 +519,12 @@ export const postCommunityMessage = createServerFn({ method: "POST" })
           await supabaseAdmin
             .from("community_messages")
             .insert({ user_id: null, role: "bot", content: botReply, display_name: "OG B0T" })
+            .select("id, user_id, role, content, display_name, created_at")
+            .single()
             .then(
-              () => undefined,
+              ({ data: saved }) => {
+                botRow = saved as CommunityMessage | null;
+              },
               () => undefined,
             );
         }
@@ -552,7 +564,8 @@ export const postCommunityMessage = createServerFn({ method: "POST" })
       // Hidden daily ceiling: today's banked scores live on the user's own lines.
       const { data: todayRows } = await todayRowsPromise;
       const dailySoFar = ((todayRows ?? []) as { score_tenths: number | null }[]).reduce(
-        (s, r) => s + Number(r.score_tenths ?? 0),
+        // A minus score must never open up the daily limit.
+        (s, r) => s + Math.max(0, Number(r.score_tenths ?? 0)),
         0,
       );
       const requestTenths = awardWithStreak(earnedTenths, streakBonusTenths, dailySoFar);
@@ -599,6 +612,7 @@ export const postCommunityMessage = createServerFn({ method: "POST" })
 
     return {
       message: userRow as CommunityMessage,
+      reply: botRow as CommunityMessage | null,
       award: { earnedTenths, pendingTenths, rounds, streakDays, streakBonusTenths, capHit },
     };
   });
@@ -725,13 +739,9 @@ async function loadBattleBoard(supabaseAdmin: AdminClient, meId: string | null) 
   const { maskDevIdentity } = await import("@/lib/dev-identity");
   const nameById = new Map<string, string>();
   for (const p of profiles ?? []) {
-    const masked = (maskDevIdentity(p) ?? p) as {
-      display_name?: string | null;
-      email?: string | null;
-    };
     nameById.set(
       p.id,
-      masked.display_name || (masked.email ? String(masked.email).split("@")[0]! : "OG member"),
+      publicName({ display_name: maskDevIdentity(p).display_name, email: p.email }, p.id),
     );
   }
 
@@ -991,7 +1001,7 @@ async function guestPurse(admin: AdminClient, guestId: string): Promise<number> 
     .not("score_tenths", "is", null)
     .limit(GUEST_MESSAGE_LIMIT);
   return ((data ?? []) as { score_tenths: number | null }[]).reduce(
-    (sum, r) => sum + Number(r.score_tenths ?? 0),
+    (sum, r) => sum + Math.max(0, Number(r.score_tenths ?? 0)),
     0,
   );
 }
@@ -1210,20 +1220,39 @@ export const listOlderCommunityMessages = createServerFn({ method: "POST" })
     };
   });
 
+/** Staff only (admin, Boss, developers): the room's moderators. */
+async function staffOnly(admin: AdminClient, userId: string): Promise<void> {
+  const { data, error } = await admin.from("user_roles").select("role").eq("user_id", userId);
+  if (error) throw new Error("Couldn't check your account. Try again.");
+  if (!(data ?? []).some((r) => ["admin", "boss", "dev"].includes(r.role as string)))
+    throw new Error("Forbidden");
+}
+
+/** Staff take one line out of the room, for everyone. Open pages drop it through the live feed. */
+export const removeCommunityMessage = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((d: { messageId: string }) => {
+    if (!d || typeof d.messageId !== "string" || !/^[0-9a-f-]{36}$/i.test(d.messageId))
+      throw new Error("Invalid message");
+    return { messageId: d.messageId };
+  })
+  .handler(async ({ data, context }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    await staffOnly(supabaseAdmin, context.userId);
+    const { error } = await supabaseAdmin
+      .from("community_messages")
+      .delete()
+      .eq("id", data.messageId);
+    if (error) throw new Error(error.message);
+    return { ok: true as const };
+  });
+
 /** Dev/admin only: wipe the live community chat. */
 export const clearCommunityMessages = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
-    const { data: isAdmin } = await context.supabase.rpc("has_role", {
-      _user_id: context.userId,
-      _role: "admin",
-    });
-    const { data: isDev } = await context.supabase.rpc("has_role", {
-      _user_id: context.userId,
-      _role: "dev",
-    });
-    if (!isAdmin && !isDev) throw new Error("Forbidden");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    await staffOnly(supabaseAdmin, context.userId);
     const { error } = await supabaseAdmin.from("community_messages").delete().not("id", "is", null);
     if (error) throw new Error(error.message);
     return { ok: true as const };
@@ -1295,7 +1324,7 @@ export const reportCommunityMessage = createServerFn({ method: "POST" })
     if (!report) return { ok: true };
     const esc = (s: string) =>
       s.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
-    const text = `<b>🚩 0G F0RUM report</b>\nFrom: ${esc(msg.display_name || "OG member")}\n“${esc(String(msg.content).slice(0, 300))}”\nReview and remove within 24h if abusive.`;
+    const text = `<b>🚩 0G F0RUM report</b>\nFrom: ${esc(msg.display_name || "OG member")}\n“${esc(String(msg.content).slice(0, 300))}”\nRemove it within 24h if abusive: 0G F0RUM → ⋮ on the message → Remove for everyone.`;
     const { alertReport } = await import("@/lib/report-alert.server");
     await alertReport(supabaseAdmin, report.id, text);
     return { ok: true };

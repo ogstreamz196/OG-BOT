@@ -23,3 +23,15 @@ it("the live database gets the same steps as the hub", () => {
   expect(steps(live)).toBe(steps(hub.join("\n")));
   expect(live).not.toMatch(/og_bot\./);
 });
+
+it("the 0G F0RUM is locked the same way in both", () => {
+  const hub = read("supabase/hub/14_forum_lock.sql");
+  const live = read("supabase/migrations/20261229120000_forum_lock.sql");
+  expect(steps(live)).toBe(steps(hub));
+  expect(live).not.toMatch(/og_bot\./);
+  // The visitor id is what claims a visitor's winnings: members may never read it.
+  expect(live.match(/GRANT SELECT \(([^)]*)\)/)?.[1]).not.toContain("guest_id");
+  expect(live).not.toMatch(
+    /GRANT[^;]*(INSERT|UPDATE|DELETE|ALL)[^;]*community_messages TO authenticated/,
+  );
+});

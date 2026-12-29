@@ -9,6 +9,8 @@ import {
   Sparkles,
   Settings2,
   Clapperboard,
+  ChartCandlestick,
+  Trophy,
   type LucideIcon,
 } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -34,6 +36,7 @@ import { useVipSubscription } from "@/hooks/use-vip-subscription";
 import { useRole } from "@/hooks/use-role";
 import { useAuth } from "@/hooks/use-auth";
 import { useAge } from "@/hooks/use-age";
+import { useSignalsPortal } from "@/hooks/use-signals-portal";
 import { useDevMode } from "@/hooks/use-dev-mode";
 // 160px WebP of the OG-STREAMZ PRESENTZ logo (11KB), shown at 24-56px.
 import ogStreamzLogo from "@/assets/og-streamz-presentz-160.webp";
@@ -44,6 +47,8 @@ type AppRoute =
   | "/library"
   | "/videos"
   | "/messenger"
+  | "/sports"
+  | "/signals"
   | "/store"
   | "/buy-coins"
   | "/settings"
@@ -62,6 +67,8 @@ type NavItem = {
   adminOnly?: boolean;
   /** 18+ on the website only. */
   savageOnly?: boolean;
+  /** Follows the OG Signals switch, and never in the phone apps (useSignalsPortal). */
+  signalsOnly?: boolean;
 };
 
 const primaryNav: NavItem[] = [
@@ -89,6 +96,20 @@ const primaryNav: NavItem[] = [
     badge: "Live",
     accent: "from-primary/40 to-cyan-400/40",
   },
+  // Both used to be reachable only from their Home cards.
+  {
+    title: "Sports Guide",
+    url: "/sports",
+    icon: Trophy,
+    accent: "from-emerald-500/30 to-lime-400/30",
+  },
+  {
+    title: "OG Signals",
+    url: "/signals",
+    icon: ChartCandlestick,
+    accent: "from-emerald-500/40 to-amber-400/30",
+    signalsOnly: true,
+  },
 ];
 
 const accountNav: NavItem[] = [
@@ -108,6 +129,7 @@ export function AppSidebar() {
   const collapsed = state === "collapsed";
   const { user } = useAuth();
   const { savage, phone } = useAge();
+  const signals = useSignalsPortal();
   const dev = useDevMode();
   const { isAdmin, isTrial, trialEndsAt, hasVipRole } = useRole();
   const { data: vipSub } = useVipSubscription();
@@ -125,7 +147,10 @@ export function AppSidebar() {
 
   const visible = (items: NavItem[]) =>
     items.filter(
-      (i) => (!i.adminOnly || isAdmin) && (!i.savageOnly || savage || (isAdmin && !phone)),
+      (i) =>
+        (!i.adminOnly || isAdmin) &&
+        (!i.savageOnly || savage || (isAdmin && !phone)) &&
+        (!i.signalsOnly || signals.enabled),
     );
 
   const renderItems = (items: NavItem[]) =>

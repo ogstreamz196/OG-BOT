@@ -71,7 +71,7 @@ export function SignalsTelegramPanel({
         </p>
       )}
 
-      <div className="mt-3 grid gap-2 sm:grid-cols-2">
+      <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
         {canCopy && (
           <ToggleTile
             label="Copy trades"
@@ -110,7 +110,7 @@ export function SignalsTelegramPanel({
           </Button>
         )}
         {copyBotLink && (
-          <Button asChild variant="secondary" className="h-auto min-h-12 w-full sm:col-span-2">
+          <Button asChild variant="secondary" className="h-auto min-h-12 w-full whitespace-normal py-2 sm:col-span-2">
             <a href={copyBotLink} target="_blank" rel="noreferrer">
               <Send className="mr-2 h-4 w-4" /> Copy Trader B0T: live status, settings, manual trades
             </a>

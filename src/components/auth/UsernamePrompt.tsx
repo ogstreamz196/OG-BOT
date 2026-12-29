@@ -1,10 +1,13 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { AtSign, Loader2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
+import { useFirstSteps } from "@/hooks/use-first-steps";
 import { useProfile } from "@/hooks/use-profile";
+import { hasRealEmail } from "@/lib/setup-steps";
+import { isValidUsername, usernameFrom } from "@/lib/call-name";
 import {
   Dialog,
   DialogContent,
@@ -14,96 +17,96 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-
-/** Letters and at least one number, letters/numbers only, 5–30 chars. */
-export function isValidUsername(v: string) {
-  return /^[A-Za-z0-9]{5,30}$/.test(v) && /[A-Za-z]/.test(v) && /\d/.test(v);
-}
+import { ogBotLogo } from "@/assets/ogbot-logo";
 
 /**
- * Asks Google/Apple accounts to choose a username (their profile name).
- * Required (the Boss, 2026-11-28: every account needs a username): it opens after sign-in and
- * can't be closed until a username is saved.
+ * "What shall we call you?": every new member, once, after the birthday question (the Boss, 2026-12-29).
+ * Required (the Boss, 2026-11-28: every account needs a username): it can't be closed until a name is saved.
  */
 export function UsernamePrompt() {
   const { user } = useAuth();
-  const profile = useProfile();
+  const { askName } = useFirstSteps();
+  const { data: profile } = useProfile();
   const qc = useQueryClient();
-  const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
 
-  const provider = (user?.app_metadata as { provider?: string } | undefined)?.provider;
-  const providers = (user?.app_metadata as { providers?: string[] } | undefined)?.providers ?? [];
-  const isSocial =
-    provider === "google" ||
-    provider === "apple" ||
-    providers.includes("google") ||
-    providers.includes("apple");
-  const current = profile.data?.display_name ?? "";
-  const needsName = isSocial && profile.isSuccess && !isValidUsername(current);
-  const key = user ? `og-username-dismissed:${user.id}` : "";
-
+  // The username they joined with, ready to keep. Never a name made from their email address.
+  const joinedAs = profile?.display_name ?? "";
+  const keep = isValidUsername(joinedAs) && !hasRealEmail(user?.email) ? joinedAs : "";
   useEffect(() => {
-    if (!needsName || !key) return;
-    const t = setTimeout(() => setOpen(true), 800);
-    return () => clearTimeout(t);
-  }, [needsName, key]);
+    if (askName) setName((cur) => cur || keep);
+  }, [askName, keep]);
 
-  // Can't be dismissed: only saving a username closes it.
-  const close = (v: boolean) => {
-    if (v) setOpen(true);
-  };
-  const done = () => setOpen(false);
+  if (!askName || !user) return null;
+  const username = usernameFrom(name, user.id, user.email);
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
-    const value = name.trim();
-    if (!isValidUsername(value)) {
-      toast.error("Use at least 5 letters and numbers, including one number.");
-      return;
-    }
+    if (!username || busy) return;
     setBusy(true);
-    const { error } = await supabase
-      .from("profiles")
-      .update({ display_name: value })
-      .eq("id", user!.id);
-    setBusy(false);
-    if (error) {
-      toast.error(error.message.includes("duplicate") ? "That username is taken." : error.message);
-      return;
+    try {
+      const { error } = await supabase
+        .from("profiles")
+        .update({ display_name: username })
+        .eq("id", user.id);
+      if (error) throw error;
+      const { error: noted } = await supabase.auth.updateUser({
+        data: { display_name: username, name_asked: true },
+      });
+      if (noted) throw noted;
+      await qc.invalidateQueries({ queryKey: ["profile"] });
+      toast.success(`You're ${username} now.`);
+    } catch (err) {
+      const why = (err as Error).message ?? "";
+      toast.error(
+        why.includes("duplicate")
+          ? "That name is taken."
+          : "Couldn't save your name. Check your connection and try again.",
+      );
+    } finally {
+      setBusy(false);
     }
-    toast.success(`You're ${value} now.`);
-    await qc.invalidateQueries({ queryKey: ["profile"] });
-    done();
   };
 
-  if (!needsName) return null;
-
   return (
-    <Dialog open={open} onOpenChange={close}>
-      <DialogContent className="max-w-sm">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <AtSign className="h-5 w-5 text-primary" /> Pick your username
+    <Dialog open>
+      <DialogContent className="max-w-sm rounded-2xl bg-[#0b0f24] [&>button:last-child]:hidden">
+        <DialogHeader className="items-center !text-center">
+          <img
+            src={ogBotLogo.large}
+            alt=""
+            className="mb-1 h-16 w-16 rounded-full object-cover ring-2 ring-primary/50 ring-offset-2 ring-offset-card"
+          />
+          <DialogTitle className="text-balance text-2xl font-black leading-tight">
+            What shall we call you?
           </DialogTitle>
           <DialogDescription>
-            This is your name across OG B0T. Letters and numbers only, at least 5 characters, with
-            at least one number.
+            It&apos;s the name OG B0T uses and everyone sees in the 0G F0RUM.
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={submit} className="space-y-3">
           <Input
-            autoComplete="username"
-            placeholder="e.g. Lexcel32"
+            autoComplete="nickname"
+            aria-label="Your name"
+            placeholder="e.g. Sam"
             value={name}
             maxLength={30}
-            onChange={(e) => setName(e.target.value.replace(/[^A-Za-z0-9]/g, ""))}
-            className="h-12 text-base"
+            onChange={(e) => setName(e.target.value)}
+            className="h-12 text-center text-base"
             required
           />
-          <Button type="submit" disabled={busy || !isValidUsername(name)} className="h-12 w-full">
-            {busy ? <Loader2 className="h-5 w-5 animate-spin" /> : "Save username"}
+          <p aria-live="polite" className="min-h-5 text-center text-sm text-muted-foreground">
+            {username && username !== name.trim() ? (
+              <>
+                You&apos;ll be <b className="text-foreground">{username}</b>
+              </>
+            ) : name.trim() && !username ? (
+              "Use at least one letter."
+            ) : null}
+          </p>
+          <Button type="submit" disabled={busy || !username} className="h-12 w-full">
+            {busy ? <Loader2 className="h-5 w-5 animate-spin" /> : "That's me"}
           </Button>
         </form>
       </DialogContent>

@@ -60,10 +60,13 @@ export function ArenaHeader({
   coinBurstKey,
   menu,
   className,
-  compact,
+  leave,
+  offline,
 }: {
-  /** Compact: no title line, for pages that already show their own header. */
-  compact?: boolean;
+  /** The live feed has dropped: the dot goes amber. */
+  offline?: boolean;
+  /** The way out, beside the title. */
+  leave?: ReactNode;
   subtitle: string;
   thinking: boolean;
   purse: string;
@@ -80,13 +83,19 @@ export function ArenaHeader({
 }) {
   return (
     <header className={`ar-header ${className ?? ""}`}>
-      <span className="ar-avatar" data-thinking={thinking ? "true" : "false"}>
-        <img src={ogBotLogo} alt="OG B0T" width={80} height={80} decoding="async" />
-      </span>
+      <div className="flex items-center gap-1.5">
+        {leave}
+        <span className="ar-avatar" data-thinking={thinking ? "true" : "false"}>
+          <img src={ogBotLogo} alt="OG B0T" width={80} height={80} decoding="async" />
+        </span>
+      </div>
       <div className="min-w-0">
-        {compact ? null : <p className="ar-title truncate">0G F0RUM</p>}
+        <p className="ar-title truncate">0G F0RUM</p>
         <p className="ar-silver mt-1 flex min-w-0 items-center gap-1.5 text-[0.7rem] font-bold">
-          <span className="ar-live-dot shrink-0" aria-hidden />
+          <span
+            className={`ar-live-dot shrink-0 ${offline ? "ar-live-dot--off" : ""}`}
+            aria-hidden
+          />
           <span className="truncate">{thinking ? "OG B0T is cooking a comeback…" : subtitle}</span>
         </p>
       </div>
@@ -225,6 +234,7 @@ export function ArenaMessage({
   realOg,
   scoreTenths,
   heat,
+  sending,
   onVipClick,
   menu,
 }: {
@@ -238,7 +248,9 @@ export function ArenaMessage({
   /** Owns both PRO and the Vault pass: a REAL OG tag beside the name. */
   realOg?: boolean;
   scoreTenths?: number | null;
-  /** Heat of a bot clapback: "hot" kicks once, "savage" also keeps a heat aura. */
+  /** Still on its way to the room. */
+  sending?: boolean;
+  /** Heat of a winning cuss: "hot" kicks once, "savage" also keeps a heat aura. */
   heat?: "hot" | "savage" | null;
   onVipClick?: () => void;
   menu?: ReactNode;
@@ -246,11 +258,7 @@ export function ArenaMessage({
   const isBot = kind === "bot";
   const shownName = vip && vipId ? vipId : name;
   const heatClass =
-    isBot && heat === "savage"
-      ? "ar-bubble--savage ar-hit-shake"
-      : isBot && heat === "hot"
-        ? "ar-hit-shake"
-        : "";
+    heat === "savage" ? "ar-bubble--savage ar-hit-shake" : heat === "hot" ? "ar-hit-shake" : "";
   return (
     <div className={`ar-row ${mine ? "ar-row--mine" : ""}`}>
       <span className={`ar-face ${isBot ? "ar-face--bot" : vip ? "ar-face--vip" : ""}`}>
@@ -286,16 +294,28 @@ export function ArenaMessage({
             </span>
           ) : null}
           {time ? <span aria-hidden>·</span> : null}
-          {time ? <span>{time}</span> : null}
+          {time ? <span>{sending ? "Sending…" : time}</span> : null}
         </p>
         <div className="ar-text">{content}</div>
-        {isBot && scoreTenths && scoreTenths > 0 ? (
+        {scoreTenths && scoreTenths > 0 ? (
           <span className="ar-score" title="O.G CA$H that cuss earned">
             🔥 Cuss scored · +{(scoreTenths / 10).toFixed(2)} OG
           </span>
         ) : null}
       </div>
       {menu}
+    </div>
+  );
+}
+
+/** Couldn't load the room: say so instead of showing it as empty. */
+export function ArenaFailed({ onRetry }: { onRetry: () => void }) {
+  return (
+    <div className="ar-empty" role="alert">
+      <p className="ar-silver">Couldn't load the 0G F0RUM.</p>
+      <button type="button" className="ar-icon-btn px-4" onClick={onRetry}>
+        Try again
+      </button>
     </div>
   );
 }

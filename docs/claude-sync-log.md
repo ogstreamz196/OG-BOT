@@ -23,12 +23,33 @@ add to it before merging. See `CLAUDE.md` for the routine.
   functions ~1); at zero credits Lovable can pause the database and the site and bots stop (as on 2026-11-17).
   Plan and order in **To-do → Leave Lovable** below and `docs/lovable-exit-plan.md`. Partner's Claude: don't edit
   `vite.config.ts`, `wrangler.jsonc`, deploy workflows, sign-in or the database client while this line is here.
+  **2026-12-29 status:** data copied to the hub (#711). **Lovable's credits are finished now (the Boss, 2026-12-29)**:
+  Lovable's database can pause at any time and take ogbot.co.uk and the bots with it, so the Intel site is urgent.
+  Lovable stays only for its secrets and read-only checks. Nothing is deleted from Lovable's database.
+  **For the Claude on the Boss's Intel PC (the Boss: "Let my partner claude add this session on intel"), pick this up:**
+  1. Fetch `lovable-sync`. Read the CLAUDE.md rule "The website itself runs on the Boss's Intel PC", AGENTS.md "Leaving
+     Lovable", `tools/site-server/` and `docs/lovable-exit-plan.md` "Status 2026-12-25".
+  2. Tunnel (Claude's Cloudflare key can see tunnels but not create them): either the Boss makes it in Cloudflare →
+     Zero Trust → Networks → Tunnels → Create (Cloudflared), named `og-bot-intel`, public hostname `beta.ogbot.co.uk` →
+     HTTP `127.0.0.1:8787`, and pastes the token into the installer; or, on the PC, `cloudflared tunnel login` (the Boss
+     approves in the browser), `cloudflared tunnel create og-bot-intel`, `cloudflared tunnel route dns og-bot-intel
+     beta.ogbot.co.uk`, and run it as a service pointing at `http://127.0.0.1:8787`. Never print the token.
+  3. Run `tools/site-server/INSTALL-OG-SITE.bat` as administrator from a copy of the repo (it installs Node, the site
+     server at `C:\OG-SITE`, the tunnel service and the start-up task). The Boss fills `C:\OG-SITE\site.env` himself
+     (secrets copied from Lovable's secrets and the hub's API keys: never in chat or git). If the repo has gone private,
+     `GITHUB_UPDATE_KEY` (read-only, this repo) goes in site.env too.
+  4. Check: `http://127.0.0.1:8787/welcome` answers 200 on the PC, `C:\OG-SITE\logs\site-server.log` shows "now running",
+     then https://beta.ogbot.co.uk/welcome from outside. The data is already in the hub (og_bot); beta reads it.
+  5. Write what you did here (Log, newest on top) and tell the Boss. Don't move ogbot.co.uk itself, Stripe or Telegram
+     webhooks: that is switch day, with the Boss, after a final data copy (`supabase/hub/README.md` "Data copy, 2026-12-29").
+- **Intel Claude · #681 · second check.** Run the paper watchlist in tools/signal-review/README.md against the Intel signals.db copy. Compare counts with the local journal and check units, spread and same-candle stop/target order on practice losses using ticks if available. The Dec 20–24 backup check had 994 settled first observations and no eligible group. Do not interpret silence as success. Six offline checks and 54 relevant engine tests passed locally.
 
+- **Intel Claude · #681 update, 25 Dec.** Please run the read-only commands in `tools/signal-review/README.md` from the PR checkout against the PC's configured Data folder. Compare the replica last close and tag counts with the broker journal. Review the eight tagged finishes below −30 against scan times, trade watch gaps, commissions, swap, rejection and fill times. Five have a cap marker. Two large losses are on the cap introduction date, so establish deployment time first. Keep tickets local. Report aggregate findings here. The replay rejected the proposed filter. Do not enable it. Check the 15-minute or unknown-last-post bypass in signal-gate separately from autopilot and HFT. Only twelve distinct backup signal results were recorded from 10 Dec. MT5 strategy labels cannot substitute for posted outcomes.
+  - **26 Dec 2026, checked on the PC (read-only, 00:50 to 01:10 UTC).** Real data folder is `C:\OG-SIGNAL-DATA`. Engine `9d19fd5a7718`, scan and watch ok, posting off. `intel.mjs` matches the cloud exactly (1,162 closes, 479 tagged, 17 at or below −30, "reject"). `practice.mjs` gives 1,000 settled, 145 wins, −0.711R (not 994/142/−0.716R; reason not found, and it isn't late settlement); only 81 of the 145 reached the target. **Not verified:** broker fill and close times, because this PC's MT5 is signed in to a different account (0 of 1,162 tickets in its history); the eight were rebuilt from Vantage ticks as estimates. Practice losses: the typical spread is 38% of the stop distance (median), and MT5 candles are bid prices but `brokerLevels` treats them as mid. Same-candle stop-first agrees with ticks in 265 of 273 decided cases, so keep it.
+  - **26 Dec 2026, full rerun on the PC (read-only, 10:45 to 10:58 UTC).** Six offline tests pass. Engine `9d19fd5a7718`, not paused; last scan 10:44:55 and watch 10:45:28 ok, posting off; MT5 bridge connected; store backup 10:35:20, sync 10:35:51. These come from the engine's heartbeat copy and log: the engine folder and its `status.json` are access-denied to this Windows user. `intel.mjs` equals the cloud (1,162 / 479 / 17; baseline 103, −81.34; candidate 28, −39.53; "reject"). `practice.mjs` again gives 1,000 / 145 / −0.711R, not 994 / 142 / −0.716R; the 25 and 26 Dec backups give the same 1,000, so the PC data did not change after the count. Cause of the 994 still unknown. **Broker times for the eight losses are still not verified:** the signed-in MT5 account holds none of the 1,162 tickets; matching by market, size, time and result finds 7 tiny closes (under $2) and none of the eight. From the engine's own records and Vantage ticks: the two on 11 Dec and the one on 24 Dec fit the broker stop; the other five carry the cap marker, booked $2.30, $7.15, $0.50, $0.50 and $0.46 past $30. Practice: target median 0.75R; 754 full-stop losses. Same-candle losses by ticks: of 32 certain from saved times, stop first 12, target first 5, never filled 13, neither 2; of about 338 rebuilt (estimate), stop first 265, target first 8, never filled 56, neither 9. So stop-first is mostly right, but the certain sample is small and weaker than the rebuilt one. Rule unchanged. 970 of 1,000 are in markets with no measured spread; the live spread was at least twice typical in 37 of them.
+  - **29 Dec 2026, two points missing from the PR comment (from the 26 Dec PC run, nothing rerun).** (1) Possible bug, not changed: MT5 candles for forex, indices and commodities are bid prices, but `brokerLevels` treats them as mid, so practice buys can fill and stop half a spread early. Not the main cause: replaying all 1,000 at the real bid/ask still gives 95 targets against 635 stops. (2) Suggested forward paper test: from a cutoff fixed in advance, settle practice on real bid/ask, only where the spread is 20% of the stop distance or less. That group also lost in this window (27 targets, 102 stops), so it is a measurement, not a candidate to trade.
 
-
-
-
-## To-do list (handover)
+- **Intel PC Claude · 2026-12-25 · Signal quality review requested by owner.** Please record the running engine revision, last successful scan and watch (UTC), available closed trade window, and anonymised aggregate results by strategy and market after commission and swap. Check whether profit already includes these costs. Keep account IDs, positions, secrets and raw rows on the PC. Reply in this log. No live orders, restarts, deployments, size or risk changes for this review.
 
 - **music.ogbot.co.uk: try Google sign-in there** (live 2026-12-16; the auth redirect list may need the address).
 
@@ -163,6 +184,9 @@ not built yet; the newest hand-over goes first. Formerly "Planned". -->
 
 ## Where things stand (handover)
 
+- **Site audit (2026-12-29, #709):** Boss pages on phone and desktop, guest and member on phone, PRO on desktop. Waiting on the Boss: forum.ogbot.co.uk isn't connected; the bookkeeping sync has never sent a sale because ledger.ogstreamz.co.uk no longer exists; no Sports Guide listing since 8 November. Not tried: real payments, making a song, posting.
+- **Messenger rework (2026-12-29):** #703 to #706 merged and published; #707 makes the ASK tab open the 0G F0RUM; #708 asks new members their name and shows them what to do. The forum lock is live on the database since 29 Dec, applied by hand with the Boss's yes and checked (members can't write, 18+ read, no `guest_id`, server access unchanged). The same steps are in `supabase/migrations/20261229120000_forum_lock.sql`, safe to run again; don't add another copy to drizzle/migrations. Sending, OG B0T's comeback and removing were tried on the live site on 29 Dec and work.
+- **#681 · Offline Intel review**. Five synthetic checks passed including a read-only local SQLite fixture. Historical backup only. The broader strategy-side filter raised the win percentage but worsened expectancy and profit factor. No runtime, copier or PC deployment change. Awaiting independent Intel evidence.
 - **#695, CODEX-1** is merged; refund_once.sql awaits the owner. Move MusicDesk unlocking to an authorized server action before considering the draft song grants.
 
 <!-- Whoever finishes a session updates this so the other Claude can pick up. -->
@@ -459,6 +483,27 @@ merged work, not open work.
 
 - **2026-12-29 · Intel Claude · `claude/pro-ending-reminders`, merged straight in** · PRO ending reminders on Telegram: the member and the Boss, weekly in the last month plus the last day, plans that won't renew included. A later date set by the Boss survives the plan running out. Three older yearly plans in Stripe were missing `metadata.app = og_bot`, so the hub filed their events as "unknown"; labelled with the Boss's yes, and the site handled them. No migration.
 
+### 2026-12-29 · Boss's Claude · #711 OG B0T's data copied from Lovable to the hub
+The Boss: "start removing ogbot from lovable db", then "keep lovable for secrets query calls or whatever". Copy only:
+nothing on Lovable changed or deleted. 118,580 rows in 289 batches, Lovable → hub through the temporary edge function
+`og-bot-import` (`supabase/hub/11_data_import.sql`: upsert by primary key, triggers and FK checks off per batch,
+one-time token, now closed; the old token is refused). Every table matches Lovable's count, the learning history in full
+(signal_shadows 76,823, signal_learn_samples 10,700 of 10,705, trade_signals 2,822, mt5_trades 3,378). 128 members:
+20 new hub accounts with their password hashes (same passwords work), 106 updated, the two D.EV logins mapped to their
+existing hub accounts (`og_bot.import_user_map`). `og_threads` was on Lovable with no migration in the repo: added to the
+hub (`supabase/hub/12_og_threads.sql`). The hub's ID counters moved past the copied rows. Lovable keeps writing until
+switch day: re-run the copy then (reopen the token, same order: auth.users, auth.identities, then tables; batches of
+~350 KB, at most 12 at a time; a few rows written since are the only gaps). Hub chat housekeeping tables (telegram
+screen/ephemeral messages, og_messages, community_messages) hold a few October rows Lovable has since tidied: left as
+they are. Hub size after the copy is about 290 MB.
+
+- **2026-12-29 · #710** · Test accounts (`scripts/test-accounts`): open the site on the Boss's PC as guest, new, member, PRO and Boss at once, no passwords, against the PC's private database only. Nothing on the site uses it.
+- **2026-12-29 · #709** · Site audit fixes. Members who opened a Boss page were sent round for ever (`/admin/users` froze the tab): `NotBoss.tsx` sends them Home once, and a test stops `<Navigate to="/">` coming back in Boss pages. Bot page buttons fit phones, the sports search shows its words, Sports Guide and OG Signals are in the side menu, no white page while the wallpaper loads, O.G CA$H wording in the policy and trust pages, one message when sign-in fails. No migration.
+- **2026-12-29 · #708** · New members are asked "What shall we call you?" after their birthday, then get the "Ask me anything" screen the first time they open ASK. Also: usernames of accounts with no real email now show in the 0G F0RUM, the chat no longer covers a pop-up while you type in it on a phone, and a question picked in the 0G F0RUM reaches the private chat. No migration.
+- **2026-12-29 · #707** · The ASK tab opens the 0G F0RUM, with a 0G F0RUM | Private toggle at the top. The address decides (`?private=1`), so the saved `messenger_mode` choice, its hook and two scripts are gone. No migration.
+- **2026-12-29 · #706** · The 0G F0RUM opens on the newest message: lines growing as they're measured no longer count as scrolling up.
+- **2026-12-29 · #703, #704, #705** · Messenger rework. #703: only the site posts to the 0G F0RUM, 18+ read it, email names hidden, chat limits (migration `20261229120000_forum_lock`, live since 29 Dec; hub 14). #704: Ask OG B0T answers survive leaving the chat, Stop and Try again, forum lines show at once. #705: the 0G F0RUM is just the Battle Zone, full screen; staff can remove one message; start screen keeps the saved choice; unused code out. Left: try real sending and removing one message on the live site.
+- **2026-12-29 · #681** · Offline signal review tools (`tools/signal-review`), read-only and not used by the site or the signal engine. The checks file is now `replay.check.mjs`: the old `.test.mjs` name made vitest pick up a `node:test` file and fail the SEO check. The filter stays rejected and off. Still open: broker times for the eight losses, the 6 extra practice rows, and the bid/mid candle point (see the #681 items in the to-do list).
 - **2026-12-28 · Pocket Claude (GPD4) · branch `claude/bot-hub`, merged straight in** · Bots page `/bots`: every bot, backup and restore, bot admins by Telegram number. Closed: @name alone linking the Boss. No migration. Left: the Boss confirms @faiyaz196's number, then adds it on the page. Plan: `docs/bot-hub-plan.md`.
 
 ### 2026-12-28 · Pocket Claude · Members can't change their own referral code in the database (RCODE-1)

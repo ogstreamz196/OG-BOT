@@ -1,4 +1,5 @@
-import { Link, Navigate, redirect } from "@tanstack/react-router";
+import { Link, redirect } from "@tanstack/react-router";
+import { NotBoss } from "@/components/admin/NotBoss";
 import { useMemo } from "react";
 import { ShieldCheck, ShieldAlert, Lock, Globe, ExternalLink, Map } from "lucide-react";
 import { useRole } from "@/hooks/use-role";
@@ -209,7 +210,7 @@ export function RouteMapPage() {
       </DashboardShell>
     );
   }
-  if (!isAdmin) return <Navigate to="/" />;
+  if (!isAdmin) return <NotBoss />;
 
   const total = ROUTES.length;
   const counts = {

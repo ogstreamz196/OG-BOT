@@ -1,10 +1,11 @@
 import { Capacitor } from "@capacitor/core";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Link } from "@tanstack/react-router";
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import {
+  RotateCcw,
   Send,
+  Square,
   History,
   MessageSquarePlus,
   Skull,
@@ -30,6 +31,19 @@ import {
   stripSignalTag,
   tagSignalExpiry,
 } from "@/lib/trade-signal";
+import {
+  askState,
+  clearAskError,
+  loadThread,
+  MAX_PERSISTED,
+  onAnswer,
+  runAsk,
+  saveThread,
+  stopAsk,
+  threadKey,
+  unanswered,
+  watchAsk,
+} from "@/lib/og-ask-run";
 import { ogErrorMessage } from "@/lib/og-error-message";
 import { DISS_DONE, DISS_MARKER, stripMarker } from "@/lib/diss-ambush";
 import { cleanOnlyApp } from "@/sub-apps/current";
@@ -39,9 +53,7 @@ import { askAge, useAge, useSavagePass } from "@/hooks/use-age";
 import { SavagePassButton } from "@/components/age/SavagePassButton";
 import { DissAmbushCard } from "@/components/messenger/DissAmbushCard";
 import { transcribeOgAudio } from "@/lib/og-transcribe.functions";
-import { postCommunityMessage } from "@/lib/community.functions";
 import { QUICK_STARTS } from "@/lib/og-persona-public";
-import { routeOgMessage } from "@/lib/og-chat-routing";
 import { toast } from "sonner";
 import { TypingDots } from "@/components/ui/typing-dots";
 import { useAuth } from "@/hooks/use-auth";
@@ -49,9 +61,7 @@ import { useDevMode } from "@/hooks/use-dev-mode";
 import { useProfile } from "@/hooks/use-profile";
 import { useRole } from "@/hooks/use-role";
 import { useFoulMouth, useSetFoulMouth } from "@/hooks/use-foul-mouth";
-// useShareLive intentionally removed — Loner/Community is page-level now.
 import { cn } from "@/lib/utils";
-import { writeStored } from "@/lib/safe-storage";
 import {
   forgetChat,
   keepChat,
@@ -111,9 +121,7 @@ function OgAvatar({ size = 36, className = "" }: { size?: number; className?: st
   );
 }
 
-const STORAGE_KEY_PREFIX = "og-messenger-thread-v3:";
 const SYNC_EVENT = "og-messenger:sync";
-const MAX_PERSISTED = 60;
 const LANG_KEY = "og-bot:language";
 const OG_LANGUAGES = [
   "English",
@@ -152,26 +160,6 @@ const OG_LANGUAGES = [
   "Hebrew",
   "Lithuanian",
 ];
-
-function storageKey(userId: string | null | undefined) {
-  return `${STORAGE_KEY_PREFIX}${userId ?? "anon"}`;
-}
-
-function loadThread(userId: string | null | undefined): OgChatMessage[] {
-  if (typeof window === "undefined") return [];
-  try {
-    const raw = window.localStorage.getItem(storageKey(userId));
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    if (!Array.isArray(parsed)) return [];
-    return parsed.filter(
-      (m): m is OgChatMessage =>
-        m && (m.role === "user" || m.role === "assistant") && typeof m.content === "string",
-    );
-  } catch {
-    return [];
-  }
-}
 
 /** The last start-screen question sent, so reopening the chat never sends it again. */
 let lastAsked = 0;
@@ -227,8 +215,6 @@ export function OgChat({
   const pass = useSavagePass(age.savage);
   const canFoul = age.savage && (isVip || isDev || pass);
   const badge = useMemberBadge();
-  // shareLive removed: Ask OG B0T is enforced by the page mounting OgChat.
-  const postCommunity = useServerFn(postCommunityMessage);
   const transcribe = useServerFn(transcribeOgAudio);
   // Private/incognito browsers can block or throw on storage — the chosen
   // language must still work for the session, so storage is best-effort only.
@@ -283,15 +269,16 @@ export function OgChat({
     composer.style.height = `${Math.min(Math.max(composer.scrollHeight, 40), 128)}px`;
   }, [input]);
 
-  // "Cooking" skeleton while OG Bot is replying (drives the auto-scroll below).
-  const [showSkeleton, setShowSkeleton] = useState(false);
-
+  // Only when the account changes: the first load is above, and a second would wipe a question that came with the page.
+  const loadedFor = useRef(userId);
   useEffect(() => {
+    if (loadedFor.current === userId) return;
+    loadedFor.current = userId;
     setMessages(loadThread(userId));
   }, [userId]);
 
   useEffect(() => {
-    writeStored(storageKey(userId), JSON.stringify(messages.slice(-MAX_PERSISTED)));
+    saveThread(userId, messages);
   }, [messages, userId]);
 
   // Past chats (og-history.ts). A moment late, so a change of account can't file one person's chat under another.
@@ -326,6 +313,8 @@ export function OgChat({
   /** Files the chat that's open and shows another one, or an empty one. */
   function goToChat(next: PastChat | null) {
     if (!userId) return;
+    clearAskError(userId);
+    lastPicture.current = undefined;
     keepChat(userId, openChatId(userId), messages.slice(-MAX_PERSISTED));
     setOpenChat(userId, next?.id ?? crypto.randomUUID());
     setMessages(next?.messages ?? []);
@@ -354,7 +343,7 @@ export function OgChat({
 
   useEffect(() => {
     function onStorage(e: StorageEvent) {
-      if (e.key !== storageKey(userId) || !e.newValue) return;
+      if (e.key !== threadKey(userId) || !e.newValue) return;
       try {
         const parsed = JSON.parse(e.newValue);
         if (Array.isArray(parsed)) setMessages(parsed);
@@ -462,8 +451,9 @@ export function OgChat({
   }, []);
 
   useEffect(() => {
+    // Quietly: taking the focus here would open the phone keyboard by itself.
     if (atBottom) {
-      scrollToBottom("smooth");
+      scrollToBottom("smooth", true);
     } else {
       setHasNew(true);
     }
@@ -486,18 +476,15 @@ export function OgChat({
   useEffect(() => {
     if (!ask || !user || lastAsked === ask.at) return;
     lastAsked = ask.at;
+    // Still answering the last one: keep the question ready to send instead of losing it.
+    if (askState()?.busy) {
+      setInput((cur) => cur || ask.text);
+      return;
+    }
     if (messages.length > 0) goToChat(null);
-    sendText(ask.text, { forcePrivate: true, fresh: true });
+    sendText(ask.text, { fresh: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ask, user]);
-
-  // Re-scroll while skeleton is mounted so it stays in view if user was at bottom.
-  useEffect(() => {
-    if (showSkeleton && atBottom) {
-      scrollToBottom("smooth");
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [showSkeleton]);
 
   // Re-render when the next live trade signal expires, so it collapses on time.
   const [now, setNow] = useState(() => Date.now());
@@ -511,91 +498,89 @@ export function OgChat({
     return () => clearTimeout(t);
   }, [messages, now]);
 
-  // The reply as it's being written (streamed); replaced by the final reply.
-  const [draft, setDraft] = useState("");
-  const m = useMutation({
-    mutationFn: async (args: { history: OgChatMessage[]; attachmentDataUrl?: string }) => {
-      const input = {
-        messages: args.history,
-        mode: mode as "og" | "safe",
-        attachmentDataUrl: args.attachmentDataUrl,
-        language,
-        // The phone apps never give trading signals (store rules).
-        nativeApp: Capacitor.isNativePlatform(),
-        sitePersona: !cleanOnlyApp(),
-      };
-      setDraft("");
-      try {
-        return await streamOgChat(input, (d) => setDraft((cur) => cur + d));
-      } catch (e) {
-        // No stream (older server, flaky network): fall back to the normal call.
-        if (!(e instanceof StreamUnavailable)) throw e;
-        return chat({ data: input });
-      }
-    },
-    onSettled: () => setDraft(""),
-    onSuccess: (res) => {
-      setMessages((cur) => {
+  // The answer being written lives outside this page (og-ask-run.ts), so leaving the chat doesn't lose it.
+  const run = useSyncExternalStore(watchAsk, askState, () => null);
+  const mine = run && run.uid === userId ? run : null;
+  const busy = !!run?.busy;
+  const draft = mine?.draft ?? "";
+  const cooking = !!mine?.busy;
+  // Their question has no answer. Without a known reason, wait a little: another tab may still be getting it.
+  const noAnswer = !cooking && unanswered(messages);
+  const [patient, setPatient] = useState(true);
+  useEffect(() => {
+    setPatient(true);
+    if (!noAnswer) return;
+    const t = setTimeout(() => setPatient(false), 8000);
+    return () => clearTimeout(t);
+  }, [noAnswer, messages.length]);
+  const waiting = noAnswer && (!!mine?.error || !patient);
+  useEffect(() => {
+    if (!userId) return;
+    return onAnswer(userId, (content) => {
+      setMessages((cur) => [...cur, { role: "assistant" as const, content }]);
+      syncAfterRef.current = true;
+      void qc.invalidateQueries({ queryKey: ["profile"] });
+    });
+  }, [userId, qc]);
+  // Tell any other chat on the page once the new words are saved.
+  const syncAfterRef = useRef(false);
+  useEffect(() => {
+    if (!syncAfterRef.current) return;
+    syncAfterRef.current = false;
+    selfSyncRef.current = true;
+    window.dispatchEvent(new Event(SYNC_EVENT));
+  }, [messages]);
+  function askOg(history: OgChatMessage[], attachmentDataUrl?: string) {
+    if (!userId) return;
+    const input = {
+      messages: cleanTradeHistory(history),
+      mode,
+      attachmentDataUrl,
+      language,
+      // The phone apps never give trading signals (store rules).
+      nativeApp: Capacitor.isNativePlatform(),
+      sitePersona: !cleanOnlyApp(),
+    };
+    lastPicture.current = attachmentDataUrl;
+    void runAsk({
+      uid: userId,
+      send: async (onDelta, signal) => {
+        try {
+          return await streamOgChat(input, onDelta, signal);
+        } catch (e) {
+          // No stream (older server, flaky network): fall back to the normal call.
+          if (signal.aborted || !(e instanceof StreamUnavailable)) throw e;
+          return chat({ data: input, signal });
+        }
+      },
+      toContent: (res) => {
         const base = (res.reply || "…") + (res.ambush ? `\n\n${DISS_MARKER}` : "");
         // Trade signals carry a hidden expiry so the chat can retire them on time.
-        const content = res.signal_expires_at ? tagSignalExpiry(base, res.signal_expires_at) : base;
-        const next = [...cur, { role: "assistant" as const, content }];
-        selfSyncRef.current = true;
-        window.dispatchEvent(new Event(SYNC_EVENT));
-        return next;
-      });
-      qc.invalidateQueries({ queryKey: ["profile"] });
-      setTimeout(() => inputRef.current?.focus(), 0);
-    },
-    onError: (err: Error) => {
-      setMessages((cur) => [...cur, { role: "assistant", content: ogErrorMessage(err) }]);
-      qc.invalidateQueries({ queryKey: ["profile"] });
-    },
-  });
+        return res.signal_expires_at ? tagSignalExpiry(base, res.signal_expires_at) : base;
+      },
+      errorText: ogErrorMessage,
+    });
+  }
+  // The picture isn't kept in the chat, so "Try again" needs the one just sent.
+  const lastPicture = useRef<string | undefined>(undefined);
+  function tryAgain() {
+    if (busy || !waiting) return;
+    askOg(messages, lastPicture.current);
+  }
 
-  // The skeleton shows only while the reply is on its way: a fast answer
-  // appears the moment it lands, with no minimum wait.
+  // Follow the words as they're written, if they're at the bottom.
   useEffect(() => {
-    setShowSkeleton(m.isPending);
-  }, [m.isPending]);
+    if ((cooking || mine?.error) && atBottom) scrollToBottom("auto", true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cooking, draft, mine?.error]);
 
-  function sendText(text: string, opts?: { forcePrivate?: boolean; fresh?: boolean }) {
+  function sendText(text: string, opts?: { fresh?: boolean }) {
     const t = text.trim();
     const att = attachment;
-    if (m.isPending) return;
+    if (busy) return;
     if (!user) return toast.error("Sign in to chat with OG B0T.");
 
-    // Ask OG B0T is ALWAYS private. The page-level Loner ↔ Community
-    // toggle (in /messenger) is the single source of truth — when OgChat is
-    // mounted, the user has chosen Ask OG B0T, so we ignore the legacy
-    // shareLive preference here. Community posting happens in CommunityRoom.
-    const target = routeOgMessage({
-      text: t,
-      hasAttachment: !!att,
-      shareLive: false,
-      forcePrivate: true,
-    });
-
-    if (target === "noop") return;
-
-    if (target === "community") {
-      // Defensive: should be unreachable now that shareLive is forced off.
-      setInput("");
-      setAttachment(null);
-      postCommunity({ data: { content: t } })
-        .then(() => {
-          toast.success("Posted to the 0G F0RUM", {
-            action: {
-              label: "Open",
-              onClick: () => {
-                window.location.href = "/messenger?live=1";
-              },
-            },
-          });
-        })
-        .catch((e: Error) => toast.error(e.message));
-      return;
-    }
+    if (!t && !att) return;
 
     // private — free, no coin check. Images are read and discussed, never edited.
     const visibleText = t || (att ? `📎 ${att.name}` : "");
@@ -630,10 +615,7 @@ export function OgChat({
     window.dispatchEvent(new Event(SYNC_EVENT));
     setInput("");
     setAttachment(null);
-    m.mutate({
-      history: cleanTradeHistory(next),
-      attachmentDataUrl: att?.dataUrl,
-    });
+    askOg(next, att?.dataUrl);
   }
 
   function resolveAmbush(index: number, botLine: string) {
@@ -744,7 +726,6 @@ export function OgChat({
   }
 
   const balance = profile?.coin_balance ?? 0;
-  const isOut = false;
   const foulActive = canFoul && foulMouth;
   // Ask OG B0T insults as it goes; the one switch only decides the swearing (the Boss, 2026-12-28: "savage mode is always foul
   // mouth toggle").
@@ -764,7 +745,7 @@ export function OgChat({
         onOpenChange={(o) => !o && setPast(null)}
         chats={past ?? []}
         current={userId && past ? openChatId(userId) : ""}
-        busy={m.isPending}
+        busy={busy}
         onPick={goToChat}
         onNew={() => goToChat(null)}
         onDelete={deleteChat}
@@ -881,7 +862,7 @@ export function OgChat({
               <button
                 type="button"
                 onClick={() => goToChat(null)}
-                disabled={!user || m.isPending || messages.length === 0}
+                disabled={!user || busy || messages.length === 0}
                 className="grid h-8 w-8 place-items-center rounded-lg border border-border bg-muted text-muted-foreground transition hover:bg-muted/80 disabled:opacity-50 sm:h-auto sm:w-auto sm:flex-1 sm:border-2 sm:px-2.5 sm:py-1.5"
                 title="New chat"
                 aria-label="New chat"
@@ -946,8 +927,8 @@ export function OgChat({
                           type="button"
                           data-testid="og-quickstart-chip"
                           data-target="private"
-                          onClick={() => sendText(q.prompt, { forcePrivate: true })}
-                          disabled={m.isPending || isOut || !user}
+                          onClick={() => sendText(q.prompt)}
+                          disabled={busy || !user}
                           className="rounded-full border-2 border-primary/40 bg-primary/10 px-4 py-1.5 text-xs font-bold text-foreground transition hover:-translate-y-0.5 hover:rotate-[-1deg] hover:border-primary hover:bg-primary/20 active:translate-y-0 disabled:opacity-40"
                         >
                           {q.label}
@@ -1034,7 +1015,7 @@ export function OgChat({
                     {expired ? (
                       <ExpiredSignal
                         at={expiry!}
-                        disabled={m.isPending}
+                        disabled={busy}
                         onFresh={() => {
                           const ask = [...messages.slice(0, i)]
                             .reverse()
@@ -1066,7 +1047,7 @@ export function OgChat({
               </div>
             );
           })}
-          {m.isPending && draft && (
+          {cooking && draft && (
             <div className="flex items-end gap-1.5 sm:gap-2" aria-live="polite">
               <OgAvatar size={28} className="shrink-0 sm:h-8 sm:w-8" />
               <Message
@@ -1084,7 +1065,7 @@ export function OgChat({
               </Message>
             </div>
           )}
-          {m.isPending && !draft && (
+          {cooking && !draft && (
             <div
               className="flex items-end gap-3"
               role="status"
@@ -1112,6 +1093,24 @@ export function OgChat({
               </div>
             </div>
           )}
+          {waiting && (
+            <div
+              role="status"
+              className="flex flex-wrap items-center gap-2 rounded-xl border border-border/60 bg-muted/20 px-3 py-2 text-xs text-muted-foreground"
+            >
+              <span className="min-w-0 flex-1">
+                {mine?.error ?? "OG B0T didn't answer this one."}
+              </span>
+              <button
+                type="button"
+                onClick={tryAgain}
+                disabled={busy}
+                className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border border-primary/50 px-4 font-bold text-foreground transition hover:bg-primary/15 disabled:opacity-50"
+              >
+                <RotateCcw className="h-3.5 w-3.5" aria-hidden /> Try again
+              </button>
+            </div>
+          )}
         </div>
         {!atBottom && (
           <button
@@ -1133,19 +1132,6 @@ export function OgChat({
         </div>
       </div>
 
-      {isOut && user && (
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive sm:px-4">
-          <span className="min-w-0 break-words font-semibold">
-            You're out of O.G CA$H. Don't sweat — your balance resets to 5 tomorrow.
-          </span>
-          <Link
-            to="/buy-coins"
-            className="shrink-0 rounded-full border border-destructive/40 bg-destructive/10 px-3 py-1 font-bold uppercase tracking-wide hover:bg-destructive/20"
-          >
-            Top up
-          </Link>
-        </div>
-      )}
       {user && messages.length >= 2 && !messages.some((mm) => mm.content.includes(DISS_MARKER)) && (
         <button
           type="button"
@@ -1210,13 +1196,13 @@ export function OgChat({
         <div
           className={cn(
             "flex items-end gap-0.5 rounded-xl border border-primary/40 bg-background/80 px-1 py-1 ring-1 ring-primary/20 backdrop-blur-xl transition focus-within:border-primary/70 focus-within:ring-2 focus-within:ring-primary/30 sm:rounded-2xl sm:px-2 sm:py-1.5",
-            (isOut || !user) && "opacity-70",
+            !user && "opacity-70",
           )}
         >
           <button
             type="button"
             onClick={() => fileInputRef.current?.click()}
-            disabled={!user || m.isPending}
+            disabled={!user || busy}
             aria-label="Attach image"
             title="Attach image"
             className="mb-1 grid h-11 w-11 shrink-0 place-items-center rounded-full text-muted-foreground transition hover:bg-white/5 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 disabled:opacity-40"
@@ -1226,7 +1212,7 @@ export function OgChat({
           <button
             type="button"
             onClick={recording ? stopRecording : startRecording}
-            disabled={!user || m.isPending || transcribing}
+            disabled={!user || busy || transcribing}
             aria-label={recording ? "Stop recording" : "Voice input"}
             aria-pressed={recording}
             title={recording ? "Stop recording" : "Voice input"}
@@ -1261,13 +1247,11 @@ export function OgChat({
                 ? "Transcribing…"
                 : recording
                   ? "Listening… tap mic to stop"
-                  : isOut
-                    ? "Out of O.G CA$H — top up to chat"
-                    : attachment
-                      ? "Ask about this image…"
-                      : "Ask me anything…"
+                  : attachment
+                    ? "Ask about this image…"
+                    : "Ask me anything…"
             }
-            disabled={m.isPending || isOut || !user || transcribing}
+            disabled={!user || transcribing}
             maxLength={2000}
             inputMode="text"
             enterKeyHint="send"
@@ -1276,28 +1260,40 @@ export function OgChat({
             style={{ touchAction: "manipulation" }}
             className="min-h-10 max-h-32 flex-1 resize-none overflow-y-auto bg-transparent px-2 py-2.5 text-base leading-5 placeholder:text-muted-foreground/70 focus:outline-none disabled:cursor-not-allowed sm:px-2.5 sm:text-[15px]"
           />
-          <button
-            type="submit"
-            disabled={m.isPending || (!input.trim() && !attachment) || isOut || !user}
-            aria-label="Send message"
-            title="Send"
-            data-testid="og-loner-send"
-            className="mb-1 grid h-11 w-11 shrink-0 place-items-center rounded-full bg-gradient-brand text-primary-foreground shadow-[0_8px_22px_-6px_hsl(var(--primary)/0.6)] ring-1 ring-primary/40 transition hover:scale-105 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70 disabled:bg-muted disabled:text-muted-foreground disabled:shadow-none disabled:ring-0"
-          >
-            {m.isPending ? (
-              <Loader2 className="h-5 w-5 animate-spin" />
-            ) : (
+          {cooking ? (
+            <button
+              type="button"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={stopAsk}
+              aria-label="Stop answering"
+              title="Stop"
+              data-testid="og-loner-stop"
+              className="mb-1 grid h-11 w-11 shrink-0 place-items-center rounded-full border border-border bg-muted text-foreground transition active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70"
+            >
+              <Square className="h-4 w-4 fill-current" aria-hidden />
+            </button>
+          ) : (
+            <button
+              type="submit"
+              // Keeps the typing box focused, so the phone keyboard stays open between messages.
+              onMouseDown={(e) => e.preventDefault()}
+              disabled={busy || (!input.trim() && !attachment) || !user}
+              aria-label="Send message"
+              title="Send"
+              data-testid="og-loner-send"
+              className="mb-1 grid h-11 w-11 shrink-0 place-items-center rounded-full bg-gradient-brand text-primary-foreground shadow-[0_8px_22px_-6px_hsl(var(--primary)/0.6)] ring-1 ring-primary/40 transition hover:scale-105 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70 disabled:bg-muted disabled:text-muted-foreground disabled:shadow-none disabled:ring-0"
+            >
               <Send className="h-5 w-5" />
-            )}
-          </button>
+            </button>
+          )}
         </div>
         <p
           className="mt-1 flex items-center justify-between gap-2 px-1 text-[0.7rem] font-medium text-muted-foreground/80 sm:mt-2.5 sm:flex-wrap sm:justify-start sm:px-2 sm:text-xs"
           aria-live="polite"
         >
-          {m.isPending ? (
+          {cooking ? (
             <span className="inline-flex items-center gap-1.5 font-semibold text-foreground/90">
-              <Loader2 className="h-3 w-3 animate-spin" /> Sending…
+              <Loader2 className="h-3 w-3 animate-spin" /> Answering…
             </span>
           ) : (
             <span className="hidden sm:inline">Enter to send · Shift+Enter for newline</span>
