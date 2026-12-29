@@ -28,10 +28,13 @@ const FIELDS = [
 export function BirthdayForm({
   onSaved,
   onLater,
+  visitOnly = false,
 }: {
   /** The visitor's group; null for a member (it's on their account). */
   onSaved: (record: AgeRecord | null) => void;
   onLater: () => void;
+  /** A visitor's under-18 answer is forgotten when they close the tab. */
+  visitOnly?: boolean;
 }) {
   const { guest } = useAge();
   const save = useServerFn(setMyAge);
@@ -48,7 +51,7 @@ export function BirthdayForm({
       if (guest) {
         const id = guestId();
         const { record, pass } = await saveGuest({ data: { ...b, guestId: id } });
-        saveGuestAge(record, pass, id);
+        saveGuestAge(record, pass, id, visitOnly);
         onSaved(record);
       } else {
         const { result } = await save({ data: b });

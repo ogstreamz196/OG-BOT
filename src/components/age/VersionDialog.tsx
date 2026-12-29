@@ -69,6 +69,7 @@ export function VersionDialog({ pathname }: { pathname: string }) {
         </DialogHeader>
         {picked ? (
           <BirthdayForm
+            visitOnly
             onLater={later}
             onSaved={(record) => {
               setOpen(false);
