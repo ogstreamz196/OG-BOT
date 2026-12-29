@@ -46,6 +46,8 @@ function Tick({
         checked={on}
         disabled={disabled}
         onCheckedChange={(c) => set(c === true)}
+        data-no-tap-min
+        data-compact
         className="mt-0.5 h-5 w-5"
       />
       <span>{children}</span>
