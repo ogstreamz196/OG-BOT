@@ -86,6 +86,16 @@
     inset 0 1px 0 oklch(1 0 0 / 0.3);
 }
 
+/* "Pick your version" (VersionDialog): the same channel, before the plain birthday question. */
+.og-danger-pop {
+  border-color: oklch(0.6 0.22 26 / 0.8);
+  background:
+    repeating-linear-gradient(to bottom, oklch(1 0 0 / 0.04) 0 1px, transparent 1px 4px),
+    radial-gradient(ellipse 90% 60% at 50% 0%, oklch(0.42 0.18 26 / 0.7), transparent 75%),
+    oklch(0.12 0.02 270);
+  box-shadow: 0 0 3.5rem oklch(0.55 0.22 26 / 0.45);
+}
+
 /* Harder cards with a hot edge. */
 .og-danger article {
   border-radius: 0.6rem;
