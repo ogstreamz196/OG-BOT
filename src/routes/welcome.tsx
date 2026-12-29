@@ -39,6 +39,7 @@ import { modeArt } from "@/assets/mode-art";
 import { FamilyAppCards } from "@/components/home/FamilyAppCards";
 import { PrintingCard } from "@/components/home/PrintingCard";
 import masterLogo from "@/assets/og-bot-master-logo-900.webp";
+import { DangerDoor, DangerGlow, DangerStamp } from "@/components/welcome/DangerDoor";
 import { ModeCard } from "@/components/welcome/ModeCard";
 import { APP_CUSS_CARD } from "@/lib/app-cuss-copy";
 import { OgPowers } from "@/components/welcome/OgPowers";
@@ -1209,8 +1210,12 @@ function Hero() {
   const carrom = useCarromLink({ guest: true });
   const native = useIsNativeApp();
   return (
-    <section className="relative mx-auto max-w-5xl px-3 pt-3 pb-8 sm:px-8 sm:pt-6 sm:pb-14">
+    <section
+      className={`relative mx-auto max-w-5xl px-3 pt-3 pb-8 sm:px-8 sm:pt-6 sm:pb-14 ${native ? "" : "og-danger"}`}
+    >
+      {!native && <DangerGlow />}
       <MasterLogo />
+      {!native && <DangerStamp />}
       <div className="relative mx-auto -mt-2 w-full max-w-3xl text-center sm:mt-0 md:max-w-5xl">
         <h1 className="font-display text-[clamp(1.8rem,8vw,2.6rem)] font-black leading-[0.95] tracking-[-0.035em] [text-wrap:balance] md:text-[clamp(2.4rem,4.6vw,3.4rem)]">
           <span className="wc-pop block md:inline">CUSS THE BOT. </span>
@@ -1226,9 +1231,11 @@ function Hero() {
         <p className="mx-auto mt-3 max-w-xl text-sm font-medium text-foreground/85 sm:mt-4 sm:text-lg md:max-w-2xl">
           {native
             ? "Step into the world of OG B0T. Trade cusses, create your sound and share it."
-            : "Step into the world of OG B0T. Enter the battle, create your sound and unleash your creativity. Your ideas. Your rules. No limits."}
+            : "You weren't meant to find this channel. He's savage, he's petty and he bites back. Trade cusses live or drop a diss track. Leave your ego at the door."}
         </p>
       </div>
+
+      {!native && <DangerDoor onEnter={openBattle} onTrack={openWizard} />}
 
       <div id="modes" className="mx-auto mt-5 max-w-4xl scroll-mt-24 sm:mt-7">
         <h2 className="text-center text-xs font-black uppercase tracking-[0.3em] text-foreground/80 sm:text-sm">

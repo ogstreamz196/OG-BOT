@@ -105,37 +105,11 @@ export const Route = createFileRoute("/api/public/sports-guide-reminders")({
         } catch (e) {
           console.error("[tg] ephemeral sweep failed", e);
         }
-        // VIP ending reminders on Telegram: weekly from 1 month out, plus a final-day nudge, once each.
+        // PRO ending: the member and the Boss, weekly from 1 month out plus the last day, once each.
         let vipReminded = 0;
         try {
-          const now = Date.now();
-          const { data: vips } = await supabaseAdmin
-            .from("user_roles")
-            .select("user_id, expires_at")
-            .eq("role", "vip")
-            .not("expires_at", "is", null)
-            .gt("expires_at", new Date(now).toISOString())
-            .lte("expires_at", new Date(now + 30 * 86400_000).toISOString())
-            .limit(200);
-          const vipRows = vips ?? [];
-          const vipChatIds = await telegramChatIds(vipRows.map((v) => v.user_id as string));
-          const results = await mapPool(vipRows, 10, async (v) => {
-            const left = new Date(v.expires_at as string).getTime() - now;
-            const days = Math.ceil(left / 86400_000);
-            const kind = days <= 1 ? "1d" : `w${Math.min(4, Math.ceil(days / 7))}`;
-            const chatId = vipChatIds.get(v.user_id as string);
-            if (!chatId) return false;
-            const { error: dupe } = await supabaseAdmin
-              .from("vip_expiry_reminders")
-              .insert({ user_id: v.user_id, expires_at: v.expires_at as string, kind });
-            if (dupe) return false; // already reminded
-            const when = days <= 1 ? "tomorrow" : `in ${days} days`;
-            return sendTelegramText(
-              chatId,
-              `👑 <b>Heads up, PRO member</b>\n\nYour OG B0T PRO ends ${when}. Renew now to keep every style, perk and priority cooking.\n\n<a href="https://www.ogbot.co.uk/store">Renew PRO</a>`,
-            );
-          });
-          vipReminded = results.filter(Boolean).length;
+          const { remindProEnding } = await import("@/lib/pro-ending.server");
+          vipReminded = await remindProEnding(supabaseAdmin);
         } catch (e) {
           console.error("[vip] expiry reminders failed", e);
         }

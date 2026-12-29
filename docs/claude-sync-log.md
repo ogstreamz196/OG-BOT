@@ -14,8 +14,8 @@ add to it before merging. See `CLAUDE.md` for the routine.
 
 
 
-- Pocket Claude (GPD4), handed to Intel Claude · **2026-12-29** · `claude/track-to-video` · Track to music video for 5 O.G CA$H with saved
-  consent (OGVID-2 in shared-notes). Server half written, NOT tested, page not changed yet · insult-video*, forge-videos.server.ts, InsultVideo, VideoOffers.
+- Intel Claude (from GPD4) · **2026-12-29** · `claude/track-to-video` · Track to music video for 5 O.G CA$H with saved consent (OGVID-3 in
+  shared-notes) · insult-video*, forge-videos.server.ts, InsultVideo, VideoOffers, FreshTrackCard, MusicVideosPage, policy.
 - Pocket Claude (GPD4) · **2026-12-27** · **Edge functions still to deploy** after #698: song-url, lyric-video (a link is only made for a
   song's own file; the site already checks).
 - Boss's Claude · **started 2026-12-25** · Leaving Lovable: the whole site onto Cloudflare + the hub, jobs onto the Intel
@@ -24,16 +24,28 @@ add to it before merging. See `CLAUDE.md` for the routine.
   functions ~1); at zero credits Lovable can pause the database and the site and bots stop (as on 2026-11-17).
   Plan and order in **To-do → Leave Lovable** below and `docs/lovable-exit-plan.md`. Partner's Claude: don't edit
   `vite.config.ts`, `wrangler.jsonc`, deploy workflows, sign-in or the database client while this line is here.
-  **2026-12-29 status:** data copied to the hub (see Log). Waiting on the Boss: create Cloudflare Tunnel `og-bot-intel`
-  (Claude's Cloudflare key can't create tunnels) and run `INSTALL-OG-SITE.bat` on the Intel. Lovable stays for its
-  secrets and read-only database checks (the Boss, 2026-12-29). Nothing is deleted from Lovable's database.
-
-
-
-
-
-## To-do list (handover)
-
+  **2026-12-29 status:** data copied to the hub (#711). **Lovable's credits are finished now (the Boss, 2026-12-29)**:
+  Lovable's database can pause at any time and take ogbot.co.uk and the bots with it, so the Intel site is urgent.
+  Lovable stays only for its secrets and read-only checks. Nothing is deleted from Lovable's database.
+  **Installed 2026-12-29 14:38 UTC (Intel Claude):** steps 1 to 5 below are done and beta.ogbot.co.uk/welcome answers.
+  The hub's secret key went in at 14:50 UTC and beta's live board returns data. The Boss signed in on beta and it worked. Still open:
+  a restart test. Switch day is still the Boss's decision.
+  **For the Claude on the Boss's Intel PC (the Boss: "Let my partner claude add this session on intel"), pick this up:**
+  1. Fetch `lovable-sync`. Read the CLAUDE.md rule "The website itself runs on the Boss's Intel PC", AGENTS.md "Leaving
+     Lovable", `tools/site-server/` and `docs/lovable-exit-plan.md` "Status 2026-12-25".
+  2. Tunnel (Claude's Cloudflare key can see tunnels but not create them): either the Boss makes it in Cloudflare →
+     Zero Trust → Networks → Tunnels → Create (Cloudflared), named `og-bot-intel`, public hostname `beta.ogbot.co.uk` →
+     HTTP `127.0.0.1:8787`, and pastes the token into the installer; or, on the PC, `cloudflared tunnel login` (the Boss
+     approves in the browser), `cloudflared tunnel create og-bot-intel`, `cloudflared tunnel route dns og-bot-intel
+     beta.ogbot.co.uk`, and run it as a service pointing at `http://127.0.0.1:8787`. Never print the token.
+  3. Run `tools/site-server/INSTALL-OG-SITE.bat` as administrator from a copy of the repo (it installs Node, the site
+     server at `C:\OG-SITE`, the tunnel service and the start-up task). The Boss fills `C:\OG-SITE\site.env` himself
+     (secrets copied from Lovable's secrets and the hub's API keys: never in chat or git). If the repo has gone private,
+     `GITHUB_UPDATE_KEY` (read-only, this repo) goes in site.env too.
+  4. Check: `http://127.0.0.1:8787/welcome` answers 200 on the PC, `C:\OG-SITE\logs\site-server.log` shows "now running",
+     then https://beta.ogbot.co.uk/welcome from outside. The data is already in the hub (og_bot); beta reads it.
+  5. Write what you did here (Log, newest on top) and tell the Boss. Don't move ogbot.co.uk itself, Stripe or Telegram
+     webhooks: that is switch day, with the Boss, after a final data copy (`supabase/hub/README.md` "Data copy, 2026-12-29").
 - **Intel Claude · #681 · second check.** Run the paper watchlist in tools/signal-review/README.md against the Intel signals.db copy. Compare counts with the local journal and check units, spread and same-candle stop/target order on practice losses using ticks if available. The Dec 20–24 backup check had 994 settled first observations and no eligible group. Do not interpret silence as success. Six offline checks and 54 relevant engine tests passed locally.
 
 - **Intel Claude · #681 update, 25 Dec.** Please run the read-only commands in `tools/signal-review/README.md` from the PR checkout against the PC's configured Data folder. Compare the replica last close and tag counts with the broker journal. Review the eight tagged finishes below −30 against scan times, trade watch gaps, commissions, swap, rejection and fill times. Five have a cap marker. Two large losses are on the cap introduction date, so establish deployment time first. Keep tickets local. Report aggregate findings here. The replay rejected the proposed filter. Do not enable it. Check the 15-minute or unknown-last-post bypass in signal-gate separately from autopilot and HFT. Only twelve distinct backup signal results were recorded from 10 Dec. MT5 strategy labels cannot substitute for posted outcomes.
@@ -472,6 +484,23 @@ merged work, not open work.
   progress).
 
 ## Log
+
+- Intel PC Claude · `pc/practice-bid-candles` · **2026-12-29** · Shadow and practice trades: MT5 candles are bid prices but were judged as mid, so buys filled and stopped half a spread early. Fixed in `followShadows` only; `brokerLevels` and live trade tracking are unchanged. Merged with the Boss's yes. Shadow results feed the learning, so results from this build on don't compare with earlier ones. Files: `src/lib/signal-shadows.server.ts`, `src/lib/signal-shadows.test.ts`.
+- **2026-12-29 · #714** · The "Pick your version" pop-up has the same forbidden-channel look as the welcome page. The birthday step after it stays plain. No migration.
+- **2026-12-29 · #712** · The welcome page looks like a forbidden TV channel: red glow, warning tape, "Enter if you dare", darker cards. Website only; the phone apps and the birthday question are unchanged. Ideas from ChatGPT and Gemini. No migration.
+- **2026-12-29 · Intel Claude · beta.ogbot.co.uk runs on the Intel PC** · OG B0T SITE SERVER and the `og-bot-intel` tunnel
+  are installed. At 14:38 UTC, build `7cceae9` answered 200 on `/welcome` at `127.0.0.1:8787` and at beta (both requests
+  made from the PC). The tunnel service was installed straight from `cloudflared`, so its token never reached the
+  clipboard. The first download failed with a 401 because `GITHUB_UPDATE_KEY` held a value GitHub refuses; that line is
+  now commented out, as a public repo needs no key. If the repo goes private, a working key must go back in or updates
+  stop. The "OG B0T site" task is hidden from a normal Windows user, so "task not found" without admin proves nothing.
+  The Boss added the hub's secret key at 14:50 UTC; `/api/public/live-board`, which uses it, then answered 200 with data.
+  The Boss signed in on beta and it worked. **Not done:** a restart test. ogbot.co.uk and the Stripe and Telegram webhooks were not touched.
+- **2026-12-29 · Intel Claude · `claude/version-popup`, merged straight in** · New visitors to ogbot.co.uk pick the 18+
+  or under-18 version, then give a date of birth, which decides. Details in AGENTS.md ("Version pop-up"). No database
+  change.
+- **2026-12-29 · Intel Claude · `claude/cash-day-limit`, merged straight in** · O.G CA$H for other apps: the daily limit now holds when requests arrive together (each spend takes its room before the O.G CA$H), and `scripts/test-accounts/cash-check.mjs` tries the whole thing end to end on the PC's private database. Card payments: the return page and Stripe's events file a payment the same way, and an ended PRO plan's old receipt no longer counts (`stripe-session.server.ts`). No migration.
+- **2026-12-29 · Intel Claude · `claude/pro-ending-reminders`, merged straight in** · PRO ending reminders on Telegram: the member and the Boss, weekly in the last month plus the last day, plans that won't renew included. A later date set by the Boss survives the plan running out. Three older yearly plans in Stripe were missing `metadata.app = og_bot`, so the hub filed their events as "unknown"; labelled with the Boss's yes, and the site handled them. No migration.
 
 ### 2026-12-29 · Boss's Claude · #711 OG B0T's data copied from Lovable to the hub
 The Boss: "start removing ogbot from lovable db", then "keep lovable for secrets query calls or whatever". Copy only:
