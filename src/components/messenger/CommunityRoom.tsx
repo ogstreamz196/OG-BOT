@@ -21,7 +21,15 @@ import {
   type BattleLeaderboardRow,
   type CommunityMessage,
 } from "@/lib/community.functions";
-import { insertInOrder, keepOlderPages } from "@/lib/battle-feed";
+import {
+  addSending,
+  isSending,
+  keepOlderPages,
+  keepSending,
+  landLine,
+  SENDING,
+} from "@/lib/battle-feed";
+import { newId } from "@/lib/copy-text";
 import { supabase } from "@/integrations/supabase/client";
 import { BattleCapDialog } from "@/components/battle/BattleCapDialog";
 import { Capacitor } from "@capacitor/core";
@@ -148,14 +156,19 @@ export function CommunityRoom() {
     }
   };
 
+  const [live, setLive] = useState(true);
   const { data, isLoading } = useQuery({
     queryKey: ["community-messages"],
     queryFn: async () => {
       const fresh = await listFn();
       const cached = qc.getQueryData<{ messages: CommunityMessage[] }>(["community-messages"]);
-      return { messages: keepOlderPages(fresh.messages, cached?.messages) };
+      return {
+        messages: keepSending(keepOlderPages(fresh.messages, cached?.messages), cached?.messages),
+      };
     },
     staleTime: 10_000,
+    // The live feed has dropped: ask every few seconds until it's back.
+    refetchInterval: live ? false : 8_000,
   });
   const { data: tally } = useQuery<BattleTally>({
     queryKey: ["battle-tally"],
@@ -219,6 +232,8 @@ export function CommunityRoom() {
 
   // Realtime: new messages (dedup by id)
   useEffect(() => {
+    let gone = false;
+    let dropped = false;
     const channel = supabase
       .channel("community-messages")
       .on(
@@ -238,7 +253,7 @@ export function CommunityRoom() {
               const withBadge = known
                 ? { ...row, vip: known.vip, vip_id: known.vip_id, real_og: known.real_og }
                 : row;
-              return { messages: insertInOrder(existing, withBadge) };
+              return { messages: landLine(existing, withBadge) };
             },
           );
           if (!stickToBottomRef.current && row.user_id !== myIdRef.current) {
@@ -246,8 +261,16 @@ export function CommunityRoom() {
           }
         },
       )
-      .subscribe();
+      .subscribe((status) => {
+        if (gone) return;
+        const on = status === "SUBSCRIBED";
+        // Back again: fetch whatever was said in between.
+        if (on && dropped) void qc.invalidateQueries({ queryKey: ["community-messages"] });
+        dropped = !on;
+        setLive(on);
+      });
     return () => {
+      gone = true;
       supabase.removeChannel(channel);
     };
   }, [qc]);
@@ -411,22 +434,44 @@ export function CommunityRoom() {
 
   const send = useMutation({
     mutationFn: (content: string) => postFn({ data: { content, foulMouth } }),
-    onSuccess: (res, content) => {
-      // Keep whatever they started typing while OG B0T was answering.
-      setText((cur) => (cur.trim() === content ? "" : cur));
+    onMutate: (content) => {
+      // Their line shows at once; the saved one takes its place.
+      const id = `${SENDING}${newId()}`;
       stickToBottomRef.current = true;
-      const award = (
-        res as {
-          award?: {
-            earnedTenths: number;
-            pendingTenths: number;
-            rounds: number;
-            streakDays?: number;
-            streakBonusTenths?: number;
-            capHit?: boolean;
+      setText("");
+      qc.setQueryData<{ messages: CommunityMessage[] } | undefined>(
+        ["community-messages"],
+        (prev) => ({
+          messages: addSending(prev?.messages ?? [], {
+            id,
+            user_id: myId,
+            role: "user",
+            content,
+            display_name: myName,
+            created_at: "",
+          }),
+        }),
+      );
+      return { id };
+    },
+    onSuccess: (res) => {
+      stickToBottomRef.current = true;
+      // Both lines come back with the answer, so they show even if the live feed missed them.
+      qc.setQueryData<{ messages: CommunityMessage[] } | undefined>(
+        ["community-messages"],
+        (prev) => {
+          let lines = landLine(prev?.messages ?? [], res.message);
+          if (res.reply) lines = landLine(lines, res.reply);
+          const score = res.award.earnedTenths;
+          return {
+            messages:
+              score > 0
+                ? lines.map((l) => (l.id === res.message.id ? { ...l, score_tenths: score } : l))
+                : lines,
           };
-        }
-      ).award;
+        },
+      );
+      const award = res.award;
       if (award) {
         qc.setQueryData(["battle-tally"], (prev: BattleTally | undefined) => ({
           pendingTenths: award.pendingTenths,
@@ -442,31 +487,6 @@ export function CommunityRoom() {
           setLastEarned(award.earnedTenths);
           setCoinBurst((k) => k + 1);
           window.setTimeout(() => setLastEarned(null), 2500);
-          // Attach the round's score to the member's own line so it shows on
-          // OG B0T's reply the instant it lands — even if the realtime echo of
-          // that line hasn't arrived yet. Realtime dedups on id, so adding it
-          // here is safe.
-          const sent = (res as { message?: CommunityMessage }).message;
-          if (sent?.id) {
-            qc.setQueryData<{ messages: CommunityMessage[] } | undefined>(
-              ["community-messages"],
-              (prev) => {
-                const existing = prev?.messages ?? [];
-                const idx = existing.findIndex((m) => m.id === sent.id);
-                if (idx >= 0) {
-                  const next = existing.slice();
-                  next[idx] = { ...next[idx], score_tenths: award.earnedTenths };
-                  return { messages: next };
-                }
-                return {
-                  messages: insertInOrder(existing, {
-                    ...sent,
-                    score_tenths: award.earnedTenths,
-                  }),
-                };
-              },
-            );
-          }
         }
         if ((award.streakBonusTenths ?? 0) > 0) {
           toast.success(
@@ -475,7 +495,15 @@ export function CommunityRoom() {
         }
       }
     },
-    onError: (err: Error) => toast.error(err.message),
+    onError: (err: Error, content, ctx) => {
+      // Not sent: take it out of the room and give the words back.
+      qc.setQueryData<{ messages: CommunityMessage[] } | undefined>(
+        ["community-messages"],
+        (prev) => prev && { messages: prev.messages.filter((l) => l.id !== ctx?.id) },
+      );
+      setText((cur) => (cur.trim() ? cur : content));
+      toast.error(err.message);
+    },
   });
 
   const quit = useMutation({
@@ -569,7 +597,7 @@ export function CommunityRoom() {
       />
       <ArenaHeader
         compact
-        subtitle={`Live battle · you're ${myName}`}
+        subtitle={live ? `Live battle · you're ${myName}` : "Reconnecting to the live feed…"}
         thinking={send.isPending}
         purse={`${pendingCoins} OG`}
         earned={lastEarned}
@@ -673,7 +701,6 @@ export function CommunityRoom() {
                   if (!m) return null;
                   const mine = m.role === "user" && m.user_id === myId;
                   const isBot = m.role === "bot";
-                  const prev = messages[vi.index - 1];
                   return (
                     <div
                       key={vi.key}
@@ -696,8 +723,10 @@ export function CommunityRoom() {
                         vip={!isBot && !!m.vip}
                         vipId={m.vip_id}
                         realOg={!isBot && !!m.real_og}
-                        scoreTenths={isBot && prev?.role === "user" ? prev.score_tenths : null}
-                        heat={isBot && prev?.role === "user" ? heatTier(prev.score_tenths) : null}
+                        // On the line that won it: a reply can land under someone else's.
+                        scoreTenths={isBot ? null : m.score_tenths}
+                        heat={isBot ? null : heatTier(m.score_tenths)}
+                        sending={isSending(m.id)}
                         onVipClick={hasVipRole ? undefined : () => setVipPromoOpen(true)}
                         menu={
                           !mine && !isBot && m.user_id ? (
@@ -775,7 +804,6 @@ export function CommunityRoom() {
         }}
         onSubmit={submit}
         pending={send.isPending}
-        disabled={send.isPending}
         maxLength={1000}
       />
       {nativeApp && (

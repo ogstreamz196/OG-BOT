@@ -401,6 +401,8 @@ export const postCommunityMessage = createServerFn({ method: "POST" })
         })
       : Promise.resolve("");
     let botReply: string | null = null;
+    // The saved clapback goes back with the answer, so it shows even when their live feed has dropped.
+    let botRow: CommunityMessage | null = null;
     if (ai) {
       // Live chat = foul mouth by default for everyone.
       // VIPs still get it (and can toggle off via their preference), but the
@@ -496,12 +498,12 @@ export const postCommunityMessage = createServerFn({ method: "POST" })
             botReply = reply;
             // The member's line always lands in the room before the clapback.
             await insertUser;
-            await supabaseAdmin.from("community_messages").insert({
-              user_id: null,
-              role: "bot",
-              content: reply,
-              display_name: "OG B0T",
-            });
+            const { data: saved } = await supabaseAdmin
+              .from("community_messages")
+              .insert({ user_id: null, role: "bot", content: reply, display_name: "OG B0T" })
+              .select("id, user_id, role, content, display_name, created_at")
+              .single();
+            botRow = saved as CommunityMessage | null;
           }
         }
       } catch (err) {
@@ -517,8 +519,12 @@ export const postCommunityMessage = createServerFn({ method: "POST" })
           await supabaseAdmin
             .from("community_messages")
             .insert({ user_id: null, role: "bot", content: botReply, display_name: "OG B0T" })
+            .select("id, user_id, role, content, display_name, created_at")
+            .single()
             .then(
-              () => undefined,
+              ({ data: saved }) => {
+                botRow = saved as CommunityMessage | null;
+              },
               () => undefined,
             );
         }
@@ -606,6 +612,7 @@ export const postCommunityMessage = createServerFn({ method: "POST" })
 
     return {
       message: userRow as CommunityMessage,
+      reply: botRow as CommunityMessage | null,
       award: { earnedTenths, pendingTenths, rounds, streakDays, streakBonusTenths, capHit },
     };
   });
