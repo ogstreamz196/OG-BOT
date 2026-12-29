@@ -3,7 +3,7 @@
 This tool reads the engine's local MT5 replica in a read-only SQLite transaction. It has no order, broker, credentials, messaging or deployment integration. Run with Node 22.13+ from the checkout, passing the configured Data directory and an explicit cutoff chosen before inspecting later trades.
 
 ```powershell
-node tools/signal-review/replay.test.mjs
+node tools/signal-review/replay.check.mjs
 node tools/signal-review/intel.mjs 'C:\OG-SIGNAL-ENGINE\Data' '2026-12-20T00:00:00Z'
 ```
 
