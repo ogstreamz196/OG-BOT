@@ -471,7 +471,7 @@ merged work, not open work.
 
 ## Log
 
-### 2026-12-29 · Boss's Claude · #PRNUM OG B0T's data copied from Lovable to the hub
+### 2026-12-29 · Boss's Claude · #711 OG B0T's data copied from Lovable to the hub
 The Boss: "start removing ogbot from lovable db", then "keep lovable for secrets query calls or whatever". Copy only:
 nothing on Lovable changed or deleted. 118,580 rows in 289 batches, Lovable → hub through the temporary edge function
 `og-bot-import` (`supabase/hub/11_data_import.sql`: upsert by primary key, triggers and FK checks off per batch,
