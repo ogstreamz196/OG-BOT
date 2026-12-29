@@ -65,7 +65,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
 import { getMyTelegramStatus } from "@/lib/telegram-admin.functions";
-import { isValidUsername } from "@/components/auth/UsernamePrompt";
+import { isValidUsername } from "@/lib/call-name";
 import { DailyDrop } from "@/components/dashboard/DailyDrop";
 import { useMemberBadge } from "@/hooks/use-member-badge";
 

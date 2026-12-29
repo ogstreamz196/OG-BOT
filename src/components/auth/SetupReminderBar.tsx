@@ -8,7 +8,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { useIsNativeApp } from "@/hooks/use-signals-portal";
 import { useProfile } from "@/hooks/use-profile";
 import { getMyTelegramLinkToken, getMyTelegramStatus } from "@/lib/telegram-admin.functions";
-import { isValidUsername } from "@/components/auth/UsernamePrompt";
+import { isValidUsername } from "@/lib/call-name";
 import { hasRealEmail, nextSetupStep } from "@/lib/setup-steps";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
