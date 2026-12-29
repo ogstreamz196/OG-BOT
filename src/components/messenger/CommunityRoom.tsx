@@ -652,7 +652,7 @@ export function CommunityRoom({ onLeave }: { onLeave: () => void }) {
             type="button"
             className="ar-icon-btn"
             aria-label="Leave the 0G F0RUM"
-            title="Back to Ask OG B0T"
+            title="Leave the 0G F0RUM"
             onClick={onLeave}
           >
             <ArrowLeft className="h-4 w-4" aria-hidden />

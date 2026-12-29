@@ -1,44 +1,45 @@
-import { describe, it, expect } from "vitest";
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
-import type { MessengerMode } from "@/hooks/use-messenger-mode";
-import { isCommunityMode, modeHeading, toggleAriaLabel, nextMode } from "./messenger-mode-labels";
+import { describe, expect, it } from "vitest";
+import {
+  modeHeading,
+  readMessengerSearch,
+  searchFor,
+  sideFor,
+  sideLabel,
+  SIDES,
+} from "./messenger-mode-labels";
 
-const MODES: MessengerMode[] = ["loner", "community"];
+const web = { adult: true, app: false };
 
-describe("messenger mode labels", () => {
-  it("isCommunityMode matches the stored value", () => {
-    expect(isCommunityMode("community")).toBe(true);
-    expect(isCommunityMode("loner")).toBe(false);
+describe("which side of the messenger opens", () => {
+  it("the ASK tab opens the 0G F0RUM", () => {
+    expect(sideFor(readMessengerSearch({}), web)).toBe("community");
   });
 
-  it("the heading always matches the underlying mode", () => {
-    for (const mode of MODES) {
-      const isCommunity = mode === "community";
-      expect(modeHeading(mode)).toBe(isCommunity ? "0G F0RUM" : "Ask OG B0T");
-    }
+  it("private links open Ask OG B0T", () => {
+    for (const v of [true, 1, "1", "true"])
+      expect(sideFor(readMessengerSearch({ private: v }), web)).toBe("loner");
   });
 
-  it("the switch says where it goes: the other side", () => {
-    expect(toggleAriaLabel("community")).toMatch(/^Go to Ask OG B0T/);
-    expect(toggleAriaLabel("loner")).toMatch(/^Go to 0G F0RUM/);
+  it("never opens the room for anyone who isn't allowed the swearing", () => {
+    for (const app of [true, false])
+      for (const search of [{}, { live: "1" }, { private: "1" }])
+        expect(sideFor(readMessengerSearch(search), { adult: false, app })).toBe("loner");
   });
 
-  it("nextMode flips loner ↔ community and is its own inverse", () => {
-    for (const mode of MODES) {
-      expect(nextMode(mode)).not.toBe(mode);
-      expect(nextMode(nextMode(mode))).toBe(mode);
-    }
+  it("the phone apps open one to one until the room is picked", () => {
+    const app = { adult: true, app: true };
+    expect(sideFor({}, app)).toBe("loner");
+    expect(sideFor(readMessengerSearch({ live: 1 }), app)).toBe("community");
   });
 
-  it("messenger route uses the shared label helpers (no inline drift)", () => {
-    const src = readFileSync(
-      join(__dirname, "..", "routes", "_authenticated", "messenger.tsx"),
-      "utf8",
-    );
-    // Either imports the helpers, or keeps the exact strings the helpers own.
-    const usesHelpers = /from\s+["']@\/lib\/messenger-mode-labels["']/.test(src);
-    const keepsStrings = src.includes("0G F0RUM") && src.includes("Ask OG B0T");
-    expect(usesHelpers || keepsStrings).toBe(true);
+  it("the toggle always lands on the side that was tapped", () => {
+    for (const side of SIDES)
+      for (const app of [true, false])
+        expect(sideFor(searchFor(side), { adult: true, app })).toBe(side);
+  });
+
+  it("names the two sides", () => {
+    expect(SIDES.map(sideLabel)).toEqual(["0G F0RUM", "Private"]);
+    expect(SIDES.map(modeHeading)).toEqual(["0G F0RUM", "Ask OG B0T"]);
   });
 });

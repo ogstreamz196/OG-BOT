@@ -16,9 +16,8 @@ runs in two viewports (mobile 390×780 and desktop 1280×900). For each:
 
 1. Restore the injected Supabase session into `localStorage` on the localhost
    origin.
-2. Force `messenger_mode = 'loner'` and clear the `og-bot-share-live` legacy
-   flag.
-3. Navigate to `/messenger`, wait for the Loner composer to mount.
+2. Clear the `og-bot-share-live` legacy flag.
+3. Navigate to `/messenger?private=1`, wait for the Loner composer to mount.
 4. Type "hello loner" and submit.
 5. Watch for any toast text matching `/Posted to OG Community/i` for 3 seconds.
    The test FAILS if such a toast appears.
