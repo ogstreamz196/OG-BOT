@@ -52,8 +52,8 @@ function TermsPage() {
       <div className="mt-10 space-y-8">
         <Section title="1. Your account">
           <p>
-            You must be 13 or older to hold an account, and give your real date of birth when we
-            ask. Under 18s get a version without swearing; the full version is for people aged 18
+            You must be 13 or older to hold an account, and tell us truthfully whether you&apos;re
+            18 or over when we ask. Under 18s get a version without swearing; the full version is for people aged 18
             and over, on the website only. Keep your sign-in details secure; you are responsible for
             activity on your account. We may suspend accounts used for abuse, fraud, or to farm free
             credits.

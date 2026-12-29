@@ -86,7 +86,7 @@
     inset 0 1px 0 oklch(1 0 0 / 0.3);
 }
 
-/* "Pick your version" (VersionDialog): the same channel, before the plain birthday question. */
+/* "Pick your version" (VersionDialog): the same channel. */
 .og-danger-pop {
   border-color: oklch(0.6 0.22 26 / 0.8);
   background:

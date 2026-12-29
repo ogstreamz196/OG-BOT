@@ -20,7 +20,7 @@ import { Input } from "@/components/ui/input";
 import { ogBotLogo } from "@/assets/ogbot-logo";
 
 /**
- * "What shall we call you?": every new member, once, after the birthday question (the Boss, 2026-12-29).
+ * "What shall we call you?": every new member, once, after "18 or over?" (the Boss, 2026-12-29).
  * Required (the Boss, 2026-11-28: every account needs a username): it can't be closed until a name is saved.
  */
 export function UsernamePrompt() {

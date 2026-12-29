@@ -90,7 +90,7 @@ export type SubApp = {
     /**
      * Its phone app talks exactly like the site, foul mouth switch included (the 0G F0RUM app, the Boss
      * 2026-12-28: "its the exact same swearing from the site with same foul mouth toggles"). Adults only, by
-     * the same birthday check as the site. Google Play bans profanity: not for its store listing as it is.
+     * the same "18 or over?" check as the site. Google Play bans profanity: not for its store listing as it is.
      */
     sitePersona?: boolean;
   };

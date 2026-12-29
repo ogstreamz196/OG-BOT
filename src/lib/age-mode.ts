@@ -1,13 +1,11 @@
 // The two versions of OG B0T (the Boss, 2026-12-27: "make 2 versions.. under 18 and 18+... under 18 is insults
-// but swearing off. Over 18 is full savage"). Which one a member gets comes from their date of birth, asked once
-// on a neutral screen. Only the group and the month they move up are kept, never the birthday, and only the
-// server can write it (auth app_metadata). Nobody asked yet = the under-18 version.
+// but swearing off. Over 18 is full savage"). Which one a member gets comes from one tap, "18 or over" or
+// "under 18" (the Boss, 2026-12-29: "Dont ask for birthday anywhere"). Only the server can write a member's answer (auth app_metadata). Nobody asked yet = the under-18 version.
 //
 // The phone app is always the under-18 version: Google Play allows neither profanity nor AI content that helps
 // people bully others (answers 9878810 and 13985936). Pure; safe in the browser.
 
 export const MIN_AGE = 13;
-export const ADULT_AGE = 18;
 export const AGE_META_KEY = "og_age";
 
 export type AgeBand = "child" | "teen" | "adult";
@@ -16,36 +14,15 @@ export type AgeRecord = { adult: true } | { m13: string; m18: string };
 
 const month = (y: number, m: number) => `${y}-${String(m).padStart(2, "0")}`;
 
-/** The month after a birthday month, so nobody moves up early. */
-function monthAfter(y: number, m: number): string {
-  return m === 12 ? month(y + 1, 1) : month(y, m + 1);
-}
-
-/** A real past date of birth, or null. */
-export function cleanBirthday(
-  y: number,
-  m: number,
-  d: number,
-  now = new Date(),
-): { y: number; m: number; d: number } | null {
-  if (![y, m, d].every(Number.isInteger)) return null;
-  const date = new Date(Date.UTC(y, m - 1, d));
-  if (date.getUTCFullYear() !== y || date.getUTCMonth() !== m - 1 || date.getUTCDate() !== d)
-    return null;
-  if (date.getTime() > now.getTime() || y < now.getUTCFullYear() - 120) return null;
-  return { y, m, d };
-}
-
-export function ageOn(b: { y: number; m: number; d: number }, now = new Date()): number {
-  const had =
-    now.getUTCMonth() + 1 > b.m || (now.getUTCMonth() + 1 === b.m && now.getUTCDate() >= b.d);
-  return now.getUTCFullYear() - b.y - (had ? 0 : 1);
-}
-
-export function recordFor(b: { y: number; m: number; d: number }, now = new Date()): AgeRecord {
-  return ageOn(b, now) >= ADULT_AGE
-    ? { adult: true }
-    : { m13: monthAfter(b.y + MIN_AGE, b.m), m18: monthAfter(b.y + ADULT_AGE, b.m) };
+/**
+ * What one tap saves. We never learn an under-18's age, so they move up five years on: by then even someone who was
+ * 13 today is 18, and nobody moves up early.
+ */
+export function pickedRecord(adult: boolean, now = new Date()): AgeRecord {
+  if (adult) return { adult: true };
+  const y = now.getUTCFullYear();
+  const m = now.getUTCMonth() + 1;
+  return { m13: month(y, m), m18: m === 12 ? month(y + 6, 1) : month(y + 5, m + 1) };
 }
 
 /** The group a saved record means today; null when they haven't been asked (or it's unreadable). */

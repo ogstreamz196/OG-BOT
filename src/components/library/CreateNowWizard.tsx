@@ -252,7 +252,7 @@ export function CreateNowWizard({
   const toggle = (list: string[], v: string) =>
     list.includes(v) ? list.filter((x) => x !== v) : [...list, v];
 
-  // 18+ songs are for 18+ accounts (age-mode.ts); someone we haven't asked yet gets the birthday screen.
+  // 18+ songs are for 18+ accounts (age-mode.ts); someone we haven't asked yet gets "18 or over?".
   const adultOk = () => {
     if (age.explicitSongs) return true;
     if (!age.band) askAge();

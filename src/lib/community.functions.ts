@@ -838,7 +838,7 @@ function guestRead<T extends { error: unknown }>(res: T): T {
   return res;
 }
 
-/** Visitors need the pass the server gave them with their date of birth; the page's word isn't enough. */
+/** Visitors need the pass the server gave them when they said they're 18 or over; the page's word isn't enough. */
 async function guestAdult(guestId: string, pass: string): Promise<void> {
   const { guestPassOk } = await import("./guest-age.server");
   if (!guestPassOk(guestId, pass)) throw new Error("The 0G F0RUM isn't available here.");
