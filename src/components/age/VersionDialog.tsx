@@ -89,7 +89,9 @@ export function VersionDialog({ pathname }: { pathname: string }) {
               <span className="block font-display text-xl font-black uppercase leading-tight">
                 18+ version
               </span>
-              <span className="block text-sm font-medium">I'm 18 or over. Swears at you, no mercy.</span>
+              <span className="block text-sm font-medium">
+                I'm 18 or over. Swears at you, no mercy.
+              </span>
             </span>
           </button>
           <button

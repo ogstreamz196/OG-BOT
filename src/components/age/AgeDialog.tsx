@@ -32,8 +32,7 @@ export function useSaveAge(visitOnly = false) {
       } else {
         const { result } = await save({ data: { adult } });
         await supabase.auth.refreshSession();
-        if (result === "locked")
-          toast.message("You've already told us. Message us if it's wrong.");
+        if (result === "locked") toast.message("You've already told us. Message us if it's wrong.");
       }
       return true;
     } catch (err) {

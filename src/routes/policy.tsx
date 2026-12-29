@@ -224,10 +224,11 @@ function PolicyPage() {
           <Section icon={Database} title="6. Children &amp; content ratings">
             <p>
               OG B0T is not for children under 13. We ask once whether you&apos;re 18 or over to
-              choose your version, and never for your date of birth: under 18s get playful insults without swearing, and explicit content is for
-              people aged 18 and over. The OG BOT phone app always uses the under-18 version. We
-              keep only your answer and, if you&apos;re under 18, the month it runs out (five years
-              on). Without an account, that stays on your device.
+              choose your version, and never for your date of birth: under 18s get playful insults
+              without swearing, and explicit content is for people aged 18 and over. The OG BOT
+              phone app always uses the under-18 version. We keep only your answer and, if
+              you&apos;re under 18, the month it runs out (five years on). Without an account, that
+              stays on your device.
             </p>
           </Section>
 

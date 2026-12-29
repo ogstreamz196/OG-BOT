@@ -33,9 +33,12 @@ describe("the under-18 and 18+ versions", () => {
       "lib/age.functions.ts",
       "routes/terms.tsx",
     ])
-      expect(readFileSync(`src/${f}`, "utf8").replace(/Never a date of birth|never gives a date of birth/g, "")).not.toMatch(
-        /birthday|date of birth|bday/i,
-      );
+      expect(
+        readFileSync(`src/${f}`, "utf8").replace(
+          /Never a date of birth|never gives a date of birth/g,
+          "",
+        ),
+      ).not.toMatch(/birthday|date of birth|bday/i);
   });
   it("nobody asked, or a broken record, is never 18+", () => {
     for (const v of [null, undefined, {}, { og_age: "adult" }, { og_age: { adult: "yes" } }]) {
