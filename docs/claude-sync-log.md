@@ -5,6 +5,8 @@ add to it before merging. See `CLAUDE.md` for the routine.
 
 ## In progress
 
+- Codex · codex/messenger-bots · embedded Messenger styling for the authenticated bots page. No bot behaviour changes.
+
 <!-- One line per open task: who · branch · what · files it touches -->
 
 
