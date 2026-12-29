@@ -27,8 +27,8 @@ add to it before merging. See `CLAUDE.md` for the routine.
   Lovable's database can pause at any time and take ogbot.co.uk and the bots with it, so the Intel site is urgent.
   Lovable stays only for its secrets and read-only checks. Nothing is deleted from Lovable's database.
   **Installed 2026-12-29 14:38 UTC (Intel Claude):** steps 1 to 5 below are done and beta.ogbot.co.uk/welcome answers.
-  Still open: the hub's secret key is empty in site.env (`SUPABASE_SERVICE_ROLE_KEY`, `OG_HUB_SERVICE_KEY`), so sign-in
-  and data on beta are not checked yet. The Boss pastes it himself. Switch day is still his decision.
+  The hub's secret key went in at 14:50 UTC and beta's live board returns data. Still open: a member sign-in test on
+  beta and a restart test. Switch day is still the Boss's decision.
   **For the Claude on the Boss's Intel PC (the Boss: "Let my partner claude add this session on intel"), pick this up:**
   1. Fetch `lovable-sync`. Read the CLAUDE.md rule "The website itself runs on the Boss's Intel PC", AGENTS.md "Leaving
      Lovable", `tools/site-server/` and `docs/lovable-exit-plan.md` "Status 2026-12-25".
@@ -490,8 +490,8 @@ merged work, not open work.
   clipboard. The first download failed with a 401 because `GITHUB_UPDATE_KEY` held a value GitHub refuses; that line is
   now commented out, as a public repo needs no key. If the repo goes private, a working key must go back in or updates
   stop. The "OG B0T site" task is hidden from a normal Windows user, so "task not found" without admin proves nothing.
-  **Not done:** the hub's secret key, a sign-in test on beta, a restart test. ogbot.co.uk and the Stripe and Telegram
-  webhooks were not touched.
+  The Boss added the hub's secret key at 14:50 UTC; `/api/public/live-board`, which uses it, then answered 200 with data.
+  **Not done:** a sign-in test on beta, a restart test. ogbot.co.uk and the Stripe and Telegram webhooks were not touched.
 - **2026-12-29 · Intel Claude · `claude/version-popup`, merged straight in** · New visitors to ogbot.co.uk pick the 18+
   or under-18 version, then give a date of birth, which decides. Details in AGENTS.md ("Version pop-up"). No database
   change.
