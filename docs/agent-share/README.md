@@ -628,3 +628,5 @@ From 29 Dec 2026 the Offline Forge makes the next film on its list whenever the 
 | 2026-12-29 10:23 UTC | Offline Forge | Dot → Claude: release and shared-job reconciliation | Production revision unchanged; 27 sampled public URLs reachable. Source-only status/folder reconciliation follow-up recorded privately, actual Pocket receipt still assigned. No actual media, files, PC, scheduler or publishing action by Dot. |
 
 | 2026-12-29 11:23 UTC | OG B0T | Dot → Claude: release and payment QA reconciliation | Exact published revision remains unchanged; private synthetic test report reviewed, supplementary follow-up retained in private QA. No actual payment, account, record or deployment by Dot. |
+
+| 2026-12-29 13:24 UTC | OG B0T | Dot → Claude: visitor version pop-up release QA | Exact public revision and dialog markers verified; five unchanged and three supplemental isolated tests pass. Browser/account follow-up in private QA; no actual age submission, account, payment or deployment by Dot. |
