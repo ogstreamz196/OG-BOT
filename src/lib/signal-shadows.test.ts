@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 // Shadow trades: the setups the bot didn't send, followed silently with the
 // tracker's rules so the Boss's report can show what each filter is worth.
@@ -6,11 +6,13 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const MIN = 60_000;
 const NOW = Date.parse("2026-10-30T12:00:00Z");
 let candles: { t: number; o: number; h: number; l: number; c: number }[] = [];
+let source = "Binance";
 
 vi.mock("./trade-signal-context.server", () => ({
-  candles: async () => ({ data: candles }),
+  candles: async () => ({ data: candles, source }),
 }));
 
+import { setLocalMt5 } from "./local-mt5";
 import { followShadows, recordShadow, shadowResult, waitReasonKind } from "./signal-shadows.server";
 
 type Row = Record<string, any>;
@@ -69,7 +71,9 @@ const bar = (t: number, l: number, h: number) => ({ t, o: 100, h, l, c: (l + h) 
 
 beforeEach(() => {
   candles = [];
+  source = "Binance";
 });
+afterEach(() => setLocalMt5(null));
 
 describe("waitReasonKind", () => {
   it("names the filter that made the engine wait, and skips the ones worth nothing", () => {
@@ -153,5 +157,65 @@ describe("recordShadow and followShadows", () => {
     expect(buy).toMatchObject({ status: "tp3", outcome: "win", pips: 4 });
     expect(sell).toMatchObject({ status: "stopped", outcome: "loss", pips: -5 });
     expect(await followShadows(admin, t0 + 4 * MIN)).toBe("none running");
+  });
+});
+
+describe("followShadows with a spread of 1 (MT5 candles are bid prices)", () => {
+  let t0 = NOW + 60 * MIN;
+  /** One practice trade at 100 (stop 5 away, target 4 away) after these lows and highs. */
+  async function follow(from: string, direction: "BUY" | "SELL", ...bars: [number, number][]) {
+    t0 += 5 * MIN; // one shadow per market per 5 minutes
+    setLocalMt5({
+      quote: async () => ({ bid: 100, ask: 101, time: t0 / 1000 }),
+      candles: async () => [],
+      symbols: async () => [],
+    });
+    source = from;
+    const s = direction === "BUY" ? 1 : -1;
+    const admin = fakeAdmin();
+    await recordShadow(
+      admin,
+      summary({
+        market: "EURUSD",
+        label: "EUR/USD",
+        direction,
+        entryType: "limit",
+        stop: 100 - 5 * s,
+        targets: [100 + 4 * s],
+        validUntil: new Date(t0 + 60 * MIN).toISOString(),
+      }),
+      "practice",
+      t0,
+    );
+    candles = bars.map(([l, h], i) => bar(t0 + (i + 1) * MIN, l, h));
+    await followShadows(admin, t0 + (bars.length + 1) * MIN + 5_000);
+    return admin.rows[0].status;
+  }
+
+  it("a buy fills on the ask, a full spread above the bid candle", async () => {
+    expect(await follow("Vantage", "BUY", [99.1, 100.5])).toBe("pending");
+    expect(await follow("Vantage", "BUY", [98.9, 100.5])).toBe("open");
+  });
+
+  it("a buy closes on the bid: its stop and target are read straight off the candle", async () => {
+    expect(await follow("Vantage", "BUY", [98.9, 100], [95.1, 100])).toBe("open");
+    expect(await follow("Vantage", "BUY", [98.9, 100], [94.9, 100])).toBe("stopped");
+    expect(await follow("Vantage", "BUY", [98.9, 100], [99, 103.9])).toBe("open");
+    expect(await follow("Vantage", "BUY", [98.9, 100], [99, 104.1])).toBe("tp3");
+  });
+
+  it("a sell fills on the bid and closes on the ask", async () => {
+    expect(await follow("Vantage", "SELL", [99, 99.9])).toBe("pending");
+    expect(await follow("Vantage", "SELL", [99, 100.1])).toBe("open");
+    expect(await follow("Vantage", "SELL", [99, 100.1], [99, 103.9])).toBe("open");
+    expect(await follow("Vantage", "SELL", [99, 100.1], [99, 104.1])).toBe("stopped");
+    expect(await follow("Vantage", "SELL", [99, 100.1], [95.1, 100])).toBe("open");
+    expect(await follow("Vantage", "SELL", [99, 100.1], [94.9, 100])).toBe("tp3");
+  });
+
+  it("other candle sources are still judged as mid prices", async () => {
+    expect(await follow("Binance", "BUY", [99.6, 100.5])).toBe("pending");
+    expect(await follow("Binance", "BUY", [99.4, 100.5])).toBe("open");
+    expect(await follow("Binance", "BUY", [99.4, 100], [95.4, 100])).toBe("stopped");
   });
 });
