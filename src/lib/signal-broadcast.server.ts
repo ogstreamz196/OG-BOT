@@ -911,6 +911,7 @@ export async function maybeFloodFill(admin: Admin, deps: ScanDeps): Promise<stri
         return sm ? { direction: sm.direction, quality: sm.quality as string } : null;
       }).catch(() => null);
     const marketOk = (m: string, dir: string) =>
+      !rules.bossBenched(m) &&
       rules.floodHoursOk(m) &&
       rules.floodSpreadOk(m, spreads[m]) &&
       // A losing market or session sits on the bench with a test trade every few hours (keep learning, 2026-12-10).
