@@ -38,6 +38,9 @@ export function guestAdultPass(): string | null {
   }
 }
 
+/** This device already has an answer. An adult's stays even once their 0G F0RUM pass has run out. */
+export const answeredHere = (): boolean => bandOf(readGuest()) !== null;
+
 /** An adult needs the pass too: without a good one they're asked again. */
 function guestBand(): AgeBand | null {
   const band = bandOf(readGuest());
