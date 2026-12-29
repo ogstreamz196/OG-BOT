@@ -17,7 +17,7 @@ describe("the under-18 and 18+ versions", () => {
     expect(bandOf(young, new Date("2026-06-15T00:00:00Z"))).toBe("teen");
     expect(bandOf(young, new Date("2031-06-30T00:00:00Z"))).toBe("teen"); // 13 that day: 18 by now
     expect(bandOf(young, new Date("2031-07-01T00:00:00Z"))).toBe("adult");
-    expect(pickedRecord(false, now).m18).toBe("2032-01");
+    expect(pickedRecord(false, now)).toHaveProperty("m18", "2032-01");
     expect(JSON.stringify(young)).toMatch(/^\{"m13":"\d{4}-\d{2}","m18":"\d{4}-\d{2}"\}$/); // what the database takes
   });
   it("answers from the old birthday screen still count", () => {
