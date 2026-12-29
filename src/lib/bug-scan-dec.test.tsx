@@ -43,14 +43,22 @@ const db = {
   },
 };
 
+type Handler = (o: unknown) => unknown;
+vi.mock("@tanstack/react-start/server-rpc", () => ({
+  createServerRpc: (_: unknown, f: Handler) => f,
+}));
 vi.mock("@tanstack/react-start", () => ({
   createServerFn: () => {
     let check = (v: unknown) => v;
     const b = {
       middleware: () => b,
       validator: (f: typeof check) => ((check = f), b),
-      handler: (h: (o: unknown) => unknown) => async (o?: { data?: unknown }) =>
-        h({ data: check(o?.data), context: { userId: "me", supabase: db } }),
+      // The site's build passes its own wrapper first and the real handler second.
+      handler: (first: Handler, real?: Handler) => {
+        const run = async (o?: { data?: unknown }) =>
+          (real ?? first)({ data: check(o?.data), context: { userId: "me", supabase: db } });
+        return Object.assign(run, { __executeServer: run });
+      },
     };
     return b;
   },
@@ -75,6 +83,17 @@ vi.mock("@/lib/insult-video.server", () => ({
 }));
 vi.mock("@capacitor/core", () => ({ Capacitor: { isNativePlatform: () => fake.native } }));
 
+/** A file's server functions. With the site's own vite config the handlers live in its "split" half, renamed. */
+async function serverFns<T>(file: string): Promise<T> {
+  const mod = (await import(`./${file}.functions.ts?tss-serverfn-split`)) as Record<
+    string,
+    unknown
+  >;
+  return Object.fromEntries(
+    Object.entries(mod).map(([k, v]) => [k.replace(/_createServerFn_handler$/, ""), v]),
+  ) as T;
+}
+
 const down = { error: { message: "down" } };
 const guestId = "11111111-1111-4111-8111-111111111111";
 beforeEach(() => {
@@ -84,7 +103,8 @@ beforeEach(() => {
 describe("the 0G F0RUM's best line and ranks are 18+ like the room", () => {
   it.each([null, "child", "teen"])("nothing is read for %s", async (band) => {
     fake.band = band;
-    const { getRoastOfTheDay, getBattleLeaderboard } = await import("./community.functions");
+    const { getRoastOfTheDay, getBattleLeaderboard } =
+      await serverFns<typeof import("./community.functions")>("community");
     await expect(getRoastOfTheDay()).rejects.toThrow(/isn't available/);
     await expect(getBattleLeaderboard()).rejects.toThrow(/isn't available/);
     expect(fake.calls).toEqual([]);
@@ -94,7 +114,8 @@ describe("the 0G F0RUM's best line and ranks are 18+ like the room", () => {
     fake.answers["community_messages.select"] = {
       data: { id: "1", content: "made up", display_name: "Sample", score_tenths: 7 },
     };
-    const { getRoastOfTheDay, getBattleLeaderboard } = await import("./community.functions");
+    const { getRoastOfTheDay, getBattleLeaderboard } =
+      await serverFns<typeof import("./community.functions")>("community");
     expect(await getRoastOfTheDay()).toMatchObject({ roast: { content: "made up" } });
     expect(await getBattleLeaderboard()).toEqual({ rows: [] });
   });
@@ -102,11 +123,12 @@ describe("the 0G F0RUM's best line and ranks are 18+ like the room", () => {
 
 describe("a visitor's 0G F0RUM", () => {
   const post = async (content: string, pass = "good") =>
-    (await import("./community.functions")).postGuestBattleMessage({
+    (await serverFns<typeof import("./community.functions")>("community")).postGuestBattleMessage({
       data: { guestId, content, pass },
     });
   it("without a good pass nothing is read or saved", async () => {
-    const { listGuestBattleMessages, getGuestBattleExtras } = await import("./community.functions");
+    const { listGuestBattleMessages, getGuestBattleExtras } =
+      await serverFns<typeof import("./community.functions")>("community");
     for (const pass of ["", "true", "adult"]) {
       await expect(post("made up", pass)).rejects.toThrow(/isn't available/);
       await expect(listGuestBattleMessages({ data: { guestId, pass } })).rejects.toThrow();
@@ -122,7 +144,8 @@ describe("a visitor's 0G F0RUM", () => {
     fake.answers["community_messages.select"] = down;
     await expect(post("made up")).rejects.toThrow(/Try again/);
     expect(fake.calls).not.toContain("community_messages.insert");
-    const { listGuestBattleMessages } = await import("./community.functions");
+    const { listGuestBattleMessages } =
+      await serverFns<typeof import("./community.functions")>("community");
     await expect(listGuestBattleMessages({ data: { guestId, pass: "good" } })).rejects.toThrow(
       /Try again/,
     );
@@ -133,7 +156,8 @@ it("a cleared room isn't shown again when the clear can't be read", async () => 
   fake.band = "adult";
   fake.answers["community_messages.select"] = { data: { created_at: "2026-12-01T00:00:00Z" } };
   fake.answers["community_history_clears.select"] = down;
-  const { listCommunityMessages } = await import("./community.functions");
+  const { listCommunityMessages } =
+    await serverFns<typeof import("./community.functions")>("community");
   await expect(listCommunityMessages()).rejects.toThrow(/didn't load/);
   // The table isn't there yet: nothing was ever cleared, and the room still opens.
   fake.answers["community_messages.select"] = { data: [] };
@@ -144,7 +168,8 @@ it("a cleared room isn't shown again when the clear can't be read", async () => 
 describe("Sports Guide", () => {
   it("never offers the unlock with a made-up balance or price", async () => {
     fake.answers["rpc.has_sports_guide_access"] = { data: false };
-    const { getSportsGuideHub } = await import("./sports-guide.functions");
+    const { getSportsGuideHub } =
+      await serverFns<typeof import("./sports-guide.functions")>("sports-guide");
     for (const t of ["profiles", "store_items"]) {
       fake.answers[`${t}.select`] = down;
       await expect(getSportsGuideHub()).rejects.toThrow(/didn't load/);
@@ -154,7 +179,9 @@ describe("Sports Guide", () => {
   });
   it("a reminder that didn't come off isn't shown as off", async () => {
     const toggle = async () =>
-      (await import("./sports-guide.functions")).toggleSportsGuideReminder({
+      (
+        await serverFns<typeof import("./sports-guide.functions")>("sports-guide")
+      ).toggleSportsGuideReminder({
         data: { postId: guestId, leadMinutes: 15 },
       });
     fake.answers["rpc.has_sports_guide_access"] = down;
@@ -210,7 +237,8 @@ describe("Sports Guide", () => {
 });
 
 it("settings that can't be read are an error, never 'signals are on'", async () => {
-  const { getPublicAppSettings } = await import("./public-settings.functions");
+  const { getPublicAppSettings } =
+    await serverFns<typeof import("./public-settings.functions")>("public-settings");
   fake.answers["app_settings.select"] = down;
   await expect(getPublicAppSettings()).rejects.toThrow(/Try again/);
   fake.answers["app_settings.select"] = { data: [{ key: "signals_portal_enabled", value: false }] };
