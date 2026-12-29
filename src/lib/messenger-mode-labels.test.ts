@@ -2,14 +2,7 @@ import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { MessengerMode } from "@/hooks/use-messenger-mode";
-import {
-  isCommunityMode,
-  modeHeading,
-  modeBadge,
-  toggleActionLabel,
-  toggleAriaLabel,
-  nextMode,
-} from "./messenger-mode-labels";
+import { isCommunityMode, modeHeading, toggleAriaLabel, nextMode } from "./messenger-mode-labels";
 
 const MODES: MessengerMode[] = ["loner", "community"];
 
@@ -19,32 +12,16 @@ describe("messenger mode labels", () => {
     expect(isCommunityMode("loner")).toBe(false);
   });
 
-  it("heading + badge always match the underlying mode", () => {
+  it("the heading always matches the underlying mode", () => {
     for (const mode of MODES) {
       const isCommunity = mode === "community";
       expect(modeHeading(mode)).toBe(isCommunity ? "0G F0RUM" : "Ask OG B0T");
-      expect(modeBadge(mode)).toContain(isCommunity ? "0G F0RUM" : "Ask OG B0T");
     }
   });
 
-  it("visible toggle label states the NEXT action (opposite of current mode)", () => {
-    expect(toggleActionLabel("community", false)).toBe("Go to Ask OG B0T");
-    expect(toggleActionLabel("loner", false)).toBe("Go to 0G F0RUM");
-  });
-
-  it("shows 'Saving…' while a mutation is in flight regardless of mode", () => {
-    for (const mode of MODES) {
-      expect(toggleActionLabel(mode, true)).toBe("Saving…");
-    }
-  });
-
-  it("aria-label mirrors the visible action (turn on/off the OPPOSITE mode)", () => {
-    for (const mode of MODES) {
-      const aria = toggleAriaLabel(mode);
-      const visible = toggleActionLabel(mode, false);
-      // If the pill says "Turn on …", the aria-label must too — never drift.
-      expect(aria.startsWith(visible.split(" ").slice(0, 2).join(" "))).toBe(true);
-    }
+  it("the switch says where it goes: the other side", () => {
+    expect(toggleAriaLabel("community")).toMatch(/^Go to Ask OG B0T/);
+    expect(toggleAriaLabel("loner")).toMatch(/^Go to 0G F0RUM/);
   });
 
   it("nextMode flips loner ↔ community and is its own inverse", () => {

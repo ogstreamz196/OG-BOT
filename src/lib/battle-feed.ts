@@ -60,3 +60,9 @@ export function keepSending<T extends Said>(fresh: T[], cached: T[] | undefined)
   );
   return waiting.length ? [...fresh, ...waiting] : fresh;
 }
+
+/** Why a line didn't send, in plain words (a dropped connection is a TypeError with browser jargon in it). */
+export function sendError(e: unknown): string {
+  if (e instanceof TypeError) return "No connection. Your line is still in the box, so try again.";
+  return (e as Error | null)?.message || "Couldn't send that one";
+}

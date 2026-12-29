@@ -60,10 +60,13 @@ export function ArenaHeader({
   coinBurstKey,
   menu,
   className,
-  compact,
+  leave,
+  offline,
 }: {
-  /** Compact: no title line, for pages that already show their own header. */
-  compact?: boolean;
+  /** The live feed has dropped: the dot goes amber. */
+  offline?: boolean;
+  /** The way out, beside the title. */
+  leave?: ReactNode;
   subtitle: string;
   thinking: boolean;
   purse: string;
@@ -80,13 +83,19 @@ export function ArenaHeader({
 }) {
   return (
     <header className={`ar-header ${className ?? ""}`}>
-      <span className="ar-avatar" data-thinking={thinking ? "true" : "false"}>
-        <img src={ogBotLogo} alt="OG B0T" width={80} height={80} decoding="async" />
-      </span>
+      <div className="flex items-center gap-1.5">
+        {leave}
+        <span className="ar-avatar" data-thinking={thinking ? "true" : "false"}>
+          <img src={ogBotLogo} alt="OG B0T" width={80} height={80} decoding="async" />
+        </span>
+      </div>
       <div className="min-w-0">
-        {compact ? null : <p className="ar-title truncate">0G F0RUM</p>}
+        <p className="ar-title truncate">0G F0RUM</p>
         <p className="ar-silver mt-1 flex min-w-0 items-center gap-1.5 text-[0.7rem] font-bold">
-          <span className="ar-live-dot shrink-0" aria-hidden />
+          <span
+            className={`ar-live-dot shrink-0 ${offline ? "ar-live-dot--off" : ""}`}
+            aria-hidden
+          />
           <span className="truncate">{thinking ? "OG B0T is cooking a comeback…" : subtitle}</span>
         </p>
       </div>
@@ -295,6 +304,18 @@ export function ArenaMessage({
         ) : null}
       </div>
       {menu}
+    </div>
+  );
+}
+
+/** Couldn't load the room: say so instead of showing it as empty. */
+export function ArenaFailed({ onRetry }: { onRetry: () => void }) {
+  return (
+    <div className="ar-empty" role="alert">
+      <p className="ar-silver">Couldn't load the 0G F0RUM.</p>
+      <button type="button" className="ar-icon-btn px-4" onClick={onRetry}>
+        Try again
+      </button>
     </div>
   );
 }

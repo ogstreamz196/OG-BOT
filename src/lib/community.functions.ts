@@ -1220,20 +1220,39 @@ export const listOlderCommunityMessages = createServerFn({ method: "POST" })
     };
   });
 
+/** Staff only (admin, Boss, developers): the room's moderators. */
+async function staffOnly(admin: AdminClient, userId: string): Promise<void> {
+  const { data, error } = await admin.from("user_roles").select("role").eq("user_id", userId);
+  if (error) throw new Error("Couldn't check your account. Try again.");
+  if (!(data ?? []).some((r) => ["admin", "boss", "dev"].includes(r.role as string)))
+    throw new Error("Forbidden");
+}
+
+/** Staff take one line out of the room, for everyone. Open pages drop it through the live feed. */
+export const removeCommunityMessage = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((d: { messageId: string }) => {
+    if (!d || typeof d.messageId !== "string" || !/^[0-9a-f-]{36}$/i.test(d.messageId))
+      throw new Error("Invalid message");
+    return { messageId: d.messageId };
+  })
+  .handler(async ({ data, context }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    await staffOnly(supabaseAdmin, context.userId);
+    const { error } = await supabaseAdmin
+      .from("community_messages")
+      .delete()
+      .eq("id", data.messageId);
+    if (error) throw new Error(error.message);
+    return { ok: true as const };
+  });
+
 /** Dev/admin only: wipe the live community chat. */
 export const clearCommunityMessages = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
-    const { data: isAdmin } = await context.supabase.rpc("has_role", {
-      _user_id: context.userId,
-      _role: "admin",
-    });
-    const { data: isDev } = await context.supabase.rpc("has_role", {
-      _user_id: context.userId,
-      _role: "dev",
-    });
-    if (!isAdmin && !isDev) throw new Error("Forbidden");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    await staffOnly(supabaseAdmin, context.userId);
     const { error } = await supabaseAdmin.from("community_messages").delete().not("id", "is", null);
     if (error) throw new Error(error.message);
     return { ok: true as const };
@@ -1305,7 +1324,7 @@ export const reportCommunityMessage = createServerFn({ method: "POST" })
     if (!report) return { ok: true };
     const esc = (s: string) =>
       s.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
-    const text = `<b>🚩 0G F0RUM report</b>\nFrom: ${esc(msg.display_name || "OG member")}\n“${esc(String(msg.content).slice(0, 300))}”\nReview and remove within 24h if abusive.`;
+    const text = `<b>🚩 0G F0RUM report</b>\nFrom: ${esc(msg.display_name || "OG member")}\n“${esc(String(msg.content).slice(0, 300))}”\nRemove it within 24h if abusive: 0G F0RUM → ⋮ on the message → Remove for everyone.`;
     const { alertReport } = await import("@/lib/report-alert.server");
     await alertReport(supabaseAdmin, report.id, text);
     return { ok: true };
