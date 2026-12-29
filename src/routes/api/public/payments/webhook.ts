@@ -14,13 +14,16 @@ export const Route = createFileRoute("/api/public/payments/webhook")({
           log("error", "invalid env param", { rawEnv });
           return Response.json({ received: true, ignored: "invalid env" });
         }
-        const env: StripeEnv = rawEnv;
+        let env: StripeEnv = rawEnv;
         try {
           const event = (await verifyWebhook(request, env)) as {
             id: string;
             type: string;
+            livemode?: boolean;
             data: { object: any };
           };
+          // Stripe's own label beats the one in the address.
+          if (typeof event?.livemode === "boolean") env = event.livemode ? "live" : "sandbox";
           if (!event?.id || !event?.type) {
             log("error", "event missing id/type", {});
             return Response.json({ received: true, ignored: "shape" });

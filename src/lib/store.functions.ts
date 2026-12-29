@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { type StripeEnv, createStripeClient, getStripeErrorMessage } from "@/lib/stripe.server";
+import { siteStripeEnv } from "@/lib/stripe-session.server";
 import { connectorFetch, connectorReady } from "@/lib/connectors.server";
 
 // ─── shared types ─────────────────────────────────────────────────────────
@@ -473,9 +474,7 @@ export const createStoreItemCheckoutSession = createServerFn({ method: "POST" })
         !(Number.isInteger(data.quantity) && data.quantity >= 1 && data.quantity <= 12)
       )
         throw new Error("Invalid quantity");
-      if (data.environment !== "sandbox" && data.environment !== "live") {
-        throw new Error("Invalid environment");
-      }
+      data.environment = siteStripeEnv(data.environment);
       if (!/^https?:\/\//.test(data.returnUrl)) throw new Error("Invalid returnUrl");
       return data;
     },

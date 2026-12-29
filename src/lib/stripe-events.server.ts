@@ -4,6 +4,7 @@
 // (stripe-hub-events.server.ts), so both paths handle an event the same way
 // and the idempotency table (stripe_webhook_events) stops it running twice.
 import type { StripeEnv } from "@/lib/stripe.server";
+import { purchaseReference } from "@/lib/stripe-session.server";
 import { findCoinPackByBundleId, isVipBundle } from "@/lib/coin-packs";
 
 export async function getAdminClient() {
@@ -93,7 +94,7 @@ async function creditCoinsForSession(session: any, env: StripeEnv) {
 
   const supabase = await getAdminClient();
   const sessionId: string = session?.id ?? "unknown_session";
-  const reference = `stripe:${env}:${sessionId}`;
+  const reference = await purchaseReference(supabase, sessionId, env);
 
   // Atomic + idempotent: the DB helper inserts the Stripe ledger row and only
   // the caller that wins that insert increments the wallet. This prevents both
@@ -410,7 +411,7 @@ async function clawbackCoinsForRefund(opts: {
   env: StripeEnv;
 }) {
   const supabase = await getAdminClient();
-  const purchaseRef = `stripe:${opts.env}:${opts.sessionId}`;
+  const purchaseRef = await purchaseReference(supabase, opts.sessionId, opts.env);
   // Atomic and idempotent per purchase: refund.created, refund.updated and
   // charge.refunded all arrive for one refund, and a VIP instant refund has
   // already reversed the coins itself.
