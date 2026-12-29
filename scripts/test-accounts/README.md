@@ -24,4 +24,6 @@ Each address keeps its own sign-in, so all five can be open together.
   tried here, and the database starts empty.
 - Running it rewrites `src/routeTree.gen.ts`: `git checkout -- src/routeTree.gen.ts` before committing.
 - O.G CA$H end to end (mint, spend, same order twice, too little, refund twice, wrong key, receipt twice, daily limit):
-  `node node_modules/vitest/vitest.mjs run --config scripts/test-accounts/vitest.cash-check.mjs`. It takes back what it mints.
+  `node node_modules/vitest/vitest.mjs run --config scripts/test-accounts/vitest.cash-check.mjs cash-check`. It takes back what it mints.
+- Track to music video end to end (order, double tap, refund, consent, YouTube yes and taken back, another member):
+  the same command with `video-check` at the end. It removes what it makes.
