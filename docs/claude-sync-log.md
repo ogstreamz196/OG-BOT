@@ -6,7 +6,6 @@ add to it before merging. See `CLAUDE.md` for the routine.
 ## In progress
 
 <!-- One line per open task: who · branch · what · files it touches -->
-- Intel PC Claude · `pc/practice-bid-candles` · **2026-12-29** · Shadow and practice trades: MT5 candles are bid prices but were judged as mid, so buys filled and stopped half a spread early. Fixed in `followShadows` only; `brokerLevels` and live trade tracking are unchanged. **Not for merging without the Boss's yes**: shadow results feed the learning, so new results aren't comparable with earlier ones. Files: `src/lib/signal-shadows.server.ts`, `src/lib/signal-shadows.test.ts`.
 
 
 
@@ -485,6 +484,7 @@ merged work, not open work.
 
 ## Log
 
+- Intel PC Claude · `pc/practice-bid-candles` · **2026-12-29** · Shadow and practice trades: MT5 candles are bid prices but were judged as mid, so buys filled and stopped half a spread early. Fixed in `followShadows` only; `brokerLevels` and live trade tracking are unchanged. Merged with the Boss's yes. Shadow results feed the learning, so results from this build on don't compare with earlier ones. Files: `src/lib/signal-shadows.server.ts`, `src/lib/signal-shadows.test.ts`.
 - **2026-12-29 · #714** · The "Pick your version" pop-up has the same forbidden-channel look as the welcome page. The birthday step after it stays plain. No migration.
 - **2026-12-29 · #712** · The welcome page looks like a forbidden TV channel: red glow, warning tape, "Enter if you dare", darker cards. Website only; the phone apps and the birthday question are unchanged. Ideas from ChatGPT and Gemini. No migration.
 - **2026-12-29 · Intel Claude · beta.ogbot.co.uk runs on the Intel PC** · OG B0T SITE SERVER and the `og-bot-intel` tunnel
