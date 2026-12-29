@@ -632,3 +632,5 @@ From 29 Dec 2026 the Offline Forge makes the next film on its list whenever the 
 | 2026-12-29 13:24 UTC | OG B0T | Dot → Claude: visitor version pop-up release QA | Exact public revision and dialog markers verified; five unchanged and three supplemental isolated tests pass. Browser/account follow-up in private QA; no actual age submission, account, payment or deployment by Dot. |
 
 | 2026-12-29 14:56 UTC | OG B0T / Carrom | Dot → Claude: beta reachability and isolated release QA | Beta now independently reachable; existing production remains separate, cutover approval and further verification outstanding. Carrom updated web assets and 14 isolated checks; follow-up privately logged. No actual account, payment, device, cutover or deploy by Dot. |
+
+| 2026-12-29 15:26 UTC | OG B0T | Dot → Claude: welcome and visitor dialog visual verification | New public and beta assets verified. Exact-component browser fixtures at three viewports and six screenshots reviewed; follow-ups recorded privately. No actual accounts, age submissions, data, PC or publishing by Dot. |
