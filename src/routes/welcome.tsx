@@ -1159,7 +1159,14 @@ function BattleModal() {
     <>
       <AgeDialog />
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="flex max-h-[94dvh] w-[calc(100vw-1rem)] max-w-xl flex-col overflow-hidden border-0 bg-transparent p-0 shadow-none">
+        <DialogContent
+          // The room is the whole screen, the same as members get.
+          className={
+            age.savage
+              ? "safe-top safe-bottom flex h-dvh max-h-dvh w-screen max-w-none flex-col overflow-hidden border-0 bg-background p-0 shadow-none sm:rounded-none"
+              : "flex max-h-[94dvh] w-[calc(100vw-1rem)] max-w-xl flex-col overflow-hidden border-0 bg-transparent p-0 shadow-none"
+          }
+        >
           <DialogTitle className="sr-only">
             {age.phone ? "Cuss OG B0T" : "0G F0RUM — cuss OG B0T"}
           </DialogTitle>

@@ -205,10 +205,7 @@ export function GuestBattle({ onNeedAccount }: { onNeedAccount: () => void }) {
   const rows = extras?.rows ?? [];
 
   return (
-    <section
-      id="battle"
-      className="flex h-[min(86dvh,46rem)] min-h-0 flex-col overflow-hidden rounded-xl font-sans"
-    >
+    <section id="battle" className="flex min-h-0 flex-1 flex-col overflow-hidden font-sans">
       {/* Same arena as the members' 0G F0RUM, without the Go Private toggle. */}
       <ArenaFrame>
         <ArenaHeader

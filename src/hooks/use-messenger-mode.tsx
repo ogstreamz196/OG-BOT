@@ -75,13 +75,11 @@ export function useSetMessengerMode() {
     onMutate: async (next) => {
       const key = messengerModeQueryKey(uid);
       await qc.cancelQueries({ queryKey: key });
-      const prev = qc.getQueryData<MessengerMode>(key);
       qc.setQueryData(key, next);
-      return { prev };
     },
-    onError: (_e, _next, ctx) => {
-      if (ctx) qc.setQueryData(messengerModeQueryKey(uid), ctx.prev);
-      toast.error("Couldn't save messenger mode");
+    // The switch still works for this visit; only remembering it failed.
+    onError: () => {
+      toast.error("Couldn't save your choice, so it only lasts for this visit.");
     },
     onSuccess: (next) => {
       toast.success(next === "community" ? "⚔️ 0G F0RUM: ON" : "🤖 Ask OG B0T: ON", {
@@ -91,8 +89,6 @@ export function useSetMessengerMode() {
             ? "You're in the 0G F0RUM — everyone vs OG B0T. Saved to your profile."
             : "Back to private chat with OG B0T. Saved to your profile.",
       });
-    },
-    onSettled: () => {
       qc.invalidateQueries({ queryKey: messengerModeQueryKey(uid) });
     },
   });

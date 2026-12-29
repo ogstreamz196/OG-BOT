@@ -1,7 +1,6 @@
 import { Capacitor } from "@capacitor/core";
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import {
   RotateCcw,
@@ -54,9 +53,7 @@ import { askAge, useAge, useSavagePass } from "@/hooks/use-age";
 import { SavagePassButton } from "@/components/age/SavagePassButton";
 import { DissAmbushCard } from "@/components/messenger/DissAmbushCard";
 import { transcribeOgAudio } from "@/lib/og-transcribe.functions";
-import { postCommunityMessage } from "@/lib/community.functions";
 import { QUICK_STARTS } from "@/lib/og-persona-public";
-import { routeOgMessage } from "@/lib/og-chat-routing";
 import { toast } from "sonner";
 import { TypingDots } from "@/components/ui/typing-dots";
 import { useAuth } from "@/hooks/use-auth";
@@ -64,7 +61,6 @@ import { useDevMode } from "@/hooks/use-dev-mode";
 import { useProfile } from "@/hooks/use-profile";
 import { useRole } from "@/hooks/use-role";
 import { useFoulMouth, useSetFoulMouth } from "@/hooks/use-foul-mouth";
-// useShareLive intentionally removed — Loner/Community is page-level now.
 import { cn } from "@/lib/utils";
 import {
   forgetChat,
@@ -219,8 +215,6 @@ export function OgChat({
   const pass = useSavagePass(age.savage);
   const canFoul = age.savage && (isVip || isDev || pass);
   const badge = useMemberBadge();
-  // shareLive removed: Ask OG B0T is enforced by the page mounting OgChat.
-  const postCommunity = useServerFn(postCommunityMessage);
   const transcribe = useServerFn(transcribeOgAudio);
   // Private/incognito browsers can block or throw on storage — the chosen
   // language must still work for the session, so storage is best-effort only.
@@ -484,7 +478,7 @@ export function OgChat({
       return;
     }
     if (messages.length > 0) goToChat(null);
-    sendText(ask.text, { forcePrivate: true, fresh: true });
+    sendText(ask.text, { fresh: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ask, user]);
 
@@ -576,43 +570,13 @@ export function OgChat({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cooking, draft, mine?.error]);
 
-  function sendText(text: string, opts?: { forcePrivate?: boolean; fresh?: boolean }) {
+  function sendText(text: string, opts?: { fresh?: boolean }) {
     const t = text.trim();
     const att = attachment;
     if (busy) return;
     if (!user) return toast.error("Sign in to chat with OG B0T.");
 
-    // Ask OG B0T is ALWAYS private. The page-level Loner ↔ Community
-    // toggle (in /messenger) is the single source of truth — when OgChat is
-    // mounted, the user has chosen Ask OG B0T, so we ignore the legacy
-    // shareLive preference here. Community posting happens in CommunityRoom.
-    const target = routeOgMessage({
-      text: t,
-      hasAttachment: !!att,
-      shareLive: false,
-      forcePrivate: true,
-    });
-
-    if (target === "noop") return;
-
-    if (target === "community") {
-      // Defensive: should be unreachable now that shareLive is forced off.
-      setInput("");
-      setAttachment(null);
-      postCommunity({ data: { content: t } })
-        .then(() => {
-          toast.success("Posted to the 0G F0RUM", {
-            action: {
-              label: "Open",
-              onClick: () => {
-                window.location.href = "/messenger?live=1";
-              },
-            },
-          });
-        })
-        .catch((e: Error) => toast.error(e.message));
-      return;
-    }
+    if (!t && !att) return;
 
     // private — free, no coin check. Images are read and discussed, never edited.
     const visibleText = t || (att ? `📎 ${att.name}` : "");
@@ -758,7 +722,6 @@ export function OgChat({
   }
 
   const balance = profile?.coin_balance ?? 0;
-  const isOut = false;
   const foulActive = canFoul && foulMouth;
   // Ask OG B0T insults as it goes; the one switch only decides the swearing (the Boss, 2026-12-28: "savage mode is always foul
   // mouth toggle").
@@ -960,8 +923,8 @@ export function OgChat({
                           type="button"
                           data-testid="og-quickstart-chip"
                           data-target="private"
-                          onClick={() => sendText(q.prompt, { forcePrivate: true })}
-                          disabled={busy || isOut || !user}
+                          onClick={() => sendText(q.prompt)}
+                          disabled={busy || !user}
                           className="rounded-full border-2 border-primary/40 bg-primary/10 px-4 py-1.5 text-xs font-bold text-foreground transition hover:-translate-y-0.5 hover:rotate-[-1deg] hover:border-primary hover:bg-primary/20 active:translate-y-0 disabled:opacity-40"
                         >
                           {q.label}
@@ -1165,19 +1128,6 @@ export function OgChat({
         </div>
       </div>
 
-      {isOut && user && (
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive sm:px-4">
-          <span className="min-w-0 break-words font-semibold">
-            You're out of O.G CA$H. Don't sweat — your balance resets to 5 tomorrow.
-          </span>
-          <Link
-            to="/buy-coins"
-            className="shrink-0 rounded-full border border-destructive/40 bg-destructive/10 px-3 py-1 font-bold uppercase tracking-wide hover:bg-destructive/20"
-          >
-            Top up
-          </Link>
-        </div>
-      )}
       {user && messages.length >= 2 && !messages.some((mm) => mm.content.includes(DISS_MARKER)) && (
         <button
           type="button"
@@ -1242,7 +1192,7 @@ export function OgChat({
         <div
           className={cn(
             "flex items-end gap-0.5 rounded-xl border border-primary/40 bg-background/80 px-1 py-1 ring-1 ring-primary/20 backdrop-blur-xl transition focus-within:border-primary/70 focus-within:ring-2 focus-within:ring-primary/30 sm:rounded-2xl sm:px-2 sm:py-1.5",
-            (isOut || !user) && "opacity-70",
+            !user && "opacity-70",
           )}
         >
           <button
@@ -1293,13 +1243,11 @@ export function OgChat({
                 ? "Transcribing…"
                 : recording
                   ? "Listening… tap mic to stop"
-                  : isOut
-                    ? "Out of O.G CA$H — top up to chat"
-                    : attachment
-                      ? "Ask about this image…"
-                      : "Ask me anything…"
+                  : attachment
+                    ? "Ask about this image…"
+                    : "Ask me anything…"
             }
-            disabled={isOut || !user || transcribing}
+            disabled={!user || transcribing}
             maxLength={2000}
             inputMode="text"
             enterKeyHint="send"
@@ -1325,7 +1273,7 @@ export function OgChat({
               type="submit"
               // Keeps the typing box focused, so the phone keyboard stays open between messages.
               onMouseDown={(e) => e.preventDefault()}
-              disabled={busy || (!input.trim() && !attachment) || isOut || !user}
+              disabled={busy || (!input.trim() && !attachment) || !user}
               aria-label="Send message"
               title="Send"
               data-testid="og-loner-send"

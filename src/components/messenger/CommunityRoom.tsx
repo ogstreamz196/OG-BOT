@@ -2,13 +2,14 @@ import { useServerFn } from "@tanstack/react-start";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
-import { ArrowDown, Loader2, Trash2, Eraser } from "lucide-react";
+import { ArrowLeft, ArrowDown, Loader2, Trash2, Eraser } from "lucide-react";
 import { toast } from "sonner";
 import {
   listCommunityMessages,
   listOlderCommunityMessages,
   postCommunityMessage,
   clearCommunityMessages,
+  removeCommunityMessage,
   clearMyBattleHistory,
   claimGuestBattleMessages,
   getBattleTally,
@@ -29,6 +30,7 @@ import {
   landLine,
   SENDING,
 } from "@/lib/battle-feed";
+import { BackgroundMusicHeaderControl } from "@/components/PersistentBackgroundMusic";
 import { newId } from "@/lib/copy-text";
 import { supabase } from "@/integrations/supabase/client";
 import { BattleCapDialog } from "@/components/battle/BattleCapDialog";
@@ -75,7 +77,7 @@ type BattleTally = {
   streakDays?: number;
 };
 
-export function CommunityRoom() {
+export function CommunityRoom({ onLeave }: { onLeave: () => void }) {
   const { user } = useAuth();
   const myId = user?.id ?? null;
   const { data: profile } = useProfile();
@@ -140,6 +142,25 @@ export function CommunityRoom() {
       );
     } catch (e) {
       toast.error((e as Error).message || "Couldn't send report");
+    }
+  };
+  const removeFn = useServerFn(removeCommunityMessage);
+  const dropLine = useCallback(
+    (id: string) =>
+      qc.setQueryData<{ messages: CommunityMessage[] } | undefined>(
+        ["community-messages"],
+        (prev) => prev && { messages: prev.messages.filter((l) => l.id !== id) },
+      ),
+    [qc],
+  );
+  const removeMsg = async (id: string) => {
+    if (!window.confirm("Remove this message for everyone? This cannot be undone.")) return;
+    try {
+      await removeFn({ data: { messageId: id } });
+      dropLine(id);
+      toast.success("Message removed for everyone.");
+    } catch (e) {
+      toast.error((e as Error).message || "Couldn't remove it");
     }
   };
   const blockUser = async (uid: string) => {
@@ -261,6 +282,15 @@ export function CommunityRoom() {
           }
         },
       )
+      // A moderator took a line out: it goes from every open page.
+      .on(
+        "postgres_changes",
+        { event: "DELETE", schema: "public", table: "community_messages" },
+        (payload) => {
+          const id = (payload.old as { id?: string } | null)?.id;
+          if (id) dropLine(id);
+        },
+      )
       .subscribe((status) => {
         if (gone) return;
         const on = status === "SUBSCRIBED";
@@ -273,7 +303,7 @@ export function CommunityRoom() {
       gone = true;
       supabase.removeChannel(channel);
     };
-  }, [qc]);
+  }, [qc, dropLine]);
 
   // Realtime: typing indicator via broadcast
   useEffect(() => {
@@ -596,7 +626,17 @@ export function CommunityRoom() {
         withdrawing={quit.isPending}
       />
       <ArenaHeader
-        compact
+        leave={
+          <button
+            type="button"
+            className="ar-icon-btn"
+            aria-label="Leave the 0G F0RUM"
+            title="Back to Ask OG B0T"
+            onClick={onLeave}
+          >
+            <ArrowLeft className="h-4 w-4" aria-hidden />
+          </button>
+        }
         subtitle={live ? `Live battle · you're ${myName}` : "Reconnecting to the live feed…"}
         thinking={send.isPending}
         purse={`${pendingCoins} OG`}
@@ -608,45 +648,49 @@ export function CommunityRoom() {
         onBank={() => quit.mutate()}
         bankPending={quit.isPending}
         menu={
-          <DropdownMenu>
-            <DropdownMenuTrigger aria-label="Battle options" className="ar-icon-btn">
-              <MoreVertical className="h-4 w-4" />
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              {roastOfDay?.roast ? (
-                <DropdownMenuItem onSelect={() => setShowRoast((v) => !v)}>
-                  {showRoast ? "Hide cuss of the day" : "Show cuss of the day"}
-                </DropdownMenuItem>
-              ) : null}
-              <DropdownMenuItem
-                disabled={clearMine.isPending}
-                onSelect={() => {
-                  if (
-                    window.confirm(
-                      "Clear your 0G F0RUM history? Only your view is cleared — nobody else is affected.",
-                    )
-                  ) {
-                    clearMine.mutate();
-                  }
-                }}
-              >
-                <Eraser className="mr-2 h-4 w-4" /> Clear my history (only for me)
-              </DropdownMenuItem>
-              {canClear ? (
+          <>
+            {/* The room starts the soundtrack, so its switch has to be here too. */}
+            <BackgroundMusicHeaderControl />
+            <DropdownMenu>
+              <DropdownMenuTrigger aria-label="Battle options" className="ar-icon-btn">
+                <MoreVertical className="h-4 w-4" />
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                {roastOfDay?.roast ? (
+                  <DropdownMenuItem onSelect={() => setShowRoast((v) => !v)}>
+                    {showRoast ? "Hide cuss of the day" : "Show cuss of the day"}
+                  </DropdownMenuItem>
+                ) : null}
                 <DropdownMenuItem
-                  className="text-destructive"
-                  disabled={clear.isPending}
+                  disabled={clearMine.isPending}
                   onSelect={() => {
-                    if (window.confirm("Wipe ALL 0G F0RUM messages? This cannot be undone.")) {
-                      clear.mutate();
+                    if (
+                      window.confirm(
+                        "Clear your 0G F0RUM history? Only your view is cleared — nobody else is affected.",
+                      )
+                    ) {
+                      clearMine.mutate();
                     }
                   }}
                 >
-                  <Trash2 className="mr-2 h-4 w-4" /> Clear live chat for everyone
+                  <Eraser className="mr-2 h-4 w-4" /> Clear my history (only for me)
                 </DropdownMenuItem>
-              ) : null}
-            </DropdownMenuContent>
-          </DropdownMenu>
+                {canClear ? (
+                  <DropdownMenuItem
+                    className="text-destructive"
+                    disabled={clear.isPending}
+                    onSelect={() => {
+                      if (window.confirm("Wipe ALL 0G F0RUM messages? This cannot be undone.")) {
+                        clear.mutate();
+                      }
+                    }}
+                  >
+                    <Trash2 className="mr-2 h-4 w-4" /> Clear live chat for everyone
+                  </DropdownMenuItem>
+                ) : null}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </>
         }
       />
 
@@ -729,7 +773,7 @@ export function CommunityRoom() {
                         sending={isSending(m.id)}
                         onVipClick={hasVipRole ? undefined : () => setVipPromoOpen(true)}
                         menu={
-                          !mine && !isBot && m.user_id ? (
+                          !isSending(m.id) && (!mine || canClear) ? (
                             <DropdownMenu>
                               <DropdownMenuTrigger
                                 aria-label="Message options"
@@ -738,15 +782,27 @@ export function CommunityRoom() {
                                 <MoreVertical className="h-3.5 w-3.5" />
                               </DropdownMenuTrigger>
                               <DropdownMenuContent align="start">
-                                <DropdownMenuItem onSelect={() => void reportMsg(m.id)}>
-                                  Report message
-                                </DropdownMenuItem>
-                                <DropdownMenuItem
-                                  className="text-destructive"
-                                  onSelect={() => void blockUser(m.user_id!)}
-                                >
-                                  Block user
-                                </DropdownMenuItem>
+                                {!mine ? (
+                                  <DropdownMenuItem onSelect={() => void reportMsg(m.id)}>
+                                    Report message
+                                  </DropdownMenuItem>
+                                ) : null}
+                                {!mine && m.user_id ? (
+                                  <DropdownMenuItem
+                                    className="text-destructive"
+                                    onSelect={() => void blockUser(m.user_id!)}
+                                  >
+                                    Block user
+                                  </DropdownMenuItem>
+                                ) : null}
+                                {canClear ? (
+                                  <DropdownMenuItem
+                                    className="text-destructive"
+                                    onSelect={() => void removeMsg(m.id)}
+                                  >
+                                    Remove for everyone
+                                  </DropdownMenuItem>
+                                ) : null}
                               </DropdownMenuContent>
                             </DropdownMenu>
                           ) : null
