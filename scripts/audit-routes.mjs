@@ -5,7 +5,7 @@
  *    redirect({to:"/..."}) target resolves to a real route declared in
  *    src/routeTree.gen.ts (dynamic $params are matched structurally).
  * 2. Verifies every src/routes/_authenticated/admin*.tsx page renders an
- *    admin gate (useRole + Navigate when !isAdmin). The /_authenticated
+ *    admin gate (useRole + Navigate or NotBoss when !isAdmin). The /_authenticated
  *    layout itself must enforce session redirect.
  * Exits non-zero on failure so CI breaks the build.
  */
@@ -76,11 +76,11 @@ for (const f of adminFiles) {
   const src = readFileSync(p, "utf8");
   // Accept any of:
   //  a) beforeLoad with redirect (route-level gate)
-  //  b) useRole + a denial path triggered by !isAdmin (Navigate, Access denied, redirect)
+  //  b) useRole + a denial path triggered by !isAdmin (Navigate, NotBoss, Access denied, redirect)
   const beforeLoadGate = /beforeLoad[^]*?redirect\s*\(\s*\{\s*to:\s*["'`]\//.test(src);
   const hasUseRole = /useRole\s*\(/.test(src);
   const denialMatch =
-    /!\s*[\w.]*isAdmin[^]{0,400}?(?:<Navigate\b|Access denied|throw\s+redirect)/.test(src);
+    /!\s*[\w.]*isAdmin[^]{0,400}?(?:<Navigate\b|<NotBoss\b|Access denied|throw\s+redirect)/.test(src);
   const hasGate = beforeLoadGate || (hasUseRole && denialMatch);
   if (!hasGate) {
     failures.push(
