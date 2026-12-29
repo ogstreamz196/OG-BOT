@@ -1,4 +1,5 @@
-import { createFileRoute, Navigate } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
+import { NotBoss } from "@/components/admin/NotBoss";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { DashboardShell } from "@/components/dashboard/DashboardShell";
 import { BossNav } from "@/components/admin/BossNav";
@@ -14,7 +15,7 @@ export const Route = createFileRoute("/_authenticated/admin/users/bots")({
 
 function BotMembersRoute() {
   const { isAdmin, isLoading } = useRole();
-  if (!isLoading && !isAdmin) return <Navigate to="/" replace />;
+  if (!isLoading && !isAdmin) return <NotBoss />;
   return (
     <TooltipProvider delayDuration={200}>
       <DashboardShell title="Members">

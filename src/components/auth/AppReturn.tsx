@@ -60,7 +60,11 @@ export function AppReturn() {
   return (
     <div className="grid min-h-dvh place-items-center bg-background px-4 text-center">
       <div className="flex max-w-sm flex-col items-center gap-4">
-        <p className="text-foreground">{session ? "Signed in to OG B0T" : "Finishing sign-in…"}</p>
+        {!error && (
+          <p className="text-foreground">
+            {session ? "Signed in to OG B0T" : "Finishing sign-in…"}
+          </p>
+        )}
         {appIntent && (
           <>
             <Button asChild size="lg" className="min-h-12 w-full">

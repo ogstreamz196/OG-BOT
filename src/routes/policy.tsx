@@ -101,9 +101,9 @@ function PolicyPage() {
               settings).
             </p>
             <p>
-              <strong className="text-foreground">O.G CA$H &amp; payments:</strong> an in-app coin
-              balance and transaction ledger records generations, unlocks, referral rewards, and
-              purchases. Card payments on the website are processed by Stripe; we receive your
+              <strong className="text-foreground">O.G CA$H &amp; payments:</strong> an in-app O.G
+              CA$H balance and transaction ledger records generations, unlocks, referral rewards,
+              and purchases. Card payments on the website are processed by Stripe; we receive your
               email, purchase amount, and payment status — never your full card number. Purchases in
               the phone apps are handled by Google Play or the App Store; we receive what you bought
               and when, never your payment details.

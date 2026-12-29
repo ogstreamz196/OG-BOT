@@ -72,7 +72,7 @@ function TrustPage() {
               time by signing out.
             </p>
             <p>
-              Privileged actions (admin tools, role grants, coin balance changes) are gated server
+              Privileged actions (admin tools, role grants, O.G CA$H changes) are gated server
               side by role checks, not by anything stored in your browser.
             </p>
           </Section>
@@ -93,7 +93,7 @@ function TrustPage() {
             <p>
               We collect the minimum needed to run the app: your email and display name from the
               identity provider you choose, the prompts and songs you create, your in-app
-              preferences, and a coin/transaction ledger to power generations and referrals. We do
+              preferences, and an O.G CA$H ledger to power generations and referrals. We do
               not collect location, IP-based location, contacts, advertising IDs, full device
               fingerprints, or page-by-page activity, and we do not sell personal data.
             </p>

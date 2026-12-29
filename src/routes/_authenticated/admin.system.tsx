@@ -1,4 +1,5 @@
-import { createFileRoute, Navigate, redirect } from "@tanstack/react-router";
+import { createFileRoute, redirect } from "@tanstack/react-router";
+import { NotBoss } from "@/components/admin/NotBoss";
 import { Bot, Code2, HeartPulse, ToggleRight, Wrench } from "lucide-react";
 import { OgPersonaPanel } from "@/components/admin/OgPersonaPanel";
 import { BossNotificationsPanel } from "@/components/admin/BossNotificationsPanel";
@@ -186,7 +187,7 @@ function AdminSystemHub() {
       </DashboardShell>
     );
   }
-  if (!isAdmin) return <Navigate to="/" />;
+  if (!isAdmin) return <NotBoss />;
 
   return (
     <DashboardShell title="System">

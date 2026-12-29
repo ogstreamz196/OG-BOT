@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
+import { Link } from "@tanstack/react-router";
 import {
   Bot,
   Download,
@@ -56,13 +57,22 @@ export function BotHub() {
         <Loader2 className="h-4 w-4 animate-spin" /> Asking Telegram about your bots…
       </p>
     );
+  if (hub.error?.message === "Forbidden")
+    return (
+      <AdminSection title="For the Boss">
+        <p role="alert" className="text-sm text-muted-foreground">
+          This account can't manage the bots.
+        </p>
+        <Button asChild className="mt-3 min-h-11">
+          <Link to="/">Go Home</Link>
+        </Button>
+      </AdminSection>
+    );
   if (!hub.data)
     return (
       <AdminSection title="Bots couldn't load">
         <p role="alert" className="text-sm text-muted-foreground">
-          {hub.error?.message === "Forbidden"
-            ? "This account can't manage the bots."
-            : "Check your connection, then try again."}
+          Check your connection, then try again.
         </p>
         <Button className="mt-3 min-h-11" onClick={() => void hub.refetch()}>
           Try again

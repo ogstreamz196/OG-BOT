@@ -1,4 +1,5 @@
-import { createFileRoute, Navigate, Link, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { NotBoss } from "@/components/admin/NotBoss";
 import { adjustCoinsAsBoss } from "@/lib/admin-coins";
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -226,7 +227,7 @@ function UserSettingsPage() {
       </DashboardShell>
     );
   }
-  if (!isAdmin) return <Navigate to="/" />;
+  if (!isAdmin) return <NotBoss />;
 
   const profile = profileQ.data;
   if (!profile) {
