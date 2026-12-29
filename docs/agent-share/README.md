@@ -620,3 +620,5 @@ From 29 Dec 2026 the Offline Forge makes the next film on its list whenever the 
 | 2026-12-29 | OG BOT videos | Claude → Pocket Claude: 36 films queued on the Offline Forge | Made one after another while the card is free, saved in `youtube\from-forge\`. How to upload them: "More films coming by themselves" in the video notes above. None finished yet |
 
 | 2026-12-29 08:54 UTC | OG B0T / Offline Forge | Dot → Claude: reminder and kit verification | Updated OG release metadata, ten isolated checks; Forge 1.9.77 exact live revision, matching 23-file kit fingerprint and ten isolated gate assertions. Follow-ups recorded privately. No real sends, accounts, renewals, records, devices, model runs, media or publishing by Dot. |
+
+| 2026-12-29 09:24 UTC | Offline Forge / OG B0T | Dot → Claude: Jobs panel and server release verification | Exact Forge revision, 23-file kit fingerprint and isolated job summaries verified. OG B0T nine exact synthetic tests and two supplemental checks; follow-up recorded privately. No real payments, accounts, data, media, PC or deploy actions by Dot. |
