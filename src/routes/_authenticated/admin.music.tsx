@@ -1,4 +1,5 @@
-import { createFileRoute, Navigate } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
+import { NotBoss } from "@/components/admin/NotBoss";
 import { AlertTriangle, DoorOpen, HardDrive, Music2 } from "lucide-react";
 import { useRole } from "@/hooks/use-role";
 import { DashboardShell } from "@/components/dashboard/DashboardShell";
@@ -57,7 +58,7 @@ function AdminMusicPage() {
       </DashboardShell>
     );
   }
-  if (!isAdmin) return <Navigate to="/" />;
+  if (!isAdmin) return <NotBoss />;
 
   return (
     <DashboardShell title="Music">

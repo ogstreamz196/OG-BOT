@@ -1,4 +1,5 @@
-import { Link, Navigate } from "@tanstack/react-router";
+import { Link } from "@tanstack/react-router";
+import { NotBoss } from "@/components/admin/NotBoss";
 import { useEffect, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -141,7 +142,7 @@ export function OnboardingWizard() {
         <div className="p-6 text-muted-foreground">Loading…</div>
       </DashboardShell>
     );
-  if (!isAdmin) return <Navigate to="/" />;
+  if (!isAdmin) return <NotBoss />;
 
   const total = STEPS.length;
   const done = Object.values(results).filter(

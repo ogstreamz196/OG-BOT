@@ -84,7 +84,8 @@ jobs:
               assert((await section.locator("#og-powers-title").textContent()).includes("Unleash your OG powers"));
               const articles = section.locator("article.og-power-card");
               assert.equal(await articles.count(), 3);
-              const labels = ["Enter Battle Zone", "Create a Track", "Start Earning"];
+              // The first button was renamed on 2026-12-28; the two old versions keep the old name.
+              const labels = [strict ? "Enter 0G F0RUM" : "Enter Battle Zone", "Create a Track", "Start Earning"];
               const geometry = [];
               for (let i = 0; i < labels.length; i++) {
                 const card = articles.nth(i);

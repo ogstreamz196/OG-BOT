@@ -1,4 +1,5 @@
-import { createFileRoute, Navigate, redirect } from "@tanstack/react-router";
+import { createFileRoute, redirect } from "@tanstack/react-router";
+import { NotBoss } from "@/components/admin/NotBoss";
 import { Coins, Receipt, Scale, Tags } from "lucide-react";
 import { ToolSection } from "@/components/admin/ToolSection";
 import { useRole } from "@/hooks/use-role";
@@ -135,7 +136,7 @@ function AdminCoinsPage() {
       </DashboardShell>
     );
   }
-  if (!isAdmin) return <Navigate to="/" />;
+  if (!isAdmin) return <NotBoss />;
 
   return (
     <DashboardShell title="Money">

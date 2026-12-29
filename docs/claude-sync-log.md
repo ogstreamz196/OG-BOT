@@ -171,6 +171,7 @@ not built yet; the newest hand-over goes first. Formerly "Planned". -->
 
 ## Where things stand (handover)
 
+- **Site audit (2026-12-29, #709):** Boss pages on phone and desktop, guest and member on phone, PRO on desktop. Waiting on the Boss: forum.ogbot.co.uk isn't connected; the bookkeeping sync has never sent a sale because ledger.ogstreamz.co.uk no longer exists; no Sports Guide listing since 8 November. Not tried: real payments, making a song, posting.
 - **Messenger rework (2026-12-29):** #703 to #706 merged and published; #707 makes the ASK tab open the 0G F0RUM; #708 asks new members their name and shows them what to do. The forum lock is live on the database since 29 Dec, applied by hand with the Boss's yes and checked (members can't write, 18+ read, no `guest_id`, server access unchanged). The same steps are in `supabase/migrations/20261229120000_forum_lock.sql`, safe to run again; don't add another copy to drizzle/migrations. Sending, OG B0T's comeback and removing were tried on the live site on 29 Dec and work.
 - **#681 · Offline Intel review**. Five synthetic checks passed including a read-only local SQLite fixture. Historical backup only. The broader strategy-side filter raised the win percentage but worsened expectancy and profit factor. No runtime, copier or PC deployment change. Awaiting independent Intel evidence.
 - **#695, CODEX-1** is merged; refund_once.sql awaits the owner. Move MusicDesk unlocking to an authorized server action before considering the draft song grants.
@@ -467,6 +468,7 @@ merged work, not open work.
 
 ## Log
 
+- **2026-12-29 · #709** · Site audit fixes. Members who opened a Boss page were sent round for ever (`/admin/users` froze the tab): `NotBoss.tsx` sends them Home once, and a test stops `<Navigate to="/">` coming back in Boss pages. Bot page buttons fit phones, the sports search shows its words, Sports Guide and OG Signals are in the side menu, no white page while the wallpaper loads, O.G CA$H wording in the policy and trust pages, one message when sign-in fails. No migration.
 - **2026-12-29 · #708** · New members are asked "What shall we call you?" after their birthday, then get the "Ask me anything" screen the first time they open ASK. Also: usernames of accounts with no real email now show in the 0G F0RUM, the chat no longer covers a pop-up while you type in it on a phone, and a question picked in the 0G F0RUM reaches the private chat. No migration.
 - **2026-12-29 · #707** · The ASK tab opens the 0G F0RUM, with a 0G F0RUM | Private toggle at the top. The address decides (`?private=1`), so the saved `messenger_mode` choice, its hook and two scripts are gone. No migration.
 - **2026-12-29 · #706** · The 0G F0RUM opens on the newest message: lines growing as they're measured no longer count as scrolling up.

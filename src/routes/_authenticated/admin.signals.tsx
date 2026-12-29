@@ -1,5 +1,6 @@
 import React, { lazy, Suspense, useState } from "react";
-import { createFileRoute, Navigate, redirect } from "@tanstack/react-router";
+import { createFileRoute, redirect } from "@tanstack/react-router";
+import { NotBoss } from "@/components/admin/NotBoss";
 import { Capacitor } from "@capacitor/core";
 import { Radio } from "lucide-react";
 import { useRole } from "@/hooks/use-role";
@@ -330,7 +331,7 @@ function AdminSignalsPage() {
       </DashboardShell>
     );
   }
-  if (!isAdmin) return <Navigate to="/" />;
+  if (!isAdmin) return <NotBoss />;
   return (
     <DashboardShell title="Signals Control Room">
       <div className="boss-ui mx-auto w-full min-w-0 max-w-5xl">

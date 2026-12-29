@@ -309,12 +309,12 @@ function SportsGuidePage() {
           <div className="flex items-stretch gap-2">
             <div className="min-w-0 flex-1 rounded-2xl bg-gradient-to-r from-coin via-pitch to-coin p-[2px] shadow-glow">
               <div className="relative rounded-[calc(1rem-2px)] bg-card">
-                <Search className="pointer-events-none absolute left-4 top-1/2 h-6 w-6 -translate-y-1/2 text-coin" />
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-coin sm:left-4 sm:h-6 sm:w-6" />
                 <Input
                   value={q}
                   onChange={(e) => setQ(e.target.value)}
                   placeholder="Search teams…"
-                  className="h-16 rounded-[calc(1rem-2px)] border-0 bg-transparent pl-12 pr-11 text-lg font-black placeholder:text-sm placeholder:font-semibold placeholder:text-muted-foreground focus-visible:ring-0 sm:text-xl"
+                  className="h-16 rounded-[calc(1rem-2px)] border-0 bg-transparent pl-10 pr-11 text-lg font-black placeholder:text-sm placeholder:font-semibold placeholder:text-muted-foreground placeholder-shown:pr-2 focus-visible:ring-0 sm:pl-12 sm:text-xl"
                   inputMode="search"
                   autoComplete="off"
                 />
@@ -333,7 +333,7 @@ function SportsGuidePage() {
               aria-label="Filter by team"
               aria-expanded={showTeams}
               onClick={() => setShowTeams((v) => !v)}
-              className={`grid w-16 shrink-0 place-items-center rounded-2xl border-2 transition-colors ${showTeams ? "border-coin bg-coin text-coin-foreground" : "border-pitch/70 bg-card text-coin"}`}
+              className={`grid w-12 shrink-0 place-items-center sm:w-16 rounded-2xl border-2 transition-colors ${showTeams ? "border-coin bg-coin text-coin-foreground" : "border-pitch/70 bg-card text-coin"}`}
             >
               <SlidersHorizontal className="h-6 w-6" />
             </button>
@@ -342,7 +342,7 @@ function SportsGuidePage() {
               title="Sync with Telegram now"
               disabled={sync.isPending}
               onClick={() => sync.mutate()}
-              className="grid w-16 shrink-0 place-items-center rounded-2xl border-2 border-pitch/70 bg-card text-coin transition-colors hover:border-coin disabled:opacity-60"
+              className="grid w-12 shrink-0 place-items-center sm:w-16 rounded-2xl border-2 border-pitch/70 bg-card text-coin transition-colors hover:border-coin disabled:opacity-60"
             >
               <RefreshCw className={`h-6 w-6 ${sync.isPending ? "animate-spin" : ""}`} />
             </button>

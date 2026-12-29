@@ -1,4 +1,5 @@
-import { createFileRoute, Navigate, Link, Outlet, useChildMatches } from "@tanstack/react-router";
+import { createFileRoute, Link, Outlet, useChildMatches } from "@tanstack/react-router";
+import { NotBoss } from "@/components/admin/NotBoss";
 import { adjustCoinsAsBoss } from "@/lib/admin-coins";
 import { VipAcknowledgements } from "@/components/admin/VipAcknowledgements";
 import { useMemo, useState, useEffect } from "react";
@@ -170,7 +171,7 @@ function AdminUsersPage() {
       </DashboardShell>
     );
   }
-  if (!isAdmin) return <Navigate to="/" />;
+  if (!isAdmin) return <NotBoss />;
 
   const totalCoins = all.reduce((sum, p) => sum + (p.coin_balance ?? 0), 0);
 

@@ -1,4 +1,4 @@
-import { Navigate } from "@tanstack/react-router";
+import { NotBoss } from "@/components/admin/NotBoss";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { AlertTriangle, CheckCircle2, Copy, Scale, Search } from "lucide-react";
@@ -97,7 +97,7 @@ export function ReferralsAuditPage() {
       </DashboardShell>
     );
   }
-  if (!isAdmin) return <Navigate to="/" />;
+  if (!isAdmin) return <NotBoss />;
 
   const users = auditQ.data?.users ?? [];
   const ledger = auditQ.data?.ledger ?? [];
