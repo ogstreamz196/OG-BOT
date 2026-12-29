@@ -7,6 +7,14 @@ add to it before merging. See `CLAUDE.md` for the routine.
 
 <!-- One line per open task: who · branch · what · files it touches -->
 
+- Intel Claude · **2026-12-29** · `claude/bug-scan-ogbot` · Bug scan 1 (BUGS-1 in the shared notes). **Not merged: waits for the Boss.** No migration.
+  Under-18s and members never asked their age can't fetch the 0G F0RUM's line of the day or ranks; visitors can't post private keys there;
+  a failed read never empties the room, gives free lines back, shows a made-up balance on the Sports Guide or turns signals "on"; match
+  reminders wait when the members can't be read; impossible dates in listings aren't moved to another day; the phone app knows it's the app
+  on its first draw; CoDUB, Squishy City and PRINTME3D cards are real links. Tests: `src/lib/bug-scan-dec.test.tsx`.
+  Files: `community.functions.ts`, `sports-guide.functions.ts`, `sports-listing.ts`, `sports-guide-reminders.ts`, `public-settings.functions.ts`,
+  `use-signals-portal.ts`, `ModeCard.tsx`, `FamilyAppCards.tsx`, `PrintingCard.tsx`, `SignalsPortalPanel.tsx`.
+
 
 
 

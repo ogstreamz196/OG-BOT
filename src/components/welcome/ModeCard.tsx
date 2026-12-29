@@ -52,6 +52,7 @@ export function ModeCard({
   description,
   cta,
   onClick,
+  href,
   tone = "blue",
   live = false,
   className,
@@ -74,12 +75,15 @@ export function ModeCard({
   title: string;
   description: string;
   cta: string;
-  onClick: () => void;
+  onClick?: () => void;
+  /** Another site: a real link in a new tab, which search engines and "open in a new tab" can follow. */
+  href?: string;
   tone?: Tone;
   className?: string;
   style?: React.CSSProperties;
 }) {
   const t = TONES[tone];
+  const Action = (href ? "a" : "button") as "a";
   const ref = useRef<HTMLElement>(null);
   useEffect(() => (onShown && ref.current ? onShown(ref.current) : undefined), [onShown]);
   return (
@@ -158,8 +162,10 @@ export function ModeCard({
         >
           {description}
         </p>
-        <button
-          type="button"
+        <Action
+          {...(href
+            ? { href, target: "_blank", rel: "noopener noreferrer" }
+            : { type: "button" as const })}
           onClick={onClick}
           className={cn(
             compact ? "min-h-[max(44px,2.5rem)]" : "min-h-[max(44px,2.75rem)]",
@@ -172,7 +178,7 @@ export function ModeCard({
             aria-hidden
             className="hidden h-4 w-4 shrink-0 transition-transform group-hover:translate-x-0.5 sm:inline"
           />
-        </button>
+        </Action>
       </div>
     </article>
   );

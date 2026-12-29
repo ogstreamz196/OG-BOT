@@ -7,9 +7,6 @@ import { useIsNativeApp } from "@/hooks/use-signals-portal";
 //   and paying for digital things outside the store's billing stays out of the phone apps (src/lib/native-policy.ts).
 // - Squishy City: a free 3D town for children, no ads. Fine everywhere.
 // Both open in a new tab on their own sites.
-const open = (url: string) => {
-  if (typeof window !== "undefined") window.open(url, "_blank", "noopener,noreferrer");
-};
 
 export function FamilyAppCards({ compact, delay }: { compact?: boolean; delay: number }) {
   const native = useIsNativeApp();
@@ -28,7 +25,7 @@ export function FamilyAppCards({ compact, delay }: { compact?: boolean; delay: n
           title="CoDUB"
           description="Kids invent the game. Real developers build it. Parents stay in control."
           cta="Visit CoDUB"
-          onClick={() => open("https://codub.download")}
+          href="https://codub.download"
         />
       )}
       <ModeCard
@@ -43,7 +40,7 @@ export function FamilyAppCards({ compact, delay }: { compact?: boolean; delay: n
         title="Squishy City"
         description="A bright 3D town for kids. Explore, build and play. No ads."
         cta="Play Squishy City"
-        onClick={() => open("https://squishy.city")}
+        href="https://squishy.city"
       />
     </>
   );

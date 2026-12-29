@@ -32,6 +32,12 @@ function yearFor(month: number, posted: Date): number {
   return diff > 6 ? y - 1 : diff < -6 ? y + 1 : y;
 }
 
+/** Whether that day and time exist: "31-02" or "25:00" in a listing is a typo, not another day. */
+function realTime(y: number, mo: number, d: number, h: number, mi: number): boolean {
+  const t = new Date(Date.UTC(y, mo - 1, d, h, mi));
+  return t.getUTCMonth() === mo - 1 && t.getUTCDate() === d && h < 24 && mi < 60;
+}
+
 /** UK wall-clock time to the real instant (GMT in winter, BST in summer). */
 function ukInstant(y: number, mo: number, d: number, h: number, mi: number): Date {
   const guess = Date.UTC(y, mo - 1, d, h, mi);
@@ -54,17 +60,18 @@ function tidyEvent(event: string): string {
 function parseFixture(line: string, posted: Date): Fixture | null {
   const m = line.match(LINE);
   if (m && m[3]) {
-    const month = Number(m[3]);
-    const at = new Date(
-      Date.UTC(yearFor(month, posted), month - 1, Number(m[4]), Number(m[5]), Number(m[6])),
-    );
+    const [month, d, h, mi] = [m[3], m[4], m[5], m[6]].map(Number);
+    const y = yearFor(month, posted);
+    // A time we can't read keeps its fixture, without a kick-off.
+    const at = realTime(y, month, d, h, mi) ? new Date(Date.UTC(y, month - 1, d, h, mi)) : null;
     return { channel: m[1].trim(), event: tidyEvent(m[2].trim()), at, raw: line };
   }
   const uk = line.match(UK_LINE);
   if (uk) {
     const [, channel, league, home, h, mi, away, d, mo] = uk;
     const month = Number(mo);
-    const at = ukInstant(yearFor(month, posted), month, Number(d), Number(h), Number(mi));
+    const when = [yearFor(month, posted), month, Number(d), Number(h), Number(mi)] as const;
+    const at = realTime(...when) ? ukInstant(...when) : null;
     const event = `${league ? `${league.trim()}: ` : ""}${home.trim()} vs ${away.trim()}`;
     return { channel: channel.trim(), event, at, raw: line };
   }
