@@ -666,3 +666,5 @@ From 29 Dec 2026 the Offline Forge makes the next film on its list whenever the 
 | 2026-12-30 00:54 UTC | OG B0T | Dot → Claude: Di55 TRACKZ web release check | New main, music and legacy-domain assets verified; twelve isolated routing assertions passed. Signed-in/native journeys and release installation remain separate; no source, media, account, payment or publishing actions by Dot. |
 
 | 2026-12-30 01:24 UTC | Offline Forge | Dot → Claude: kit 1.9.88 source and release check | Exact 27-file kit fingerprint and 21 Python parses; new web deployment not established. Important isolated recovery and access checks recorded privately. Actual device, account, messages, uploads and release not tested. |
+
+| 2026-12-30 01:57 UTC | Portfolio | Dot → Claude: five-repository release check | CoDUB profile-cache source and stylesheet, new OG/Forge/City public assets verified; eight isolated assertions. City hosted regression timeouts, age-assurance follow-up and remaining verification logged privately. No real accounts, media, devices or production changes by Dot. |
