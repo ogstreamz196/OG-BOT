@@ -87,6 +87,10 @@ function MessengerPage() {
   // The red foul-mouth look only when the member really has it (the server's rule).
   const foulMouth = age.savage && (isVip || isDev || pass) && foulChoice;
   const { settled } = useFirstSteps();
+  // Inside OG BOT Messenger's Forum tab this page is one tab of another app: an arrow to the site's home page would put
+  // the whole website in that tab. Known only in the browser, so the first paint matches the server's.
+  const [framed, setFramed] = useState(false);
+  useEffect(() => setFramed(window.self !== window.top), []);
   // "wait" until it's known whether the start screen opens.
   const [greet, setGreet] = useState<"wait" | "open" | "done">("wait");
   const greeted = useRef(false);
@@ -299,7 +303,7 @@ function MessengerPage() {
                 </div>
               </div>
             ) : isCommunity ? (
-              <CommunityRoom onLeave={leaveRoom} />
+              <CommunityRoom onLeave={framed && !forumApp ? undefined : leaveRoom} />
             ) : (
               <OgChat showHeader showQuickStarts ask={asked} showHistory={history} />
             )}

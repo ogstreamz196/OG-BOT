@@ -79,7 +79,11 @@ type BattleTally = {
   streakDays?: number;
 };
 
-export function CommunityRoom({ onLeave }: { onLeave: () => void }) {
+export function CommunityRoom({
+  onLeave,
+}: {
+  /** Nothing: no arrow, for a page inside another app. */ onLeave?: (() => void) | undefined;
+}) {
   const { user } = useAuth();
   const myId = user?.id ?? null;
   const { data: profile } = useProfile();
@@ -648,15 +652,17 @@ export function CommunityRoom({ onLeave }: { onLeave: () => void }) {
       />
       <ArenaHeader
         leave={
-          <button
-            type="button"
-            className="ar-icon-btn"
-            aria-label="Leave the 0G F0RUM"
-            title="Leave the 0G F0RUM"
-            onClick={onLeave}
-          >
-            <ArrowLeft className="h-4 w-4" aria-hidden />
-          </button>
+          onLeave && (
+            <button
+              type="button"
+              className="ar-icon-btn"
+              aria-label="Leave the 0G F0RUM"
+              title="Leave the 0G F0RUM"
+              onClick={onLeave}
+            >
+              <ArrowLeft className="h-4 w-4" aria-hidden />
+            </button>
+          )
         }
         subtitle={live ? `Live battle · you're ${myName}` : "Reconnecting to the live feed…"}
         offline={!live}
