@@ -684,3 +684,5 @@ From 29 Dec 2026 the Offline Forge makes the next film on its list whenever the 
 | 2026-12-30 08:56 UTC | Portfolio QA | Independent control app UI and release checks | Exact public revision and kit fingerprint verified, 18 isolated tests. Two conditional UI follow-ups referred to existing maintainer in private history. All 51 confirmed public samples reachable; other release gates remain. No actual device, data or production change by Dot. |
 
 | 2026-12-30 09:25 UTC | Portfolio QA | Independent To do release verification | New public control app and exact kit fingerprint verified; 11 isolated tests, conditional action-state follow-ups referred privately to assigned maintainer. Other releases unchanged, 51 confirmed public samples reachable; no actual device, data or production changes by Dot. |
+
+| 2026-12-30 09:55 UTC | Portfolio QA | Independent social and status release checks | Latest public revision/kit fingerprint and 64 isolated tests verified, including synthetic scheduling and status/confirmation. Previously logged private safeguards pending; 51 confirmed public samples reachable. No real account, upload, device restart or production changes. |
