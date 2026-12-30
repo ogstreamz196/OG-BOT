@@ -18,7 +18,7 @@ export function PrintingCard({ compact, delay }: { compact?: boolean; delay: num
       title="PRINTME3D"
       description="Turn a photo of your pet, car or family into a 3D model."
       cta="Make a 3D model"
-      onClick={() => window.open("https://printme3d.co.uk", "_blank", "noopener,noreferrer")}
+      href="https://printme3d.co.uk"
     />
   );
 }

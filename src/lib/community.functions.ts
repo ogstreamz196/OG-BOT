@@ -640,8 +640,10 @@ export const getBattleTally = createServerFn({ method: "GET" })
 /** The highest-scoring roast of the last 24 hours — crowned in the 0G F0RUM. */
 export const getRoastOfTheDay = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .handler(async () => {
+  .handler(async ({ context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    // It's a line out of the room, so it has the room's age rule.
+    await adultsOnly(supabaseAdmin, context.userId);
     return loadRoastOfTheDay(supabaseAdmin);
   });
 
@@ -717,6 +719,7 @@ export const getBattleLeaderboard = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    await adultsOnly(supabaseAdmin, context.userId);
     return loadBattleBoard(supabaseAdmin, context.userId);
   });
 
@@ -762,7 +765,7 @@ async function loadBattleBoard(supabaseAdmin: AdminClient, meId: string | null) 
  * and never anything before their own personal "clear history".
  */
 async function joinedAt(admin: any, userId: string): Promise<string | null> {
-  const [{ data }, { data: clr }] = await Promise.all([
+  const [{ data, error }, { data: clr, error: clrError }] = await Promise.all([
     admin
       .from("community_messages")
       .select("created_at")
@@ -772,6 +775,10 @@ async function joinedAt(admin: any, userId: string): Promise<string | null> {
       .maybeSingle(),
     admin.from("community_history_clears").select("cleared_at").eq("user_id", userId).maybeSingle(),
   ]);
+  // Never bring back what they cleared, or show an empty room, because a read failed.
+  // (No table for clears yet means nobody has cleared anything.)
+  const noTable = ["42P01", "PGRST205"].includes(clrError?.code ?? "");
+  if (error || (clrError && !noTable)) throw new Error("The room didn't load. Try again.");
   // No roasts yet → far-future cutoff so they see no history at all.
   const first = data?.created_at ?? new Date(Date.now() + 60_000).toISOString();
   const cleared = clr?.cleared_at as string | undefined;
@@ -825,7 +832,13 @@ export const claimGuestBattleMessages = createServerFn({ method: "POST" })
 
 export const GUEST_MESSAGE_LIMIT = 5;
 
-/** Visitors need the pass the server gave them with their date of birth; the page's word isn't enough. */
+/** A read that failed is never "nothing there": that emptied the room and gave the five free lines back. */
+function guestRead<T extends { error: unknown }>(res: T): T {
+  if (res.error) throw new Error("The 0G F0RUM didn't answer. Try again.");
+  return res;
+}
+
+/** Visitors need the pass the server gave them when they said they're 18 or over; the page's word isn't enough. */
 async function guestAdult(guestId: string, pass: string): Promise<void> {
   const { guestPassOk } = await import("./guest-age.server");
   if (!guestPassOk(guestId, pass)) throw new Error("The 0G F0RUM isn't available here.");
@@ -838,13 +851,15 @@ function guestIdSchema(v: unknown): string {
 }
 
 async function guestSince(admin: any, guestId: string): Promise<string> {
-  const { data } = await admin
-    .from("community_messages")
-    .select("created_at")
-    .eq("guest_id", guestId)
-    .order("created_at", { ascending: true })
-    .limit(1)
-    .maybeSingle();
+  const { data } = guestRead(
+    await admin
+      .from("community_messages")
+      .select("created_at")
+      .eq("guest_id", guestId)
+      .order("created_at", { ascending: true })
+      .limit(1)
+      .maybeSingle(),
+  );
   return data?.created_at ?? new Date(Date.now() + 60_000).toISOString();
 }
 
@@ -858,7 +873,7 @@ export const listGuestBattleMessages = createServerFn({ method: "POST" })
     await guestAdult(data.guestId, data.pass);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const since = await guestSince(supabaseAdmin, data.guestId);
-    const [{ data: rows }, { count }] = await Promise.all([
+    const [lines, mine] = await Promise.all([
       supabaseAdmin
         .from("community_messages")
         .select("id, role, content, display_name, created_at, guest_id, user_id, score_tenths")
@@ -871,7 +886,8 @@ export const listGuestBattleMessages = createServerFn({ method: "POST" })
         .eq("guest_id", data.guestId)
         .eq("role", "user"),
     ]);
-    const used = count ?? 0;
+    const { data: rows } = guestRead(lines);
+    const used = guestRead(mine).count ?? 0;
     return {
       myName: guestBattleName(data.guestId),
       pendingTenths: await guestPurse(supabaseAdmin, data.guestId),
@@ -903,26 +919,31 @@ export const postGuestBattleMessage = createServerFn({ method: "POST" })
     const content = String(d?.content ?? "").trim();
     if (!content) throw new Error("Message required");
     if (content.length > 400) throw new Error("Keep it under 400 characters");
+    if (holdsSecret(content)) throw new Error(SECRET_STOPPED);
     return { guestId: guestIdSchema(d?.guestId), content, pass: String(d?.pass ?? "") };
   })
   .handler(async ({ data }) => {
     await guestAdult(data.guestId, data.pass);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { count } = await supabaseAdmin
-      .from("community_messages")
-      .select("id", { count: "exact", head: true })
-      .eq("guest_id", data.guestId)
-      .eq("role", "user");
+    const { count } = guestRead(
+      await supabaseAdmin
+        .from("community_messages")
+        .select("id", { count: "exact", head: true })
+        .eq("guest_id", data.guestId)
+        .eq("role", "user"),
+    );
     if ((count ?? 0) >= GUEST_MESSAGE_LIMIT) {
       return { ok: false as const, reason: "limit" as const, remaining: 0 };
     }
     // Global safety valve: cap total guest lines per minute so bots can't farm.
     const minuteAgo = new Date(Date.now() - 60_000).toISOString();
-    const { count: recentGuests } = await supabaseAdmin
-      .from("community_messages")
-      .select("id", { count: "exact", head: true })
-      .not("guest_id", "is", null)
-      .gte("created_at", minuteAgo);
+    const { count: recentGuests } = guestRead(
+      await supabaseAdmin
+        .from("community_messages")
+        .select("id", { count: "exact", head: true })
+        .not("guest_id", "is", null)
+        .gte("created_at", minuteAgo),
+    );
     if ((recentGuests ?? 0) > 40) {
       return {
         ok: false as const,

@@ -37,7 +37,7 @@ describe("a visitor's age answer", () => {
     expect(localStorage.getItem(KEY)).toBeNull();
   });
 
-  it("remembers an adult from the pop-up, and an under-18 answer from the birthday screen", () => {
+  it("remembers an adult from the pop-up, and an under-18 answer from the one-tap screen", () => {
     saveGuestAge(adult, "99999999999999.x", "g1", true);
     expect(localStorage.getItem(KEY)).toContain("adult");
     vi.stubGlobal("localStorage", box());

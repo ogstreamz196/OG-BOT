@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 import { Capacitor } from "@capacitor/core";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -8,10 +8,13 @@ import { SIGNALS_PORTAL_KEY, useAppSettingsRealtime } from "./app-settings-realt
 
 /** True inside the Android/iOS app; null until known (first render, server). */
 export function useIsNativeApp(): boolean | null {
-  const [native, setNative] = useState<boolean | null>(null);
-  useEffect(() => setNative(Capacitor.isNativePlatform()), []);
-  return native;
+  // Known on the first render, and before the first paint on a page the server drew (null only on the server and
+  // while it's being taken over), so the app never flashes the website's wording.
+  return useSyncExternalStore<boolean | null>(noChanges, isNative, unknownYet);
 }
+const noChanges = () => () => {};
+const isNative = () => Capacitor.isNativePlatform();
+const unknownYet = () => null;
 
 /**
  * Whether the OG Signals portal (home card and /signals) is open to members.
@@ -29,7 +32,10 @@ export function useSignalsPortal() {
     queryFn: async () => (await getPublicAppSettings()).signals_portal_enabled,
   });
   return {
-    enabled: native === false && (q.data ?? true),
+    // Couldn't be read and never was: not open. Otherwise the last answer stands.
+    enabled: native === false && (q.data ?? !q.isError),
+    /** The switch couldn't be read: say so, never "on" or "off". */
+    unknown: q.isError && q.data === undefined,
     isLoading: q.isLoading || native === null,
   };
 }

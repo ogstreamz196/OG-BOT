@@ -75,7 +75,7 @@ export function MusicVideosPage() {
           <p>This page isn't available on your account.</p>
           {band === null && (
             <Button className="min-h-11" onClick={askAge}>
-              Add my date of birth
+              Are you 18 or over?
             </Button>
           )}
         </div>

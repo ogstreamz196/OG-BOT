@@ -497,6 +497,12 @@ merged work, not open work.
 ## Log
 
 - **2026-12-29 · #716 (draft, not merged)** · Intel Claude · A finished track becomes a one-minute OG B0T video for 5 O.G CA$H, for any 18+ member on the website: saved consent, one charge, one refund, a separate YouTube yes that can be taken back, and the Boss's check and take-down lists on `/videos`. Replaces the 25 O.G CA$H PRO insult video. `scripts/test-accounts/video-check.mjs` tries it on the private database. No migration.
+- **2026-12-29 · #718 · Intel Claude** · **No birthday question anywhere** (the Boss: "Dont ask for birthday anywhere... remove it"): one tap, 18 or over / under 18,
+  in `AgeDialog` and `VersionDialog`. Old answers still count, an under-18 answer runs out after five years, the phone app doesn't ask, and shared links to 18+ songs
+  stay open to anyone (his decision). Also bug scan 1 (BUGS-1): under-18s and members never asked can't fetch the 0G F0RUM's line of the day or ranks; visitors can't
+  post private keys there; a failed read never empties the room, gives free lines back, shows a made-up Sports Guide balance or turns signals "on"; match reminders wait
+  when members can't be read; impossible listing dates aren't moved; the phone app knows it's the app on its first draw; CoDUB, Squishy City and PRINTME3D cards are
+  real links. No migration. Tests: `bug-scan-dec.test.tsx`, `age-mode.test.ts`.
 
 ### 2026-12-30: Roast Tracks is now Diss Tracks, merged into Di55 TRACKZ (branch `claude/play-roast`, no pull request)
 
