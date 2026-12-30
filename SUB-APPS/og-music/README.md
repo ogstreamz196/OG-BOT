@@ -20,6 +20,7 @@ Signing in is per address (like signals.ogbot.co.uk): members sign in once on mu
 - Android Studio: **File → Open** → `SUB-APPS/og-music/android`. It opens https://music.ogbot.co.uk/library with the
   `OGSubApp/og-music` tag, so publishing the website updates the app. In the app it has its own header and
   the Create, Coins and Account tabs; on the web it keeps the main site's look.
+- Icons and the Play banner: `scripts/sub-apps/music-icons.mjs` draws them all (OG BOT on a record), themed icon included. Never edit one by hand.
 - Version 1.0.1 (2). Raise `versionCode` in `android/app/build.gradle` and `app.json` for every upload.
 - Signed release: set `OG_MUSIC_SIGNING` to a properties file (`storeFile`, `storePassword`, `keyAlias`, `keyPassword`)
   and run `gradlew bundleRelease`. The upload key is kept on the Boss's Intel PC, never in the repo.
