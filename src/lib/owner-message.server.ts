@@ -1,6 +1,7 @@
 // A message to the Boss from OG B0T's own Telegram bot (the Boss, 2026-12-28: "let it come thru ogbot", "control center should be
 // thru ogbot. codub is only for codub and squishy stuff"). Two services may ask: og-devices (new-device codes for the messenger)
 // and og-apps (the Control Center). Each signs what it sends with its own key. It only ever goes to the Boss.
+import { PRESS } from "./passwords-press.server";
 import type { TelegramReply } from "./telegram-api.server";
 
 const FROM: Record<string, string> = {
@@ -8,7 +9,12 @@ const FROM: Record<string, string> = {
   control: "https://zqwngcndkxgxuwqyxihi.supabase.co/functions/v1/og-apps",
 };
 type Send = (method: string, body: Record<string, unknown>) => Promise<TelegramReply | null>;
-type Button = { text: string; url?: string; copy_text?: { text: string } };
+type Button = {
+  text: string;
+  url?: string;
+  copy_text?: { text: string };
+  callback_data?: string;
+};
 
 async function keyOf(from: string): Promise<JsonWebKey> {
   const r = await fetch(FROM[from]!, {
@@ -22,8 +28,8 @@ async function keyOf(from: string): Promise<JsonWebKey> {
   return { kty, crv, x, y };
 }
 
-/** Buttons that open the Control Center or copy a prompt; anything else is left out. */
-function buttons(v: unknown): Button[][] {
+/** Buttons that open the Control Center, copy a prompt or (messenger only) say "It's me"; anything else is left out. */
+function buttons(v: unknown, from: string): Button[][] {
   if (!Array.isArray(v)) return [];
   return v
     .slice(0, 8)
@@ -33,6 +39,8 @@ function buttons(v: unknown): Button[][] {
         const text = b.text.slice(0, 60);
         if (typeof b.url === "string" && b.url.startsWith("https://apps.ogbot.co.uk/"))
           return [{ text, url: b.url }];
+        if (from === "forge" && typeof b.callback_data === "string" && PRESS.test(b.callback_data))
+          return [{ text, callback_data: b.callback_data }];
         const copy = b.copy_text?.text;
         return typeof copy === "string" && copy.length <= 256
           ? [{ text, copy_text: { text: copy } }]
@@ -67,7 +75,7 @@ export async function readMessage(
   const m = JSON.parse(body) as { text?: unknown; keys?: unknown; at?: unknown };
   if (typeof m.text !== "string" || !m.text.trim()) return null;
   if (typeof m.at !== "number" || Math.abs(now - m.at) > 120_000) return null;
-  return { text: m.text.slice(0, 3900), keys: buttons(m.keys) };
+  return { text: m.text.slice(0, 3900), keys: buttons(m.keys, from) };
 }
 
 export async function sendOwnerMessage(request: Request, admin: any, send: Send, key = keyOf) {
@@ -80,7 +88,8 @@ export async function sendOwnerMessage(request: Request, admin: any, send: Send,
     const { data: roles } = await admin
       .from("user_roles")
       .select("user_id")
-      .in("role", ["boss", "admin"]);
+      // Only the Boss may say "It's me", so only the Boss is asked.
+      .in("role", m.keys.flat().some((k) => k.callback_data) ? ["boss"] : ["boss", "admin"]);
     const ids = [...new Set(((roles ?? []) as { user_id: string }[]).map((r) => r.user_id))];
     if (!ids.length) return no(503);
     const { data: people } = await admin.from("profiles").select("telegram_chat_id").in("id", ids);

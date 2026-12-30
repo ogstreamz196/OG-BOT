@@ -155,6 +155,11 @@ async function handleCallbackQuery(cq: {
 }) {
   const answer = (text: string) =>
     tg("answerCallbackQuery", { callback_query_id: cq.id, ...(text ? { text } : {}) });
+  // "It's me" for the Boss's own passwords in OG Messenger.
+  if (cq.data?.startsWith("vp:")) {
+    const { passwordsPress } = await import("@/lib/passwords-press.server");
+    return passwordsPress(cq, await loadAdmin(), tg);
+  }
   // The Boss's strategy on/off switches card (engine-strategies-bot).
   if (cq.data?.startsWith("es:")) {
     const chatId = cq.message?.chat?.id;

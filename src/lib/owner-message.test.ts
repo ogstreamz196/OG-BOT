@@ -65,3 +65,26 @@ it("refuses a changed, old, unsigned or wrongly signed message, and says so when
   const r = await sendOwnerMessage(await ask(m, "forge"), admin, async () => null, pub);
   expect(r.status).toBe(502);
 });
+it("lets only the messenger put an It's me button up, and asks only the Boss", async () => {
+  const good = { text: "It's me", callback_data: `vp:y:${"t".repeat(43)}` };
+  const keys = [[good, { text: "Bad", callback_data: "es:off" }]];
+  const asked: string[][] = [];
+  const db = {
+    from: (t: string) => ({
+      select: () => ({
+        in: async (_c: string, v: string[]) => {
+          if (t === "user_roles") asked.push(v);
+          return admin.from(t).select().in();
+        },
+      }),
+    }),
+  };
+  for (const from of ["forge", "control"]) {
+    const send = ok();
+    await sendOwnerMessage(await ask({ text: "Open?", keys, at: Date.now() }, from), db, send, pub);
+    const markup = send.mock.calls[0]![1].reply_markup;
+    if (from === "forge") expect(markup).toEqual({ inline_keyboard: [[good]] });
+    else expect(markup).toBeUndefined();
+  }
+  expect(asked).toEqual([["boss"], ["boss", "admin"]]);
+});
