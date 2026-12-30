@@ -496,6 +496,9 @@ merged work, not open work.
 
 ## Log
 
+- **2026-12-30 · #720 · Intel Claude** · The 0G F0RUM shown inside another app (OG BOT Messenger's Forum tab) has no back arrow, which used to open the whole website in that tab.
+  The Bots page's systems list has O.G Carrom, OG STAYZ, Shehzadi and WHY?, and calls OG BOT Messenger the main app, as the Boss does. No migration, no edge function change.
+
 - **2026-12-30 · #719 · Intel Claude** · When an under-18 answer runs out after five years, they're asked "Are you 18 or over?" again instead of being counted as 18. New taps save
   "9999-12" as the second month, so the database's forum lock and the song functions never move anyone up; `saveAge` clears an answer that has run out. Privacy page matches.
   No migration, no edge function change. The few taps saved on 29 and 30 Dec under #718 are asked again on the site too, but the database would open the forum to them from January 2032.
