@@ -66,6 +66,12 @@ sync. Follow this every time.
 - **A change to an app's main site also changes its module on ogbot.co.uk (the Boss, 2026-12-25: "any change we make to
   main domain should also change in ogbot.co.uk modules").** New name, address, prices, pictures or wording on PRINTME3D, CoDUB,
   Squishy City and the rest: update its card, its crew profile (`sites/bots`) and the notes here in the same job.
+- **"Messenger" means OG BOT Messenger, not the chat on this site (the Boss, 2026-12-30: "make it clear that og bot messenger isnt the
+  forum chat inside ogbot.co.uk").** OG BOT Messenger, also called OG Messenger (it was the Forge), is his main app, control centre and
+  manager of every OGSTREAMZ app: offline.ogbot.co.uk/messenger, repo `OG-BOT-AI-FORGE`. The chat here is the **0G F0RUM** (cuss battles)
+  and **Ask OG B0T** (private), on the ASK tab. Its address and code names (`/messenger`, `components/messenger`) stay, but never call it
+  "Messenger" in anything people read. When he says "messenger", "og messenger" or "main app", work in the other repo; "forum", "ask" or
+  "ogbot.co.uk" means here. Not sure which? Ask before building.
 - Brand: **OG B0T** (letter O, zero only in B0T). Never "Supabase" in
   anything users see. No blue text: foreground, muted, emerald, rose, amber.
 - **The paid subscription is OG B0T PRO, never "VIP" in anything users see

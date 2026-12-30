@@ -55,7 +55,7 @@ export const COIN_PACKS: readonly CoinPack[] = [
     priceCents: 3999,
     currency: "gbp",
     label: "Mega", // was "Pro" (renamed so PRO only means the subscription)
-    description: "Serious sessions across Make a Track & Messenger.",
+    description: "Serious sessions in Make a Track.",
     bestValue: true,
   },
 ] as const;

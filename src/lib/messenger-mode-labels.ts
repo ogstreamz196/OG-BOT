@@ -1,5 +1,6 @@
 /**
- * The messenger's two sides and which one a visit opens on. The address decides, nothing is saved: the ASK tab
+ * ogbot.co.uk's own chat page. Not OG BOT Messenger, the Boss's main app at offline.ogbot.co.uk (see CLAUDE.md).
+ * The page's two sides and which one a visit opens on. The address decides, nothing is saved: the ASK tab
  * (plain /messenger) opens the 0G F0RUM (the Boss, 2026-12-29), and `?private=1` is Ask OG B0T, one to one.
  */
 export type MessengerMode = "loner" | "community";
