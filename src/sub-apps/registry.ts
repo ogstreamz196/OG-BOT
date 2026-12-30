@@ -12,7 +12,7 @@
 // header, menus and extras are swapped for the app's own, and the app's feature switches apply.
 // ogbot.co.uk itself never changes.
 
-export type SubAppId = "roast-tracks" | "og-signals" | "og-music" | "og-forum";
+export type SubAppId = "roast-tracks" | "og-signals" | "og-music" | "og-forum" | "battle-zone";
 
 /** A bottom tab (the icon is a key SubAppShell knows). */
 export type SubAppTab = {
@@ -93,6 +93,13 @@ export type SubApp = {
      * the same birthday check as the site. Google Play bans profanity: not for its store listing as it is.
      */
     sitePersona?: boolean;
+    /** Nothing opens until the account says 18 or over (AdultsGate); the server checks it again. */
+    adultsOnly?: boolean;
+    /**
+     * Music about the player themselves and nobody else (Battle Zone): their own name, clean words, private,
+     * paid with the O.G CA$H they already have. No community shelf, no beats, no top-up.
+     */
+    ownTracks?: boolean;
   };
   /**
    * RevenueCat public SDK keys for this app's own store listings (they ship inside the app; not
@@ -370,12 +377,94 @@ export const OG_FORUM: SubApp = {
 };
 
 /**
+ * Battle Zone (the Boss, 2026-12-29): you against OG B0T, clean, in its own room (battle-zone.server.ts), apart from the
+ * 0G F0RUM. Built to Google Play's rules: adults only, rules agreed first, every line checked before it shows, OG B0T
+ * the only target, nothing earned for an insult. He offers a diss track about the player, made in the music pages.
+ */
+export const BATTLE_ZONE: SubApp = {
+  id: "battle-zone",
+  name: "OG B0T Battle Zone",
+  shortName: "Battle Zone",
+  host: "battle.ogbot.co.uk",
+  appId: "og.bot.battlezone",
+  iosBundleId: "uk.co.ogbot.battlezone",
+  manifest: "/manifests/battle-zone.webmanifest",
+  accent: "#ef4444",
+  tagline: "You against a robot with an answer for everything",
+  nativeShell: true,
+  iosShell: false,
+  tabs: [
+    { to: "/battle-zone", label: "Battle", icon: "forum" },
+    { to: "/library", label: "My track", icon: "music" },
+    { to: "/profile", label: "Account", icon: "account" },
+  ],
+  landingCopy: {
+    title: "Out-talk the robot",
+    line: "Throw your best comeback at OG B0T and see what comes back. Clean, quick and daft.",
+    points: [
+      {
+        icon: "mic",
+        title: "Comebacks, not abuse",
+        text: "OG B0T is the only target. No swearing, and nothing about who anyone is.",
+      },
+      {
+        icon: "shield",
+        title: "Checked before it shows",
+        text: "Every message is checked first. Report or block anything, right on the message.",
+      },
+      {
+        icon: "share",
+        title: "Your own diss track",
+        text: "Tell him about yourself and he'll turn it into a song about you, if you ask him to.",
+      },
+    ],
+    note: "For adults aged 18 and over. OG B0T is an AI.",
+  },
+  art: "music",
+  landing: "/welcome",
+  home: "/battle-zone",
+  pages: [
+    "/welcome",
+    "/battle-zone",
+    "/library",
+    "/library/",
+    "/profile",
+    "/settings",
+    "/change-password",
+    "/purchase-history",
+    "/terms",
+    "/policy",
+    "/delete-account",
+    "/auth",
+    "/auth/",
+    "/login",
+    "/signin",
+    "/sign-in-return",
+    "/reset-password",
+  ],
+  features: {
+    noNasheed: true,
+    pgStyle: "insults",
+    miniPlayer: true,
+    adultsOnly: true,
+    ownTracks: true,
+  },
+  revenuecat: { android: "", ios: "" },
+};
+
+/**
  * Whether music.ogbot.co.uk is connected (Lovable domain + Cloudflare record). Until then the main site
  * keeps its music hub and sends no one there; set true once https://music.ogbot.co.uk/welcome answers 200.
  */
 export const MUSIC_APP_LIVE = true;
 
-export const SUB_APPS: readonly SubApp[] = [ROAST_TRACKS, OG_SIGNALS, OG_MUSIC, OG_FORUM];
+export const SUB_APPS: readonly SubApp[] = [
+  ROAST_TRACKS,
+  OG_SIGNALS,
+  OG_MUSIC,
+  OG_FORUM,
+  BATTLE_ZONE,
+];
 
 export function subAppById(id: string | null | undefined): SubApp | null {
   return SUB_APPS.find((a) => a.id === id) ?? null;

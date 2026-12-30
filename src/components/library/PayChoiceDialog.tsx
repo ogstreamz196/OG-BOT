@@ -14,6 +14,7 @@ export function PayChoiceDialog({
   cardPriceLabel = "£0.99",
   nasheed = false,
   balance,
+  topUp = true,
   cardAvailable,
   busy,
   onCoins,
@@ -28,6 +29,8 @@ export function PayChoiceDialog({
   /** Nasheed: pure-vocal isolation, priced double. */
   nasheed?: boolean;
   balance: number;
+  /** false: no link to the store (Battle Zone doesn't sell O.G CA$H). */
+  topUp?: boolean;
   /** Card checkout (website only; app stores require their own billing). */
   cardAvailable: boolean;
   busy: "coins" | "card" | null;
@@ -75,7 +78,7 @@ export function PayChoiceDialog({
               </span>
             </span>
           </button>
-          {!enough ? (
+          {!enough && topUp ? (
             <Link
               to="/store"
               className="-mt-1 text-center text-xs font-bold text-amber-300 underline underline-offset-4"

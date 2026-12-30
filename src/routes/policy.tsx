@@ -128,6 +128,15 @@ function PolicyPage() {
               and they all go when your account is deleted.
             </p>
             <p>
+              <strong className="text-foreground">Battle Zone:</strong> the name you play under,
+              when you agreed to the rules, whether OG B0T may cuss you back, the messages you post
+              (other players can see these for 7 days) and short notes about what you tell him about
+              yourself, which he uses for jokes and for a track about you if you ask for one. You
+              can see and delete those notes in Battle Zone at any time. Our AI providers check each
+              message before it shows. Reports keep a copy of the reported message so we can deal
+              with it. The rest is deleted with your account.
+            </p>
+            <p>
               <strong className="text-foreground">OG B0T&apos;s memory:</strong> short notes OG B0T
               keeps from your private chats so it remembers you (for example the team you support or
               your rap name). It never keeps health, religion, sexuality, political views,

@@ -122,6 +122,33 @@ function TermsPage() {
           </p>
         </Section>
 
+        <Section title="Battle Zone rules">
+          <p>
+            Battle Zone is for adults aged 18 and over. You trade clean comebacks with OG B0T, who
+            is an AI, and you must agree to these rules before you can post. Objectionable content
+            means anything on this list, and none of it is allowed:
+          </p>
+          <ul className="list-disc space-y-1 pl-5">
+            <li>swearing, slurs or sexual content</li>
+            <li>
+              insults or claims about race, religion, nationality, disability, health, age, gender,
+              sexuality or looks
+            </li>
+            <li>bullying or aiming at another player, or at anyone who isn't OG B0T</li>
+            <li>threats, encouraging self-harm, or anything illegal</li>
+            <li>phone numbers, addresses, links or anyone's private details</li>
+            <li>spam, or trying to get round the checks</li>
+          </ul>
+          <p>
+            Every message, OG B0T's included, is checked before it shows. He only cusses you back if
+            you switch that on, and you can switch it off at any time. You can report any message or
+            player, and block any player, from the message itself. We act on every report within 24
+            hours: we remove what breaks the rules and suspend or permanently ban the player behind
+            it. Tracks made in Battle Zone are about you, by your own choice, and only you can hear
+            them.
+          </p>
+        </Section>
+
         <Section title="6. Generated content disclaimer">
           <p>
             Songs, lyrics and replies are produced by automated systems and may be inaccurate or

@@ -151,6 +151,8 @@ import {
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { useSubApp } from "@/sub-apps/current";
+import { checkZoneTrack, zoneTrackAbout } from "@/lib/battle-zone.functions";
+import { trackStory } from "@/lib/battle-zone-rules";
 
 const MIN_TRACK_MINUTES = 3;
 /** How many of your own songs load at a time. */
@@ -255,11 +257,36 @@ function LibraryPage() {
     })();
   }, [user?.id]);
 
-  // Home "Create now" thumbnail lands here with #create — open the wizard.
+  // Battle Zone's music is about the player only: every new track starts from their own name and notes.
+  const ownTracks = !!subApp?.features.ownTracks;
+  const aboutMe = useServerFn(zoneTrackAbout);
+  const checkOwnTrack = useServerFn(checkZoneTrack);
+  const openWizard = useCallback(async () => {
+    if (ownTracks) {
+      try {
+        const me = await aboutMe();
+        setWizardDraft({
+          ...EMPTY_DRAFT,
+          subjectName: me.name,
+          description: trackStory(me.name, me.facts),
+          isPublic: false,
+          foulIntensity: 0,
+        });
+      } catch (e) {
+        toast.error((e as Error).message || "Couldn't load your notes. Try again.");
+        void navigate({ to: subApp!.home });
+        return;
+      }
+    }
+    setWizardOpen(true);
+  }, [ownTracks, aboutMe, setWizardDraft, navigate, subApp]);
+
+  // Home "Create now" thumbnail (and Battle Zone's offer) lands here with #create — open the wizard.
   useEffect(() => {
     if (typeof window === "undefined" || window.location.hash !== "#create") return;
-    setWizardOpen(true);
+    void openWizard();
     window.history.replaceState(null, "", window.location.pathname + window.location.search);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, on arrival
   }, []);
 
   /**
@@ -1119,8 +1146,7 @@ function LibraryPage() {
     const id = peekFullTrackPlay();
     if (!id || !playlist) return;
     const row = (library.data ?? []).find((s) => s.id === id) as
-      | (Song & { unlocked?: boolean | null })
-      | undefined;
+      (Song & { unlocked?: boolean | null }) | undefined;
     if (!row || !row.unlocked) {
       const t = window.setTimeout(() => void library.refetch(), 1500);
       return () => window.clearTimeout(t);
@@ -1252,7 +1278,7 @@ function LibraryPage() {
   // query reloads every page, so it is not polled.
   const community = useInfiniteQuery({
     queryKey: ["library-community", user?.id, explicitSongs],
-    enabled: !!user,
+    enabled: !!user && !ownTracks,
     initialPageParam: 0,
     queryFn: ({ pageParam }) => fetchCommunityPage(pageParam as number),
     getNextPageParam: (lastPage, allPages) =>
@@ -1449,11 +1475,23 @@ function LibraryPage() {
   const [cardSecret, setCardSecret] = useState<string | null>(null);
   const cardSongRef = useRef<string | null>(null);
   const coinCost = settings?.coins_per_full_unlock ?? 5;
-  const cardAvailable = cardCheckoutAvailable();
+  const cardAvailable = cardCheckoutAvailable() && !ownTracks;
   // Nasheed costs double (pure-vocal isolation runs the music engine twice).
   const payNasheed = !!payChoice && (payChoice.v.isNasheed || isNasheedStyle(payChoice.v.style));
 
-  function startFromWizard(v: WizardResult, draft: WizardDraft) {
+  async function startFromWizard(v: WizardResult, draft: WizardDraft) {
+    if (ownTracks) {
+      const words = [v.title, v.description].filter(Boolean).join("\n");
+      const r = await checkOwnTrack({ data: { subjectName: v.subjectName ?? "", words } }).catch(
+        () => ({ ok: false as const, message: "Couldn't check your track. Try again." }),
+      );
+      if (!r.ok) {
+        toast.error(r.message);
+        setWizardDraft(draft);
+        setWizardOpen(true);
+        return;
+      }
+    }
     setPayChoice({ v, draft });
   }
 
@@ -1730,7 +1768,7 @@ function LibraryPage() {
               <span aria-hidden="true" className="hazard-base" />
               <button
                 type="button"
-                onClick={() => setWizardOpen(true)}
+                onClick={() => void openWizard()}
                 disabled={pipelineActive}
                 aria-label="Create now — start a new track"
                 style={{
@@ -1802,7 +1840,7 @@ function LibraryPage() {
       )}
 
       {/* Beat library — save instrumentals, remix new vocals over them */}
-      {!pipelineActive && (
+      {!pipelineActive && !ownTracks && (
         <BeatLibrary
           userId={user?.id}
           onRemix={(beat: SavedBeat) => {
@@ -1838,6 +1876,7 @@ function LibraryPage() {
         cardPriceLabel={trackCardLabel(payNasheed)}
         nasheed={payNasheed}
         balance={balance}
+        topUp={!ownTracks}
         cardAvailable={cardAvailable}
         busy={payBusy}
         onCoins={() => {
@@ -2043,7 +2082,9 @@ function LibraryPage() {
               <span className="truncate">Music Library</span>
             </h2>
             <p className="mt-0.5 truncate text-xs text-muted-foreground">
-              Your tapes and community sounds
+              {ownTracks
+                ? "Your tracks, only you can hear them"
+                : "Your tapes and community sounds"}
             </p>
           </div>
 
@@ -2097,7 +2138,10 @@ function LibraryPage() {
             )
           }
         >
-          <TabsList className="mb-4 grid h-auto w-full grid-cols-2 gap-1.5 rounded-2xl border border-border/60 bg-surface p-1.5 shadow-card">
+          <TabsList
+            hidden={ownTracks}
+            className="mb-4 grid h-auto w-full grid-cols-2 gap-1.5 [&[hidden]]:hidden rounded-2xl border border-border/60 bg-surface p-1.5 shadow-card"
+          >
             <TabsTrigger
               value="yours"
               className="group flex min-w-0 items-center justify-center gap-1.5 rounded-xl border border-transparent bg-white/[0.04] px-1.5 py-3 text-[13px] font-black tracking-tight text-muted-foreground shadow-none transition-all hover:bg-white/[0.08] hover:text-foreground data-[state=active]:border-primary/50 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-glow"
@@ -2223,7 +2267,7 @@ function LibraryPage() {
                 {activeJobs.length === 0 && (
                   <Button
                     type="button"
-                    onClick={() => setWizardOpen(true)}
+                    onClick={() => void openWizard()}
                     disabled={pipelineActive}
                     className="mt-5 h-12 gap-2 rounded-2xl bg-gradient-brand px-6 text-sm font-black uppercase tracking-[0.16em] text-primary-foreground"
                   >
@@ -2373,7 +2417,7 @@ function LibraryPage() {
                 </p>
                 <Button
                   type="button"
-                  onClick={() => setWizardOpen(true)}
+                  onClick={() => void openWizard()}
                   disabled={pipelineActive}
                   className="mt-5 h-12 gap-2 rounded-2xl bg-gradient-brand px-6 text-sm font-black uppercase tracking-[0.16em] text-primary-foreground"
                 >

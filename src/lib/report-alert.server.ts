@@ -29,6 +29,9 @@ async function deliver(supabaseAdmin: Admin, text: string) {
   return false;
 }
 
+/** One try, no queue: Battle Zone keeps its own (chaseZoneReports). True when someone got it. */
+export const tellStaffNow = deliver;
+
 const LEASE_MS = 30 * 60_000;
 
 /**

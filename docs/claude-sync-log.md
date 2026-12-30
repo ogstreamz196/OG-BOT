@@ -5,6 +5,8 @@ add to it before merging. See `CLAUDE.md` for the routine.
 
 ## In progress
 
+- Boss's Claude (GPD4) · `claude/battle-zone-app` · BATTLE-1: OG B0T Battle Zone, a clean adults-only room and Android app. Not to be merged until the Boss says what goes live. Touches the sub app registry and shell, music page and create form, `use-age`, terms and privacy, and new `battle-zone*` files.
+
 - Codex · codex/messenger-bots · embedded Messenger styling for the authenticated bots page. No bot behaviour changes.
 
 <!-- One line per open task: who · branch · what · files it touches -->

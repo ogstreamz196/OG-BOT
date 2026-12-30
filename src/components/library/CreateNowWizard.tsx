@@ -126,14 +126,7 @@ const TOTAL_STEPS = 3;
 
 /** What each step shows. OG B0T keeps its three steps. */
 type WizardSection =
-  | "who"
-  | "styles"
-  | "voice"
-  | "language"
-  | "rating"
-  | "length"
-  | "beat"
-  | "recipe";
+  "who" | "styles" | "voice" | "language" | "rating" | "length" | "beat" | "recipe";
 export const MAIN_STEPS: WizardSection[][] = [
   ["who"],
   ["styles", "voice"],
@@ -223,7 +216,11 @@ export function CreateNowWizard({
   const layout = subApp ? SUB_APP_STEPS : MAIN_STEPS;
   const totalSteps = layout.length;
   const has = (section: WizardSection) => (layout[step - 1] ?? []).includes(section);
-  const styleList = subAppStyles(subApp, STYLES);
+  // Battle Zone: a track about the player only, by their own name, never on the public player (registry.ts).
+  const ownTracks = !!subApp?.features.ownTracks;
+  const styleList = subAppStyles(subApp, STYLES).filter(
+    (s) => !ownTracks || isVip || isFreeStyle(s),
+  );
   const pgStyle = subApp?.features.pgStyle;
   const { intensity: savedIntensity } = useFoulIntensity();
   const setFoulIntensity = useSetFoulIntensity();
@@ -232,7 +229,7 @@ export function CreateNowWizard({
   const ratingSaving = !guestMode && setFoulIntensity.isPending;
   const [intensityLocal, setIntensityLocal] = useState<number | null>(null);
   const age = useAge();
-  const hideExplicit = !anySubApp && age.phone;
+  const hideExplicit = ownTracks || (!anySubApp && age.phone);
   const intensity = age.explicitSongs ? (intensityLocal ?? (guestMode ? 0 : savedIntensity)) : 0;
   // The 18+ button always mirrors the slider so they can never disagree.
   const foulMouth = intensity > 0;
@@ -297,7 +294,7 @@ export function CreateNowWizard({
     setBeatPath(d.beatPath ?? "");
     setBeatName(d.beatName ?? "");
     setTargetMinutes(d.targetMinutes || 3);
-    setIsPublic(d.isPublic ?? true);
+    setIsPublic(ownTracks ? false : (d.isPublic ?? true));
     setIntensityLocal(typeof d.foulIntensity === "number" ? d.foulIntensity : null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
@@ -531,7 +528,9 @@ export function CreateNowWizard({
             />
           </div>
           <DialogTitle className="font-display text-2xl font-black leading-tight sm:text-3xl">
-            {subApp ? (
+            {ownTracks && step === 1 ? (
+              "This one's about you"
+            ) : subApp ? (
               SUB_APP_HEADS[step - 1]?.title
             ) : (
               <>
@@ -542,7 +541,11 @@ export function CreateNowWizard({
             )}
           </DialogTitle>
           <DialogDescription className="text-sm">
-            {subApp ? (
+            {ownTracks && step === 1 ? (
+              "What you've told OG B0T. Change or remove anything before it goes in."
+            ) : ownTracks && step === 4 ? (
+              "Insults with no swearing, and how long it runs."
+            ) : subApp ? (
               SUB_APP_HEADS[step - 1]?.text
             ) : (
               <>
@@ -569,13 +572,14 @@ export function CreateNowWizard({
                     htmlFor="wiz-subject"
                     className="text-xs font-semibold uppercase tracking-wider text-muted-foreground"
                   >
-                    Their name
+                    {ownTracks ? "Your name" : "Their name"}
                   </Label>
                   <Input
                     id="wiz-subject"
                     autoFocus
                     value={subjectName}
                     maxLength={60}
+                    readOnly={ownTracks}
                     onChange={(e) => setSubjectName(e.target.value)}
                     onKeyDown={(e) => e.key === "Enter" && next()}
                     placeholder="e.g. Aaliyah, the crew, or yourself"
@@ -679,28 +683,30 @@ export function CreateNowWizard({
                       })}
                     </div>
                     {isNasheed ? <NasheedNotice /> : null}
-                    <button
-                      type="button"
-                      onClick={() => setShowAllStyles((v) => !v)}
-                      aria-expanded={showAllStyles}
-                      className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border-2 border-dashed border-primary/50 bg-primary/10 px-4 text-sm font-black uppercase tracking-wide text-primary transition hover:border-primary hover:bg-primary/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-                    >
-                      {showAllStyles ? (
-                        <>
-                          <ChevronUp className="h-4 w-4" />
-                          Show fewer styles
-                        </>
-                      ) : (
-                        <>
-                          <Music4 className="h-4 w-4" />
-                          More styles
-                          <span className="rounded-full bg-primary/25 px-2 py-0.5 text-xs font-black tabular-nums">
-                            +{styleList.length - 12}
-                          </span>
-                          <ChevronDown className="h-4 w-4" />
-                        </>
-                      )}
-                    </button>
+                    {styleList.length > 12 && (
+                      <button
+                        type="button"
+                        onClick={() => setShowAllStyles((v) => !v)}
+                        aria-expanded={showAllStyles}
+                        className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border-2 border-dashed border-primary/50 bg-primary/10 px-4 text-sm font-black uppercase tracking-wide text-primary transition hover:border-primary hover:bg-primary/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                      >
+                        {showAllStyles ? (
+                          <>
+                            <ChevronUp className="h-4 w-4" />
+                            Show fewer styles
+                          </>
+                        ) : (
+                          <>
+                            <Music4 className="h-4 w-4" />
+                            More styles
+                            <span className="rounded-full bg-primary/25 px-2 py-0.5 text-xs font-black tabular-nums">
+                              +{styleList.length - 12}
+                            </span>
+                            <ChevronDown className="h-4 w-4" />
+                          </>
+                        )}
+                      </button>
+                    )}
                   </>
                 )}
 
@@ -1122,6 +1128,7 @@ export function CreateNowWizard({
                 type="button"
                 variant="outline"
                 aria-pressed={isPublic}
+                disabled={ownTracks}
                 aria-label={
                   isPublic
                     ? "Global player. Tap to make private"
@@ -1138,7 +1145,7 @@ export function CreateNowWizard({
                   {isPublic ? "Global" : "Private"}
                 </span>
                 <span className="text-[0.7rem] font-semibold normal-case text-muted-foreground">
-                  Tap to change
+                  {ownTracks ? "Only you" : "Tap to change"}
                 </span>
               </Button>
             </div>

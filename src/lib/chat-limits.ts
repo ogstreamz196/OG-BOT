@@ -8,6 +8,8 @@ export const CHAT_LIMITS = {
   ask: { minute: 15, day: 400 },
   /** 0G F0RUM lines. */
   forum: { minute: 12, day: 500 },
+  /** Battle Zone lines: each one is three free AI calls. */
+  zone: { minute: 8, day: 200 },
   /** Voice notes turned into text (paid AI). */
   voice: { minute: 6, day: 100 },
 } as const;

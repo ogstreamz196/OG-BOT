@@ -78,12 +78,14 @@ export function useAge() {
   const [local, setLocal] = useState<AgeBand | null>(null);
   const [phone, setPhone] = useState(true);
   const [mainApp, setMainApp] = useState(true);
+  const [cleanSongs, setCleanSongs] = useState(true);
   const [ready, setReady] = useState(false);
   useEffect(() => {
     const read = () => setLocal(guestBand());
     read();
     setPhone(cleanOnlyApp());
     setMainApp(!currentSubApp());
+    setCleanSongs(!!currentSubApp()?.features.ownTracks);
     setReady(true);
     window.addEventListener(CHANGED, read);
     return () => window.removeEventListener(CHANGED, read);
@@ -100,8 +102,8 @@ export function useAge() {
     phone,
     /** Chat and the 0G F0RUM: 18+ on the website only. */
     savage: ready && savageAllowed(band, phone),
-    /** Songs: 18+ too, except in OG BOT's own phone app (Di55 TRACKZ and Roast Tracks are rated for it). */
-    explicitSongs: ready && savageAllowed(band, phone && mainApp),
+    /** Songs: 18+ too, except in OG BOT's own phone app (Di55 TRACKZ and Roast Tracks are rated for it) and Battle Zone. */
+    explicitSongs: ready && savageAllowed(band, (phone && mainApp) || cleanSongs),
   };
 }
 

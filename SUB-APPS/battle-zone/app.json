@@ -1,0 +1,16 @@
+{
+  "id": "battle-zone",
+  "name": "OG B0T Battle Zone",
+  "shortName": "Battle Zone",
+  "appId": "og.bot.battlezone",
+  "iosBundleId": "uk.co.ogbot.battlezone",
+  "host": "battle.ogbot.co.uk",
+  "startUrl": "https://ogbot.co.uk/battle-zone",
+  "userAgentTag": "OGSubApp/battle-zone",
+  "accent": "#ef4444",
+  "nativeShell": true,
+  "manifest": "/manifests/battle-zone.webmanifest",
+  "version": "1.0.0",
+  "iosShell": false,
+  "versionCode": 1
+}

@@ -12,7 +12,14 @@ import { cn } from "@/lib/utils";
  *   straight to /buy-coins (44px tap target).
  * - sm+: shows the "O.G CA$H" label too.
  */
-export function CoinBalance({ className }: { className?: string }) {
+export function CoinBalance({
+  className,
+  topUp = true,
+}: {
+  className?: string;
+  /** false: only the number, for an app that doesn't sell any (Battle Zone). */
+  topUp?: boolean;
+}) {
   const { data, isLoading } = useProfile();
   const raw = data?.coin_balance ?? 0;
 
@@ -44,6 +51,20 @@ export function CoinBalance({ className }: { className?: string }) {
     maximumFractionDigits: 1,
   }).format(raw);
   const full = new Intl.NumberFormat("en").format(raw);
+
+  if (!topUp)
+    return (
+      <span
+        aria-label={`O.G CA$H balance: ${balance}`}
+        className={cn(
+          "inline-flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-full border-2 border-coin/40 bg-coin/10 px-3 py-1 text-sm font-black tabular-nums text-coin",
+          className,
+        )}
+      >
+        <Coins aria-hidden className="h-4 w-4" />
+        {compact}
+      </span>
+    );
 
   return (
     <Link

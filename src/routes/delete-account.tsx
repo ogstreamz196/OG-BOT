@@ -26,7 +26,8 @@ function DeleteAccountPage() {
     <main className="mx-auto max-w-2xl px-5 py-12 text-foreground">
       <h1 className="font-display text-3xl font-bold">Delete your OG B0T account</h1>
       <p className="mt-2 text-sm text-muted-foreground">
-        App: OG B0T (og.bot) — developer: OG Studio
+        App: OG B0T (og.bot) — developer: OG Studio. Also covers our other apps that use the same
+        account, including OG B0T Battle Zone (og.bot.battlezone).
       </p>
       <h2 className="mt-8 text-xl font-semibold">In the app or on the website</h2>
       <ol className="mt-3 list-decimal space-y-1 pl-5 text-sm">
@@ -53,14 +54,14 @@ function DeleteAccountPage() {
       </p>
       <h2 className="mt-8 text-xl font-semibold">What is deleted</h2>
       <p className="mt-2 text-sm">
-        Your profile, sign-in details, songs, lyrics, messages, O.G CA$H balance, referrals and settings
-        are deleted immediately.
+        Your profile, sign-in details, songs, lyrics, messages, Battle Zone name and notes, O.G CA$H
+        balance, referrals and settings are deleted immediately.
       </p>
       <h2 className="mt-8 text-xl font-semibold">What is kept</h2>
       <p className="mt-2 text-sm">
         Payment and refund records are kept for up to 6 years where required by UK tax and
-        accounting law, then deleted. Unused O.G CA$H and active subscriptions are forfeited — cancel
-        Google Play subscriptions in the Play Store first.
+        accounting law, then deleted. Unused O.G CA$H and active subscriptions are forfeited —
+        cancel Google Play subscriptions in the Play Store first.
       </p>
     </main>
   );

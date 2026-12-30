@@ -5,6 +5,7 @@ import { Link, useRouterState } from "@tanstack/react-router";
 import {
   Bot,
   Coins,
+  Flag,
   Globe2,
   LayoutDashboard,
   LineChart,
@@ -55,6 +56,13 @@ export const BOSS_AREAS = [
     desc: "Controls, results, reports, backtests and the bots that post them",
     icon: LineChart,
     group: "bot",
+  },
+  {
+    to: "/admin/battle-zone",
+    label: "Battle Zone reports",
+    desc: "Messages and players people reported, waiting for an answer",
+    icon: Flag,
+    group: "check",
   },
   {
     to: "/admin/system",

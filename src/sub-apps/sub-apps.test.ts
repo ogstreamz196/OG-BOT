@@ -214,3 +214,41 @@ describe("0G F0RUM and Ask OG B0T (the Boss, 2026-12-28)", () => {
     for (const a of SUB_APPS) expect(a.name.length).toBeLessThanOrEqual(30);
   });
 });
+
+describe("Battle Zone (Google Play, 2026-12-30)", () => {
+  it("is adults only, clean, about the player only, with nothing leading to the rest of OG B0T", async () => {
+    const { BATTLE_ZONE } = await import("./registry");
+    expect(detectSubApp({ hostname: "ogbot.co.uk", userAgent: "x OGSubApp/battle-zone" })).toBe(
+      BATTLE_ZONE,
+    );
+    expect(BATTLE_ZONE.features).toMatchObject({
+      adultsOnly: true,
+      ownTracks: true,
+      pgStyle: "insults",
+    });
+    expect(BATTLE_ZONE.features.sitePersona).toBeFalsy();
+    for (const p of [
+      "/battle-zone",
+      "/library",
+      "/library/abc",
+      "/terms",
+      "/policy",
+      "/delete-account",
+    ])
+      expect(subAppAllows(BATTLE_ZONE, p)).toBe(true);
+    for (const p of ["/", "/messenger", "/community", "/buy-coins", "/store", "/signals", "/admin"])
+      expect(subAppAllows(BATTLE_ZONE, p)).toBe(false);
+  });
+
+  it("sells nothing inside the app and asks for the internet only", () => {
+    const dir = `${process.cwd()}/SUB-APPS/battle-zone`;
+    const read = (f: string) => readFileSync(`${dir}/${f}`, "utf8");
+    expect(read("package.json")).not.toContain("purchases");
+    expect(
+      read("android/app/src/main/AndroidManifest.xml").match(/<uses-permission/g),
+    ).toHaveLength(1);
+    expect(read("android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml")).toContain(
+      "<monochrome",
+    );
+  });
+});

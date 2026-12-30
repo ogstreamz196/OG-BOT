@@ -52,7 +52,9 @@ export function useSubAppHead(app: SubApp) {
           ? "signals"
           : app.id === "og-forum"
             ? "forum"
-            : null;
+            : app.id === "battle-zone"
+              ? "battle-zone"
+              : null;
     const iconLinks = iconFolder
       ? (["icon", "apple-touch-icon"] as const).flatMap((rel) => {
           const link = document.querySelector(`link[rel="${rel}"]`);
@@ -118,7 +120,7 @@ export function SubAppShell({ app, children }: { app: SubApp; children: ReactNod
               </Link>
             ) : null}
             {app.id === "og-signals" ? <ConnectCodeChip /> : null}
-            <CoinBalance />
+            <CoinBalance topUp={!app.features.ownTracks} />
             <button
               type="button"
               onClick={() => void signOut()}

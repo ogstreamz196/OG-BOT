@@ -3,6 +3,7 @@ import { Globe, Lock, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Switch } from "@/components/ui/switch";
+import { useSubApp } from "@/sub-apps/current";
 
 type Props = {
   songId: string;
@@ -17,6 +18,7 @@ type Props = {
 export function PublishToggle({ songId, isPublic, onChanged }: Props) {
   const [value, setValue] = useState(isPublic);
   const [saving, setSaving] = useState(false);
+  const ownOnly = !!useSubApp()?.features.ownTracks;
 
   async function update(next: boolean) {
     setValue(next);
@@ -36,6 +38,9 @@ export function PublishToggle({ songId, isPublic, onChanged }: Props) {
       setSaving(false);
     }
   }
+
+  // Battle Zone's tracks stay private (registry.ts, ownTracks).
+  if (ownOnly) return null;
 
   return (
     <label

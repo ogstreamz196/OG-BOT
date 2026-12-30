@@ -1,0 +1,20 @@
+{
+  "name": "og-bot-battle-zone",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Battle Zone: the Android app. Uses the repo root node_modules (run npm install at the top of OG-BOT).",
+  "scripts": {
+    "sync": "cap sync",
+    "open:android": "cap open android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^8.5.2",
+    "@capacitor/app": "^8",
+    "@capacitor/core": "^8.5.2",
+    "@capacitor/filesystem": "^8",
+    "@capacitor/share": "^8"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^8.5.2"
+  }
+}

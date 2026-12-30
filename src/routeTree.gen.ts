@@ -39,6 +39,7 @@ import { Route as WelcomeRouteImport } from './routes/welcome'
 import { Route as Char91DotmcpChar93ListToolsRouteImport } from './routes/[.mcp]/list-tools'
 import { Route as Char91DotwellKnownChar93OauthProtectedResourceRouteImport } from './routes/[.well-known]/oauth-protected-resource'
 import { Route as AuthenticatedIndexRouteImport } from './routes/_authenticated/index'
+import { Route as AuthenticatedBattleZoneRouteImport } from './routes/_authenticated/battle-zone'
 import { Route as AuthenticatedBotsRouteImport } from './routes/_authenticated/bots'
 import { Route as AuthenticatedChangePasswordRouteImport } from './routes/_authenticated/change-password'
 import { Route as AuthenticatedCommunityRouteImport } from './routes/_authenticated/community'
@@ -67,6 +68,7 @@ import { Route as Char91DotmcpChar93InvokeToolToolRouteImport } from './routes/[
 import { Route as AuthenticatedAdminIndexRouteImport } from './routes/_authenticated/admin.index'
 import { Route as AuthenticatedAdminApiKeysRouteImport } from './routes/_authenticated/admin.api-keys'
 import { Route as AuthenticatedAdminAuditRouteImport } from './routes/_authenticated/admin.audit'
+import { Route as AuthenticatedAdminBattleZoneRouteImport } from './routes/_authenticated/admin.battle-zone'
 import { Route as AuthenticatedAdminBotRouteImport } from './routes/_authenticated/admin.bot'
 import { Route as AuthenticatedAdminCoinAuditRouteImport } from './routes/_authenticated/admin.coin-audit'
 import { Route as AuthenticatedAdminCoinsRouteImport } from './routes/_authenticated/admin.coins'
@@ -273,6 +275,11 @@ const AuthenticatedIndexRoute = AuthenticatedIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedBattleZoneRoute = AuthenticatedBattleZoneRouteImport.update({
+  id: '/battle-zone',
+  path: '/battle-zone',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedBotsRoute = AuthenticatedBotsRouteImport.update({
   id: '/bots',
   path: '/bots',
@@ -417,6 +424,12 @@ const AuthenticatedAdminAuditRoute = AuthenticatedAdminAuditRouteImport.update({
   path: '/admin/audit',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedAdminBattleZoneRoute =
+  AuthenticatedAdminBattleZoneRouteImport.update({
+    id: '/admin/battle-zone',
+    path: '/admin/battle-zone',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedAdminBotRoute = AuthenticatedAdminBotRouteImport.update({
   id: '/admin/bot',
   path: '/admin/bot',
@@ -779,6 +792,7 @@ export interface FileRoutesByFullPath {
   '/welcome': typeof WelcomeRoute
   '/.mcp/list-tools': typeof Char91DotmcpChar93ListToolsRoute
   '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
+  '/battle-zone': typeof AuthenticatedBattleZoneRoute
   '/bots': typeof AuthenticatedBotsRoute
   '/change-password': typeof AuthenticatedChangePasswordRoute
   '/community': typeof AuthenticatedCommunityRoute
@@ -806,6 +820,7 @@ export interface FileRoutesByFullPath {
   '/.mcp/invoke-tool/$tool': typeof Char91DotmcpChar93InvokeToolToolRoute
   '/admin/api-keys': typeof AuthenticatedAdminApiKeysRoute
   '/admin/audit': typeof AuthenticatedAdminAuditRoute
+  '/admin/battle-zone': typeof AuthenticatedAdminBattleZoneRoute
   '/admin/bot': typeof AuthenticatedAdminBotRoute
   '/admin/coin-audit': typeof AuthenticatedAdminCoinAuditRoute
   '/admin/coins': typeof AuthenticatedAdminCoinsRoute
@@ -896,6 +911,7 @@ export interface FileRoutesByTo {
   '/welcome': typeof WelcomeRoute
   '/.mcp/list-tools': typeof Char91DotmcpChar93ListToolsRoute
   '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
+  '/battle-zone': typeof AuthenticatedBattleZoneRoute
   '/bots': typeof AuthenticatedBotsRoute
   '/change-password': typeof AuthenticatedChangePasswordRoute
   '/community': typeof AuthenticatedCommunityRoute
@@ -924,6 +940,7 @@ export interface FileRoutesByTo {
   '/.mcp/invoke-tool/$tool': typeof Char91DotmcpChar93InvokeToolToolRoute
   '/admin/api-keys': typeof AuthenticatedAdminApiKeysRoute
   '/admin/audit': typeof AuthenticatedAdminAuditRoute
+  '/admin/battle-zone': typeof AuthenticatedAdminBattleZoneRoute
   '/admin/bot': typeof AuthenticatedAdminBotRoute
   '/admin/coin-audit': typeof AuthenticatedAdminCoinAuditRoute
   '/admin/coins': typeof AuthenticatedAdminCoinsRoute
@@ -1016,6 +1033,7 @@ export interface FileRoutesById {
   '/welcome': typeof WelcomeRoute
   '/.mcp/list-tools': typeof Char91DotmcpChar93ListToolsRoute
   '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
+  '/_authenticated/battle-zone': typeof AuthenticatedBattleZoneRoute
   '/_authenticated/bots': typeof AuthenticatedBotsRoute
   '/_authenticated/change-password': typeof AuthenticatedChangePasswordRoute
   '/_authenticated/community': typeof AuthenticatedCommunityRoute
@@ -1044,6 +1062,7 @@ export interface FileRoutesById {
   '/.mcp/invoke-tool/$tool': typeof Char91DotmcpChar93InvokeToolToolRoute
   '/_authenticated/admin/api-keys': typeof AuthenticatedAdminApiKeysRoute
   '/_authenticated/admin/audit': typeof AuthenticatedAdminAuditRoute
+  '/_authenticated/admin/battle-zone': typeof AuthenticatedAdminBattleZoneRoute
   '/_authenticated/admin/bot': typeof AuthenticatedAdminBotRoute
   '/_authenticated/admin/coin-audit': typeof AuthenticatedAdminCoinAuditRoute
   '/_authenticated/admin/coins': typeof AuthenticatedAdminCoinsRoute
@@ -1137,6 +1156,7 @@ export interface FileRouteTypes {
     | '/welcome'
     | '/.mcp/list-tools'
     | '/.well-known/oauth-protected-resource'
+    | '/battle-zone'
     | '/bots'
     | '/change-password'
     | '/community'
@@ -1164,6 +1184,7 @@ export interface FileRouteTypes {
     | '/.mcp/invoke-tool/$tool'
     | '/admin/api-keys'
     | '/admin/audit'
+    | '/admin/battle-zone'
     | '/admin/bot'
     | '/admin/coin-audit'
     | '/admin/coins'
@@ -1254,6 +1275,7 @@ export interface FileRouteTypes {
     | '/welcome'
     | '/.mcp/list-tools'
     | '/.well-known/oauth-protected-resource'
+    | '/battle-zone'
     | '/bots'
     | '/change-password'
     | '/community'
@@ -1282,6 +1304,7 @@ export interface FileRouteTypes {
     | '/.mcp/invoke-tool/$tool'
     | '/admin/api-keys'
     | '/admin/audit'
+    | '/admin/battle-zone'
     | '/admin/bot'
     | '/admin/coin-audit'
     | '/admin/coins'
@@ -1373,6 +1396,7 @@ export interface FileRouteTypes {
     | '/welcome'
     | '/.mcp/list-tools'
     | '/.well-known/oauth-protected-resource'
+    | '/_authenticated/battle-zone'
     | '/_authenticated/bots'
     | '/_authenticated/change-password'
     | '/_authenticated/community'
@@ -1401,6 +1425,7 @@ export interface FileRouteTypes {
     | '/.mcp/invoke-tool/$tool'
     | '/_authenticated/admin/api-keys'
     | '/_authenticated/admin/audit'
+    | '/_authenticated/admin/battle-zone'
     | '/_authenticated/admin/bot'
     | '/_authenticated/admin/coin-audit'
     | '/_authenticated/admin/coins'
@@ -1739,6 +1764,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedIndexRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/battle-zone': {
+      id: '/_authenticated/battle-zone'
+      path: '/battle-zone'
+      fullPath: '/battle-zone'
+      preLoaderRoute: typeof AuthenticatedBattleZoneRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/bots': {
       id: '/_authenticated/bots'
       path: '/bots'
@@ -1933,6 +1965,13 @@ declare module '@tanstack/react-router' {
       path: '/admin/audit'
       fullPath: '/admin/audit'
       preLoaderRoute: typeof AuthenticatedAdminAuditRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/admin/battle-zone': {
+      id: '/_authenticated/admin/battle-zone'
+      path: '/admin/battle-zone'
+      fullPath: '/admin/battle-zone'
+      preLoaderRoute: typeof AuthenticatedAdminBattleZoneRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/admin/bot': {
@@ -2382,6 +2421,7 @@ const AuthenticatedAdminUsersRouteWithChildren =
   )
 
 interface AuthenticatedRouteRouteChildren {
+  AuthenticatedBattleZoneRoute: typeof AuthenticatedBattleZoneRoute
   AuthenticatedBotsRoute: typeof AuthenticatedBotsRoute
   AuthenticatedChangePasswordRoute: typeof AuthenticatedChangePasswordRoute
   AuthenticatedCommunityRoute: typeof AuthenticatedCommunityRoute
@@ -2402,6 +2442,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedIndexRoute: typeof AuthenticatedIndexRoute
   AuthenticatedAdminApiKeysRoute: typeof AuthenticatedAdminApiKeysRoute
   AuthenticatedAdminAuditRoute: typeof AuthenticatedAdminAuditRoute
+  AuthenticatedAdminBattleZoneRoute: typeof AuthenticatedAdminBattleZoneRoute
   AuthenticatedAdminBotRoute: typeof AuthenticatedAdminBotRoute
   AuthenticatedAdminCoinAuditRoute: typeof AuthenticatedAdminCoinAuditRoute
   AuthenticatedAdminCoinsRoute: typeof AuthenticatedAdminCoinsRoute
@@ -2427,6 +2468,7 @@ interface AuthenticatedRouteRouteChildren {
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
+  AuthenticatedBattleZoneRoute: AuthenticatedBattleZoneRoute,
   AuthenticatedBotsRoute: AuthenticatedBotsRoute,
   AuthenticatedChangePasswordRoute: AuthenticatedChangePasswordRoute,
   AuthenticatedCommunityRoute: AuthenticatedCommunityRoute,
@@ -2447,6 +2489,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedIndexRoute: AuthenticatedIndexRoute,
   AuthenticatedAdminApiKeysRoute: AuthenticatedAdminApiKeysRoute,
   AuthenticatedAdminAuditRoute: AuthenticatedAdminAuditRoute,
+  AuthenticatedAdminBattleZoneRoute: AuthenticatedAdminBattleZoneRoute,
   AuthenticatedAdminBotRoute: AuthenticatedAdminBotRoute,
   AuthenticatedAdminCoinAuditRoute: AuthenticatedAdminCoinAuditRoute,
   AuthenticatedAdminCoinsRoute: AuthenticatedAdminCoinsRoute,

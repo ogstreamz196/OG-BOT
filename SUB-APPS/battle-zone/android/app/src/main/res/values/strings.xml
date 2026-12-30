@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Battle Zone</string>
+    <string name="title_activity_main">Battle Zone</string>
+    <string name="package_name">og.bot.battlezone</string>
+    <string name="custom_url_scheme">og.bot.battlezone</string>
+</resources>

@@ -35,3 +35,14 @@ it("the 0G F0RUM is locked the same way in both", () => {
     /GRANT[^;]*(INSERT|UPDATE|DELETE|ALL)[^;]*community_messages TO authenticated/,
   );
 });
+
+it("Battle Zone's tables are the same in both, and members' browsers can't touch them", () => {
+  const hub = read("supabase/hub/15_battle_zone.sql");
+  const live = read("SUB-APPS/battle-zone/database/live.sql");
+  expect(steps(live)).toBe(steps(hub));
+  expect(live).not.toMatch(/og_bot\./);
+  expect(live).not.toMatch(/create policy/i);
+  for (const t of ["zone_players", "zone_facts", "zone_lines", "zone_reports"])
+    expect(live).toContain(`alter table public.${t} enable row level security`);
+  expect(live).not.toMatch(/grant[^;]*to[^;]*(anon|authenticated)/i);
+});

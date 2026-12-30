@@ -9,6 +9,7 @@ import { hasMainShell, useSubApp } from "@/sub-apps/current";
 import { SubAppShell } from "@/sub-apps/SubAppShell";
 import { AgeDialog } from "@/components/age/AgeDialog";
 import { TooYoung } from "@/components/age/TooYoung";
+import { AdultsGate } from "@/components/age/AdultsGate";
 import { useAge } from "@/hooks/use-age";
 
 // Floating OG Bot widget removed site-wide. The full chat lives on /messenger.
@@ -56,7 +57,9 @@ export const Route = createFileRoute("/_authenticated")({
         <SubAppShell app={subApp}>
           <AgeDialog auto />
           <TrackReadyListener userId={user.id} />
-          <Outlet />
+          <AdultsGate on={!!subApp.features.adultsOnly}>
+            <Outlet />
+          </AdultsGate>
         </SubAppShell>
       );
     return (
