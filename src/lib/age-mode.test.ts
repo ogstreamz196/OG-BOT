@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
-import { ageOn, bandFromMeta, bandOf, cleanBirthday, recordFor, savageAllowed } from "./age-mode";
+import { bandFromMeta, bandOf, pickedRecord, savageAllowed } from "./age-mode";
 import { passDays, passUntil } from "./savage-pass";
 import { buySavagePass, passRef } from "./savage-pass.server";
 import { saveAge } from "./age.server";
@@ -10,24 +10,35 @@ import { adultMeta } from "../../supabase/functions/_shared/age";
 const now = new Date("2026-12-27T12:00:00Z");
 
 describe("the under-18 and 18+ versions", () => {
-  it("turns 18 on the birthday, not the day before", () => {
-    expect(ageOn({ y: 2008, m: 12, d: 27 }, now)).toBe(18);
-    expect(ageOn({ y: 2008, m: 12, d: 28 }, now)).toBe(17);
+  it("one tap decides, and an under-18 never moves up early", () => {
+    expect(pickedRecord(true, now)).toEqual({ adult: true });
+    const young = pickedRecord(false, new Date("2026-06-15T00:00:00Z"));
+    expect(young).toEqual({ m13: "2026-06", m18: "2031-07" });
+    expect(bandOf(young, new Date("2026-06-15T00:00:00Z"))).toBe("teen");
+    expect(bandOf(young, new Date("2031-06-30T00:00:00Z"))).toBe("teen"); // 13 that day: 18 by now
+    expect(bandOf(young, new Date("2031-07-01T00:00:00Z"))).toBe("adult");
+    expect(pickedRecord(false, now)).toHaveProperty("m18", "2032-01");
+    expect(JSON.stringify(young)).toMatch(/^\{"m13":"\d{4}-\d{2}","m18":"\d{4}-\d{2}"\}$/); // what the database takes
   });
-  it("refuses dates that don't exist, the future and nonsense", () => {
-    expect(cleanBirthday(2010, 2, 30, now)).toBeNull();
-    expect(cleanBirthday(2027, 1, 1, now)).toBeNull();
-    expect(cleanBirthday(1800, 1, 1, now)).toBeNull();
-    expect(cleanBirthday(NaN, 1, 1, now)).toBeNull();
+  it("answers from the old birthday screen still count", () => {
+    expect(bandOf({ m13: "2024-01", m18: "2029-01" }, now)).toBe("teen");
+    expect(bandOf({ m13: "2029-06", m18: "2034-06" }, now)).toBe("child");
   });
-  it("keeps no birthday and never moves anyone up early", () => {
-    const teen = recordFor({ y: 2010, m: 12, d: 5 }, now);
-    expect(teen).toEqual({ m13: "2024-01", m18: "2029-01" });
-    expect(bandOf(teen, now)).toBe("teen");
-    expect(bandOf(teen, new Date("2028-12-31T00:00:00Z"))).toBe("teen");
-    expect(bandOf(teen, new Date("2029-01-01T00:00:00Z"))).toBe("adult");
-    expect(bandOf(recordFor({ y: 2016, m: 5, d: 1 }, now), now)).toBe("child");
-    expect(recordFor({ y: 1990, m: 5, d: 1 }, now)).toEqual({ adult: true });
+  it("nothing asks for a date of birth any more", () => {
+    for (const f of [
+      "components/age/AgeDialog.tsx",
+      "components/age/VersionDialog.tsx",
+      "components/settings/PreferencesPanel.tsx",
+      "components/videos/MusicVideosPage.tsx",
+      "lib/age.functions.ts",
+      "routes/terms.tsx",
+    ])
+      expect(
+        readFileSync(`src/${f}`, "utf8").replace(
+          /Never a date of birth|never gives a date of birth/g,
+          "",
+        ),
+      ).not.toMatch(/birthday|date of birth|bday/i);
   });
   it("nobody asked, or a broken record, is never 18+", () => {
     for (const v of [null, undefined, {}, { og_age: "adult" }, { og_age: { adult: "yes" } }]) {
@@ -62,7 +73,7 @@ describe("the under-18 and 18+ versions", () => {
   });
   it("the server guards the shared room and never streams unchecked words to under-18s", () => {
     const room = readFileSync("src/lib/community.functions.ts", "utf8");
-    expect(room.match(/await adultsOnly\(/g)?.length).toBe(3);
+    expect(room.match(/await adultsOnly\(/g)?.length).toBe(5);
     expect(room.match(/await guestAdult\(data\.guestId, data\.pass\);/g)?.length).toBe(3);
     expect(readFileSync("src/lib/og-chat.server.ts", "utf8")).toContain(
       "if (!savage) onDelta = undefined",

@@ -104,10 +104,10 @@ export function PreferencesPanel() {
       hint="How OG B0T talks and how the app looks. Changes save as soon as you tap them."
       tone="orange"
     >
-      {age.ready && !age.band && (
-        <SettingRow label="Your birthday" hint="Sets which version of OG B0T you get.">
+      {age.ready && !age.band && !age.phone && (
+        <SettingRow label="18 or over?" hint="Sets which version of OG B0T you get.">
           <Button size="sm" className="min-h-11" onClick={askAge}>
-            Add it
+            Choose
           </Button>
         </SettingRow>
       )}

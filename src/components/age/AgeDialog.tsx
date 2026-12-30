@@ -1,6 +1,5 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
@@ -10,101 +9,50 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { supabase } from "@/integrations/supabase/client";
 import { AGE_CLOSED, AGE_LATER_KEY, ASK_AGE, saveGuestAge, useAge } from "@/hooks/use-age";
-import { cleanBirthday, type AgeRecord } from "@/lib/age-mode";
 import { setGuestAge, setMyAge } from "@/lib/age.functions";
 import { guestId } from "@/lib/guest-id";
 
-const FIELDS = [
-  { key: "d", label: "Day", max: 2, hint: "DD", auto: "bday-day" },
-  { key: "m", label: "Month", max: 2, hint: "MM", auto: "bday-month" },
-  { key: "y", label: "Year", max: 4, hint: "YYYY", auto: "bday-year" },
-] as const;
-
-/** Day, month and year. Saves the age group for whoever is here and forgets the date. */
-export function BirthdayForm({
-  onSaved,
-  onLater,
-  visitOnly = false,
-}: {
-  /** The visitor's group; null for a member (it's on their account). */
-  onSaved: (record: AgeRecord | null) => void;
-  onLater: () => void;
-  /** A visitor's under-18 answer is forgotten when they close the tab. */
-  visitOnly?: boolean;
-}) {
+/** Saves one tap, "18 or over" or "under 18", for whoever is here. Never a date of birth (the Boss, 2026-12-29). */
+export function useSaveAge(visitOnly = false) {
   const { guest } = useAge();
   const save = useServerFn(setMyAge);
   const saveGuest = useServerFn(setGuestAge);
   const [busy, setBusy] = useState(false);
-  const [v, setV] = useState({ d: "", m: "", y: "" });
-
-  async function submit(e: FormEvent) {
-    e.preventDefault();
-    const b = cleanBirthday(Number(v.y), Number(v.m), Number(v.d));
-    if (!b) return void toast.error("That date doesn't look right.");
+  /** True once it's saved. A visitor's under-18 answer with visitOnly is forgotten when they close the tab. */
+  async function pick(adult: boolean): Promise<boolean> {
+    if (busy) return false;
     setBusy(true);
     try {
       if (guest) {
         const id = guestId();
-        const { record, pass } = await saveGuest({ data: { ...b, guestId: id } });
+        const { record, pass } = await saveGuest({ data: { adult, guestId: id } });
         saveGuestAge(record, pass, id, visitOnly);
-        onSaved(record);
       } else {
-        const { result } = await save({ data: b });
+        const { result } = await save({ data: { adult } });
         await supabase.auth.refreshSession();
-        if (result === "locked")
-          toast.message("Your date of birth is already set. Message us if it's wrong.");
-        onSaved(null);
+        if (result === "locked") toast.message("You've already told us. Message us if it's wrong.");
       }
+      return true;
     } catch (err) {
       toast.error((err as Error).message || "Couldn't save that. Try again.");
+      return false;
     } finally {
       setBusy(false);
     }
   }
-
-  return (
-    <form onSubmit={submit} className="space-y-4">
-      <div className="grid grid-cols-3 gap-3">
-        {FIELDS.map((f) => (
-          <div key={f.key} className="space-y-1.5">
-            <Label htmlFor={`og-dob-${f.key}`}>{f.label}</Label>
-            <Input
-              id={`og-dob-${f.key}`}
-              inputMode="numeric"
-              autoComplete={f.auto}
-              placeholder={f.hint}
-              maxLength={f.max}
-              required
-              value={v[f.key]}
-              onChange={(e) =>
-                setV((cur) => ({ ...cur, [f.key]: e.target.value.replace(/\D/g, "") }))
-              }
-              className="min-h-11 text-center text-base"
-            />
-          </div>
-        ))}
-      </div>
-      <Button type="submit" disabled={busy} className="min-h-11 w-full">
-        {busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Continue
-      </Button>
-      <Button type="button" variant="ghost" onClick={onLater} className="min-h-11 w-full">
-        Not now
-      </Button>
-    </form>
-  );
+  return { pick, busy };
 }
 
 /**
- * Asks a date of birth on a neutral screen (Google's words: nothing preset, no hint at which age opens what).
+ * Asks "18 or over" or "under 18", one tap, on a plain screen (nothing preset).
  * A signed-in member who was never asked sees it once a visit; "Not now" keeps the under-18 version.
+ * The phone app is always the under-18 version, so it never asks by itself.
  */
 export function AgeDialog({ auto = false }: { auto?: boolean }) {
-  const { band, guest, ready } = useAge();
+  const { band, guest, ready, phone } = useAge();
+  const { pick, busy } = useSaveAge();
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
@@ -113,14 +61,14 @@ export function AgeDialog({ auto = false }: { auto?: boolean }) {
     return () => window.removeEventListener(ASK_AGE, on);
   }, []);
   useEffect(() => {
-    if (!auto || !ready || guest || band) return;
+    if (!auto || !ready || guest || band || phone) return;
     try {
       if (sessionStorage.getItem(AGE_LATER_KEY)) return;
     } catch {
       /* ask */
     }
     setOpen(true);
-  }, [auto, ready, guest, band]);
+  }, [auto, ready, guest, band, phone]);
 
   const close = () => {
     setOpen(false);
@@ -139,13 +87,28 @@ export function AgeDialog({ auto = false }: { auto?: boolean }) {
     <Dialog open={open && !band} onOpenChange={(o) => !o && later()}>
       <DialogContent className="max-w-sm rounded-2xl border border-border bg-[#0b0f24] p-6">
         <DialogHeader>
-          <DialogTitle>When's your birthday?</DialogTitle>
+          <DialogTitle>Are you 18 or over?</DialogTitle>
           <DialogDescription>
-            OG B0T talks to people differently depending on their age. We don't keep your date of
-            birth, only your age group, and you can't change it later.
+            OG B0T talks to people differently depending on their age. You can't change your answer
+            later.
           </DialogDescription>
         </DialogHeader>
-        <BirthdayForm onSaved={close} onLater={later} />
+        <div className="grid gap-2">
+          {[true, false].map((adult) => (
+            <Button
+              key={String(adult)}
+              variant="outline"
+              disabled={busy}
+              className="min-h-12 w-full"
+              onClick={() => void pick(adult).then((ok) => ok && close())}
+            >
+              {adult ? "I'm 18 or over" : "I'm under 18"}
+            </Button>
+          ))}
+          <Button variant="ghost" onClick={later} className="min-h-11 w-full">
+            Not now
+          </Button>
+        </div>
       </DialogContent>
     </Dialog>
   );

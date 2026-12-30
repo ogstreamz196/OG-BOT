@@ -32,8 +32,8 @@ export function DangerStamp({ className }: { className?: string }) {
 }
 
 /**
- * The big red way in, and the warning tape. Ages are left to the version pop-up (VersionDialog) and the plain
- * birthday question.
+ * The big red way in, and the warning tape. Ages are left to the version pop-up (VersionDialog) and
+ * AgeDialog.
  */
 export function DangerDoor({ onEnter, onTrack }: { onEnter: () => void; onTrack: () => void }) {
   const strip = (

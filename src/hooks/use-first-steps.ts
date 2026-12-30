@@ -12,7 +12,7 @@ function ageLater(): boolean {
   }
 }
 
-/** New members get one question at a time: their birthday, then their name, then whatever the page opens with. */
+/** New members get one question at a time: 18 or over, then their name, then whatever the page opens with. */
 export function useFirstSteps() {
   const { user } = useAuth();
   const age = useAge();
@@ -23,7 +23,7 @@ export function useFirstSteps() {
     window.addEventListener(AGE_CLOSED, on);
     return () => window.removeEventListener(AGE_CLOSED, on);
   }, []);
-  const ageDone = age.ready && (!!age.band || closed);
+  const ageDone = age.ready && (!!age.band || closed || age.phone);
   const name = needsCallName(
     user,
     profile.data?.display_name,

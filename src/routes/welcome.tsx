@@ -1139,7 +1139,7 @@ function BattleModal() {
   const waiting = useRef(false);
   const [open, setOpen] = useState(false);
   useEffect(() => {
-    // On the website, someone we haven't asked yet gets the birthday screen first (age-mode.ts).
+    // On the website, someone we haven't asked yet gets "18 or over?" first (age-mode.ts).
     const on = () => {
       if (age.band || age.phone) return setOpen(true);
       waiting.current = true;
