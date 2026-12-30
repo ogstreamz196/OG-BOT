@@ -106,16 +106,27 @@ export async function cashBalance(admin: Admin, user: unknown) {
     : { ok: true as const, balance };
 }
 
+type DaySpend = {
+  v?: string;
+  day?: string;
+  spent?: number;
+  orders?: Record<string, [requests: number, amount: number]>;
+};
+
 /**
  * Add to (or give back from) an app's spend today. The row only changes if it still holds what was read, so two
  * requests at once can't both use the same room; the loser reads again. Can't be sure = not allowed.
+ * Each order counts once a day: `orders` holds how many requests share it and its amount, so the same order sent
+ * twice at once joins the first one's room, and the room is only given back when the last of them has failed.
  */
 export async function moveDaySpend(
   admin: Admin,
   app: Pick<AppEntry, "dailyCap"> & { id: string },
   today: string,
   amount: number,
+  reference: string,
 ): Promise<"ok" | "full" | "busy"> {
+  const order = reference.replace(/-/g, "").slice(0, 16);
   const key = `${CASH_DAY_PREFIX}${app.id}`;
   for (let attempt = 0; attempt < 12; attempt++) {
     const { data, error } = await admin
@@ -125,29 +136,50 @@ export async function moveDaySpend(
       .maybeSingle();
     if (error) return "busy";
     const before = (data as { value: string } | null)?.value;
-    let day: { day?: string; spent?: number } | null = null;
+    let day: DaySpend | null = null;
     try {
       day = JSON.parse(before ?? "null");
     } catch {
       day = null;
     }
-    const room = capRoom(day, today, amount, app.dailyCap);
-    if (amount > 0 && !room.ok) return "full";
-    // A new day has started since: nothing to give back.
-    if (amount < 0 && day?.day !== today) return "ok";
-    const value = JSON.stringify({ day: today, spent: Math.max(0, room.spent + amount) });
+    const orders = { ...(day?.day === today ? day.orders : null) };
+    const [requests, held] = orders[order] ?? [0, 0];
+    let change = amount;
+    if (amount > 0) {
+      // The same order at another price isn't the same purchase.
+      if (requests && held !== amount) return "busy";
+      if (requests) change = 0;
+      orders[order] = [requests + 1, amount];
+    } else {
+      // A new day has started since: nothing to give back.
+      if (!requests) return "ok";
+      if (requests > 1) {
+        change = 0;
+        orders[order] = [requests - 1, held];
+      } else delete orders[order];
+    }
+    const room = capRoom(day, today, change, app.dailyCap);
+    if (change > 0 && !room.ok) return "full";
+    // `v` comes first and is new each time: matching on it keeps a long list of orders out of the request.
+    const value = JSON.stringify({
+      v: randomBytes(9).toString("hex"),
+      day: today,
+      spent: Math.max(0, room.spent + change),
+      orders,
+    });
     if (before === undefined) {
       const made = await admin
         .from("site_content")
         .insert({ key, value, updated_at: new Date().toISOString() });
       if (!made.error) return "ok";
     } else {
-      const { data: won } = await admin
+      const write = admin
         .from("site_content")
         .update({ value, updated_at: new Date().toISOString() })
-        .eq("key", key)
-        .eq("value", before)
-        .select("key");
+        .eq("key", key);
+      const { data: won } = await (
+        day?.v ? write.like("value", `{"v":"${day.v}"%`) : write.eq("value", before)
+      ).select("key");
       if (won?.length === 1) return "ok";
     }
     await new Promise((next) => setTimeout(next, 10 + Math.random() * 40 * (attempt + 1)));
@@ -169,13 +201,14 @@ export async function cashSpend(
   const userId = user as string;
   const reference = refOf(app.id, order);
   // Already paid: the same answer again, nothing taken twice.
-  const { data: done } = await admin
+  const { data: done, error: lookupError } = await admin
     .from("coin_transactions")
     .select("id")
     .eq("user_id", userId)
     .eq("reference", reference)
     .eq("type", "generation")
     .limit(1);
+  if (lookupError) return { ok: false as const, reason: "failed" };
   if (Array.isArray(done) && done.length)
     return { ok: true as const, charged: false, balance: (await balanceOf(admin, userId)) ?? 0 };
   // The app's daily cap (the Boss has no limit).
@@ -183,7 +216,7 @@ export async function cashSpend(
   const today = new Date().toISOString().slice(0, 10);
   if (boss !== true) {
     // The day's room is taken before the O.G CA$H, so requests at the same moment can't share it.
-    const held = await moveDaySpend(admin, app, today, amount);
+    const held = await moveDaySpend(admin, app, today, amount, reference);
     if (held !== "ok")
       return { ok: false as const, reason: held === "full" ? "app_daily_cap" : "failed" };
   }
@@ -193,7 +226,7 @@ export async function cashSpend(
     p_reference: reference,
   });
   if (error) {
-    if (boss !== true) await moveDaySpend(admin, app, today, -amount);
+    if (boss !== true) await moveDaySpend(admin, app, today, -amount, reference);
     return {
       ok: false as const,
       reason: /insufficient/i.test(error.message ?? "") ? "not_enough" : "failed",

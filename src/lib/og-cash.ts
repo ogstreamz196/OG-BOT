@@ -3,7 +3,7 @@
 
 /** Where the apps allowed to take O.G CA$H live (site_content): { [appId]: AppEntry }. */
 export const CASH_APPS_KEY = "cash.apps";
-/** Each app's spend today (site_content cash.day.<appId>): { day, spent }. */
+/** Each app's spend today (site_content cash.day.<appId>): { v, day, spent, orders }. */
 export const CASH_DAY_PREFIX = "cash.day.";
 /** 5 O.G CA$H = £0.99 (CUSTOM_COIN_UNIT). */
 export const CASH_PER_UNIT = 5;

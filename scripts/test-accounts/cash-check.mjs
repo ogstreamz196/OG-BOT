@@ -170,3 +170,17 @@ it("holds the daily limit when requests arrive together", async () => {
   expect(all.filter((r) => r.ok)).toHaveLength(2);
   expect(await balance()).toBe(before - 30);
 }, 30_000);
+
+it("counts the same order once against the limit when it arrives twice at once", async () => {
+  await clearDay();
+  const before = await balance();
+  const all = await Promise.all([1, 2, 3].map(() => spend(`twin-${RUN}`, 20)));
+  expect(all.every((r) => r.ok)).toBe(true);
+  expect(await balance()).toBe(before - 20);
+  const { data } = await db
+    .from("site_content")
+    .select("value")
+    .eq("key", `cash.day.${APP}`)
+    .single();
+  expect(JSON.parse(data.value).spent).toBe(20);
+}, 30_000);

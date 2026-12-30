@@ -2975,3 +2975,8 @@ The Boss asked to remove Apple sign-in. The welcome page now offers only "Contin
 - **Entries need both** the Telegram number and the member account it was linked to when the Boss added it: members can edit `profiles.telegram_chat_id` on their own row, so a number alone isn't proof on the website.
 - A bot admin has their own manual-trade draft, doesn't see the rebate or month costs, and never takes over the Boss's self-updating card. Actions are logged with their account.
 - No database changes.
+
+## 2026-12-30: the same O.G CA$H order sent twice at once uses the daily limit once
+- The member was only ever charged once, but each copy reserved the app's daily room. The day's record (`cash.day.<app>`) now lists its orders, so copies share one reservation and it's given back only when the last copy fails.
+- A spend whose earlier-payment check can't be read now answers `failed` instead of carrying on.
+- Tests: `og-cash-limit.test.ts`, and a real-database case in `scripts/test-accounts/cash-check.mjs`. No database changes.
