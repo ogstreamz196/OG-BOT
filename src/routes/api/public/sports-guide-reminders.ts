@@ -6,10 +6,11 @@ async function telegramChatIds(userIds: string[]): Promise<Map<string, number>> 
   const ids = [...new Set(userIds)].filter(Boolean);
   if (!ids.length) return new Map();
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  const { data } = await supabaseAdmin
+  const { data, error } = await supabaseAdmin
     .from("profiles")
     .select("id, telegram_chat_id")
     .in("id", ids);
+  if (error) throw new Error("couldn't read who to remind");
   return new Map(
     (data ?? [])
       .filter((p) => p.telegram_chat_id != null)
@@ -35,7 +36,14 @@ export const Route = createFileRoute("/api/public/sports-guide-reminders")({
           .limit(100);
         let sent = 0;
         const dueRows = due ?? [];
-        if (dueRows.length) {
+        // Read before they're claimed: a claimed reminder never comes back, so a failed read would lose them all.
+        const chatIds = await telegramChatIds(dueRows.map((r) => r.user_id as string)).catch(
+          (e) => {
+            console.error("[sports-guide] reminders wait for the next run:", (e as Error).message);
+            return null;
+          },
+        );
+        if (dueRows.length && chatIds) {
           // Claim them all in one go so overlapping runs never double-send.
           const { data: claimed } = await supabaseAdmin
             .from("sports_guide_reminders")
@@ -48,7 +56,6 @@ export const Route = createFileRoute("/api/public/sports-guide-reminders")({
             .select("id");
           const claimedIds = new Set((claimed ?? []).map((c: { id: string }) => c.id));
           const mine = dueRows.filter((r) => claimedIds.has(r.id));
-          const chatIds = await telegramChatIds(mine.map((r) => r.user_id as string));
           const esc = (s: string) =>
             s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
           const results = await mapPool(mine, 10, async (r) => {

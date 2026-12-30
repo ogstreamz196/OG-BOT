@@ -26,6 +26,7 @@ add to it before merging. See `CLAUDE.md` for the routine.
 
 
 
+
 - Pocket Claude (GPD4) · **2026-12-27** · **Edge functions still to deploy** after #698: song-url, lyric-video (a link is only made for a
   song's own file; the site already checks).
 - Boss's Claude · **started 2026-12-25** · Leaving Lovable: the whole site onto Cloudflare + the hub, jobs onto the Intel
@@ -494,6 +495,13 @@ merged work, not open work.
   progress).
 
 ## Log
+
+- **2026-12-29 · #718 · Intel Claude** · **No birthday question anywhere** (the Boss: "Dont ask for birthday anywhere... remove it"): one tap, 18 or over / under 18,
+  in `AgeDialog` and `VersionDialog`. Old answers still count, an under-18 answer runs out after five years, the phone app doesn't ask, and shared links to 18+ songs
+  stay open to anyone (his decision). Also bug scan 1 (BUGS-1): under-18s and members never asked can't fetch the 0G F0RUM's line of the day or ranks; visitors can't
+  post private keys there; a failed read never empties the room, gives free lines back, shows a made-up Sports Guide balance or turns signals "on"; match reminders wait
+  when members can't be read; impossible listing dates aren't moved; the phone app knows it's the app on its first draw; CoDUB, Squishy City and PRINTME3D cards are
+  real links. No migration. Tests: `bug-scan-dec.test.tsx`, `age-mode.test.ts`.
 
 ### 2026-12-30: Roast Tracks is now Diss Tracks, merged into Di55 TRACKZ (branch `claude/play-roast`, no pull request)
 

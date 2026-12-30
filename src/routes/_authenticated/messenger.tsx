@@ -95,7 +95,7 @@ function MessengerPage() {
   const [asked, setAsked] = useState<{ text: string; at: number } | null>(null);
 
   // "Ask me anything", with things to do: a new member's first time here, whichever side opens, and the first time
-  // anyone goes private on a visit. Never on top of the birthday or name question.
+  // anyone goes private on a visit. Never on top of the "18 or over?" or name question.
   useEffect(() => {
     if (!isReady || !settled || !user) return;
     const show = !greeted.current && (!isCommunity || (isNewMember(user) && !startSeen(user.id)));

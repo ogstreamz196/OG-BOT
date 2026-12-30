@@ -7,7 +7,7 @@ import { createServerFn } from "@tanstack/react-start";
  */
 export const getPublicAppSettings = createServerFn({ method: "GET" }).handler(async () => {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  const { data } = await (supabaseAdmin as any)
+  const { data, error } = await (supabaseAdmin as any)
     .from("app_settings")
     .select("key, value")
     .in("key", [
@@ -21,6 +21,8 @@ export const getPublicAppSettings = createServerFn({ method: "GET" }).handler(as
       "signup_credits",
       "coins_per_full_unlock",
     ]);
+  // Every caller has its own answer for "couldn't read"; empty would mean "signals are switched on".
+  if (error) throw new Error("Couldn't load the settings. Try again.");
   const map: Record<string, unknown> = {};
   for (const row of (data ?? []) as Array<{ key: string; value: unknown }>)
     map[row.key] = row.value;
