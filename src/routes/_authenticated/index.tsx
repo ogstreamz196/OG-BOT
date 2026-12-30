@@ -625,7 +625,7 @@ function AskOgCta() {
                   Start any task — pick a service & go
                 </h2>
                 <p className="mt-1 text-sm text-muted-foreground sm:text-base">
-                  Describe what you want. Send it to MusicHub or Messenger.
+                  Describe what you want. Send it to MusicHub or Ask OG B0T.
                 </p>
               </div>
             </div>
@@ -664,7 +664,7 @@ function AskOgCta() {
                   ) : (
                     <MessageSquareMore className="h-4 w-4" />
                   )}
-                  {s === "musichub" ? "MusicHub" : "Messenger"}
+                  {s === "musichub" ? "MusicHub" : "Ask OG B0T"}
                 </button>
               ))}
             </div>
@@ -685,7 +685,7 @@ function AskOgCta() {
               className="w-full gap-2 rounded-xl text-base font-bold"
             >
               <Send className="h-4 w-4" />
-              Start in {service === "musichub" ? "MusicHub" : "Messenger"}
+              Start in {service === "musichub" ? "MusicHub" : "Ask OG B0T"}
             </Button>
           </div>
         </DialogContent>
@@ -717,7 +717,7 @@ function ContinuityDemo() {
       </div>
       <div className="relative grid gap-3 sm:grid-cols-[1fr_auto_1fr] sm:items-stretch">
         <ChatBubbleCard
-          channel="Web Messenger"
+          channel="Ask OG B0T"
           icon={<Globe className="h-4 w-4" />}
           userMsg="Yo OG, I need a hook about late nights and big dreams."
           botMsg="On it — drill or trap? I'll draft 4 bars."
@@ -738,7 +738,7 @@ function ContinuityDemo() {
         />
       </div>
       <p className="relative mt-5 text-center text-xs text-muted-foreground sm:text-sm">
-        Every OG B0T — web, Messenger, {phone ? "" : "Telegram, "}MusicHub — shares the same memory.
+        Every OG B0T — web, {phone ? "" : "Telegram, "}MusicHub — shares the same memory.
         Pick up exactly where you left off.
       </p>
     </section>

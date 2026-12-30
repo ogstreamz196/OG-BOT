@@ -382,7 +382,7 @@ export function CoinStore({
                     body={
                       isVipFlow
                         ? "Cancel or change plan whenever you like."
-                        : "Head to MusicHUB or Messenger and spend when ready. O.G CA$H never expire."
+                        : "Head to MusicHUB and spend when ready. O.G CA$H never expire."
                     }
                   />
                 </ol>

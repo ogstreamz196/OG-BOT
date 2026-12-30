@@ -29,7 +29,7 @@ export const OG_SYSTEMS: OgSystem[] = [
     bots: [],
   },
   {
-    name: "OG Messenger",
+    name: "OG BOT Messenger",
     what: "Your main app: the control centre and manager for every app here",
     where: "offline.ogbot.co.uk/messenger",
     status: "testing",

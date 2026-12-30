@@ -62,7 +62,7 @@ export async function passwordsPress(cq: Press, admin: any, send: Send, ask: typ
       ? "✅ It was you. Your passwords are opening."
       : state === "no"
         ? "🚫 Blocked. Your passwords stay locked. If you didn't ask, change your Google password."
-        : "That question has run out. Ask again in OG Messenger.";
+        : "That question has run out. Ask again in OG BOT Messenger.";
   await answer(text);
   // The buttons are used up, so they go. The answer stays as a record.
   await send("editMessageText", {

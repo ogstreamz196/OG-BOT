@@ -135,7 +135,7 @@ export function BotHub() {
         flush
         icon={<Bot className="h-5 w-5 text-primary" />}
         title="Your bots"
-        subtitle="Changes here and in OG Messenger are the same settings"
+        subtitle="Changes here and in OG BOT Messenger are the same settings"
       >
         <ul className="grid gap-3 sm:grid-cols-2">
           {bots.map((b) => (
