@@ -1,11 +1,12 @@
-// The members' insult videos, for OFFLINE FORGE to make. Same door as the owner's songs (forge-songs.server.ts):
+// The members' track videos (insult-video.ts), for OFFLINE FORGE to make. Same door as the owner's songs (forge-songs.server.ts):
 // only the owner's own Forge sign-in gets in. No email or name is ever sent; a job is a song and its words.
 import { forgeHeaders, forgeOwner, LINK_SECONDS } from "./forge-songs.server";
-import { endJob, payment, queuedJobs, readJob, saveJob, TOO_LONG } from "./insult-video.server";
+import { endJob, finishVideo, payment, queuedJobs, readJob, saveJob, TOO_LONG } from "./insult-video.server";
 import {
   attemptId,
   filmPath,
   overdue,
+  priceOf,
   readMark,
   VIDEO_BUCKET,
   VIDEO_SECONDS,
@@ -44,7 +45,7 @@ export async function answerForgeVideos(
       await endJob(admin, j, "failed", "The engine couldn't make this one.");
       return say({ ok: true });
     }
-    if ((await payment(admin, j.user, j.ref)) !== "paid") {
+    if ((await payment(admin, j.user, j.ref, priceOf(j))) !== "paid") {
       await saveJob(admin, { ...j, state: "cancelled" });
       return say({ error: "That video isn't paid for." }, 409);
     }
@@ -68,7 +69,7 @@ export async function answerForgeVideos(
       const film = (data ?? []).find((f: { name: string }) => path.endsWith(`/${f.name}`));
       if (!film || Number(film.metadata?.size ?? 0) < MIN_BYTES)
         return say({ error: "The video isn't uploaded yet." }, 409);
-      await saveJob(admin, { ...j, state: "done", pct: 100 });
+      await finishVideo(admin, j);
       return say({ ok: true });
     }
     return say({ error: "Unknown request." }, 400);
@@ -101,7 +102,7 @@ async function forgeList(admin: any) {
   const urls = await fullSongUrls(admin, data ?? [], LINK_SECONDS);
   const out = [];
   for (const j of jobs) {
-    if ((await payment(admin, j.user, j.ref)) !== "paid") {
+    if ((await payment(admin, j.user, j.ref, priceOf(j))) !== "paid") {
       await saveJob(admin, { ...j, state: "cancelled" });
       continue;
     }

@@ -25,8 +25,8 @@ add to it before merging. See `CLAUDE.md` for the routine.
 
 
 
-
-
+- Intel Claude · **2026-12-29** · `claude/track-to-video`, draft #716 · Track to music video for 5 O.G CA$H (OGVID-3 in shared-notes). Written and
+  tested. **Don't merge or publish** until the Forge's `ogbot` look exists, GPD4 has made one real order and the Boss says yes.
 - Pocket Claude (GPD4) · **2026-12-27** · **Edge functions still to deploy** after #698: song-url, lyric-video (a link is only made for a
   song's own file; the site already checks).
 - Boss's Claude · **started 2026-12-25** · Leaving Lovable: the whole site onto Cloudflare + the hub, jobs onto the Intel
@@ -496,6 +496,7 @@ merged work, not open work.
 
 ## Log
 
+- **2026-12-29 · #716 (draft, not merged)** · Intel Claude · A finished track becomes a one-minute OG B0T video for 5 O.G CA$H, for any 18+ member on the website: saved consent, one charge, one refund, a separate YouTube yes that can be taken back, and the Boss's check and take-down lists on `/videos`. Replaces the 25 O.G CA$H PRO insult video. `scripts/test-accounts/video-check.mjs` tries it on the private database. No migration.
 - **2026-12-29 · #718 · Intel Claude** · **No birthday question anywhere** (the Boss: "Dont ask for birthday anywhere... remove it"): one tap, 18 or over / under 18,
   in `AgeDialog` and `VersionDialog`. Old answers still count, an under-18 answer runs out after five years, the phone app doesn't ask, and shared links to 18+ songs
   stay open to anyone (his decision). Also bug scan 1 (BUGS-1): under-18s and members never asked can't fetch the 0G F0RUM's line of the day or ranks; visitors can't

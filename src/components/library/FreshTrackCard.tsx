@@ -1,12 +1,14 @@
 import { useUserSongsRealtime } from "@/hooks/user-songs-realtime";
+import { useAge } from "@/hooks/use-age";
 import { useAuth } from "@/hooks/use-auth";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { Download, Loader2, Pause, Play, Share2, Sparkles } from "lucide-react";
+import { Clapperboard, Download, Loader2, Pause, Play, Share2, Sparkles } from "lucide-react";
 import { SendToTelegramButton } from "@/components/library/SendToTelegramButton";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { claimAudio } from "@/lib/audio-focus";
+import { VIDEO_COST } from "@/lib/insult-video";
 import { downloadFile } from "@/lib/download-file";
 import { shareTrack } from "@/lib/share-track";
 import { Button } from "@/components/ui/button";
@@ -45,6 +47,7 @@ export function FreshTrackCard({
   // moment the track is paid for; as a fallback re-check on mount, on window
   // focus, and every 15s while visible until unlocked.
   const { user } = useAuth();
+  const { savage } = useAge();
   useUserSongsRealtime(unlocked ? null : user?.id, (change) => {
     const row = change.new as { id?: string; unlocked?: boolean | null } | undefined;
     if (row?.id === song.id && row.unlocked) setUnlocked(true);
@@ -275,6 +278,18 @@ export function FreshTrackCard({
               <Sparkles className="h-4 w-4" /> Edit track
             </Button>
           </Link>
+          {savage && !user?.is_anonymous && playFull && (
+            <Button
+              asChild
+              variant="outline"
+              className="h-auto min-h-12 w-full gap-2 whitespace-normal rounded-2xl border-white/15 py-2 font-bold sm:col-span-2"
+            >
+              <Link to="/library/$songId" params={{ songId: song.id }} hash="music-video">
+                <Clapperboard className="h-4 w-4 shrink-0" /> Turn it into a music video,{" "}
+                {VIDEO_COST} O.G CA$H
+              </Link>
+            </Button>
+          )}
         </div>
       </div>
 

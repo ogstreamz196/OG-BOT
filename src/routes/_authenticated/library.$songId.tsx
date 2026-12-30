@@ -136,12 +136,15 @@ function OwnerPublishToggle({ song, onChanged }: { song: FullSong; onChanged: ()
 function OwnerInsultVideo({ song }: { song: FullSong }) {
   const { user } = useAuth();
   const { isBoss } = useRole();
-  if (!user || song.user_id !== user.id) return null;
+  if (!user || song.user_id !== user.id || song.status !== "completed") return null;
+  const unlocked = !!song.unlocked || isBoss;
+  // A new key starts the consent screen again: ticks never carry over to another track, account or unlock.
   return (
     <InsultVideo
+      key={`${user.id}:${song.id}:${unlocked}`}
       songId={song.id}
       title={song.title ?? ""}
-      ready={song.status === "completed" && (!!song.unlocked || isBoss)}
+      unlocked={unlocked}
     />
   );
 }

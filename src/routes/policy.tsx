@@ -160,10 +160,11 @@ function PolicyPage() {
                 bot replies, and moderation.
               </li>
               <li>
-                <strong className="text-foreground">Our own video engine</strong> — if you order an
-                insult video, that track, its title and its lyrics go to our own computer to make
-                it. Your name and email don't. It goes on our public YouTube channel only if you
-                tick the box to offer it.
+                <strong className="text-foreground">Our own video engine</strong> — if you order a
+                music video, that track, its title and its lyrics go to our own computer to make it.
+                Your name and email don't. We keep a dated record of what you agreed to. It goes on
+                our public YouTube channel only if you separately say yes and a person has checked
+                it. You can take that yes back at any time and we'll take the video down.
               </li>
               <li>
                 <strong className="text-foreground">Music-generation API (Suno)</strong> — turning
