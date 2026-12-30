@@ -698,3 +698,5 @@ From 29 Dec 2026 the Offline Forge makes the next film on its list whenever the 
 | 2026-12-30 12:26 UTC | Portfolio QA | Local native Roll integration preparation | 59 public samples reachable; kit source and published pin verified. Seven-file local synchronization patch preserved both changes; 10 isolated input tests and 10 memory checks. Full release gate remains blocked; no actual device, account or production changes. |
 
 | 2026-12-30 12:55 UTC | Portfolio QA | Independent control app release checks | 59 public samples reachable; exact new web revision and kit source verified, ten isolated checks. Private robustness follow-up assigned; hosted appearance remains unverified. No actual media, account, device or production changes. |
+
+| 2026-12-30 14:25 UTC | Portfolio QA | City release checks and local formatting preparation | 59 public samples reachable; City hosted build/typecheck and 775 tests passed. Two-file formatter patch independently checked and sent privately to existing maintainer; browser gate pending. No actual code, app upload, account, device or production changes. |
