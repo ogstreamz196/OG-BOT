@@ -121,7 +121,7 @@ export function ArenaHeader({
             aria-label="Ranks"
             onClick={onToggleRanks}
           >
-            <Trophy className="h-3.5 w-3.5" aria-hidden />
+            <Trophy className="h-3.5 w-3.5 max-[399px]:hidden" aria-hidden />
             <span>Ranks</span>
           </button>
           <button
@@ -134,7 +134,7 @@ export function ArenaHeader({
             {bankPending ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
             ) : (
-              <Flag className="h-3.5 w-3.5" aria-hidden />
+              <Flag className="h-3.5 w-3.5 max-[399px]:hidden" aria-hidden />
             )}
             <span>Bank</span>
           </button>

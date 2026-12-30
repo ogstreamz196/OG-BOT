@@ -498,7 +498,7 @@ merged work, not open work.
 
 - **2026-12-30 · #721 · Intel Claude** · "Messenger" means OG BOT Messenger, the Boss's main app at offline.ogbot.co.uk (repo OG-BOT-AI-FORGE), not the 0G F0RUM / Ask OG B0T chat here (the Boss: "make it clear").
   House rule in CLAUDE.md, a line in AGENTS.md, and the store, coin pack, Bots page and OG B0T's script no longer call this site's chat Messenger.
-  The forum inside OG BOT Messenger has no Private toggle (his Chat tab is right beside it). No migration, no edge function change.
+  The forum inside OG BOT Messenger has no Private toggle (his Chat tab is right beside it). Ranks and Bank no longer split over two lines on a phone. No migration, no edge function change.
 - **2026-12-30 · Intel Claude (branch `claude/telegram-its-me`, no pull request)** · OG BOT Messenger can ask "Open your passwords?" on Telegram with **It's me** and **Not me** buttons (the Boss: "allow me to press its me button on telegram which lets me in").
   `/api/public/owner-message` accepts two buttons, only from the Messenger, and sends those only to the Boss. The webhook's `vp:` handler (`passwords-press.server.ts`) checks it is the Boss in a private chat, then passes the press on.
   It never sees a password. No migration here, no edge function change here.

@@ -140,6 +140,7 @@
 }
 .ar-chip {
   display: inline-flex;
+  white-space: nowrap;
   min-height: 2rem;
   align-items: center;
   gap: 0.3rem;
@@ -158,6 +159,7 @@
 }
 .ar-icon-btn {
   display: inline-flex;
+  white-space: nowrap;
   min-width: 2.25rem;
   height: 2.25rem;
   align-items: center;
