@@ -706,3 +706,5 @@ From 29 Dec 2026 the Offline Forge makes the next film on its list whenever the 
 | 2026-12-30 15:54 UTC | Portfolio QA | Independent control app approval checks | 59 public samples reachable; latest public revision and existing kit source confirmed. Scoped synthetic approval cases reviewed privately and follow-up assigned to existing maintainer. No actual account, device or production changes. |
 
 | 2026-12-30 16:25 UTC | Portfolio QA | Independent release and completion retry checks | 59 public samples reachable; new published revision and current kit sources checked. Ten scoped synthetic checks passed. Full signed-in and latest release gates remain; no device, real account or production changes. |
+
+| 2026-12-30 16:55 UTC | Portfolio QA | Independent deterministic repair checks | All 59 public samples reachable; current public revision and kit source confirmed. 25 isolated checks passed, scoped follow-up with maintainer. No real device, account or production action. |
