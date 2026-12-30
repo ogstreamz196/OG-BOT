@@ -502,6 +502,7 @@ merged work, not open work.
 - **2026-12-30 · Intel Claude (branch `claude/telegram-its-me`, no pull request)** · OG BOT Messenger can ask "Open your passwords?" on Telegram with **It's me** and **Not me** buttons (the Boss: "allow me to press its me button on telegram which lets me in").
   `/api/public/owner-message` accepts two buttons, only from the Messenger, and sends those only to the Boss. The webhook's `vp:` handler (`passwords-press.server.ts`) checks it is the Boss in a private chat, then passes the press on.
   It never sees a password. No migration here, no edge function change here.
+  Fixed the same day: it looked for the `boss` role, which no account has, so the question was never sent. Now it's the one account with `admin` or `boss`.
 
 - **2026-12-30 · #720 · Intel Claude** · The 0G F0RUM shown inside another app (OG BOT Messenger's Forum tab) has no back arrow, which used to open the whole website in that tab.
   The Bots page's systems list has O.G Carrom, OG STAYZ, Shehzadi and WHY?, and calls OG BOT Messenger the main app, as the Boss does. No migration, no edge function change.

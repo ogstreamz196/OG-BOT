@@ -1,7 +1,7 @@
 // A message to the Boss from OG B0T's own Telegram bot (the Boss, 2026-12-28: "let it come thru ogbot", "control center should be
 // thru ogbot. codub is only for codub and squishy stuff"). Two services may ask: og-devices (new-device codes for the messenger)
 // and og-apps (the Control Center). Each signs what it sends with its own key. It only ever goes to the Boss.
-import { PRESS } from "./passwords-press.server";
+import { bossChat, PRESS } from "./passwords-press.server";
 import type { TelegramReply } from "./telegram-api.server";
 
 const FROM: Record<string, string> = {
@@ -78,6 +78,20 @@ export async function readMessage(
   return { text: m.text.slice(0, 3900), keys: buttons(m.keys, from) };
 }
 
+async function bossChats(admin: any): Promise<number[]> {
+  const { data: roles } = await admin
+    .from("user_roles")
+    .select("user_id")
+    .in("role", ["boss", "admin"]);
+  const ids = [...new Set(((roles ?? []) as { user_id: string }[]).map((r) => r.user_id))];
+  if (!ids.length) return [];
+  const { data: people } = await admin.from("profiles").select("telegram_chat_id").in("id", ids);
+  const all = ((people ?? []) as { telegram_chat_id: number | null }[]).map(
+    (p) => p.telegram_chat_id,
+  );
+  return [...new Set(all.filter((c): c is number => !!c))];
+}
+
 export async function sendOwnerMessage(request: Request, admin: any, send: Send, key = keyOf) {
   const no = (status: number) => Response.json({ ok: false }, { status });
   try {
@@ -85,21 +99,11 @@ export async function sendOwnerMessage(request: Request, admin: any, send: Send,
     const body = await request.text();
     const m = await readMessage(h.get("x-from") ?? "", body, h.get("x-sig") ?? "", key);
     if (!m) return no(403);
-    const { data: roles } = await admin
-      .from("user_roles")
-      .select("user_id")
-      // Only the Boss may say "It's me", so only the Boss is asked.
-      .in("role", m.keys.flat().some((k) => k.callback_data) ? ["boss"] : ["boss", "admin"]);
-    const ids = [...new Set(((roles ?? []) as { user_id: string }[]).map((r) => r.user_id))];
-    if (!ids.length) return no(503);
-    const { data: people } = await admin.from("profiles").select("telegram_chat_id").in("id", ids);
-    const chats = [
-      ...new Set(
-        ((people ?? []) as { telegram_chat_id: number | null }[])
-          .map((p) => p.telegram_chat_id)
-          .filter(Boolean),
-      ),
-    ];
+    // Only the Boss may say "It's me", so only the Boss is asked.
+    const chats = m.keys.flat().some((k) => k.callback_data)
+      ? [await bossChat(admin)].filter(Boolean)
+      : await bossChats(admin);
+    if (!chats.length) return no(503);
     const got = await Promise.all(
       chats.map((chat_id) =>
         send("sendMessage", {
