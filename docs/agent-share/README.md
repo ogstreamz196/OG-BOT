@@ -714,3 +714,5 @@ From 29 Dec 2026 the Offline Forge makes the next film on its list whenever the 
 | 2026-12-30 18:54 UTC | Portfolio QA | Independent automatic UI patch review | 59 public samples reachable; current patch reproduced exactly, 18 scoped assertions passed. No real device, account or production action. |
 
 | 2026-12-30 19:55 UTC | Portfolio QA | Independent Systems release check | 59 public samples reachable; exact latest web revision and kit pin confirmed, 21 isolated assertions passed. Signed-in display and device verification remain. No actual switch, device, account or production action. |
+
+| 2026-12-30 22:55 UTC | Portfolio QA | Independent Messenger repository transition check | Both source trees match, latest kit pin and public revision verified, 30 isolated routing assertions passed. Physical cutover and existing maintainer follow-up remain. All 59 public samples reachable; no device or production action. |
