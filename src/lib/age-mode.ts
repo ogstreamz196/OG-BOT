@@ -9,23 +9,24 @@ export const MIN_AGE = 13;
 export const AGE_META_KEY = "og_age";
 
 export type AgeBand = "child" | "teen" | "adult";
-/** What's kept: "adult", or the months ("2030-05") they turn 13 and 18. */
+/**
+ * What's kept: "adult", or two months ("2030-05"). From the old birthday screen: when they turn 13 and 18. From one
+ * tap: when they tapped, and NEVER, so the database and the song functions can't count them as 18 by themselves.
+ */
 export type AgeRecord = { adult: true } | { m13: string; m18: string };
 
 const month = (y: number, m: number) => `${y}-${String(m).padStart(2, "0")}`;
 
-/**
- * What one tap saves. We never learn an under-18's age, so they move up five years on: by then even someone who was
- * 13 today is 18, and nobody moves up early.
- */
+const NEVER = "9999-12";
+const monthsOf = (v: string) => Number(v.slice(0, 4)) * 12 + Number(v.slice(5)) - 1;
+
+/** What one tap saves. We never learn an under-18's age, so after five years they're asked again (bandOf). */
 export function pickedRecord(adult: boolean, now = new Date()): AgeRecord {
   if (adult) return { adult: true };
-  const y = now.getUTCFullYear();
-  const m = now.getUTCMonth() + 1;
-  return { m13: month(y, m), m18: m === 12 ? month(y + 6, 1) : month(y + 5, m + 1) };
+  return { m13: month(now.getUTCFullYear(), now.getUTCMonth() + 1), m18: NEVER };
 }
 
-/** The group a saved record means today; null when they haven't been asked (or it's unreadable). */
+/** The group a saved record means today; null when they haven't been asked, it's unreadable or it has run out. */
 export function bandOf(record: unknown, now = new Date()): AgeBand | null {
   if (!record || typeof record !== "object") return null;
   const r = record as { adult?: unknown; m13?: unknown; m18?: unknown };
@@ -33,6 +34,9 @@ export function bandOf(record: unknown, now = new Date()): AgeBand | null {
   const ok = (v: unknown): v is string => typeof v === "string" && /^\d{4}-\d{2}$/.test(v);
   if (!ok(r.m13) || !ok(r.m18)) return null;
   const today = month(now.getUTCFullYear(), now.getUTCMonth() + 1);
+  // Taps from 29 and 30 Dec 2026 saved 61 months on instead of NEVER; a birthday's two months are 60 apart.
+  if (r.m18 === NEVER || monthsOf(r.m18) - monthsOf(r.m13) === 61)
+    return monthsOf(today) - monthsOf(r.m13) > 60 ? null : "teen";
   return today >= r.m18 ? "adult" : today >= r.m13 ? "teen" : "child";
 }
 

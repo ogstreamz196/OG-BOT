@@ -10,14 +10,19 @@ import { adultMeta } from "../../supabase/functions/_shared/age";
 const now = new Date("2026-12-27T12:00:00Z");
 
 describe("the under-18 and 18+ versions", () => {
-  it("one tap decides, and an under-18 never moves up early", () => {
+  it("one tap decides, and an under-18 is asked again after five years, never moved up", () => {
     expect(pickedRecord(true, now)).toEqual({ adult: true });
     const young = pickedRecord(false, new Date("2026-06-15T00:00:00Z"));
-    expect(young).toEqual({ m13: "2026-06", m18: "2031-07" });
+    expect(young).toEqual({ m13: "2026-06", m18: "9999-12" });
     expect(bandOf(young, new Date("2026-06-15T00:00:00Z"))).toBe("teen");
-    expect(bandOf(young, new Date("2031-06-30T00:00:00Z"))).toBe("teen"); // 13 that day: 18 by now
-    expect(bandOf(young, new Date("2031-07-01T00:00:00Z"))).toBe("adult");
-    expect(pickedRecord(false, now)).toHaveProperty("m18", "2032-01");
+    expect(bandOf(young, new Date("2031-06-30T00:00:00Z"))).toBe("teen");
+    for (const d of ["2031-07-01", "2060-01-01"]) {
+      expect(bandOf(young, new Date(`${d}T00:00:00Z`))).toBeNull();
+      expect(adultMeta({ og_age: young }, new Date(`${d}T00:00:00Z`))).toBe(false);
+    }
+    const firstDays = { m13: "2026-12", m18: "2032-01" }; // taps saved on 29 and 30 Dec 2026
+    expect(bandOf(firstDays, new Date("2031-12-31T00:00:00Z"))).toBe("teen");
+    expect(bandOf(firstDays, new Date("2032-01-01T00:00:00Z"))).toBeNull();
     expect(JSON.stringify(young)).toMatch(/^\{"m13":"\d{4}-\d{2}","m18":"\d{4}-\d{2}"\}$/); // what the database takes
   });
   it("answers from the old birthday screen still count", () => {
@@ -64,8 +69,25 @@ describe("the under-18 and 18+ versions", () => {
     const rpc = vi.fn(async (): Promise<unknown> => ({ data: "saved", error: null }));
     expect(await saveAge({ rpc }, "u", { adult: true })).toBe("saved");
     expect(rpc).toHaveBeenCalledWith("save_age_once", { p_user: "u", p_record: { adult: true } });
+    const updateUserById = vi.fn(async () => ({ error: null }));
+    const saved = (og_age: unknown) => ({
+      rpc,
+      auth: {
+        admin: {
+          getUserById: async () => ({ data: { user: { app_metadata: { og_age } } }, error: null }),
+          updateUserById,
+        },
+      },
+    });
+    // Still running: it can't be changed.
     rpc.mockResolvedValueOnce({ data: "locked", error: null });
-    expect(await saveAge({ rpc }, "u", { adult: true })).toBe("locked");
+    expect(await saveAge(saved(pickedRecord(false)), "u", { adult: true })).toBe("locked");
+    expect(updateUserById).not.toHaveBeenCalled();
+    // Run out: cleared, then the new answer counts.
+    rpc.mockResolvedValueOnce({ data: "locked", error: null });
+    const old = { m13: "2020-01", m18: "9999-12" };
+    expect(await saveAge(saved(old), "u", { adult: true })).toBe("saved");
+    expect(updateUserById).toHaveBeenCalledWith("u", { app_metadata: { og_age: null } });
     rpc.mockResolvedValueOnce({ data: null, error: { message: "down" } });
     await expect(saveAge({ rpc }, "u", { adult: true })).rejects.toThrow("Try again");
     rpc.mockResolvedValueOnce({ data: null, error: null });

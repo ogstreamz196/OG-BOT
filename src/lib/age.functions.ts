@@ -25,7 +25,7 @@ export const setGuestAge = createServerFn({ method: "POST" })
     return { record, pass: guestPass(data.guestId) };
   });
 
-/** A member's one-tap answer. Can't be changed afterwards. */
+/** A member's one-tap answer. Can't be changed until it runs out (under 18, five years). */
 export const setMyAge = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .validator((v: { adult: boolean }) => ({ adult: cleanPick(v) }))
