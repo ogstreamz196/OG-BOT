@@ -496,6 +496,10 @@ merged work, not open work.
 
 ## Log
 
+- **2026-12-30 · #719 · Intel Claude** · When an under-18 answer runs out after five years, they're asked "Are you 18 or over?" again instead of being counted as 18. New taps save
+  "9999-12" as the second month, so the database's forum lock and the song functions never move anyone up; `saveAge` clears an answer that has run out. Privacy page matches.
+  No migration, no edge function change. The few taps saved on 29 and 30 Dec under #718 are asked again on the site too, but the database would open the forum to them from January 2032.
+
 - **2026-12-29 · #718 · Intel Claude** · **No birthday question anywhere** (the Boss: "Dont ask for birthday anywhere... remove it"): one tap, 18 or over / under 18,
   in `AgeDialog` and `VersionDialog`. Old answers still count, an under-18 answer runs out after five years, the phone app doesn't ask, and shared links to 18+ songs
   stay open to anyone (his decision). Also bug scan 1 (BUGS-1): under-18s and members never asked can't fetch the 0G F0RUM's line of the day or ranks; visitors can't
