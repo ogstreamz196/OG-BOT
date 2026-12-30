@@ -1,4 +1,10 @@
-# OG B0T Roast Tracks: store listing and settings
+# OG B0T Diss Tracks: store listing and settings
+
+> **Merged into Di55 TRACKZ (the Boss, 2026-12-30: "rename roast tracks to diss tracks merge it all").** Diss Tracks (was
+> Roast Tracks) isn't a separate app any more: `mergedInto: "og-music"` in `src/sub-apps/registry.ts` makes its web address,
+> phone tag and `?subapp=roast-tracks` preview all open Di55 TRACKZ. Don't list `og.bot.roasttracks` on any store: Google Play
+> would very likely refuse it as a second copy of the same app. The folder and code names keep the old spelling. Its "PG still insults"
+> style didn't move over: Di55 TRACKZ's PG is clean, as its store listing says. The rest of this file is kept for reference.
 
 Everything to type into Google Play Console and App Store Connect, tab by tab. Screenshots are in
 `screenshots/` (1080×1920, Play- and App Store-safe). Same guide in OG VAULT → OG HUB → OG B0T →
@@ -6,7 +12,7 @@ OG BOT STUDIO → SUB APPS → ROAST TRACKS.
 
 ## The listing text
 
-- **App name (30 max):** OG B0T Roast Tracks
+- **App name (30 max):** OG B0T Diss Tracks
 - **Short description (Play, 80 max):** AI diss tracks with real vocals. Name them, pick a style, OG B0T sings it.
 - **Subtitle (App Store, 30 max):** AI diss tracks, real vocals
 - **Promotional text (App Store, 170 max):** Type a name, pick a sound and OG B0T cooks a full diss track with real vocals and cover art. PG savage or 18+, your call.
@@ -41,7 +47,7 @@ OG BOT STUDIO → SUB APPS → ROAST TRACKS.
 
 ## Google Play Console, tab by tab
 
-**Create app:** name OG B0T Roast Tracks · default language English (UK) · App · Free · tick the
+**Create app:** name OG B0T Diss Tracks · default language English (UK) · App · Free · tick the
 declarations.
 
 **Dashboard → Set up your app** (Policy → App content):
@@ -71,7 +77,7 @@ add yourself as a tester. When happy: Production → Create release → same `.a
 
 ## App Store Connect, tab by tab
 
-**My Apps → +** New App: iOS, name OG B0T Roast Tracks, language English (UK), bundle id
+**My Apps → +** New App: iOS, name OG B0T Diss Tracks, language English (UK), bundle id
 `uk.co.ogbot.roasttracks` (register it first under Certificates, Identifiers & Profiles), SKU
 `roast-tracks`.
 

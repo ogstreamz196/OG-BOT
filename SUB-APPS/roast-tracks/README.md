@@ -1,4 +1,10 @@
-# OG B0T Roast Tracks
+# OG B0T Diss Tracks
+
+> **Merged into Di55 TRACKZ (the Boss, 2026-12-30: "rename roast tracks to diss tracks merge it all").** Diss Tracks (was
+> Roast Tracks) isn't a separate app any more: `mergedInto: "og-music"` in `src/sub-apps/registry.ts` makes its web address,
+> phone tag and `?subapp=roast-tracks` preview all open Di55 TRACKZ. Don't list `og.bot.roasttracks` on any store: Google Play
+> would very likely refuse it as a second copy of the same app. The folder and code names keep the old spelling. Its "PG still insults"
+> style didn't move over: Di55 TRACKZ's PG is clean, as its store listing says. The rest of this file is kept for reference.
 
 OG B0T's Music hub as its own app: type who it's for, pick a style, and OG B0T writes and sings the
 whole track. Same accounts, coins and tracks as OG B0T.
@@ -6,7 +12,7 @@ whole track. Same accounts, coins and tracks as OG B0T.
 What's different from the Music hub on ogbot.co.uk (the website itself is unchanged):
 
 - **No Nasheed** anywhere (the style is left out of the Create wizard and the studio).
-- **PG still insults, it just never swears.** OG B0T's own PG is fully clean; Roast Tracks' PG
+- **PG still insults, it just never swears.** OG B0T's own PG is fully clean; Diss Tracks' PG
   writes savage, personal insults with zero swearing (the lyrics writer gets `pgStyle: "insults"`,
   `supabase/functions/generate-lyrics`). **18+ is exactly the same** as OG B0T's.
 - Its own landing page, header and tabs (Create, Coins, Account). Only the Music hub, store,
@@ -15,8 +21,8 @@ What's different from the Music hub on ogbot.co.uk (the website itself is unchan
 
 | | |
 |---|---|
-| Store name | OG B0T Roast Tracks |
-| Home-screen name | Roast Tracks |
+| Store name | OG B0T Diss Tracks |
+| Home-screen name | Diss Tracks |
 | Android package | `og.bot.roasttracks` |
 | iOS bundle id | `uk.co.ogbot.roasttracks` |
 | Start page | https://ogbot.co.uk/library (the app adds `OGSubApp/roast-tracks` to its user agent) |
@@ -29,7 +35,7 @@ What's different from the Music hub on ogbot.co.uk (the website itself is unchan
 1. At the top of OG-BOT: `npm install`.
 2. Android Studio → **File → Open** → `OG-BOT/SUB-APPS/roast-tracks/android`.
 3. Run on a phone, or **Build → Generate Signed App Bundle** → Android App Bundle → create a new
-   keystore just for Roast Tracks (keep it and its passwords safe: every future update needs the
+   keystore just for Diss Tracks (keep it and its passwords safe: every future update needs the
    same key) → release → the `.aab` goes in Google Play.
 
 Built and checked on 2026-12-02 (compileSdk 37, targetSdk 36, min 24): `assembleDebug` and
@@ -59,7 +65,7 @@ Capabilities: your team → Product → Archive.
    objectionable content), and 18+ in the Create wizard asks once that the user is 18 or over.
 3. **Google sign-in** is hidden inside the phone apps (as in the OG B0T app). Email and username
    sign-in work. Google stays on the website.
-4. **Icon and feature graphic.** It currently uses the OG B0T app's icon. A Roast Tracks icon
+4. **Icon and feature graphic.** It currently uses the OG B0T app's icon. A Diss Tracks icon
    (512×512) and feature graphic (1024×500) are needed for the listing.
 
 ## Web address
@@ -95,8 +101,8 @@ Store listing text and every setting: `store/LISTING.md` (also `store/guide.html
 - **Same look as ogbot.co.uk.** The home page's wallpaper (blobs, glow, embers; on wide screens the
   tilted side art, here only the track, cuss battle and coins art) sits behind every screen, and the
   OG B0T master logo fades into it at the top of the start page with the home page's light sweep.
-  The header shows the OG B0T mascot with "Roast Tracks · by OG B0T". `src/sub-apps/SubAppTheme.tsx`.
-- **One screen per step, nothing to scroll past.** OG B0T's wizard has 3 steps; Roast Tracks spreads
+  The header shows the OG B0T mascot with "Diss Tracks · by OG B0T". `src/sub-apps/SubAppTheme.tsx`.
+- **One screen per step, nothing to scroll past.** OG B0T's wizard has 3 steps; Diss Tracks spreads
   the same settings over 5 (`SUB_APP_STEPS` in `CreateNowWizard.tsx`):
   1. Who's it for? (name and story)
   2. Pick the sound (styles)

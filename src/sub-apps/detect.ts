@@ -39,8 +39,17 @@ export function previewParam(search: string | null | undefined): string | null {
   }
 }
 
+/** The app to run: itself, or the one it was merged into (Diss Tracks opens Di55 TRACKZ). Pure. */
+export function resolveMerged(app: SubApp | null): SubApp | null {
+  return app?.mergedInto ? (subAppById(app.mergedInto) ?? app) : app;
+}
+
 /** The sub app these signals point to, or null for OG B0T itself. */
 export function detectSubApp(s: SubAppSignals): SubApp | null {
+  return resolveMerged(findSubApp(s));
+}
+
+function findSubApp(s: SubAppSignals): SubApp | null {
   const host = (s.hostname ?? "").toLowerCase();
   const byHost = SUB_APPS.find((a) => a.host === host);
   if (byHost) return byHost;
@@ -62,7 +71,7 @@ export function subAppAllows(app: SubApp, pathname: string): boolean {
   return app.pages.some((p) => (p.endsWith("/") ? path.startsWith(p) : path === p));
 }
 
-/** Styles this app offers (Roast Tracks never offers Nasheed). Pure. */
+/** Styles this app offers (Diss Tracks never offers Nasheed). Pure. */
 export function subAppStyles<T extends string>(app: SubApp | null, styles: readonly T[]): T[] {
   if (!app?.features.noNasheed) return [...styles];
   return styles.filter((s) => !/^nasheed$/i.test(s.trim()));
@@ -95,7 +104,9 @@ export function mainSiteRedirect(
   // The phone app is only this app: the rest of OG B0T isn't in it, and signing in is per address.
   if (s.native) return null;
   const path = s.pathname.replace(/\/+$/, "") || "/";
-  if (!app.features.mainShell || (s.hostname ?? "").toLowerCase() !== app.host || path === "/")
-    return null;
+  if (!app.features.mainShell || path === "/") return null;
+  // Its own address, or that of an app merged into it (roasttracks.ogbot.co.uk).
+  const host = (s.hostname ?? "").toLowerCase();
+  if (!SUB_APPS.some((a) => a.host === host && resolveMerged(a) === app)) return null;
   return `https://ogbot.co.uk${path}${s.search ?? ""}`;
 }

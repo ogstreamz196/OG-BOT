@@ -100,6 +100,43 @@ export const updateBotFace = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
+/** How one bot looks in Telegram now: its picture, name, "/" menus and menu button. Reads only. */
+export const getBotLook = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .validator(z.object({ bot: botRef }))
+  .handler(async ({ context, data }) => {
+    await requireFleetBoss(context);
+    const admin = await db();
+    const hub = await import("./bot-hub.server");
+    const [call, token, me] = await Promise.all([
+      hub.callerFor(admin, data.bot, key()).catch(() => null),
+      hub.tokenFor(admin, data.bot, key()).catch(() => null),
+      admin.from("profiles").select("telegram_chat_id").eq("id", context.userId).maybeSingle(),
+    ]);
+    return hub.readLook(call, token, Number(me.data?.telegram_chat_id) || null);
+  });
+
+/** A new picture for a bot. The browser sends a square JPG; it is checked again here before Telegram gets it. */
+export const setBotPhoto = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator(
+    z.object({
+      bot: botRef,
+      jpeg: z
+        .string()
+        .min(100)
+        .max(1_300_000)
+        .regex(/^[A-Za-z0-9+/]+={0,2}$/),
+    }),
+  )
+  .handler(async ({ context, data }) => {
+    await requireFleetBoss(context);
+    const hub = await import("./bot-hub.server");
+    const token = await hub.tokenFor(await db(), data.bot, key()).catch(() => null);
+    if (!token) throw new Error("This bot's picture can only be changed in BotFather");
+    return hub.setPhoto(token, new Uint8Array(Buffer.from(data.jpeg, "base64")));
+  });
+
 /** A test line to whoever pressed the button, in their own chat. Never to a group or a member. */
 export const testBot = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])

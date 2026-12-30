@@ -225,7 +225,7 @@ function RootShell({ children }: { children: ReactNode }) {
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   const router = useRouter();
-  // A sub app (SUB-APPS, e.g. Roast Tracks) only opens its own pages; anything else shows nothing
+  // A sub app (SUB-APPS, e.g. Diss Tracks) only opens its own pages; anything else shows nothing
   // and goes to its start page. In the browser only: on the server it's always OG B0T.
   const subApp = useSubAppAfterMount();
   const pathname = useRouterState({ select: (s) => s.location.pathname });

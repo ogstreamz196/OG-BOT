@@ -968,7 +968,7 @@ function AuthModal() {
 function WelcomePage() {
   // Single session check for the whole page.
   useRedirectIfSignedIn();
-  // A sub app (SUB-APPS, e.g. Roast Tracks) shows its own landing; sign-in and the guest track stay.
+  // A sub app (SUB-APPS, e.g. Diss Tracks) shows its own landing; sign-in and the guest track stay.
   const subApp = useSubApp();
   return (
     <AdminEditModeProvider>

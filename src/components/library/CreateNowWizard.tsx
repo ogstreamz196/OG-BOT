@@ -80,7 +80,7 @@ export type WizardResult = {
   isPublic: boolean;
   /** Nasheed mode: vocals separated from the mix, pure acapella delivered (double price). */
   isNasheed: boolean;
-  /** A sub app's PG lyric style ("insults": savage but no swearing; Roast Tracks). */
+  /** A sub app's PG lyric style ("insults": savage but no swearing; Diss Tracks). */
   pgStyle?: "insults";
   /** Exact per-track lyric rating selected in this wizard run. */
   foulMouth: boolean;
@@ -140,7 +140,7 @@ export const MAIN_STEPS: WizardSection[][] = [
   ["rating", "language", "length", "beat", "recipe"],
 ];
 /**
- * A sub app (Roast Tracks, 2026-12-03, the Boss: "each page displays everything on one page, move
+ * A sub app (Diss Tracks, 2026-12-03, the Boss: "each page displays everything on one page, move
  * overlapping toggles to the next page"): one decision per screen, so nothing needs scrolling past.
  */
 export const SUB_APP_STEPS: WizardSection[][] = [
@@ -216,7 +216,7 @@ export function CreateNowWizard({
   const [vocalsOnly, setVocalsOnly] = useState(false);
   const [targetMinutes, setTargetMinutes] = useState(3);
   const [isPublic, setIsPublic] = useState(true);
-  // A sub app (Roast Tracks) leaves Nasheed out and has its own PG lyric style.
+  // A sub app (Diss Tracks) leaves Nasheed out and has its own PG lyric style.
   // A main-look sub app (Di55 TRACKZ) gets the main site's wizard, exactly as on ogbot.co.uk.
   const anySubApp = useSubApp();
   const subApp = anySubApp?.features.mainShell ? null : anySubApp;

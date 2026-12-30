@@ -18,9 +18,12 @@ import {
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { AdminSection } from "./AdminSection";
+import { BotAvatar, BotChatPreview, BotPicture, useBotLook } from "./BotLook";
 import { TelegramFleetPanel } from "./TelegramFleetPanel";
 import { TelegramGroupsPanel } from "./TelegramGroupsPanel";
 import {
@@ -51,6 +54,8 @@ export function BotHub() {
   const load = useServerFn(getBotHub);
   const hub = useQuery({ queryKey: KEY, queryFn: () => load(), refetchInterval: 30_000 });
   const [adding, setAdding] = useState(false);
+  const [picked, setPicked] = useState<string | null>(null);
+  const phone = useIsMobile();
   if (hub.isLoading)
     return (
       <p role="status" className="flex items-center gap-2 p-6 text-sm text-muted-foreground">
@@ -80,32 +85,70 @@ export function BotHub() {
       </AdminSection>
     );
   const d = hub.data;
+  const bots: OneBot[] = [
+    { id: "main", name: "OG B0T", job: "Runs the groups and members' chats", face: d.main },
+    { id: "trade", name: "OG Trade Bot", job: "Makes the signals", face: d.trade },
+    ...d.workers.map((w) => ({
+      id: w.id,
+      name: w.name,
+      job: JOBS[w.role],
+      face: w.face,
+      worker: w,
+    })),
+  ];
+  const open = bots.find((b) => b.id === picked);
   return (
     <div className="space-y-6">
+      <Sheet open={!!open} onOpenChange={(on) => !on && setPicked(null)}>
+        {open && (
+          <SheetContent
+            side={phone ? "bottom" : "right"}
+            className={
+              phone
+                ? "max-h-[90dvh] space-y-5 overflow-y-auto rounded-t-2xl bg-popover px-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-6 backdrop-blur-xl"
+                : "w-full space-y-5 overflow-y-auto bg-popover backdrop-blur-xl sm:max-w-xl"
+            }
+          >
+            <SheetTitle className="pr-8 font-display text-xl">{open.name}</SheetTitle>
+            <SheetDescription className="sr-only">
+              Its picture, settings and what it shows in a chat
+            </SheetDescription>
+            <BotPicture
+              id={open.id}
+              name={open.name}
+              state={stateOf(open).dot}
+              on={open.face.answering}
+            />
+            <BotRow {...open} />
+            <div className="border-t border-border pt-4">
+              <BotChatPreview
+                id={open.id}
+                name={open.name}
+                role={open.worker?.role}
+                on={open.face.answering}
+              />
+            </div>
+          </SheetContent>
+        )}
+      </Sheet>
       <AdminSection
         flush
         icon={<Bot className="h-5 w-5 text-primary" />}
         title="Your bots"
         subtitle="Changes here and in OG Messenger are the same settings"
       >
-        <ul className="divide-y divide-border">
-          <BotRow id="main" name="OG B0T" job="Runs the groups and members' chats" face={d.main} />
-          <BotRow id="trade" name="OG Trade Bot" job="Makes the signals" face={d.trade} />
-          {d.workers.map((w) => (
-            <BotRow
-              key={w.id}
-              id={w.id}
-              name={w.name}
-              job={JOBS[w.role]}
-              face={w.face}
-              worker={w}
-            />
+        <ul className="grid gap-3 sm:grid-cols-2">
+          {bots.map((b) => (
+            <BotCard key={b.id} bot={b} onOpen={() => setPicked(b.id)} />
           ))}
           {d.external.map((e) => (
-            <li key={e.name} className="py-4">
-              <p className="font-semibold">{e.name}</p>
-              <p className="text-sm text-muted-foreground">{e.job}</p>
-              <p className="mt-1 text-xs text-muted-foreground">Settings are kept in {e.home}</p>
+            <li key={e.name} className="flex gap-3 rounded-xl border border-border p-3">
+              <BotAvatar name={e.name} />
+              <div className="min-w-0">
+                <p className="font-semibold">{e.name}</p>
+                <p className="text-sm text-muted-foreground">{e.job}</p>
+                <p className="mt-1 text-xs text-muted-foreground">Settings are kept in {e.home}</p>
+              </div>
             </li>
           ))}
         </ul>
@@ -145,6 +188,60 @@ export function BotHub() {
         </ul>
       </AdminSection>
     </div>
+  );
+}
+
+type OneBot = {
+  id: string;
+  name: string;
+  job: string;
+  face: Face;
+  worker?: Hub["workers"][number];
+};
+
+/** One line for how a bot is doing, and the colour of its dot. */
+function stateOf({ face, worker }: Pick<OneBot, "face" | "worker">) {
+  const text = worker && !worker.enabled ? "Switched off" : (face.problem ?? "Working");
+  const dot: "good" | "careful" | "off" =
+    text === "Working" ? "good" : text === "Switched off" ? "off" : "careful";
+  return { text, dot };
+}
+
+/** A bot as a card, like an app: its picture, what it does and how it's doing. Tap for the rest. */
+function BotCard({ bot, onOpen }: { bot: OneBot; onOpen: () => void }) {
+  const look = useBotLook(bot.id, bot.face.answering);
+  const { text, dot } = stateOf(bot);
+  return (
+    <li>
+      <button
+        type="button"
+        onClick={onOpen}
+        aria-label={`${bot.name}: ${text}. Open`}
+        className="flex min-h-[4.5rem] w-full items-center gap-3 rounded-xl border border-border bg-card p-3 text-left transition hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      >
+        <BotAvatar name={bot.name} photo={look.data?.photo} state={dot} />
+        <span className="min-w-0 flex-1">
+          <span className="block truncate font-semibold">{bot.name}</span>
+          <span className="block truncate text-sm text-muted-foreground">
+            {bot.face.username ? `@${bot.face.username}` : bot.job}
+          </span>
+          <span
+            className={
+              dot === "good"
+                ? "block text-sm text-emerald-500"
+                : dot === "off"
+                  ? "block text-sm text-muted-foreground"
+                  : "block text-sm text-amber-500"
+            }
+          >
+            {text}
+            {bot.face.waiting > 0 && !text.includes("waiting")
+              ? ` · ${bot.face.waiting} waiting`
+              : ""}
+          </span>
+        </span>
+      </button>
+    </li>
   );
 }
 
@@ -195,13 +292,12 @@ function BotRow({
   const act = useServerFn(fleetAction),
     test = useServerFn(testBot);
   const work = useJob();
-  const state = worker && !worker.enabled ? "Switched off" : (face.problem ?? "Working");
-  const good = state === "Working";
+  const { text: state, dot } = stateOf({ face, worker });
+  const good = dot === "good";
   return (
-    <li className="space-y-3 py-4">
+    <div className="space-y-3">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="font-semibold">{name}</p>
           <p className="text-sm text-muted-foreground">
             {job}
             {face.username ? ` · @${face.username}` : ""}
@@ -287,7 +383,7 @@ function BotRow({
         <Edit id={id} face={face} worker={worker} work={work} onDone={() => setOpen("")} />
       )}
       {open === "remove" && worker && <Remove id={id} name={name} work={work} />}
-    </li>
+    </div>
   );
 }
 

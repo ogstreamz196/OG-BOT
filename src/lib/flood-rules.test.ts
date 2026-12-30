@@ -18,6 +18,7 @@ import {
   trendAllows,
   marketBenched,
   probationDue,
+  bossBenched,
   hourBenched,
   streakPaused,
   BENCH_PF,
@@ -417,5 +418,14 @@ describe("each side judged on its own, and quicker (the Boss, 2026-12-20)", () =
   it("needs at least 5 trades on a side", () => {
     const rows = Array.from({ length: 4 }, (_, i) => row(i, "BUY", -5));
     expect(sideBenched(rows, "XAUUSD", "BUY")).toBe(false);
+  });
+});
+
+describe("the Boss's bench", () => {
+  it("keeps gold in yen off and leaves the rest alone", () => {
+    expect(bossBenched("XAUJPY")).toBe(true);
+    expect(bossBenched("xaujpy")).toBe(true);
+    expect(bossBenched("XAUUSD")).toBe(false);
+    expect(bossBenched("BTCUSD")).toBe(false);
   });
 });

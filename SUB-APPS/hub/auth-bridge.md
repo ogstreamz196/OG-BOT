@@ -4,7 +4,7 @@ The Boss, 2026-12-02: existing and new users sign in to every app we make, with 
 
 | App runs on | Accounts | How OG B0T members get in |
 |---|---|---|
-| ogbot.co.uk (OG B0T and its sub apps, e.g. Roast Tracks) | OG B0T's (Lovable database) | Already the same accounts |
+| ogbot.co.uk (OG B0T and its sub apps, e.g. Diss Tracks) | OG B0T's (Lovable database) | Already the same accounts |
 | The OGSTREAMZ hub (OG VAULT, Padel Rival, Why, OG Stayz, new apps) | The hub's | `ogstreamz-auth-bridge` (below) |
 
 Hub members signing in on ogbot.co.uk is the other direction, `ogstreamz-vault-signin` (AGENTS.md).

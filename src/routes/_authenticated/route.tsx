@@ -46,7 +46,7 @@ export const Route = createFileRoute("/_authenticated")({
   },
   component: function AuthedLayout() {
     const { user } = Route.useRouteContext();
-    // A sub app (SUB-APPS, e.g. Roast Tracks) gets its own header and tabs around the same pages.
+    // A sub app (SUB-APPS, e.g. Diss Tracks) gets its own header and tabs around the same pages.
     // Di55 TRACKZ (features.mainShell) keeps the main site's own frame, so it looks exactly like ogbot.co.uk.
     const subApp = useSubApp();
     const { band } = useAge();
