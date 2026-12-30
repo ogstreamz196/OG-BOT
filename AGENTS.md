@@ -385,3 +385,9 @@ Subdirectories have their own AGENTS.md; read it before changing files there.
 - What the brand stands for (the Boss, 2026-12-27): OG B0T breaks boundaries, foul-mouthed, ghetto, a rule breaker; CoDev is the complete opposite, a helper that shares its knowledge with the younger community so they take control of their own future. Never cocky about it. Squishy City and CoDev say "Powered by OGSTREAMZ" and never mention OG B0T.
 - PRO ending reminders (the Boss, 2026-12-29): `pro-ending.ts` (pure, tested) + `pro-ending.server.ts`, run by the 5-minute sports-guide-reminders job. Members whose PRO has an end date, or whose Stripe plan won't renew, are reminded on Telegram weekly from 30 days out plus the last day; every Boss gets the same steps (`boss_*` kinds in `vip_expiry_reminders`) with a button to the member's page. When a plan runs out, PRO is kept if the Boss already set a later date (`planRanOut`).
 - Passwords button for OG BOT Messenger (the Boss, 2026-12-30): `owner-message.server.ts` lets only the Messenger add the two `vp:` buttons, to the Boss only (`bossChat`: the ONE account with `admin` or `boss`; with two, nobody is asked); `passwords-press.server.ts` (tested) takes the press from the webhook, his private chat only, and passes its one-time token to the Messenger's `og-devices`. Never log the token.
+
+## Every module has a read-me (the owner, 30 Dec 2026)
+Any AI, before touching anything here: in a pulled copy of the private `shared-notes` repository run
+`python tools/system-map/map.py start og-bot <module> --by "you and the PC" --what "the job" --plan "first task; second task"`. It prints the read-me: files, tests, how to go live, traps.
+`map.py show og-bot` lists the modules. `tick` after every part of your plan, `finish` with a summary for the next AI, also when you stop half way.
+Touch only that module's files. No access to it? Say so, and leave the same summary in your pull request or commit.
