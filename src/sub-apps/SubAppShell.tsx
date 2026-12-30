@@ -1,4 +1,4 @@
-// The signed-in frame of a sub app (Roast Tracks, OG Signals): its own header and tabs instead of OG
+// The signed-in frame of a sub app (Diss Tracks, OG Signals): its own header and tabs instead of OG
 // B0T's sidebar, menus, Telegram and PRO prompts. The pages inside are OG B0T's own.
 import { useEffect, type ReactNode } from "react";
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";

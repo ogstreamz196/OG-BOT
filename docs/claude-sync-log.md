@@ -495,6 +495,14 @@ merged work, not open work.
 
 ## Log
 
+### 2026-12-30: Roast Tracks is now Diss Tracks, merged into Di55 TRACKZ (branch `claude/play-roast`, no pull request)
+
+- The Boss: "rename roast tracks to diss tracks merge it all", after a check of Google's rules: a second copy of Di55 TRACKZ would very likely be refused.
+- `mergedInto: "og-music"` on the `roast-tracks` entry in registry.ts; `resolveMerged` in detect.ts sends its address, phone tag and preview to Di55 TRACKZ. Menu links on the old address open ogbot.co.uk, as on music.ogbot.co.uk.
+- The new name is in the app's own files and guides. Folder, id, package names and web address keep the old spelling. Nothing deleted.
+- Not carried over: the "PG still insults" style. Di55 TRACKZ's PG is clean, and its listing in Google's review says so. 18+ is unchanged.
+- Where things stand: live once ogbot.co.uk is published. No migration, no edge function change.
+
 ### 2026-12-29: XAUJPY benched by the Boss (#717)
 
 - The Boss: "Bench XAUJPY, it keeps losing" (about -$273 over 30 days, 27 trades, after the 77 fast fills got their opened time back). New `BOSS_BENCHED` / `bossBenched` in flood-rules.ts: no trades at all on a listed market, from any strategy, no test trades, until the Boss says so. Checked in `placeAutoTrade`, flood fill's `marketOk` and the DCA ladder start. Results stay stored.

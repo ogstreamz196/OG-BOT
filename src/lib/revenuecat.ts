@@ -35,7 +35,7 @@ const RC_WEB_API_KEY = env.VITE_REVENUECAT_WEB_KEY?.trim() || "";
 
 /** The key RevenueCat needs on this platform, or "" when none is configured. */
 function apiKeyFor(platform: string): string {
-  // A sub app (SUB-APPS, e.g. Roast Tracks) is its own store listing with its own RevenueCat app:
+  // A sub app (SUB-APPS, e.g. Diss Tracks) is its own store listing with its own RevenueCat app:
   // its keys only, and in-app purchases stay off there until they're set (registry.ts).
   const subApp = currentSubApp();
   if (subApp)

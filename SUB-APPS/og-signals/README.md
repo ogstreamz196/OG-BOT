@@ -13,7 +13,7 @@ Follow exact same rules and flow so all changes and everything comes from my mai
 
 ## What it is
 
-The same website as ogbot.co.uk in sub app mode, like Roast Tracks. It opens only the signals pages:
+The same website as ogbot.co.uk in sub app mode, like Diss Tracks. It opens only the signals pages:
 `/signals`, `/copy` (Copy Trader B0T), `/copier` (OG SIGNAL BOT and its ready zip), `/store` (PRO, tokens),
 `/buy-coins`, the account pages and sign-in. Everything else goes to `/signals`. So every change made to
 those pages on OG B0T is in OG Signals the moment it's published: there's nothing to copy across.

@@ -183,7 +183,7 @@ function LibraryRoute() {
 }
 
 function LibraryPage() {
-  // A sub app (Roast Tracks) has its own PG lyric style.
+  // A sub app (Diss Tracks) has its own PG lyric style.
   const subApp = useSubApp();
   const playlist = usePlaylist();
   const { user } = useAuth();

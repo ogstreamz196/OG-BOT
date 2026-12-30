@@ -1,4 +1,4 @@
-// The signed-out home of a sub app (Roast Tracks, OG Signals): shown on the welcome page in sub app mode
+// The signed-out home of a sub app (Diss Tracks, OG Signals): shown on the welcome page in sub app mode
 // in place of OG B0T's landing. Sign-in and the free guest track are the welcome page's own (it listens
 // for these two events), so accounts, coins and tracks are the same as on OG B0T. The words come from
 // the app's entry in registry.ts.

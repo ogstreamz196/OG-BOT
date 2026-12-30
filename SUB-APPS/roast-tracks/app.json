@@ -1,7 +1,7 @@
 {
   "id": "roast-tracks",
-  "name": "OG B0T Roast Tracks",
-  "shortName": "Roast Tracks",
+  "name": "OG B0T Diss Tracks",
+  "shortName": "Diss Tracks",
   "appId": "og.bot.roasttracks",
   "iosBundleId": "uk.co.ogbot.roasttracks",
   "host": "roasttracks.ogbot.co.uk",

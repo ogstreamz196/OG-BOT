@@ -2,7 +2,7 @@
   "name": "og-bot-roast-tracks",
   "private": true,
   "version": "1.0.0",
-  "description": "OG B0T Roast Tracks: the phone apps (Android and iOS) for the Roast Tracks sub app. Uses the repo root node_modules (run npm install at the top of OG-BOT).",
+  "description": "OG B0T Diss Tracks: the phone apps (Android and iOS) for the Diss Tracks sub app. Uses the repo root node_modules (run npm install at the top of OG-BOT).",
   "scripts": {
     "sync": "cap sync",
     "open:android": "cap open android",

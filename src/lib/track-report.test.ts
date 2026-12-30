@@ -7,7 +7,7 @@ import {
   trackReportLabel,
   trackReportRow,
 } from "./track-report";
-import { ROAST_TRACKS } from "@/sub-apps/registry";
+import { DISS_TRACKS } from "@/sub-apps/registry";
 import { subAppAllows } from "@/sub-apps/detect";
 
 describe("track reports (store rules)", () => {
@@ -38,10 +38,10 @@ describe("track reports (store rules)", () => {
     expect(decodeURIComponent(m)).toContain("/track/123e4567-e89b-12d3-a456-426614174000");
   });
 
-  it("is reachable in Roast Tracks: the shared track page and the library are app pages", () => {
-    expect(subAppAllows(ROAST_TRACKS, "/track/123")).toBe(true);
-    expect(subAppAllows(ROAST_TRACKS, "/library/123")).toBe(true);
-    expect(subAppAllows(ROAST_TRACKS, "/terms")).toBe(true);
-    expect(subAppAllows(ROAST_TRACKS, "/delete-account")).toBe(true);
+  it("is reachable in Diss Tracks: the shared track page and the library are app pages", () => {
+    expect(subAppAllows(DISS_TRACKS, "/track/123")).toBe(true);
+    expect(subAppAllows(DISS_TRACKS, "/library/123")).toBe(true);
+    expect(subAppAllows(DISS_TRACKS, "/terms")).toBe(true);
+    expect(subAppAllows(DISS_TRACKS, "/delete-account")).toBe(true);
   });
 });
