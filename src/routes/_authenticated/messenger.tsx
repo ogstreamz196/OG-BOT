@@ -262,7 +262,8 @@ function MessengerPage() {
           {isReady && age.savage ? (
             <>
               <h1 className="sr-only">{modeHeading(mode)}</h1>
-              <SideToggle mode={mode} onPick={pick} />
+              {/* In OG BOT Messenger's Forum tab, Private would open a second OG B0T beside the app's own Chat (the Boss, 2026-12-30). */}
+              {!(framed && isCommunity) && <SideToggle mode={mode} onPick={pick} />}
             </>
           ) : (
             <header className="relative grid grid-cols-[auto_minmax(0,1fr)] items-center gap-2 border-b border-border/60 bg-gradient-to-r from-primary/15 via-card/90 to-card/80 px-2.5 py-1.5 backdrop-blur-xl sm:gap-3 sm:px-4 sm:py-2">
