@@ -65,26 +65,42 @@ it("refuses a changed, old, unsigned or wrongly signed message, and says so when
   const r = await sendOwnerMessage(await ask(m, "forge"), admin, async () => null, pub);
   expect(r.status).toBe(502);
 });
-it("lets only the messenger put an It's me button up, and asks only the Boss", async () => {
+it("lets only the messenger put an It's me button up, and asks only the one Boss", async () => {
   const good = { text: "It's me", callback_data: `vp:y:${"t".repeat(43)}` };
   const keys = [[good, { text: "Bad", callback_data: "es:off" }]];
-  const asked: string[][] = [];
+  // As on the live site: the Boss has `admin`, and nobody has `boss`.
+  let people = [{ user_id: "a", role: "admin", telegram_chat_id: 7 }];
   const db = {
     from: (t: string) => ({
       select: () => ({
-        in: async (_c: string, v: string[]) => {
-          if (t === "user_roles") asked.push(v);
-          return admin.from(t).select().in();
-        },
+        in: async (_c: string, v: string[]) => ({
+          data: people.filter((p) => v.includes(t === "user_roles" ? p.role : p.user_id)),
+        }),
       }),
     }),
   };
   for (const from of ["forge", "control"]) {
     const send = ok();
-    await sendOwnerMessage(await ask({ text: "Open?", keys, at: Date.now() }, from), db, send, pub);
+    const r = await sendOwnerMessage(
+      await ask({ text: "Open?", keys, at: Date.now() }, from),
+      db,
+      send,
+      pub,
+    );
+    expect(r.status).toBe(200);
+    expect(send.mock.calls[0]![1].chat_id).toBe(7);
     const markup = send.mock.calls[0]![1].reply_markup;
     if (from === "forge") expect(markup).toEqual({ inline_keyboard: [[good]] });
     else expect(markup).toBeUndefined();
   }
-  expect(asked).toEqual([["boss"], ["boss", "admin"]]);
+  people = [...people, { user_id: "b", role: "admin", telegram_chat_id: 8 }];
+  const send = ok();
+  const r = await sendOwnerMessage(
+    await ask({ text: "Open?", keys, at: Date.now() }, "forge"),
+    db,
+    send,
+    pub,
+  );
+  expect(r.status).toBe(503);
+  expect(send).not.toHaveBeenCalled();
 });

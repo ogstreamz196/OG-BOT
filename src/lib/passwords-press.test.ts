@@ -1,26 +1,18 @@
 import { expect, it, vi } from "vitest";
-import { passwordsPress } from "./passwords-press.server";
+import { bossChat, passwordsPress } from "./passwords-press.server";
 
 const T = "t".repeat(43);
-/** Person 7 is the Boss, 8 is another admin. */
+/** The live site's shape: person 7 is the Boss and has only `admin`. Person 8 joins when a test gives them a role. */
+const roles = [{ user_id: "u7", role: "admin" }];
 const admin = {
-  from: (t: string) => {
-    const w: Record<string, unknown> = {};
-    const q = {
-      select: () => q,
-      eq: (k: string, v: unknown) => ((w[k] = v), q),
-      maybeSingle: async () => {
-        if (t === "profiles")
-          return {
-            data: [7, 8].includes(w.telegram_chat_id as number)
-              ? { id: `u${w.telegram_chat_id}` }
-              : null,
-          };
-        return { data: w.user_id === "u7" && w.role === "boss" ? { role: "boss" } : null };
-      },
-    };
-    return q;
-  },
+  from: (t: string) => ({
+    select: () => ({
+      in: async (_k: string, v: string[]) =>
+        t === "user_roles"
+          ? { data: roles.filter((r) => v.includes(r.role)) }
+          : { data: v.map((id) => ({ telegram_chat_id: Number(id.slice(1)) })) },
+    }),
+  }),
 };
 const cq = (o: { data?: string; from?: number; chat?: number } = {}) => ({
   id: "1",
@@ -49,7 +41,24 @@ it("passes the Boss's press on, once, and takes the buttons away", async () => {
     expect(s.mock.calls[1]![1]).not.toHaveProperty("reply_markup");
   }
 });
-it("listens to nobody else: other admins, strangers, groups or a changed button", async () => {
+it("trusts nobody once a second person has Boss access", async () => {
+  roles.push({ user_id: "u8", role: "boss" });
+  try {
+    for (const from of [7, 8]) {
+      const ask = says("yes");
+      await passwordsPress(cq({ from }), admin, send(), ask as never);
+      expect(ask).not.toHaveBeenCalled();
+    }
+    expect(await bossChat(admin)).toBeNull();
+  } finally {
+    roles.pop();
+  }
+  // Both roles on the one account still count as one person.
+  roles.push({ user_id: "u7", role: "boss" });
+  expect(await bossChat(admin)).toBe(7);
+  roles.pop();
+});
+it("listens to nobody else: other people, strangers, groups or a changed button", async () => {
   for (const x of [
     cq({ from: 8 }),
     cq({ from: 9 }),

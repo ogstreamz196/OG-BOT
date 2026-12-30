@@ -13,23 +13,24 @@ type Press = {
 };
 type Send = (method: string, body: Record<string, unknown>) => Promise<TelegramReply | null>;
 
-/** The Boss's own Telegram, in the private chat: not another admin, and not in a group. */
+/**
+ * The Boss's own Telegram. His account has `admin` (no account has `boss`), so either role counts, but only while one
+ * person holds them: with a second one nobody is asked, rather than somebody else opening his passwords.
+ */
+export async function bossChat(admin: any): Promise<number | null> {
+  const { data: roles } = await admin
+    .from("user_roles")
+    .select("user_id")
+    .in("role", ["boss", "admin"]);
+  const ids = [...new Set(((roles ?? []) as { user_id: string }[]).map((r) => r.user_id))];
+  if (ids.length !== 1) return null;
+  const { data: people } = await admin.from("profiles").select("telegram_chat_id").in("id", ids);
+  return (people as { telegram_chat_id: number | null }[] | null)?.[0]?.telegram_chat_id ?? null;
+}
+/** Pressed by the Boss himself in his private chat, not in a group. */
 async function isTheBoss(admin: any, cq: Press): Promise<boolean> {
   const who = cq.from?.id;
-  if (!who || cq.message?.chat?.id !== who) return false;
-  const { data: person } = await admin
-    .from("profiles")
-    .select("id")
-    .eq("telegram_chat_id", who)
-    .maybeSingle();
-  if (!person?.id) return false;
-  const { data: role } = await admin
-    .from("user_roles")
-    .select("role")
-    .eq("user_id", person.id)
-    .eq("role", "boss")
-    .maybeSingle();
-  return role?.role === "boss";
+  return !!who && cq.message?.chat?.id === who && Number(await bossChat(admin)) === who;
 }
 
 export async function passwordsPress(cq: Press, admin: any, send: Send, ask: typeof fetch = fetch) {
