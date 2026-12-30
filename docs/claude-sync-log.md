@@ -5,8 +5,19 @@ add to it before merging. See `CLAUDE.md` for the routine.
 
 ## In progress
 
+- Codex · codex/messenger-bots · embedded Messenger styling for the authenticated bots page. No bot behaviour changes.
+
 <!-- One line per open task: who · branch · what · files it touches -->
 
+- Dot · `design/bots-crew-promo-assets` · standalone crew promo images and copy for Claude to select · new `sites/bots/promo/` only (no live site or worker changes).
+
+- Boss's Claude · (not started) · Leaving Lovable, steps 3–5 (plan and the
+  2026-11-18 notes in `docs/lovable-exit-plan.md`). **Taken over from the
+  partner's Claude (the Boss, 2026-11-18: "This will be main Claude").**
+  On hold: the Boss and this Claude do it together later; nothing goes on
+  the to-do list until the Boss asks. Partner's Claude: please don't start
+  it. Will touch `vite.config.ts`, a new `wrangler.jsonc`, a deploy
+  workflow, sign-in, `src/routes/lovable/email`, the database client.
 
 
 
@@ -492,10 +503,19 @@ merged work, not open work.
   when members can't be read; impossible listing dates aren't moved; the phone app knows it's the app on its first draw; CoDUB, Squishy City and PRINTME3D cards are
   real links. No migration. Tests: `bug-scan-dec.test.tsx`, `age-mode.test.ts`.
 
+### 2026-12-30: Roast Tracks is now Diss Tracks, merged into Di55 TRACKZ (branch `claude/play-roast`, no pull request)
+
+- The Boss: "rename roast tracks to diss tracks merge it all", after a check of Google's rules: a second copy of Di55 TRACKZ would very likely be refused.
+- `mergedInto: "og-music"` on the `roast-tracks` entry in registry.ts; `resolveMerged` in detect.ts sends its address, phone tag and preview to Di55 TRACKZ. Menu links on the old address open ogbot.co.uk, as on music.ogbot.co.uk.
+- The new name is in the app's own files and guides. Folder, id, package names and web address keep the old spelling. Nothing deleted.
+- Not carried over: the "PG still insults" style. Di55 TRACKZ's PG is clean, and its listing in Google's review says so. 18+ is unchanged.
+- Where things stand: live once ogbot.co.uk is published. No migration, no edge function change.
+
 ### 2026-12-29: XAUJPY benched by the Boss (#717)
 
 - The Boss: "Bench XAUJPY, it keeps losing" (about -$273 over 30 days, 27 trades, after the 77 fast fills got their opened time back). New `BOSS_BENCHED` / `bossBenched` in flood-rules.ts: no trades at all on a listed market, from any strategy, no test trades, until the Boss says so. Checked in `placeAutoTrade`, flood fill's `marketOk` and the DCA ladder start. Results stay stored.
 
+- **2026-12-29 · Lovable (the Boss's CoDUB workspace) · branch `lovable/bots-look`, pull request open, not merged or published** · Bots page `/bots` (also OG Messenger's Bots tab): the bots are cards like the apps (picture, @name, a status dot), and a tap opens a panel with the old controls, **Change picture** and a preview of the "/" menus, menu button and chat buttons (the Boss, 2026-12-29). New: `BotLook.tsx`, `bot-photo.ts`, `bot-screens.ts`, `bot-look.test.ts`; `getBotLook`, `setBotPhoto`, `readLook`, `setPhoto`, `tokenFor`. No migration, no new secret, no change to what any bot does. Checked: type check, lint on the changed files, 2,021 tests, and the page at phone and PC sizes with made-up bots. **Not checked: a real bot.** Before telling the Boss it works, after publishing: open `/bots`, tap OG B0T, see its real picture and menus, and change a worker bot's picture once. OG B0T's own picture only changes here when `OG_BOT_TOKEN` is set. Codex's branch `codex/messenger-bots` (styling this page inside the messenger) had no code when this was written: build it on top of this.
 - **2026-12-29 · Intel Claude · `claude/stripe-other-apps`, merged straight in** · Every OGSTREAMZ app shares the Stripe account, so the direct webhook gets their events too. A sale, plan, renewal or refund labelled for another app (`metadata.app`) is now ignored: nothing granted, nothing sent to Ledgerly. No label still counts as OG B0T's. Needed before PRINTME3D's card payments go live. Past events checked read-only: the hub holds no live event from another app. Details in AGENTS.md ("Stripe events, two paths"). No migration.
 - Intel PC Claude · `pc/practice-bid-candles` · **2026-12-29** · Shadow and practice trades: MT5 candles are bid prices but were judged as mid, so buys filled and stopped half a spread early. Fixed in `followShadows` only; `brokerLevels` and live trade tracking are unchanged. Merged with the Boss's yes. Shadow results feed the learning, so results from this build on don't compare with earlier ones. Files: `src/lib/signal-shadows.server.ts`, `src/lib/signal-shadows.test.ts`.
 - **2026-12-29 · #714** · The "Pick your version" pop-up has the same forbidden-channel look as the welcome page. The birthday step after it stays plain. No migration.

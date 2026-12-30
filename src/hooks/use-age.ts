@@ -100,7 +100,7 @@ export function useAge() {
     phone,
     /** Chat and the 0G F0RUM: 18+ on the website only. */
     savage: ready && savageAllowed(band, phone),
-    /** Songs: 18+ too, except in OG BOT's own phone app (Di55 TRACKZ and Roast Tracks are rated for it). */
+    /** Songs: 18+ too, except in OG BOT's own phone app (Di55 TRACKZ and Diss Tracks are rated for it). */
     explicitSongs: ready && savageAllowed(band, phone && mainApp),
   };
 }

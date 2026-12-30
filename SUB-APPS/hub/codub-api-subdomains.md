@@ -3,7 +3,7 @@
 Every `*.ogbot.co.uk` address is answered by the `codub-apps` Cloudflare worker. For a name it doesn't
 know, it asks `codub-api?action=app_site&slug=<name>`; when the answer has a `target_url`, the worker
 forwards the whole request there (keeping the address in `x-forwarded-host`). The website then sees it's
-on `roasttracks.ogbot.co.uk` and runs as Roast Tracks.
+on `roasttracks.ogbot.co.uk` and runs as Diss Tracks.
 
 `appSite()` in codub-api (CoDUB-Launchpad repo, `supabase/functions/codub-api/index.ts`) only looks at
 `codub.children`. The hub table `public.hub_subdomains` (slug, target_url, app_name, accent) holds the sub
@@ -26,5 +26,5 @@ async function appSite(slug: string) {
 ```
 
 Nothing else changes: CoDUB's own apps answer first, and a slug in neither place is still "Unknown app".
-After it's deployed, `https://roasttracks.ogbot.co.uk` opens Roast Tracks (the worker caches answers for
+After it's deployed, `https://roasttracks.ogbot.co.uk` opens Diss Tracks (the worker caches answers for
 30 seconds).

@@ -1,4 +1,4 @@
-// The sub app's look (Roast Tracks, the Boss 2026-12-03: "use the home page theme and the OG B0T logo,
+// The sub app's look (Diss Tracks, the Boss 2026-12-03: "use the home page theme and the OG B0T logo,
 // merged into the wallpaper so it doesn't get in the way"). Same wallpaper as ogbot.co.uk (blobs,
 // glow, embers, side art on wide screens), with only the music art at the sides, and the master logo
 // faded into the page the way the home page shows it.

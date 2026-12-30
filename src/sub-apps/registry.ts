@@ -41,13 +41,15 @@ export type SubApp = {
    * browser (the manifest below), like OG Signals (the Boss, 2026-12-04: "Website + installable web app").
    */
   nativeShell: boolean;
+  /** Folded into another sub app: its address, phone tag and preview all open that one (detect.ts). */
+  mergedInto?: SubAppId;
   /** false: Android only, no iOS project yet. */
   iosShell?: boolean;
   /** The installable web app's manifest (swapped in on the app's pages), when it has its own. */
   manifest?: string;
   /** The signed-in tabs. */
   tabs: readonly SubAppTab[];
-  /** The signed-out page's words. guestCta: the free guest button (Roast Tracks' free track). */
+  /** The signed-out page's words. guestCta: the free guest button (Diss Tracks' free track). */
   landingCopy: {
     title: string;
     line: string;
@@ -72,7 +74,7 @@ export type SubApp = {
     noNasheed: boolean;
     /** PG still insults, just never swears ("insults"); OG B0T's PG is fully clean. */
     pgStyle?: "insults";
-    /** The music player bar (Roast Tracks). */
+    /** The music player bar (Diss Tracks). */
     miniPlayer?: boolean;
     /**
      * Copy each account into the OGSTREAMZ hub's database as people sign in or join (hub-move.ts), so
@@ -101,10 +103,16 @@ export type SubApp = {
   revenuecat: { android: string; ios: string };
 };
 
-export const ROAST_TRACKS: SubApp = {
+/**
+ * Diss Tracks (was Roast Tracks), merged into Di55 TRACKZ (the Boss, 2026-12-30: "rename roast tracks to diss
+ * tracks merge it all"). Google Play would very likely refuse it as a second copy of the same app. Its id, address
+ * and package names keep the old spelling (code names); they all open Di55 TRACKZ now.
+ */
+export const DISS_TRACKS: SubApp = {
   id: "roast-tracks",
-  name: "OG B0T Roast Tracks",
-  shortName: "Roast Tracks",
+  mergedInto: "og-music",
+  name: "OG B0T Diss Tracks",
+  shortName: "Diss Tracks",
   host: "roasttracks.ogbot.co.uk",
   appId: "og.bot.roasttracks",
   iosBundleId: "uk.co.ogbot.roasttracks",
@@ -272,7 +280,7 @@ export const OG_MUSIC: SubApp = {
   nativeShell: true,
   iosShell: false,
   manifest: "/manifests/og-music.webmanifest",
-  tabs: ROAST_TRACKS.tabs,
+  tabs: DISS_TRACKS.tabs,
   landingCopy: {
     title: "Make a song about anyone",
     line: "Type a name, pick a style, and OG B0T writes and sings the whole track.",
@@ -298,7 +306,7 @@ export const OG_MUSIC: SubApp = {
   art: "music",
   landing: "/welcome",
   home: "/library",
-  pages: ROAST_TRACKS.pages,
+  pages: DISS_TRACKS.pages,
   features: { noNasheed: false, miniPlayer: true, mainShell: true },
   revenuecat: { android: "goog_KVgyGzIPGWxyuIklYPxiLcHijTR", ios: "" },
 };
@@ -375,7 +383,7 @@ export const OG_FORUM: SubApp = {
  */
 export const MUSIC_APP_LIVE = true;
 
-export const SUB_APPS: readonly SubApp[] = [ROAST_TRACKS, OG_SIGNALS, OG_MUSIC, OG_FORUM];
+export const SUB_APPS: readonly SubApp[] = [DISS_TRACKS, OG_SIGNALS, OG_MUSIC, OG_FORUM];
 
 export function subAppById(id: string | null | undefined): SubApp | null {
   return SUB_APPS.find((a) => a.id === id) ?? null;

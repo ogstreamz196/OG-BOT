@@ -5,7 +5,7 @@ its own web address (`<name>.ogbot.co.uk`), while running on OG B0T's accounts, 
 
 | App | Folder | Android package | iOS bundle | Web | Status |
 |---|---|---|---|---|---|
-| OG B0T Roast Tracks | `roast-tracks/` | `og.bot.roasttracks` | `uk.co.ogbot.roasttracks` | roasttracks.ogbot.co.uk | Built; web address waits on one approval (see roast-tracks/README.md) |
+| OG B0T Diss Tracks | `roast-tracks/` | `og.bot.roasttracks` | `uk.co.ogbot.roasttracks` | roasttracks.ogbot.co.uk | Merged into Di55 TRACKZ (2026-12-30): its address opens that app, no store listing of its own |
 | 0G B0T - Di55 TRACKZ | `og-music/` | `og.bot.music` | none yet | music.ogbot.co.uk | Website + Android app (see og-music/README.md) |
 | Ask OG B0T | `og-forum/` | `og.bot.forum` | none yet | ogbot.co.uk/messenger | Android app, not sent to Google (see og-forum/README.md) |
 | OG B0T Signals | `og-signals/` | none (web only) | none (web only) | signals.ogbot.co.uk | Website + installable web app; accounts move to the hub as they sign in (see og-signals/README.md) |
@@ -13,7 +13,7 @@ its own web address (`<name>.ogbot.co.uk`), while running on OG B0T's accounts, 
 ## Open an app in Android Studio
 
 1. Once, at the top of the repo: `npm install` (the apps use the repo's own `node_modules`).
-2. Android Studio → **File → Open** → `OG-BOT/SUB-APPS/<app>/android` (for Roast Tracks:
+2. Android Studio → **File → Open** → `OG-BOT/SUB-APPS/<app>/android` (for Diss Tracks:
    `OG-BOT/SUB-APPS/roast-tracks/android`). Let Gradle sync, then Run, or
    **Build → Generate Signed App Bundle** for Google Play.
 3. iOS (on a Mac): Xcode → **File → Open** → `OG-BOT/SUB-APPS/<app>/ios/App/App.xcodeproj`.
@@ -74,7 +74,7 @@ To make them locally: `node scripts/sub-apps/pack.mjs` (writes `dist-sub-apps/`)
 
 ## Accounts
 
-Sub apps that run on ogbot.co.uk (like Roast Tracks) use OG B0T's accounts as they are. An app on the
+Sub apps that run on ogbot.co.uk (like Diss Tracks) use OG B0T's accounts as they are. An app on the
 OGSTREAMZ hub signs people in through `ogstreamz-auth-bridge`, so OG B0T members can use the same login
 there too (`hub/auth-bridge.md`).
 

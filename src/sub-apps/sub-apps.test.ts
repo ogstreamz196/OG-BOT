@@ -1,24 +1,24 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { detectSubApp, subAppAllows, subAppStyles } from "./detect";
-import { OG_SIGNALS, ROAST_TRACKS, SUB_APPS } from "./registry";
+import { DISS_TRACKS, OG_MUSIC, OG_SIGNALS, SUB_APPS } from "./registry";
 import { shouldMoveToHub } from "./hub-move";
 import { buildTrackPlan } from "@/lib/track-plan";
 
 describe("which sub app a page is running as", () => {
-  it("its own address, the phone app's tag, or the preview switch; never OG B0T's own site", () => {
-    expect(detectSubApp({ hostname: "roasttracks.ogbot.co.uk" })).toBe(ROAST_TRACKS);
+  it("its own address, the phone app's tag, or the preview switch (Diss Tracks opens Di55 TRACKZ); never OG B0T's own site", () => {
+    expect(detectSubApp({ hostname: "roasttracks.ogbot.co.uk" })).toBe(OG_MUSIC);
     expect(
       detectSubApp({
         hostname: "ogbot.co.uk",
         userAgent: "Mozilla/5.0 (Linux) OGSubApp/roast-tracks",
       }),
-    ).toBe(ROAST_TRACKS);
+    ).toBe(OG_MUSIC);
     expect(detectSubApp({ hostname: "ogbot.co.uk", search: "?subapp=roast-tracks" })).toBe(
-      ROAST_TRACKS,
+      OG_MUSIC,
     );
     expect(detectSubApp({ hostname: "ogbot.co.uk", cookie: "a=1; og_subapp=roast-tracks" })).toBe(
-      ROAST_TRACKS,
+      OG_MUSIC,
     );
     expect(
       detectSubApp({
@@ -31,7 +31,7 @@ describe("which sub app a page is running as", () => {
     expect(detectSubApp({ hostname: "ogbot.co.uk", search: "?subapp=nope" })).toBeNull();
   });
 
-  it("Roast Tracks opens the Music hub and account pages, nothing else", () => {
+  it("Diss Tracks opens the Music hub and account pages, nothing else", () => {
     for (const p of [
       "/welcome",
       "/library",
@@ -41,14 +41,14 @@ describe("which sub app a page is running as", () => {
       "/profile",
       "/terms",
     ])
-      expect(subAppAllows(ROAST_TRACKS, p)).toBe(true);
+      expect(subAppAllows(DISS_TRACKS, p)).toBe(true);
     for (const p of ["/", "/messenger", "/community", "/signals", "/sports", "/admin", "/copier"])
-      expect(subAppAllows(ROAST_TRACKS, p)).toBe(false);
+      expect(subAppAllows(DISS_TRACKS, p)).toBe(false);
   });
 
-  it("Roast Tracks never offers Nasheed; OG B0T still does", () => {
+  it("Diss Tracks never offers Nasheed; OG B0T still does", () => {
     const styles = ["Hip Hop", "Nasheed", "Drill"];
-    expect(subAppStyles(ROAST_TRACKS, styles)).toEqual(["Hip Hop", "Drill"]);
+    expect(subAppStyles(DISS_TRACKS, styles)).toEqual(["Hip Hop", "Drill"]);
     expect(subAppStyles(null, styles)).toEqual(styles);
   });
 
@@ -109,7 +109,7 @@ describe("OG Signals (the Boss, 2026-12-04)", () => {
   it("copies logins to the hub only in OG Signals, and only real ones", () => {
     expect(shouldMoveToHub(OG_SIGNALS, "dave", "secret1")).toBe(true);
     expect(shouldMoveToHub(OG_SIGNALS, "dave", "123")).toBe(false);
-    expect(shouldMoveToHub(ROAST_TRACKS, "dave", "secret1")).toBe(false);
+    expect(shouldMoveToHub(DISS_TRACKS, "dave", "secret1")).toBe(false);
     expect(shouldMoveToHub(null, "dave", "secret1")).toBe(false);
   });
 
@@ -182,11 +182,15 @@ describe("Di55 TRACKZ looks exactly like the main site", () => {
     const { OG_MUSIC } = await import("./registry");
     const { mainSiteRedirect } = await import("./detect");
     expect(OG_MUSIC.features.mainShell).toBe(true);
-    expect(ROAST_TRACKS.features.mainShell).toBeFalsy();
+    expect(DISS_TRACKS.features.mainShell).toBeFalsy();
     const on = { hostname: "music.ogbot.co.uk", search: "" };
     expect(mainSiteRedirect(OG_MUSIC, { ...on, pathname: "/messenger" })).toBe(
       "https://ogbot.co.uk/messenger",
     );
+    // The merged Diss Tracks address works the same way.
+    expect(
+      mainSiteRedirect(OG_MUSIC, { hostname: DISS_TRACKS.host, pathname: "/messenger" }),
+    ).toBe("https://ogbot.co.uk/messenger");
     // Never out of the phone app: the rest of OG B0T isn't in it.
     expect(mainSiteRedirect(OG_MUSIC, { ...on, pathname: "/messenger", native: true })).toBeNull();
     expect(mainSiteRedirect(OG_MUSIC, { ...on, pathname: "/" })).toBeNull();
@@ -194,7 +198,7 @@ describe("Di55 TRACKZ looks exactly like the main site", () => {
       mainSiteRedirect(OG_MUSIC, { hostname: "ogbot.co.uk", pathname: "/messenger" }),
     ).toBeNull();
     expect(
-      mainSiteRedirect(ROAST_TRACKS, { hostname: ROAST_TRACKS.host, pathname: "/messenger" }),
+      mainSiteRedirect(DISS_TRACKS, { hostname: DISS_TRACKS.host, pathname: "/messenger" }),
     ).toBeNull();
   });
 });

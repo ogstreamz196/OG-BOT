@@ -211,7 +211,7 @@ interface Props {
  *   3. Final song   — unlock the full download with coins or a one-off card payment
  */
 export function SongWorkspace({ song, onSaved, onRefresh }: Props) {
-  // A sub app (Roast Tracks) leaves Nasheed out and has its own PG lyric style.
+  // A sub app (Diss Tracks) leaves Nasheed out and has its own PG lyric style.
   const subApp = useSubApp();
   const { data: settings } = useSettings();
   const { data: profile } = useProfile();
