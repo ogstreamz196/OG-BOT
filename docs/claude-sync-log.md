@@ -5,7 +5,7 @@ add to it before merging. See `CLAUDE.md` for the routine.
 
 ## In progress
 
-- Claude (system map session) · `claude/maintenance` · maintenance switches from OG Messenger (`src/lib/maintenance.ts`, `src/components/Maintenance.tsx`, one wrap in `__root.tsx` and `_authenticated/route.tsx`). Tested; NOT merged: a merge goes live on ogbot.co.uk through the Intel (its home since 31 Dec), so it waits for the Boss.
+- Claude (system map session) · `claude/maintenance` · maintenance switches from OG Messenger (`src/lib/maintenance.ts`, `src/components/Maintenance.tsx`, one wrap in `__root.tsx` and `_authenticated/route.tsx`). Tested; merged 31 Dec on the Boss's yes. Undo: revert 01952d27 and push.
 - Codex · codex/messenger-bots · embedded Messenger styling for the authenticated bots page. No bot behaviour changes.
 
 <!-- One line per open task: who · branch · what · files it touches -->
