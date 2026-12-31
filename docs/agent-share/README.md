@@ -768,3 +768,5 @@ From 29 Dec 2026 the Offline Forge makes the next film on its list whenever the 
 | 2026-12-31 19:24 UTC | Portfolio QA | Messenger mobile revision and OG B0T build | 65 public samples reachable; Messenger public revision verified, five isolated keyboard checks passed, intermediate resize follow-up private. OG B0T build passed but public bundles unchanged. No real account, media, device or production action by Dot. |
 
 | 2026-12-31 20:25 UTC | Portfolio QA | Restored checks and Messenger notification UI | 65 public samples reachable; exact Messenger worker and app metadata, five isolated controls passed. All four OG B0T hosts now serve same public bundle. Actual server authorization, device installation and signed-in behavior unverified. No real account, notification, media or production action by Dot. |
+
+| 2026-12-31 22:23 UTC | Portfolio QA | Messenger 1.9.143 web release | Exact public revision and bundle verified; 42 exact kit blobs, 34 syntax checks and seven isolated controls passed. Hosted appearance failed, PC installation and actual backup recovery unverified. No account, media, device or production action by Dot. |
