@@ -499,6 +499,11 @@ merged work, not open work.
 
 ## Log
 
+- **2026-12-31 · Claude, GPD4 (branch `claude/fix-buy-and-broken`, no pull request)** · Nobody got an AI answer on the Intel's copy (the Boss: "whatever is broken ffix it"). Ask OG B0T, the 0G F0RUM's replies, the Telegram bot,
+  track titles and the description helper all stopped at `aiChatTarget()`, which only looked for the paid Gemini key. It now counts the free AIs too, and Foul Mouth with no paid key falls back to the other free models.
+  A buyer no longer sees the name of a missing key (`PAYMENTS_OFF_MESSAGE`), and a track that can't play says so. No migration, no edge function change.
+  Still broken until the Boss adds the keys on the Intel: card payments (Stripe) and songs' sound (Google Drive sign-in).
+
 - **2026-12-31 · Pocket Claude, GPD4 (branch `claude/foul-mouth-master`, no pull request)** · Foul Mouth master script (the Boss: "compile it from all history ever made", then "Lets do it"). Every swear, voice and ready line is in
   `supabase/functions/_shared/foul-master.ts`, with 61 languages; the chat, the 0G F0RUM, Telegram group battles and the song writer read it. Slurs, threats, self-harm and children stay out (a test checks every entry). No migration.
   **Edge function change:** `generate-lyrics` on the hub is moved to this commit. Eleven languages still need a speaker (`NEEDS_A_SPEAKER`).

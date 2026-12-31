@@ -281,9 +281,13 @@ export function aiChatTargets(_affinity = "default"): AiChatTarget[] {
   return gemini ? [gemini] : [];
 }
 
-/** Backwards-compatible primary target for diagnostics and simple probes. */
+/**
+ * "Can any AI answer?": the paid one, else the first free one. Chat, the 0G F0RUM and the Telegram bot stop when
+ * this is null, so it must never depend on the paid key alone: without it (the Intel, 2026-12-31) the free AIs
+ * were ready but nobody got an answer.
+ */
 export function aiChatTarget(affinity = "default"): AiChatTarget | null {
-  return aiChatTargets(affinity)[0] ?? null;
+  return aiChatTargets(affinity)[0] ?? freeFallbackTargets()[0] ?? null;
 }
 
 type Msg = { role: string; content: unknown };
@@ -440,8 +444,19 @@ async function chatPlan(
     const tier = messageTier(text);
     pro = tier === "complex" || (tier === "unsure" && (await needsThinking(text)));
   }
-  return { free, paid: aiChatTargets(affinity), pro };
+  const paid = aiChatTargets(affinity);
+  // Foul Mouth with no paid key to catch it: the other free models are the safety net.
+  if (opts.foulMouth && !paid.length) {
+    const more = freeFallbackTargets(false).filter(
+      (t) => !free.some((f) => f.url === t.url && f.model === t.model && sameAuth(f, t)),
+    );
+    return free.length ? { free, paid, pro, backup: more } : { free: more, paid, pro };
+  }
+  return { free, paid, pro };
 }
+
+const sameAuth = (a: AiChatTarget, b: AiChatTarget) =>
+  a.headers.Authorization === b.headers.Authorization && a.headers.apikey === b.headers.apikey;
 
 type Attempt = { response: Response; provider: AiChatTarget["provider"]; ok: boolean };
 

@@ -52,7 +52,13 @@ export function createStripeClient(env: StripeEnv): Stripe {
   });
 }
 
+/** What a buyer reads when this site has no card payment key. The real reason stays in the server log. */
+export const PAYMENTS_OFF_MESSAGE =
+  "Card payments are off for the moment. Nothing was charged. Please try again later.";
+
 export function getStripeErrorMessage(error: unknown): string {
+  if (error instanceof Error && /^[A-Z0-9_]+ is not configured$/.test(error.message))
+    return PAYMENTS_OFF_MESSAGE;
   if (error && typeof error === "object") {
     const e = error as {
       message?: string;

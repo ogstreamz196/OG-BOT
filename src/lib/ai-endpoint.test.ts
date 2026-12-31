@@ -1,5 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { fetchAiChat, getLiveResearchContext, liveFactsMessage } from "./ai-endpoint.server";
+import {
+  aiChatTarget,
+  fetchAiChat,
+  getLiveResearchContext,
+  liveFactsMessage,
+} from "./ai-endpoint.server";
 
 const realFetch = globalThis.fetch;
 const ENV = { ...process.env };
@@ -327,6 +332,33 @@ describe("OG B0T's voice", () => {
     );
     expect(provider).toBe("openrouter");
     expect(hits).toEqual(["openrouter"]);
+  });
+});
+
+describe("with no paid key (the Intel, 2026-12-31)", () => {
+  it("still counts as having an AI while any free one is there", () => {
+    expect(aiChatTarget()).toBeNull();
+    process.env.FREE_GROQ_API_KEY = "q";
+    expect(aiChatTarget()?.provider).toBe("groq");
+    process.env.GEMINI_API_KEY = "g";
+    expect(aiChatTarget()?.free).toBeUndefined();
+  });
+
+  it("answers Foul Mouth chat from the other free models when the swearing one is gone", async () => {
+    process.env.FREE_OPENROUTER_API_KEY = "o";
+    process.env.FREE_GROQ_API_KEY = "q";
+    stubFetch(async (url: string) =>
+      url.includes("groq.com")
+        ? Response.json({ choices: [{ message: { content: "oi oi" } }] })
+        : new Response("gone", { status: 404 }),
+    );
+    const { response, provider } = await fetchAiChat(
+      { messages: [{ role: "user", content: "what is 7 times 8?" }] },
+      "u1",
+      { foulMouth: true },
+    );
+    expect(response.ok).toBe(true);
+    expect(provider).toBe("groq");
   });
 });
 

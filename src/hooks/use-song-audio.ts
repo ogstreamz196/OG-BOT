@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { toast } from "sonner";
 import { usePlaylist } from "@/hooks/use-playlist";
 import { supabase } from "@/integrations/supabase/client";
 import { downloadFile } from "@/lib/download-file";
@@ -110,24 +111,36 @@ export function useSongAudio({
   // If the stream dies mid-queue (expired link, network blip), fetch a fresh
   // link once and carry on instead of stalling the playlist.
   const retriedRef = useRef(false);
+  /** They pressed play and are waiting for it: a track that only failed to warm up stays quiet. */
+  const wantRef = useRef(false);
+  function cannotPlay() {
+    setPlaying(false);
+    if (!wantRef.current) return;
+    wantRef.current = false;
+    toast.error("This track can't play right now. Try again in a little while.", {
+      id: "track-cannot-play",
+    });
+  }
   useEffect(() => {
     const el = audioRef.current;
     if (!el) return;
     const onError = () => {
-      if (retriedRef.current || !el.getAttribute("src")) return;
+      if (!el.getAttribute("src")) return;
+      if (retriedRef.current) return cannotPlay();
       retriedRef.current = true;
       const at = el.currentTime;
       ensureUrl(true)
         .then((url) => {
-          if (!url) return;
+          if (!url) return cannotPlay();
           el.src = url;
           el.currentTime = at;
-          return el.play();
+          if (wantRef.current) return el.play();
         })
         .catch(() => setPlaying(false));
     };
     const onPlaying = () => {
       retriedRef.current = false;
+      wantRef.current = false;
     };
     el.addEventListener("error", onError);
     el.addEventListener("playing", onPlaying);
@@ -160,8 +173,12 @@ export function useSongAudio({
   const pauseRef = useRef<() => void>(() => {});
 
   async function start() {
-    const url = await ensureUrl();
-    if (!url) return;
+    wantRef.current = true;
+    // A track that already failed gets one fresh link, then says so.
+    const failed = !!audioRef.current?.error;
+    if (failed) retriedRef.current = true;
+    const url = await ensureUrl(failed);
+    if (!url) return cannotPlay();
     const el = audioRef.current;
     if (!el) return;
     if (el.src !== url) el.src = url;
@@ -170,6 +187,7 @@ export function useSongAudio({
   }
   playRef.current = start;
   pauseRef.current = () => {
+    wantRef.current = false;
     audioRef.current?.pause();
     setPlaying(false);
   };
