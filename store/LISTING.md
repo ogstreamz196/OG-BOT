@@ -76,8 +76,8 @@ Trading, OG VAULT and website card checkout stay out of the listing: the app hid
 
 ## Before it goes to Google
 
-1. Sign the version 13 bundle with the OG BOT upload key (only the Boss opens it).
-2. Upload it to **internal testing** first and check the icon and name on a real phone.
+1. Done: version 13 (1.1.1) is signed and on **internal testing** (seen in Play Console 2026-12-31).
+2. Install it from internal testing and check the icon and name on a real phone.
 3. Make a new production release with version 13. **Don't send the waiting "OG PRODUCTION 2" release:** it has the old icon.
 4. Paste in this name, text and pictures.
 5. Answer the open "App-level trader status and Terms of Service" declaration.
