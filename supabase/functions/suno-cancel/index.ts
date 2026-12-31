@@ -3,6 +3,7 @@
 import { restoreLastVersion } from "../_shared/last-version.ts";
 import { refundFailedRun } from "../_shared/run-refund.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
+import { dbSchema } from "../_shared/db-schema.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SERVICE_ROLE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -37,7 +38,7 @@ Deno.serve(async (req) => {
     const { song_id } = await req.json();
     if (!song_id) return json({ error: "Missing song_id" }, 400);
 
-    const admin = createClient(SUPABASE_URL, SERVICE_ROLE);
+    const admin = createClient(SUPABASE_URL, SERVICE_ROLE, { db: dbSchema(SUPABASE_URL) });
     // One atomic step: only one cancel wins, the song is marked terminal so the
     // auto-retry worker never resubmits it, and the refund is exactly the edit
     // fee charged for this run (creation itself is free), at most once.

@@ -6,6 +6,7 @@
 // - Inserts a 'pending' songs row; suno-callback fills it in + adds extra rows for sibling clips
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
+import { dbSchema } from "../_shared/db-schema.ts";
 import { requireUserOrService } from "../_shared/clients.ts";
 import { watchKeyFailures } from "../_shared/key-failures.ts";
 
@@ -118,7 +119,7 @@ Deno.serve(async (req) => {
     const rawStyle = (body.style ?? "").toString().trim();
     // Nasheed mode lives on the track row (set when it was created, priced
     // double); the style name still switches on the voice-only prompt too.
-    const admin = createClient(SUPABASE_URL, SERVICE_ROLE);
+    const admin = createClient(SUPABASE_URL, SERVICE_ROLE, { db: dbSchema(SUPABASE_URL) });
     // Only real VIPs get clean tracks (checked further down); start the
     // lookups now so they're ready by then.
     const vipChecks = Promise.all([

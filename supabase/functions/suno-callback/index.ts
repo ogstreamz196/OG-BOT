@@ -13,6 +13,7 @@
 import { refundFailedRun } from "../_shared/run-refund.ts";
 import { restoreLastVersion } from "../_shared/last-version.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
+import { dbSchema } from "../_shared/db-schema.ts";
 import { isModerationRejection, MODERATION_MESSAGE } from "../_shared/moderation-safe.ts";
 import { hostAllowed, materialiseClips } from "../_shared/suno-materialise.ts";
 import { extractVocalUrl, vocalRemovalFailed } from "../_shared/nasheed-stems.ts";
@@ -170,7 +171,7 @@ Deno.serve(async (req) => {
   }
   console.log("Suno callback for", songId, JSON.stringify(payload).slice(0, 800));
 
-  const admin = createClient(SUPABASE_URL, SERVICE_ROLE);
+  const admin = createClient(SUPABASE_URL, SERVICE_ROLE, { db: dbSchema(SUPABASE_URL) });
 
   const { data: parentSong } = await admin.from("songs").select("*").eq("id", songId).single();
   if (!parentSong) return new Response("Song not found", { status: 404 });

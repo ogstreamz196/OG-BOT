@@ -8,6 +8,7 @@
 // or storage object missing) is unambiguous in the function logs.
 import { handlePreflight, jsonResponse } from "../_shared/cors.ts";
 import { adminClient, requireUser } from "../_shared/clients.ts";
+import { siteFor } from "../_shared/db-schema.ts";
 import { songAudioUrl } from "../_shared/song-audio-link.ts";
 import { isSongsFile } from "../_shared/song-file.ts";
 
@@ -206,7 +207,7 @@ Deno.serve(async (req) => {
   if (mode === "full" && song.drive_audio_id && secret) {
     const url = await songAudioUrl(
       secret,
-      Deno.env.get("OG_BOT_SITE_URL") ?? "https://ogbot.co.uk",
+      siteFor(req.headers.get("origin"), Deno.env.get("OG_BOT_SITE_URL")),
       song_id,
       ttl,
       forceAttachment ? filename : undefined,
