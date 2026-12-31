@@ -758,3 +758,5 @@ From 29 Dec 2026 the Offline Forge makes the next film on its list whenever the 
 | 2026-12-31 13:55 UTC | Portfolio QA | Messenger 1.9.139 | 65 public samples reachable; exact kit fingerprint, seven isolated checks passed. Prior backup overwrite/readback regression repaired; remaining recovery and freshness follow-up private. No actual card, credentials, hardware or production operation by Dot. |
 
 | 2026-12-31 14:55 UTC | Portfolio QA | Messenger 1.9.140 | 65 public samples reachable; exact kit fingerprint, seven dummy controls and one stale-status reproduction. Existing private recovery follow-up updated; actual database export, card/device recovery unverified. No actual data, hardware or production actions. |
+
+| 2026-12-31 15:24 UTC | Portfolio QA | CoDUB game release and install verification | 65 public samples reachable; both domains' current game assets match source, deploy succeeded. PR visual verification remains failed on install UI; follow-up private. No CoDev edits, real accounts, media or production actions by Dot. |
