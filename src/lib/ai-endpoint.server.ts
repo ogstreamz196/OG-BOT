@@ -281,9 +281,13 @@ export function aiChatTargets(_affinity = "default"): AiChatTarget[] {
   return gemini ? [gemini] : [];
 }
 
-/** Backwards-compatible primary target for diagnostics and simple probes. */
+/**
+ * Is there any AI to answer with? The paid tier when it's set up, else the first free one. It used to look at the paid key
+ * only, so on a server without that key the forum, Ask OG B0T, song titles and Telegram went quiet although the free AIs
+ * were there (2026-12-31, after the move to the Intel).
+ */
 export function aiChatTarget(affinity = "default"): AiChatTarget | null {
-  return aiChatTargets(affinity)[0] ?? null;
+  return aiChatTargets(affinity)[0] ?? freeFallbackTargets()[0] ?? null;
 }
 
 type Msg = { role: string; content: unknown };

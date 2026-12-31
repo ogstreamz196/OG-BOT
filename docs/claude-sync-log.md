@@ -499,6 +499,9 @@ merged work, not open work.
 
 ## Log
 
+- **2026-12-31 · Pocket Claude, GPD4 (branch `claude/foul-mouth-master`, no pull request)** · The 0G F0RUM, Ask OG B0T, song titles, description help and the Telegram chat no longer go quiet when the paid Gemini key is
+  missing (it is, on the Intel): `aiChatTarget()` now says yes when any free AI is there. Test: `ai-any.test.ts`. No migration, no edge function change.
+
 - **2026-12-31 · Pocket Claude, GPD4 (branch `claude/foul-mouth-master`, no pull request)** · Foul Mouth master script (the Boss: "compile it from all history ever made", then "Lets do it"). Every swear, voice and ready line is in
   `supabase/functions/_shared/foul-master.ts`, with 61 languages; the chat, the 0G F0RUM, Telegram group battles and the song writer read it. Slurs, threats, self-harm and children stay out (a test checks every entry). No migration.
   **Edge function change:** `generate-lyrics` on the hub is moved to this commit. Eleven languages still need a speaker (`NEEDS_A_SPEAKER`).
