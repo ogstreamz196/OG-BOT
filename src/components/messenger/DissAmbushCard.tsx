@@ -12,6 +12,7 @@ import { DISS_STYLES, DISS_TRACK_COST, DISS_TRACK_PRICE_GBP, collectAmmo } from 
 import type { OgChatMessage } from "@/lib/og-messenger.functions";
 import { newId } from "@/lib/copy-text";
 import { useAge } from "@/hooks/use-age";
+import { appFrame } from "@/lib/store-view";
 
 export function DissAmbushCard({
   balance,
@@ -147,6 +148,10 @@ export function DissAmbushCard({
             {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Coins className="h-4 w-4" />}
             Cook it — {DISS_TRACK_COST} O.G CA$H
           </Button>
+        ) : appFrame() ? (
+          <p className="text-xs text-muted-foreground">
+            This costs {DISS_TRACK_COST} O.G CA$H, more than you have.
+          </p>
         ) : (
           <Button
             onClick={() => navigate({ to: "/buy-coins" })}
@@ -157,7 +162,7 @@ export function DissAmbushCard({
             {DISS_TRACK_PRICE_GBP}
           </Button>
         )}
-        {canAfford && (
+        {canAfford && !appFrame() && (
           <Button
             onClick={() => navigate({ to: "/buy-coins" })}
             variant="outline"

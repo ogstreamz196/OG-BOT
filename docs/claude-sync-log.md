@@ -499,6 +499,10 @@ merged work, not open work.
 
 ## Log
 
+- **2026-12-31 · Claude, GPD4 (branch `claude/fix-store-view-frames`, no pull request)** · The Store frame in OG BOT Messenger's Android app took over the 0G F0RUM's frame (found by the Messenger session).
+  Frames in one tab share session storage, so the view is now kept in each frame's own name (`store-view.ts`). `?app=android` also works on `/messenger` and `/bots`: each stays on its own page, with card sales hidden.
+  Not live until the Boss says so.
+
 - **2026-12-31 · Pocket Claude, GPD4 (branch `claude/foul-mouth-master`, no pull request)** · Hidden notes in Ask OG B0T too: when a private reply fails, comes back empty or takes over 12 seconds to start,
   the Boss (only him) sees who was tried and what went wrong (`hidden-note.server.ts`, never saved in the chat). Savage songs keep the swearing but never threaten: the writer is told so in every language, and English lines
   that slip through are taken out (`_shared/lyric-threats.ts`). `generate-lyrics` on the hub points at this commit.

@@ -9,6 +9,7 @@ import { Link } from "@tanstack/react-router";
 import { Coins, Crown, Flag, Loader2, Send, Trophy } from "lucide-react";
 import { TypingDots } from "@/components/ui/typing-dots";
 import ogBotLogo from "@/assets/og-bot-master-logo.webp";
+import { appFrame } from "@/lib/store-view";
 import "@/components/battle/battle-arena.css";
 
 /**
@@ -432,9 +433,11 @@ export function ArenaVipPromo({ open, onClose }: { open: boolean; onClose: () =>
           <li>🤬 Foul-mouth OG B0T, unfiltered</li>
         </ul>
         <div className="mt-4 grid gap-2">
-          <Link to="/store" hash="section-vip" className="ar-vip-cta" onClick={onClose}>
-            See OG B0T PRO · from £4.99
-          </Link>
+          {!appFrame() && (
+            <Link to="/store" hash="section-vip" className="ar-vip-cta" onClick={onClose}>
+              See OG B0T PRO · from £4.99
+            </Link>
+          )}
           <button type="button" onClick={onClose} className="ar-silver h-9 text-xs font-bold">
             Maybe later
           </button>
