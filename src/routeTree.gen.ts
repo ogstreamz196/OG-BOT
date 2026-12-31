@@ -108,6 +108,7 @@ import { Route as ApiPublicOwnerMessageRouteImport } from './routes/api/public/o
 import { Route as ApiPublicRevenuecatRouteImport } from './routes/api/public/revenuecat'
 import { Route as ApiPublicSignalEngineRouteImport } from './routes/api/public/signal-engine'
 import { Route as ApiPublicSignalScanRouteImport } from './routes/api/public/signal-scan'
+import { Route as ApiPublicSiteKeysRouteImport } from './routes/api/public/site-keys'
 import { Route as ApiPublicSongAudioRouteImport } from './routes/api/public/song-audio'
 import { Route as ApiPublicSportsGuideRemindersRouteImport } from './routes/api/public/sports-guide-reminders'
 import { Route as ApiPublicSunoRetryRouteImport } from './routes/api/public/suno-retry'
@@ -645,6 +646,11 @@ const ApiPublicSignalScanRoute = ApiPublicSignalScanRouteImport.update({
   path: '/api/public/signal-scan',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicSiteKeysRoute = ApiPublicSiteKeysRouteImport.update({
+  id: '/api/public/site-keys',
+  path: '/api/public/site-keys',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicSongAudioRoute = ApiPublicSongAudioRouteImport.update({
   id: '/api/public/song-audio',
   path: '/api/public/song-audio',
@@ -846,6 +852,7 @@ export interface FileRoutesByFullPath {
   '/api/public/revenuecat': typeof ApiPublicRevenuecatRoute
   '/api/public/signal-engine': typeof ApiPublicSignalEngineRoute
   '/api/public/signal-scan': typeof ApiPublicSignalScanRoute
+  '/api/public/site-keys': typeof ApiPublicSiteKeysRoute
   '/api/public/song-audio': typeof ApiPublicSongAudioRoute
   '/api/public/sports-guide-reminders': typeof ApiPublicSportsGuideRemindersRoute
   '/api/public/suno-retry': typeof ApiPublicSunoRetryRoute
@@ -964,6 +971,7 @@ export interface FileRoutesByTo {
   '/api/public/revenuecat': typeof ApiPublicRevenuecatRoute
   '/api/public/signal-engine': typeof ApiPublicSignalEngineRoute
   '/api/public/signal-scan': typeof ApiPublicSignalScanRoute
+  '/api/public/site-keys': typeof ApiPublicSiteKeysRoute
   '/api/public/song-audio': typeof ApiPublicSongAudioRoute
   '/api/public/sports-guide-reminders': typeof ApiPublicSportsGuideRemindersRoute
   '/api/public/suno-retry': typeof ApiPublicSunoRetryRoute
@@ -1084,6 +1092,7 @@ export interface FileRoutesById {
   '/api/public/revenuecat': typeof ApiPublicRevenuecatRoute
   '/api/public/signal-engine': typeof ApiPublicSignalEngineRoute
   '/api/public/signal-scan': typeof ApiPublicSignalScanRoute
+  '/api/public/site-keys': typeof ApiPublicSiteKeysRoute
   '/api/public/song-audio': typeof ApiPublicSongAudioRoute
   '/api/public/sports-guide-reminders': typeof ApiPublicSportsGuideRemindersRoute
   '/api/public/suno-retry': typeof ApiPublicSunoRetryRoute
@@ -1204,6 +1213,7 @@ export interface FileRouteTypes {
     | '/api/public/revenuecat'
     | '/api/public/signal-engine'
     | '/api/public/signal-scan'
+    | '/api/public/site-keys'
     | '/api/public/song-audio'
     | '/api/public/sports-guide-reminders'
     | '/api/public/suno-retry'
@@ -1322,6 +1332,7 @@ export interface FileRouteTypes {
     | '/api/public/revenuecat'
     | '/api/public/signal-engine'
     | '/api/public/signal-scan'
+    | '/api/public/site-keys'
     | '/api/public/song-audio'
     | '/api/public/sports-guide-reminders'
     | '/api/public/suno-retry'
@@ -1441,6 +1452,7 @@ export interface FileRouteTypes {
     | '/api/public/revenuecat'
     | '/api/public/signal-engine'
     | '/api/public/signal-scan'
+    | '/api/public/site-keys'
     | '/api/public/song-audio'
     | '/api/public/sports-guide-reminders'
     | '/api/public/suno-retry'
@@ -1522,6 +1534,7 @@ export interface RootRouteChildren {
   ApiPublicRevenuecatRoute: typeof ApiPublicRevenuecatRoute
   ApiPublicSignalEngineRoute: typeof ApiPublicSignalEngineRoute
   ApiPublicSignalScanRoute: typeof ApiPublicSignalScanRoute
+  ApiPublicSiteKeysRoute: typeof ApiPublicSiteKeysRoute
   ApiPublicSongAudioRoute: typeof ApiPublicSongAudioRoute
   ApiPublicSportsGuideRemindersRoute: typeof ApiPublicSportsGuideRemindersRoute
   ApiPublicSunoRetryRoute: typeof ApiPublicSunoRetryRoute
@@ -2229,6 +2242,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicSignalScanRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/site-keys': {
+      id: '/api/public/site-keys'
+      path: '/api/public/site-keys'
+      fullPath: '/api/public/site-keys'
+      preLoaderRoute: typeof ApiPublicSiteKeysRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/song-audio': {
       id: '/api/public/song-audio'
       path: '/api/public/song-audio'
@@ -2532,6 +2552,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicRevenuecatRoute: ApiPublicRevenuecatRoute,
   ApiPublicSignalEngineRoute: ApiPublicSignalEngineRoute,
   ApiPublicSignalScanRoute: ApiPublicSignalScanRoute,
+  ApiPublicSiteKeysRoute: ApiPublicSiteKeysRoute,
   ApiPublicSongAudioRoute: ApiPublicSongAudioRoute,
   ApiPublicSportsGuideRemindersRoute: ApiPublicSportsGuideRemindersRoute,
   ApiPublicSunoRetryRoute: ApiPublicSunoRetryRoute,
@@ -2553,13 +2574,3 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
-
-import type { getRouter } from './router.tsx'
-import type { startInstance } from './start.ts'
-declare module '@tanstack/react-start' {
-  interface Register {
-    ssr: true
-    router: Awaited<ReturnType<typeof getRouter>>
-    config: Awaited<ReturnType<typeof startInstance.getOptions>>
-  }
-}
