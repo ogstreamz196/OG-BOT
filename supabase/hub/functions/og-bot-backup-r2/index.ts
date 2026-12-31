@@ -1,9 +1,9 @@
 // OG B0T's nightly backup to Cloudflare R2 (the Boss, 2026-12-04, backup option C). Runs in the OGSTREAMZ hub.
-// The hub's pg_cron job "og-bot-backup-r2" starts it every minute from 03:17 to 03:59 UTC. Each run copies the
-// next few megabytes of the hub copy (og_bot_backup) into the R2 bucket og-bot-backups, and once the day is
+// The hub's pg_cron job "og-bot-backup-r2" starts it every minute from 03:17 to 06:59 UTC. Each run copies the
+// next few megabytes of the live database (og_bot) into the R2 bucket og-bot-backups, and once the day is
 // finished the remaining runs do nothing (see steps.ts for why).
 //
-// Files: og-bot/<YYYY-MM-DD>/<table>.ndjson.gz, one JSON row per line, gzipped. A big table is split into
+// Files: og-bot-live/<YYYY-MM-DD>/<table>.ndjson.gz, one JSON row per line, gzipped. A big table is split into
 // <table>.0001.ndjson.gz, .0002 and so on. manifest.json is written last and lists every table's files and
 // rows. Nothing in the bucket is ever deleted.
 //

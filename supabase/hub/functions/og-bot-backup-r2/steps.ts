@@ -4,6 +4,9 @@
 // 2026-12-11, once signal_shadows had grown, and each night after was killed part-way without a word. Now each
 // run copies a few megabytes, writes down where it got to (_progress.json, next to the files), and the next
 // minute's run carries on from there. A run that is killed only loses its own step.
+//
+// Since 2026-12-31 it copies the live database (schema og_bot, which ogbot.co.uk moved to that morning), into
+// og-bot-live/. The older og-bot/ days hold the Lovable database, by way of og_bot_backup, which nothing fills now.
 
 export type Db = (text: string, params?: string[]) => Promise<Record<string, unknown>[]>;
 export type Store = {
@@ -13,6 +16,7 @@ export type Store = {
 export type TableDone = {
   table: string;
   rows: number;
+  /** Rows in the table. People use it while it is copied, so any count between its start and its end is whole. */
   expected: number;
   bytes: number;
   files: string[];
@@ -24,7 +28,15 @@ export type Progress = {
   finished_at: string | null;
   done: TableDone[];
   /** The table being copied when the last step ended, if it was not finished. */
-  current: { table: string; after: string[]; rows: number; bytes: number; files: string[] } | null;
+  current: {
+    table: string;
+    after: string[];
+    rows: number;
+    bytes: number;
+    files: string[];
+    /** Rows in the table when its copy began. */
+    before: number;
+  } | null;
   /** How many times in a row a step has failed on one table. */
   failing: { table: string; times: number; error: string } | null;
 };
@@ -34,6 +46,8 @@ export type StepLimits = { page: number; maxChars: number; maxMs: number };
 export const LIMITS: StepLimits = { page: 2000, maxChars: 8_000_000, maxMs: 40_000 };
 /** A table that keeps failing is left out and named, so it can't hold back every table after it. */
 const GIVE_UP_AFTER = 3;
+const SCHEMA = "og_bot";
+export const FOLDER = "og-bot-live";
 
 const ident = (name: string) => `"${name.replaceAll('"', '""')}"`;
 
@@ -43,7 +57,7 @@ export const TABLES_SQL = `select c.relname::text as name,
       join pg_attribute a on a.attrelid = c.oid and a.attnum = k.att
       where i.indrelid = c.oid and i.indisprimary), '[]'::json)::text as keys
   from pg_class c
-  where c.relnamespace = 'og_bot_backup'::regnamespace and c.relkind = 'r' and left(c.relname, 1) <> '_'
+  where c.relnamespace = '${SCHEMA}'::regnamespace and c.relkind = 'r' and left(c.relname, 1) <> '_'
   order by c.relname collate "C"`;
 
 /**
@@ -57,8 +71,8 @@ export function pageSql(
   limit: number,
 ): string {
   const cols = keys.map(([k]) => `_row.${ident(k)}`);
-  const from = `from og_bot_backup.${ident(table)} as _row`;
-  // Every backup table has a primary key. One without is read whole: it has no order to page by.
+  const from = `from ${SCHEMA}.${ident(table)} as _row`;
+  // Every table has a primary key. One without is read whole: it has no order to page by.
   if (!cols.length) return `select to_jsonb(_row.*)::text as line ${from}`;
   const where = after
     ? ` where (${cols.join(", ")}) > (${keys.map(([, type], i) => `($${i + 1}::text)::${type}`).join(", ")})`
@@ -100,7 +114,7 @@ export async function runStep(
   limits: StepLimits = LIMITS,
   now: () => number = Date.now,
 ): Promise<{ progress: Progress; status: string | null; worked: boolean }> {
-  const base = `og-bot/${day}`;
+  const base = `${FOLDER}/${day}`;
   const saved = await store.get(`${base}/_progress.json`);
   const p: Progress = saved
     ? JSON.parse(saved)
@@ -118,6 +132,8 @@ export async function runStep(
   const began = now();
   let chars = 0;
   const spent = () => chars >= limits.maxChars || now() - began >= limits.maxMs;
+  const count = async (table: string) =>
+    Number((await db(`select count(*)::text as n from ${SCHEMA}.${ident(table)}`))[0].n);
   const save = () => store.put(`${base}/_progress.json`, JSON.stringify(p), "application/json");
 
   for (const t of tables) {
@@ -125,9 +141,12 @@ export async function runStep(
     if (p.done.some((d) => d.table === table)) continue;
     if (spent()) break;
     const at =
-      p.current?.table === table ? p.current : { table, after: [], rows: 0, bytes: 0, files: [] };
+      p.current?.table === table
+        ? p.current
+        : { table, after: [], rows: 0, bytes: 0, files: [], before: -1 };
     try {
       const keys = JSON.parse(String(t.keys)) as [string, string][];
+      if (at.before < 0) at.before = await count(table);
       const lines: string[] = [];
       let after = at.after;
       let whole = false;
@@ -160,11 +179,12 @@ export async function runStep(
         p.current = at;
         break;
       }
-      const [count] = await db(`select count(*)::text as n from og_bot_backup.${ident(table)}`);
+      const end = await count(table);
+      const [low, high] = [Math.min(at.before, end), Math.max(at.before, end)];
       p.done.push({
         table,
         rows: at.rows,
-        expected: Number(count.n),
+        expected: Math.min(Math.max(at.rows, low), high),
         bytes: at.bytes,
         files: at.files,
       });
