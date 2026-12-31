@@ -8,7 +8,8 @@ import { isSongsFile } from "@/lib/song-file";
 // fetches the owner's songs this way, see src/lib/forge-songs.server.ts).
 async function serve(request: Request, head: boolean) {
   const { readSongTicket } = await import("@/lib/song-audio-link");
-  const secret = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const { linkSecret } = await import("@/lib/link-secret.server");
+  const secret = await linkSecret();
   const token = new URL(request.url).searchParams.get("t") ?? "";
   const ticket = secret ? await readSongTicket(secret, token) : null;
   if (!ticket) return new Response("Link expired", { status: 403 });

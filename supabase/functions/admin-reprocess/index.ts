@@ -1,10 +1,10 @@
 // Admin-only: re-runs Suno generation for a song without deducting coins.
 import { handlePreflight, jsonResponse } from "../_shared/cors.ts";
 import { engineRequest, restoreLastVersion, versionToKeep } from "../_shared/last-version.ts";
+import { linkSecret } from "../_shared/link-secret.ts";
 import { requireAdmin } from "../_shared/admin-guard.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
-const SERVICE_ROLE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const SUNO_API_KEY = Deno.env.get("SUNO_API_KEY")!;
 const SUNO_API_URL = "https://apibox.erweima.ai/api/v1/generate";
 
@@ -12,7 +12,7 @@ async function callbackToken(songId: string): Promise<string> {
   const enc = new TextEncoder();
   const key = await crypto.subtle.importKey(
     "raw",
-    enc.encode(SERVICE_ROLE),
+    enc.encode(await linkSecret()),
     { name: "HMAC", hash: "SHA-256" },
     false,
     ["sign"],

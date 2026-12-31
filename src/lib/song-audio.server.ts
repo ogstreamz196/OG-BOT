@@ -2,6 +2,7 @@
 // Drive when the song is kept there (song-audio-link.ts, streamed by
 // /api/public/song-audio), else a short-lived link to the stored file.
 // Callers check the person may have the full song first.
+import { linkSecret } from "@/lib/link-secret.server";
 import { SITE_URL } from "./seo";
 import { songAudioUrl } from "./song-audio-link";
 import { isSongsFile } from "./song-file";
@@ -25,7 +26,7 @@ export async function fullSongUrl(
   ttlSeconds: number,
   downloadName?: string,
 ): Promise<string | null> {
-  const secret = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const secret = await linkSecret();
   const name = downloadName ? safeFile(downloadName) : undefined;
   if (song.drive_audio_id && secret)
     return songAudioUrl(secret, SITE_URL, song.id, ttlSeconds, name);
@@ -45,7 +46,7 @@ export async function fullSongUrls(
   ttlSeconds: number,
 ): Promise<Map<string, string>> {
   const out = new Map<string, string>();
-  const secret = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const secret = await linkSecret();
   const stored: FullSong[] = [];
   for (const s of songs) {
     if (s.drive_audio_id && secret)

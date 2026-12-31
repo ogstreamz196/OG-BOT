@@ -14,6 +14,7 @@ import { refundFailedRun } from "../_shared/run-refund.ts";
 import { restoreLastVersion } from "../_shared/last-version.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { dbSchema } from "../_shared/db-schema.ts";
+import { linkSecret } from "../_shared/link-secret.ts";
 import { isModerationRejection, MODERATION_MESSAGE } from "../_shared/moderation-safe.ts";
 import { hostAllowed, materialiseClips } from "../_shared/suno-materialise.ts";
 import { extractVocalUrl, vocalRemovalFailed } from "../_shared/nasheed-stems.ts";
@@ -25,7 +26,7 @@ async function expectedToken(songId: string): Promise<string> {
   const enc = new TextEncoder();
   const key = await crypto.subtle.importKey(
     "raw",
-    enc.encode(SERVICE_ROLE),
+    enc.encode(await linkSecret()),
     { name: "HMAC", hash: "SHA-256" },
     false,
     ["sign"],

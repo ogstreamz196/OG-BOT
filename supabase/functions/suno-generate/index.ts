@@ -7,6 +7,7 @@
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { dbSchema } from "../_shared/db-schema.ts";
+import { linkSecret } from "../_shared/link-secret.ts";
 import { requireUserOrService } from "../_shared/clients.ts";
 import { watchKeyFailures } from "../_shared/key-failures.ts";
 
@@ -494,7 +495,7 @@ Deno.serve(async (req) => {
     const encoder = new TextEncoder();
     const hmacKey = await crypto.subtle.importKey(
       "raw",
-      encoder.encode(SERVICE_ROLE),
+      encoder.encode(await linkSecret()),
       { name: "HMAC", hash: "SHA-256" },
       false,
       ["sign"],

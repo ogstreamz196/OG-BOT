@@ -72,10 +72,19 @@ async function normalizeCatastrophicSsrResponse(
   });
 }
 
+/** The timed jobs run in this process (src/lib/site-jobs.server.ts). */
+let jobsOn = false;
+
 export default {
   async fetch(request: Request, env: unknown, ctx: unknown) {
     try {
       const handler = await getServerEntry();
+      if (!jobsOn && typeof process !== "undefined" && process.env?.DB_SCHEMA === "og_bot") {
+        const { startSiteJobs } = await import("./lib/site-jobs.server");
+        jobsOn = startSiteJobs(request.headers.get("host"), async (path, token, body) =>
+          handler.fetch(new Request(`https://ogbot.co.uk${path}`, { method: "POST", headers: { "content-type": "application/json", "x-ogbot-retry-token": token }, body: JSON.stringify(body) }), {}, {}),
+        );
+      }
       const response = await handler.fetch(request, env, ctx);
       return await normalizeCatastrophicSsrResponse(response, request.signal);
     } catch (error) {

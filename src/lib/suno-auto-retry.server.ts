@@ -1,3 +1,4 @@
+import { linkSecret } from "@/lib/link-secret.server";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import {
   backfillFullAudio,
@@ -15,11 +16,11 @@ const RECORD_URL = "https://apibox.erweima.ai/api/v1/generate/record-info";
 
 type RetrySong = Record<string, any> & { id: string; retry_count: number };
 
-async function callbackToken(songId: string, serviceRole: string): Promise<string> {
+async function callbackToken(songId: string): Promise<string> {
   const enc = new TextEncoder();
   const key = await crypto.subtle.importKey(
     "raw",
-    enc.encode(serviceRole),
+    enc.encode((await linkSecret())!),
     { name: "HMAC", hash: "SHA-256" },
     false,
     ["sign"],
@@ -84,7 +85,7 @@ async function recoverExistingTask(song: RetrySong, apiKey: string): Promise<boo
   return false;
 }
 
-async function resubmit(song: RetrySong, apiKey: string, serviceRole: string, backendUrl: string) {
+async function resubmit(song: RetrySong, apiKey: string, backendUrl: string) {
   const saved = engineRequest(song.retry_payload);
   let endpoint = GENERATE_URL;
   const payload: Record<string, any> = Object.keys(saved).length
@@ -107,7 +108,7 @@ async function resubmit(song: RetrySong, apiKey: string, serviceRole: string, ba
     endpoint = UPLOAD_URL;
   }
   delete payload.usesUploadedBeat;
-  payload.callBackUrl = `${backendUrl}/functions/v1/suno-callback?song_id=${song.id}&token=${await callbackToken(song.id, serviceRole)}`;
+  payload.callBackUrl = `${backendUrl}/functions/v1/suno-callback?song_id=${song.id}&token=${await callbackToken(song.id)}`;
 
   const response = await fetch(endpoint, {
     method: "POST",
@@ -167,7 +168,7 @@ export async function retryDueSongs(retryToken = "") {
         results.push({ id: song.id, outcome: "recovered_or_waiting" });
         continue;
       }
-      await resubmit(song, apiKey, serviceRole, backendUrl);
+      await resubmit(song, apiKey, backendUrl);
       results.push({ id: song.id, outcome: "resubmitted" });
     } catch (error) {
       const failure = scheduledFailure(song, (error as Error).message);

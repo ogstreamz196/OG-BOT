@@ -1,6 +1,7 @@
 // Nasheed recovery for the app server (auto-retry sweep, recover button,
 // full-file backfill). The separation logic itself is shared with the edge
 // functions so both sides behave identically.
+import { linkSecret } from "@/lib/link-secret.server";
 import {
   VOCAL_REMOVAL_RECORD_URL,
   extractVocalUrl,
@@ -19,11 +20,11 @@ type Clip = {
   duration?: number | null;
 };
 
-async function callbackToken(songId: string, serviceRole: string): Promise<string> {
+async function callbackToken(songId: string): Promise<string> {
   const enc = new TextEncoder();
   const key = await crypto.subtle.importKey(
     "raw",
-    enc.encode(serviceRole),
+    enc.encode((await linkSecret())!),
     { name: "HMAC", hash: "SHA-256" },
     false,
     ["sign"],
@@ -70,7 +71,7 @@ export async function startVocalSeparation(
 ): Promise<boolean> {
   const cfg = env();
   if (!cfg) return false;
-  const token = await callbackToken(String(song.id), cfg.serviceRole);
+  const token = await callbackToken(String(song.id));
   return requestVocalSeparation(admin, song, clips, {
     apiKey: cfg.apiKey,
     callbackUrl: `${cfg.backendUrl}/functions/v1/suno-callback?song_id=${song.id}&token=${token}&stage=stems`,
