@@ -632,7 +632,11 @@ export const postCommunityMessage = createServerFn({ method: "POST" })
       message: userRow as CommunityMessage,
       reply: botRow as CommunityMessage | null,
       // OG B0T telling the Boss, and nobody else, what went wrong. Never saved in the room.
-      hidden: note && (await isTheBoss(supabaseAdmin, context.userId)) ? note : null,
+      hidden:
+        note &&
+        (await (await import("@/lib/hidden-note.server")).isTheBoss(supabaseAdmin, context.userId))
+          ? note
+          : null,
       award: { earnedTenths, pendingTenths, rounds, streakDays, streakBonusTenths, capHit },
     };
   });
@@ -1261,12 +1265,6 @@ export const listOlderCommunityMessages = createServerFn({ method: "POST" })
       hasMore: (rows?.length ?? 0) === data.limit,
     };
   });
-
-/** The Boss (admin or Boss role), for OG B0T's Hidden notes. Can't tell? Then no. */
-async function isTheBoss(admin: AdminClient, userId: string): Promise<boolean> {
-  const { data, error } = await admin.from("user_roles").select("role").eq("user_id", userId);
-  return !error && (data ?? []).some((r) => ["admin", "boss"].includes(r.role as string));
-}
 
 /** Staff only (admin, Boss, developers): the room's moderators. */
 async function staffOnly(admin: AdminClient, userId: string): Promise<void> {

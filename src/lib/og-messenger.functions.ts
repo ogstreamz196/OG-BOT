@@ -14,6 +14,6 @@ export const chatOgBot = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .validator(parseOgChatInput)
   .handler(async ({ data, context }): Promise<ChatReply> => {
-    const { runOgChat } = await import("@/lib/og-chat.server");
-    return runOgChat(data, context);
+    const { runOgChatNoted } = await import("@/lib/hidden-note.server");
+    return runOgChatNoted(data, context);
   });

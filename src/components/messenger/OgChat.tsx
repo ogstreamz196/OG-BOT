@@ -1,3 +1,4 @@
+import { HiddenNote } from "@/components/messenger/HiddenNote";
 import { Capacitor } from "@capacitor/core";
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -1110,6 +1111,9 @@ export function OgChat({
                 <RotateCcw className="h-3.5 w-3.5" aria-hidden /> Try again
               </button>
             </div>
+          )}
+          {mine?.hidden && !cooking && userId && (
+            <HiddenNote note={mine.hidden} onClose={() => clearAskError(userId)} />
           )}
         </div>
         {!atBottom && (

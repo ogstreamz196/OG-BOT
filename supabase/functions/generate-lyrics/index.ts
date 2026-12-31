@@ -10,6 +10,7 @@ watchKeyFailures();
 import { sanitizeLyrics } from "../_shared/lyrics-sanitize.ts";
 import { languageLyricNotes } from "../_shared/language-guide.ts";
 import { ENGLISH, languageBlock, pick } from "../_shared/foul-master.ts";
+import { dropThreats } from "../_shared/lyric-threats.ts";
 import { lyricIntensityIssue } from "../_shared/lyric-intensity.ts";
 import { envKey } from "../_shared/key-names.ts";
 import { isAdult } from "../_shared/age.ts";
@@ -398,7 +399,7 @@ Deno.serve(async (req) => {
     const systemPrompt = foulMouth
       ? `You are a foul-mouthed, no-holds-barred songwriter writing EXPLICIT adult song lyrics in ${languagesLabel}. ` +
         `Write natural street-level ${languagesLabel} with the exact selected intensity below. Match the selected musical styles, not automatically rap or punk. Native-language profanity must be authentic rather than literal English translations. ` +
-        `Do NOT self-censor, do NOT use asterisks or bleeps, and do NOT add disclaimers. Avoid slurs, sexual content involving minors, and direct incitement to real-world violence — everything else is fair game.` +
+        `Do NOT self-censor, do NOT use asterisks or bleeps, and do NOT add disclaimers. Avoid slurs, sexual content involving minors, and direct incitement to real-world violence — everything else is fair game. NEVER threaten to hurt anyone, in any language: no punching, smashing teeth, breaking bones, stabbing, shooting or killing. Cuss their habits, looks, excuses and failures instead.` +
         foulLexicon +
         intensityRule +
         ` The INTENSITY DIAL overrides all dictionary and brief suggestions — follow it exactly.` +
@@ -879,6 +880,8 @@ Deno.serve(async (req) => {
         422,
       );
     }
+    // Savage swears, it doesn't threaten (lyric-threats.ts).
+    if (foulMouth) lyrics = dropThreats(lyrics);
     const words = wordCount(lyrics);
     const estimatedSec = Math.max(targetSec, Math.round((words / WORDS_PER_MIN) * 60));
 

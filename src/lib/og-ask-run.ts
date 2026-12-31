@@ -43,6 +43,8 @@ export type AskState = {
   draft: string;
   /** Why the last one failed. Shown under the chat, never saved in it or sent to the AI. */
   error: string | null;
+  /** The Boss only: OG B0T's own note on what went wrong. Never saved in the chat either. */
+  hidden?: string | null;
 };
 
 let state: AskState | null = null;
@@ -106,11 +108,17 @@ export async function runAsk(job: {
         set({ uid, busy: true, draft: (state?.draft ?? "") + d, error: null });
     }, mine.signal);
     if (mine.signal.aborted) return;
-    set(null);
+    set(res.hidden ? { uid, busy: false, draft: "", error: null, hidden: res.hidden } : null);
     land(uid, chatId, job.toContent(res));
   } catch (e) {
     if (mine.signal.aborted) return;
-    set({ uid, busy: false, draft: "", error: job.errorText(e) });
+    set({
+      uid,
+      busy: false,
+      draft: "",
+      error: job.errorText(e),
+      hidden: (e as { hidden?: string })?.hidden,
+    });
   } finally {
     if (ctrl === mine) ctrl = null;
   }

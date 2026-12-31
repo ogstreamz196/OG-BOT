@@ -21,8 +21,8 @@ describe("the Boss's Hidden note", () => {
   });
   it("goes to the Boss only", () => {
     const src = readFileSync("src/lib/community.functions.ts", "utf8");
-    expect(src).toContain(
-      "hidden: note && (await isTheBoss(supabaseAdmin, context.userId)) ? note : null",
+    expect(src.replace(/\s+/g, " ")).toMatch(
+      /hidden: note && \(await .*?\.isTheBoss\(supabaseAdmin, context\.userId\)\) \? note : null/,
     );
   });
 });
