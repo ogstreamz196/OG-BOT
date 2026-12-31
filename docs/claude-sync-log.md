@@ -7,6 +7,8 @@ add to it before merging. See `CLAUDE.md` for the routine.
 
 - Codex · codex/messenger-bots · embedded Messenger styling for the authenticated bots page. No bot behaviour changes.
 
+- Pocket Claude (GPD4) · **2026-12-31** · `claude/characters-gallery` · Di55 TRACKZ front page: characters gallery, sample track, "track or video" pop-up. Touches MusicLanding.tsx, CharacterGallery.tsx, SampleTrack.tsx, content/characters.ts, FormatChoiceDialog.tsx, CreateNowWizard.tsx, the OG_MUSIC words in registry.ts. Not live until the Boss says yes.
+
 <!-- One line per open task: who · branch · what · files it touches -->
 
 - Dot · `design/bots-crew-promo-assets` · standalone crew promo images and copy for Claude to select · new `sites/bots/promo/` only (no live site or worker changes).

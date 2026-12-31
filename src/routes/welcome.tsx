@@ -807,8 +807,11 @@ function GuestWizard() {
   const [open, setOpen] = useState(false);
   // Stays mounted after the first open so closing still animates.
   const [mounted, setMounted] = useState(false);
+  // A character card (Di55 TRACKZ) opens the wizard with its story already written, ready to change.
+  const [draft, setDraft] = useState<WizardDraft>();
   useEffect(() => {
-    const on = () => {
+    const on = (e: Event) => {
+      setDraft((e as CustomEvent<{ draft?: WizardDraft }>).detail?.draft);
       setMounted(true);
       setOpen(true);
     };
@@ -851,6 +854,7 @@ function GuestWizard() {
       <CreateNowWizard
         open={open}
         onOpenChange={setOpen}
+        initialDraft={draft}
         onComplete={(result, draft) => void done(result, draft)}
         guestMode
         submitLabel={guestCook ? "Cook Master Track" : "Create my song"}

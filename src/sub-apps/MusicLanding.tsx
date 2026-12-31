@@ -5,32 +5,25 @@
 //
 // So this landing reuses the main site's own pieces — the master logo, the 3D wallpaper backdrop and the
 // ModeCards with real cover art — instead of the plain SubAppLanding, with the cards trimmed to the three
-// music things: make a track, your library and the store. Sign-in and the free guest track are the
+// music things: make a track, your library and the store. Since 2026-12-31 (the Boss: "keep same theme but improve it
+// next level with characters") the first screen has the button and a sample to play, the characters gallery follows,
+// and the library and store are small cards. Sign-in and the free guest track are the
 // welcome page's own (it listens for OPEN_AUTH_EVENT / OPEN_GUEST_WIZARD_EVENT), so accounts, O.G CA$H
 // and tracks are the same as on OG B0T.
 import { Link } from "@tanstack/react-router";
-import { Bell, Bot, LineChart, Mic2, ShieldCheck, Share2 } from "lucide-react";
+import { ArrowRight, Coins, Disc3 } from "lucide-react";
 import masterLogo from "@/assets/og-bot-master-logo-900.webp";
-import storeArt from "@/assets/og-bot-store.webp";
-import musicHubArt from "@/assets/musichub-hero.jpg";
 import trackWall from "@/assets/wallpaper/track-280.webp";
 import storeWall from "@/assets/wallpaper/store-280.webp";
-import { modeArt } from "@/assets/mode-art";
 import { DodgyLogo } from "@/components/welcome/DodgyLogo";
-import { ModeCard } from "@/components/welcome/ModeCard";
 import { WelcomeBackdrop, type WallpaperCard } from "@/components/layout/WelcomeBackdrop";
+import type { WizardDraft } from "@/components/library/CreateNowWizard";
+import type { Character } from "@/content/characters";
+import { CharacterGallery } from "./CharacterGallery";
+import { SampleTrack } from "./SampleTrack";
 import { useSubAppHead } from "./SubAppShell";
 import { OPEN_AUTH_EVENT, OPEN_GUEST_WIZARD_EVENT } from "./SubAppLanding";
 import type { SubApp } from "./registry";
-
-const POINT_ICONS = {
-  mic: Mic2,
-  shield: ShieldCheck,
-  share: Share2,
-  signals: LineChart,
-  copier: Bot,
-  bell: Bell,
-} as const;
 
 // Music-only side art for the wide-screen 3D backdrop (track and store), so the margins never show
 // the battle, signals, sports or Vault cards that don't belong in the music app.
@@ -44,6 +37,24 @@ const MUSIC_CARDS: readonly WallpaperCard[] = [
 
 const openAuth = () => window.dispatchEvent(new Event(OPEN_AUTH_EVENT));
 const openWizard = () => window.dispatchEvent(new Event(OPEN_GUEST_WIZARD_EVENT));
+
+/** The song wizard with this character's story started; the visitor adds the name and finishes it. */
+function dissLike(c: Character) {
+  const draft: WizardDraft = {
+    title: "",
+    subjectName: "",
+    description: c.story,
+    styles: ["Rap"],
+    gender: "Mix voice",
+    languages: [],
+    vocalsOnly: false,
+    beatPath: "",
+    beatName: "",
+    targetMinutes: 3,
+    isPublic: true,
+  };
+  window.dispatchEvent(new CustomEvent(OPEN_GUEST_WIZARD_EVENT, { detail: { draft } }));
+}
 
 /** Sign in, then land on a members' page (the library or the store), the same way the main site does. */
 function openAuthTo(next: string) {
@@ -111,75 +122,74 @@ export function MusicLanding({ app }: { app: SubApp }) {
         </div>
 
         <h1 className="font-display -mt-1 text-[clamp(2rem,9vw,2.8rem)] font-black uppercase leading-[0.95] tracking-[-0.035em] [text-wrap:balance] sm:text-6xl">
-          <span className="wc-pop block">Make a song</span>
+          <span className="wc-pop block">Drop a diss</span>
           <span className="wc-pop block" style={{ animationDelay: "0.12s" }}>
-            about <span className="wc-bounce-soft inline-block italic text-accent">anyone.</span>
+            track on <span className="wc-bounce-soft inline-block italic text-accent">anyone.</span>
           </span>
         </h1>
         <p className="mx-auto mt-3 max-w-md text-sm font-medium text-foreground/85 sm:mt-4 sm:max-w-xl sm:text-lg">
-          {app.tagline}. {copy.line}
+          {copy.line} Clean or 18+, your call.
         </p>
-      </section>
-
-      {/* The three music things, as the main site's cover-art ModeCards. */}
-      <section className="mx-auto mt-6 w-full max-w-4xl sm:mt-8">
-        <h2 className="text-center text-xs font-black uppercase tracking-[0.3em] text-foreground/80 sm:text-sm">
-          Your music, your way
-        </h2>
-        <div className="mt-3 grid grid-cols-1 gap-2.5 sm:mt-5 sm:grid-cols-2 sm:gap-6">
-          <ModeCard
-            tone="blue"
-            className="og-rise sm:col-span-2"
-            image={modeArt.createTrack}
-            imageAlt="OG B0T Make a Track cover art"
-            eyebrow="AI studio"
-            title="Make a Track"
-            description="Type a name, pick a style — Nasheed, clean PG or 18+ — and OG B0T writes and sings the whole song."
-            cta={copy.guestCta ?? "Make a track free"}
+        <div className="mx-auto mt-5 flex max-w-md flex-col gap-2.5 sm:max-w-lg sm:flex-row sm:justify-center">
+          <button
+            type="button"
             onClick={openWizard}
-          />
-          <ModeCard
-            tone="crimson"
-            className="og-rise"
-            style={{ animationDelay: "0.1s" }}
-            image={musicHubArt}
-            imageAlt="OG B0T music library"
-            eyebrow="Your songs"
-            title="Library"
-            description="Every track you make, with cover art, lyrics and a share link, ready to play."
-            cta="Open library"
-            onClick={() => openAuthTo("/library")}
-          />
-          <ModeCard
-            tone="gold"
-            className="og-rise"
-            style={{ animationDelay: "0.2s" }}
-            image={storeArt}
-            imageAlt="OG Store cover art"
-            eyebrow="Store"
-            title="O.G CA$H & PRO"
-            description="Top up O.G CA$H and unlock PRO for faster tracks and more of them."
-            cta="Open store"
-            onClick={() => openAuthTo("/store")}
-          />
+            className="inline-flex min-h-14 flex-1 items-center justify-center gap-2 rounded-2xl bg-primary px-6 text-base font-black uppercase tracking-wide text-primary-foreground shadow-glow transition hover:brightness-110"
+          >
+            {copy.guestCta ?? "Make a track"}
+            <ArrowRight className="h-5 w-5 shrink-0" aria-hidden />
+          </button>
+          <SampleTrack className="sm:min-h-14" />
         </div>
       </section>
 
-      {/* The three selling points, kept as the themed glass cards. */}
-      <section className="mx-auto mt-8 grid w-full max-w-4xl gap-3 sm:grid-cols-3">
-        {copy.points.map((p) => {
-          const Icon = POINT_ICONS[p.icon];
-          return (
-            <div
+      <CharacterGallery onDiss={dissLike} />
+
+      {/* How it goes, in the order it happens. */}
+      <section aria-labelledby="how-title" className="mx-auto mt-10 w-full max-w-5xl sm:mt-14">
+        <h2
+          id="how-title"
+          className="font-display text-[1.7rem] font-black uppercase leading-none tracking-tight sm:text-4xl"
+        >
+          Three steps. One track.
+        </h2>
+        <ol className="mt-4 grid gap-x-8 sm:grid-cols-3">
+          {copy.points.map((p, i) => (
+            <li
               key={p.title}
-              className="rounded-2xl border border-white/10 bg-card/60 p-4 backdrop-blur-md"
+              className="flex gap-4 border-t border-white/10 py-4 sm:flex-col sm:gap-2"
             >
-              <Icon className="h-6 w-6" style={{ color: app.accent }} aria-hidden />
-              <p className="mt-3 font-bold">{p.title}</p>
-              <p className="mt-1 text-sm text-muted-foreground">{p.text}</p>
-            </div>
-          );
-        })}
+              <span
+                aria-hidden
+                className="font-display text-4xl font-black leading-none text-destructive"
+              >
+                {i + 1}
+              </span>
+              <span>
+                <span className="block font-bold">{p.title}</span>
+                <span className="mt-1 block text-sm text-muted-foreground">{p.text}</span>
+              </span>
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      {/* Members' pages: small, so nothing competes with making a track. */}
+      <section aria-label="Your songs and the store" className="mx-auto mt-6 w-full max-w-5xl">
+        <div className="grid grid-cols-2 gap-3">
+          <PlaceButton
+            icon={<Disc3 className="h-6 w-6 text-destructive" aria-hidden />}
+            title="My tracks"
+            text="Everything you've made"
+            onClick={() => openAuthTo("/library")}
+          />
+          <PlaceButton
+            icon={<Coins className="h-6 w-6 text-amber-300" aria-hidden />}
+            title="O.G CA$H & PRO"
+            text="More tracks, faster"
+            onClick={() => openAuthTo("/store")}
+          />
+        </div>
       </section>
       {copy.note ? (
         <p className="mt-6 text-center text-xs text-muted-foreground">{copy.note}</p>
@@ -198,5 +208,31 @@ export function MusicLanding({ app }: { app: SubApp }) {
         </p>
       </footer>
     </div>
+  );
+}
+
+function PlaceButton({
+  icon,
+  title,
+  text,
+  onClick,
+}: {
+  icon: React.ReactNode;
+  title: string;
+  text: string;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="flex min-h-24 flex-col items-start justify-between gap-3 rounded-2xl border border-white/12 bg-card/80 p-4 text-left transition hover:border-white/35 sm:flex-row sm:items-center sm:justify-start sm:gap-4"
+    >
+      {icon}
+      <span>
+        <span className="block font-black uppercase tracking-wide">{title}</span>
+        <span className="block text-xs text-muted-foreground">{text}</span>
+      </span>
+    </button>
   );
 }
