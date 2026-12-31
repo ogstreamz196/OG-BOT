@@ -8,6 +8,8 @@ const FROM: Record<string, string> = {
   forge: "https://hukxeaewihywbkstkgyf.supabase.co/functions/v1/og-devices",
   control: "https://zqwngcndkxgxuwqyxihi.supabase.co/functions/v1/og-apps",
 };
+/** The same two answers as a page in the messenger: for the Intel's copy of the site, which Telegram doesn't send presses to. */
+const ANSWER = /^https:\/\/offline\.ogbot\.co\.uk\/ok#[yn]\.[\w-]{43}$/;
 type Send = (method: string, body: Record<string, unknown>) => Promise<TelegramReply | null>;
 type Button = {
   text: string;
@@ -38,6 +40,8 @@ function buttons(v: unknown, from: string): Button[][] {
         if (typeof b?.text !== "string") return [];
         const text = b.text.slice(0, 60);
         if (typeof b.url === "string" && b.url.startsWith("https://apps.ogbot.co.uk/"))
+          return [{ text, url: b.url }];
+        if (from === "forge" && typeof b.url === "string" && ANSWER.test(b.url))
           return [{ text, url: b.url }];
         if (from === "forge" && typeof b.callback_data === "string" && PRESS.test(b.callback_data))
           return [{ text, callback_data: b.callback_data }];
@@ -112,7 +116,7 @@ export async function sendOwnerMessage(request: Request, admin: any, send: Send,
       return got ? Response.json({ ok: true }) : no(502);
     }
     // Only the Boss may say "It's me", so only the Boss is asked.
-    const chats = m.keys.flat().some((k) => k.callback_data)
+    const chats = m.keys.flat().some((k) => k.callback_data || ANSWER.test(k.url ?? ""))
       ? [await bossChat(admin)].filter(Boolean)
       : await bossChats(admin);
     if (!chats.length) return no(503);

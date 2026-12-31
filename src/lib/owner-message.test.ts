@@ -65,9 +65,18 @@ it("refuses a changed, old, unsigned or wrongly signed message, and says so when
   const r = await sendOwnerMessage(await ask(m, "forge"), admin, async () => null, pub);
   expect(r.status).toBe(502);
 });
-it("lets only the messenger put an It's me button up, and asks only the one Boss", async () => {
-  const good = { text: "It's me", callback_data: `vp:y:${"t".repeat(43)}` };
-  const keys = [[good, { text: "Bad", callback_data: "es:off" }]];
+const token = "t".repeat(43);
+it.each([
+  { text: "It's me", callback_data: `vp:y:${token}` },
+  { text: "It's me", url: `https://offline.ogbot.co.uk/ok#y.${token}` },
+])("lets only the messenger put an It's me button up, and asks only the one Boss", async (good) => {
+  const keys = [
+    [
+      good,
+      { text: "Bad", callback_data: "es:off" },
+      { text: "Bad", url: `https://offline.ogbot.co.uk.evil.example/ok#y.${token}` },
+    ],
+  ];
   // As on the live site: the Boss has `admin`, and nobody has `boss`.
   let people = [{ user_id: "a", role: "admin", telegram_chat_id: 7 }];
   const db = {
