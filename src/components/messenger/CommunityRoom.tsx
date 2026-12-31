@@ -487,6 +487,8 @@ export function CommunityRoom({
     [messages.length, rowVirtualizer],
   );
 
+  // What OG B0T tells the Boss, and only the Boss, when a reply went wrong (hidden-note.ts).
+  const [hiddenNote, setHiddenNote] = useState<string | null>(null);
   const send = useMutation({
     mutationFn: (content: string) => postFn({ data: { content, foulMouth } }),
     onMutate: (content) => {
@@ -511,6 +513,7 @@ export function CommunityRoom({
     },
     onSuccess: (res) => {
       stickToBottomRef.current = true;
+      setHiddenNote(res.hidden ?? null);
       // Both lines come back with the answer, so they show even if the live feed missed them.
       qc.setQueryData<{ messages: CommunityMessage[] } | undefined>(
         ["community-messages"],
@@ -871,6 +874,26 @@ export function CommunityRoom({
         </div>
       </div>
 
+      {hiddenNote && !send.isPending && (
+        <div
+          role="status"
+          className="mx-3 mb-2 max-h-40 overflow-y-auto rounded-xl border border-dashed border-amber-400/60 bg-card p-3 text-sm"
+        >
+          <div className="mb-1 flex items-center justify-between gap-2">
+            <span className="rounded-full bg-amber-400/15 px-2 py-0.5 text-xs font-bold text-amber-300">
+              Hidden · only you can see this
+            </span>
+            <button
+              type="button"
+              onClick={() => setHiddenNote(null)}
+              className="min-h-11 px-2 text-xs underline"
+            >
+              Close
+            </button>
+          </div>
+          <p className="whitespace-pre-wrap break-words text-foreground">{hiddenNote}</p>
+        </div>
+      )}
       {send.isPending ? (
         <ArenaTyping label="OG B0T is cooking a comeback…" />
       ) : activeTypers.length > 0 ? (

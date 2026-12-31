@@ -508,6 +508,14 @@ merged work, not open work.
   A buyer no longer sees the name of a missing key (`PAYMENTS_OFF_MESSAGE`), and a track that can't play says so. No migration, no edge function change.
   A failed new track keeps its paid unlock and retries free, so the library no longer says it was refunded (the Boss still has to decide whether it should be).
   Still broken until the Boss adds the keys on the Intel: card payments (Stripe), making songs (Suno) and songs' sound (Google Drive sign-in).
+- **2026-12-31 · Pocket Claude, GPD4 (branch `claude/foul-mouth-master`, no pull request)** · Cuss battles go to the big online swearing model straight away, with the Intel's small model as the cover when nothing online answers
+  (the Boss: "test it unti it works like i did look above how savage that was"). In the private chat the Intel's head start is 4 seconds, not 15 ("its gones mega slow"). The switch in his Messenger still decides if the Intel answers members.
+
+- **2026-12-31 · Pocket Claude, GPD4 (branch `claude/foul-mouth-master`, no pull request)** · Hidden notes in the 0G F0RUM (the Boss: "make ogbot talk back to me privatly in the same chat so only i can see it").
+  When a reply fails, is slow or a ready line stands in, the Boss alone sees what went wrong (`hidden-note.ts`; `trace` in `AiChatOpts`). The server checks the role; nothing is saved in the room and keys are taken out. No migration.
+
+- **2026-12-31 · Pocket Claude, GPD4 (branch `claude/foul-mouth-master`, no pull request)** · The 0G F0RUM, Ask OG B0T, song titles, description help and the Telegram chat no longer go quiet when the paid Gemini key is
+  missing (it is, on the Intel): `aiChatTarget()` now says yes when any free AI is there. Test: `ai-any.test.ts`. No migration, no edge function change.
 
 - **2026-12-31 · Pocket Claude, GPD4 (branch `claude/foul-mouth-master`, no pull request)** · Foul Mouth master script (the Boss: "compile it from all history ever made", then "Lets do it"). Every swear, voice and ready line is in
   `supabase/functions/_shared/foul-master.ts`, with 61 languages; the chat, the 0G F0RUM, Telegram group battles and the song writer read it. Slurs, threats, self-harm and children stay out (a test checks every entry). No migration.

@@ -404,3 +404,9 @@ Every swear, insult, voice and ready line lives in `supabase/functions/_shared/f
 (filthiest). The website reads it through `src/lib/foul-master.server.ts` (never import it in a page), the song writer directly. `buildLexicon(language)` gives a
 savage reply that language's own swearing, `forumBlock()` arms the 0G F0RUM and Telegram group battles, and songs stay under the level the member chose. Add words
 there only. `foul-master.test.ts` runs `OFF_LIMITS` (slurs, threats, self-harm, children) over every entry and fails if a song language has no bank.
+
+### Hidden notes: OG B0T tells the Boss what broke (2026-12-31)
+
+`hiddenNote()` (`src/lib/hidden-note.ts`) turns a reply's story (`ReplyCheck`: who was tried, how long, what failed) into a note the 0G F0RUM shows under the chat, tagged
+"Hidden · only you can see this". `postCommunityMessage` returns it only to the Boss's own account (`isTheBoss`). A good, quick reply makes no note. Any bot being tested gets the
+same: pass `trace` to `fetchAiChat` and return the note to the Boss only.

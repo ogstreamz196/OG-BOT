@@ -6,8 +6,11 @@
 import { clampFoulLevel, endCleanly, localFoulPrompt, localReplyOk } from "./foul-level";
 import { isSerious } from "./og-heat";
 
-/** headMs: how long the Intel has a reply to itself. maxMs: when it's given up on. */
-export const localFoulTiming = { headMs: 15_000, maxMs: 45_000, checkMs: 30_000 };
+/**
+ * headMs: how long the Intel has a chat reply to itself (15 s until 2026-12-31: the Boss, "its gones mega slow"). Cuss battles
+ * give it no head start at all (fetchAiChat). maxMs: when it's given up on.
+ */
+export const localFoulTiming = { headMs: 4_000, maxMs: 45_000, checkMs: 30_000 };
 
 type Msg = { role?: string; content?: unknown };
 
