@@ -78,6 +78,11 @@ let jobsOn = false;
 export default {
   async fetch(request: Request, env: unknown, ctx: unknown) {
     try {
+      if (request.headers.get("host")?.startsWith("www.")) {
+        const { fromWww } = await import("./lib/site-jobs.server");
+        const to = fromWww(request.headers.get("host"), request.method, request.url);
+        if (to) return new Response(null, { status: 302, headers: { location: to } });
+      }
       const handler = await getServerEntry();
       if (!jobsOn && typeof process !== "undefined" && process.env?.DB_SCHEMA === "og_bot") {
         const { startSiteJobs } = await import("./lib/site-jobs.server");

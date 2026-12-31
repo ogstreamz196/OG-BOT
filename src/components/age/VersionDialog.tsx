@@ -26,6 +26,19 @@ function FreeCash() {
   );
 }
 
+/** What each version is like, one tick each. */
+function Ticks({ words, className = "" }: { words: string[]; className?: string }) {
+  return (
+    <span className={`mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-sm ${className}`}>
+      {words.map((w) => (
+        <span key={w} className="whitespace-nowrap">
+          {w} <span aria-hidden>✅</span>
+        </span>
+      ))}
+    </span>
+  );
+}
+
 /**
  * A new visitor picks the 18+ or under-18 version with one tap, and never gives a date of birth. Opens in the browser
  * after the page is up, so search engines still read the page. The phone app never shows it.
@@ -89,9 +102,8 @@ export function VersionDialog({ pathname }: { pathname: string }) {
               <span className="block font-display text-xl font-black uppercase leading-tight">
                 18+ version
               </span>
-              <span className="block text-sm font-medium">
-                I'm 18 or over. Swears at you, no mercy.
-              </span>
+              <Ticks words={["Foul mouth", "Savage", "Too much to handle"]} className="font-bold" />
+              <span className="mt-1 block text-xs font-medium">I'm 18 or over</span>
             </span>
           </button>
           <button
@@ -105,7 +117,8 @@ export function VersionDialog({ pathname }: { pathname: string }) {
               <span className="block text-base font-black uppercase leading-tight">
                 Under-18 version
               </span>
-              <span className="block text-sm">I'm under 18. Same OG B0T, no swearing.</span>
+              <Ticks words={["Friendly", "Fun", "For snowflakes"]} />
+              <span className="mt-1 block text-xs">I'm under 18</span>
             </span>
           </button>
           <Button variant="ghost" className="min-h-11 w-full" onClick={later}>

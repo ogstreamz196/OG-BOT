@@ -13,6 +13,19 @@ let started = false;
 /** Is this visit to the live address, on the Intel's copy? Pure + tested. */
 export const isLive = (host: string | null, schema: string) => schema === "og_bot" && LIVE.has((host ?? "").toLowerCase().split(":")[0]!);
 
+/** www goes to the main address, so a sign-in starts and ends in one place. Pages only: calls keep working on both. Pure + tested. */
+export function fromWww(host: string | null, method: string, url: string): string | null {
+  if ((host ?? "").toLowerCase().split(":")[0] !== "www.ogbot.co.uk" || (method !== "GET" && method !== "HEAD")) return null;
+  const u = new URL(url);
+  return u.pathname.startsWith("/api/") ? null : `https://ogbot.co.uk${u.pathname}${u.search}`;
+}
+
+/**
+ * The Intel's site rebuilds on every merge, and the signal engine restarts itself when the site names a new version. The
+ * owner: no engine restarts without asking. So this site never names one, unless ENGINE_UPDATES=on is in site.env.
+ */
+export const engineHeld = (schema: string, updates: string | undefined) => schema === "og_bot" && updates !== "on";
+
 export function startSiteJobs(host: string | null, ask: Ask): boolean {
   if (started || !isLive(host, schemaName())) return false;
   started = true;

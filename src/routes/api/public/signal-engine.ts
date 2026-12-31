@@ -87,6 +87,10 @@ export const Route = createFileRoute("/api/public/signal-engine")({
           // ENGINE_ENV: the same value pairing hands over today, to a paired engine only.
           if (body?.action === "hub-key")
             return json({ ok: true, key: process.env.OG_HUB_SERVICE_KEY || null });
+          if (body?.action === "version") {
+            const [{ engineHeld }, { schemaName }] = await Promise.all([import("@/lib/site-jobs.server"), import("@/integrations/supabase/db-schema")]);
+            if (engineHeld(schemaName(), process.env.ENGINE_UPDATES)) return json({ ok: true, held: true });
+          }
           const bundle = await eng.engineBundle();
           if (!bundle) return json({ ok: false, reason: "no_bundle" }, 503);
           if (body?.action === "version") return json({ ok: true, version: bundle.version });

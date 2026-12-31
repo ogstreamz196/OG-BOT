@@ -13,7 +13,7 @@ vi.mock("@/integrations/supabase/client.server", () => ({
     },
   },
 }));
-import { isLive, siteJobs } from "./site-jobs.server";
+import { engineHeld, fromWww, isLive, siteJobs } from "./site-jobs.server";
 
 beforeEach(() => {
   state.token = "tok";
@@ -25,6 +25,18 @@ describe("the site's own timed jobs", () => {
     expect(isLive("www.ogbot.co.uk:443", "og_bot")).toBe(true);
     for (const h of ["beta.ogbot.co.uk", "127.0.0.1:8787", "evil-ogbot.co.uk", null]) expect(isLive(h, "og_bot")).toBe(false);
     expect(isLive("ogbot.co.uk", "public")).toBe(false);
+  });
+  it("never tell the signal engine to restart, unless switched on", () => {
+    expect(engineHeld("og_bot", undefined)).toBe(true);
+    expect(engineHeld("og_bot", "on")).toBe(false);
+    expect(engineHeld("public", undefined)).toBe(false);
+  });
+  it("send www pages to the main address, and leave calls alone", () => {
+    expect(fromWww("www.ogbot.co.uk", "GET", "http://www.ogbot.co.uk/track/1?a=b")).toBe("https://ogbot.co.uk/track/1?a=b");
+    expect(fromWww("www.ogbot.co.uk", "GET", "http://x//evil.example")).toBe("https://ogbot.co.uk//evil.example");
+    expect(fromWww("www.ogbot.co.uk", "GET", "http://x/api/public/copy-feed")).toBeNull();
+    expect(fromWww("www.ogbot.co.uk", "POST", "http://x/home")).toBeNull();
+    expect(fromWww("ogbot.co.uk", "GET", "http://x/home")).toBeNull();
   });
   it("carry on when one fails, and clear ended VIP roles once an hour", async () => {
     const asked: string[] = [];
