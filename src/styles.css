@@ -974,6 +974,14 @@ button.graffiti-accent:hover {
   .og-logo-sweep { animation: none; background: none; }
   .og-rise { animation: none; }
 }
+/* Di55 TRACKZ: old telly scanlines over the characters, and the sample track's little bars. */
+.og-scanlines {
+  background: repeating-linear-gradient(to bottom, oklch(0 0 0 / 0.16) 0 1px, transparent 1px 4px);
+}
+.og-eq { animation: eqPulse 0.45s ease-in-out infinite alternate; }
+@media (prefers-reduced-motion: reduce) {
+  .og-eq { animation: none; }
+}
 .wc-blob { animation: wc-blob 14s ease-in-out infinite; }
 
 /* ── The 3D wallpaper (WelcomeBackdrop) ─────────────────────────────────────

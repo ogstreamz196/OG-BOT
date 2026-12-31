@@ -5,7 +5,10 @@ add to it before merging. See `CLAUDE.md` for the routine.
 
 ## In progress
 
+- Claude (system map session) · `claude/maintenance` · maintenance switches from OG Messenger (`src/lib/maintenance.ts`, `src/components/Maintenance.tsx`, one wrap in `__root.tsx` and `_authenticated/route.tsx`). Tested; merged 31 Dec on the Boss's yes. Undo: revert 01952d27 and push.
 - Codex · codex/messenger-bots · embedded Messenger styling for the authenticated bots page. No bot behaviour changes.
+
+- Pocket Claude (GPD4) · **2026-12-31** · `claude/characters-gallery` · Di55 TRACKZ front page: characters gallery, sample track, "track or video" pop-up. Touches MusicLanding.tsx, CharacterGallery.tsx, SampleTrack.tsx, content/characters.ts, FormatChoiceDialog.tsx, CreateNowWizard.tsx, the OG_MUSIC words in registry.ts. The Boss said "Yes, put it live" on 2026-12-31.
 
 <!-- One line per open task: who · branch · what · files it touches -->
 

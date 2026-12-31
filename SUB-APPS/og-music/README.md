@@ -5,6 +5,12 @@ An installable web app, and an Android app (`og.bot.music`, "Di55 TRACKZ") that 
 Registry entry: `OG_MUSIC` in `src/sub-apps/registry.ts`.
 Preview on any address with `?subapp=og-music` (`?subapp=off` ends it).
 
+## The front page and its characters
+
+- The gallery's people are in `src/content/characters.ts`; pictures are `src/assets/characters/<id>.webp` (3:4, under 90 KB).
+  Add a new film's character there and nowhere else. The portraits come from GPD4: `youtube/characters/cast.py`.
+- The button says "Make a track", not "free": website guests pay by card before a track is made.
+
 ## Connect the address (the Boss, once)
 
 1. Lovable → OG BOT project → Settings → Domains → add `music.ogbot.co.uk` (never set a primary domain).

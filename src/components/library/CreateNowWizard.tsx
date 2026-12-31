@@ -25,6 +25,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { FormatChoiceDialog } from "./FormatChoiceDialog";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -241,6 +242,8 @@ export function CreateNowWizard({
   const [beatName, setBeatName] = useState("");
   const [uploadingBeat, setUploadingBeat] = useState(false);
   const [confirmClose, setConfirmClose] = useState(false);
+  /** The last question: a music track, or a music video (coming soon). */
+  const [choosing, setChoosing] = useState(false);
 
   const wizardScrollRef = useRef<HTMLDivElement | null>(null);
   const [naming, setNaming] = useState(false);
@@ -285,6 +288,7 @@ export function CreateNowWizard({
     if (!open) return;
     setStep(1);
     setConfirmClose(false);
+    setChoosing(false);
     const d = initialDraft;
     if (!d) return;
     setTitle(d.title);
@@ -364,13 +368,15 @@ export function CreateNowWizard({
     return "Hang on — your beat is still uploading.";
   })();
 
-  async function next() {
+  function next() {
     if (!stepValid || naming) return;
     if (step < totalSteps) {
       setStep((s) => s + 1);
       return;
     }
-    await finish();
+    // A Nasheed is vocals only: no OG B0T video to offer, now or later.
+    if (isNasheed) void finish();
+    else setChoosing(true);
   }
 
   async function finish() {
@@ -1097,7 +1103,7 @@ export function CreateNowWizard({
             {step < totalSteps && (
               <Button
                 type="button"
-                onClick={() => void next()}
+                onClick={next}
                 disabled={!stepValid || naming}
                 className="ml-auto min-h-11 min-w-0 flex-1 gap-1.5 whitespace-nowrap bg-gradient-brand font-black uppercase tracking-wide text-primary-foreground shadow-glow sm:flex-none"
               >
@@ -1111,7 +1117,7 @@ export function CreateNowWizard({
             <div className="mt-2 grid grid-cols-[minmax(0,1fr)_7.25rem] gap-2">
               <Button
                 type="button"
-                onClick={() => void next()}
+                onClick={next}
                 disabled={!stepValid || naming}
                 className="min-h-12 min-w-0 gap-2 bg-gradient-brand font-black uppercase tracking-wide text-primary-foreground shadow-glow"
               >
@@ -1145,6 +1151,16 @@ export function CreateNowWizard({
           )}
         </div>
       </DialogContent>
+
+      <FormatChoiceDialog
+        open={choosing}
+        onOpenChange={setChoosing}
+        title={title.trim() || subjectName.trim()}
+        onTrack={() => {
+          setChoosing(false);
+          void finish();
+        }}
+      />
 
       <AlertDialog open={confirmClose} onOpenChange={setConfirmClose}>
         <AlertDialogContent>
