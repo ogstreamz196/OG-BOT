@@ -1360,7 +1360,7 @@ function LibraryPage() {
           ...p,
           stage: "error",
           error:
-            "The studio couldn't finish this track. Your O.G CA$H for a failed render are refunded automatically.",
+            "The studio couldn't finish this track yet. What you paid stays with it, so trying again is free.",
         }));
         setTrackedSongId(null);
         library.refetch();
