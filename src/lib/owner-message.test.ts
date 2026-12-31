@@ -104,3 +104,16 @@ it("lets only the messenger put an It's me button up, and asks only the one Boss
   expect(r.status).toBe(503);
   expect(send).not.toHaveBeenCalled();
 });
+it("gives the messenger its message's number, and takes messages away only for the messenger", async () => {
+  const send = vi.fn(async () => ({ ok: true, result: { message_id: 55 } }) as never);
+  const said = async (m: object, from: string) =>
+    sendOwnerMessage(await ask({ ...m, at: Date.now() }, from), admin, send, pub);
+  expect(await (await said({ text: "Hi" }, "forge")).json()).toEqual({ ok: true, id: 55 });
+  send.mockClear();
+  expect((await said({ clear: [55, -1, "6", 1.5] }, "forge")).status).toBe(200);
+  expect(send.mock.calls).toEqual([["deleteMessages", { chat_id: 7, message_ids: [55] }]]);
+  send.mockClear();
+  expect((await said({ clear: [55] }, "control")).status).toBe(403);
+  expect((await said({ clear: ["x"] }, "forge")).status).toBe(403);
+  expect(send).not.toHaveBeenCalled();
+});

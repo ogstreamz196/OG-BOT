@@ -25,7 +25,7 @@ const send = () =>
 const says = (state: string, status = 200) =>
   vi.fn(async (_u: unknown, _i?: RequestInit) => Response.json({ state }, { status }));
 
-it("passes the Boss's press on, once, and takes the buttons away", async () => {
+it("passes the Boss's press on, once, and takes the question away", async () => {
   for (const [data, yes] of [
     [`vp:y:${T}`, true],
     [`vp:n:${T}`, false],
@@ -37,9 +37,17 @@ it("passes the Boss's press on, once, and takes the buttons away", async () => {
       token: T,
       yes,
     });
-    expect(s.mock.calls.map((c) => c[0])).toEqual(["answerCallbackQuery", "editMessageText"]);
-    expect(s.mock.calls[1]![1]).not.toHaveProperty("reply_markup");
+    expect(s.mock.calls.map((c) => c[0])).toEqual(["answerCallbackQuery", "deleteMessage"]);
+    expect(s.mock.calls[1]![1]).toEqual({ chat_id: 7, message_id: 5 });
   }
+  // Too old to delete: the buttons still go.
+  const s = vi.fn(async (m: string) => ({ ok: m !== "deleteMessage" }) as never);
+  await passwordsPress(cq(), admin, s, says("yes") as never);
+  expect(s.mock.calls.map((c) => c[0])).toEqual([
+    "answerCallbackQuery",
+    "deleteMessage",
+    "editMessageText",
+  ]);
 });
 it("trusts nobody once a second person has Boss access", async () => {
   roles.push({ user_id: "u8", role: "boss" });

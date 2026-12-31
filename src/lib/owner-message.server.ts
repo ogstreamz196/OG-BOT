@@ -57,7 +57,7 @@ export async function readMessage(
   sig: string,
   key: (from: string) => Promise<JsonWebKey> = keyOf,
   now = Date.now(),
-): Promise<{ text: string; keys: Button[][] } | null> {
+): Promise<{ text: string; keys: Button[][]; clear?: number[] } | null> {
   if (!Object.hasOwn(FROM, from) || body.length > 12_000 || !/^[\w-]{80,100}$/.test(sig))
     return null;
   const alg = { name: "ECDSA", namedCurve: "P-256" };
@@ -72,9 +72,14 @@ export async function readMessage(
     new TextEncoder().encode(body),
   );
   if (!good) return null;
-  const m = JSON.parse(body) as { text?: unknown; keys?: unknown; at?: unknown };
-  if (typeof m.text !== "string" || !m.text.trim()) return null;
+  const m = JSON.parse(body) as { text?: unknown; keys?: unknown; at?: unknown; clear?: unknown };
   if (typeof m.at !== "number" || Math.abs(now - m.at) > 120_000) return null;
+  // The messenger takes its own old questions away again, by the numbers it was given when it sent them.
+  if (from === "forge" && Array.isArray(m.clear)) {
+    const clear = m.clear.filter((n): n is number => Number.isSafeInteger(n) && n > 0).slice(0, 50);
+    return clear.length ? { text: "", keys: [], clear } : null;
+  }
+  if (typeof m.text !== "string" || !m.text.trim()) return null;
   return { text: m.text.slice(0, 3900), keys: buttons(m.keys, from) };
 }
 
@@ -99,6 +104,13 @@ export async function sendOwnerMessage(request: Request, admin: any, send: Send,
     const body = await request.text();
     const m = await readMessage(h.get("x-from") ?? "", body, h.get("x-sig") ?? "", key);
     if (!m) return no(403);
+    if (m.clear) {
+      const chat_id = await bossChat(admin);
+      if (!chat_id) return no(503);
+      // Telegram skips the ones that are gone. When it can't be reached, the messenger asks again.
+      const got = await send("deleteMessages", { chat_id, message_ids: m.clear });
+      return got ? Response.json({ ok: true }) : no(502);
+    }
     // Only the Boss may say "It's me", so only the Boss is asked.
     const chats = m.keys.flat().some((k) => k.callback_data)
       ? [await bossChat(admin)].filter(Boolean)
@@ -114,7 +126,11 @@ export async function sendOwnerMessage(request: Request, admin: any, send: Send,
         }),
       ),
     );
-    return got.some((r) => r?.ok) ? Response.json({ ok: true }) : no(502);
+    if (!got.some((r) => r?.ok)) return no(502);
+    // Its number, so the messenger can take it away later. Only when it went to the Boss alone.
+    const id = (got[0]?.result as { message_id?: number } | undefined)?.message_id;
+    const alone = chats.length === 1 && chats[0] === (await bossChat(admin));
+    return Response.json({ ok: true, ...(id && alone ? { id } : {}) });
   } catch (e) {
     console.error("[owner-message]", (e as Error).message);
     return no(500);

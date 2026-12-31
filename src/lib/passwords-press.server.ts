@@ -35,8 +35,8 @@ async function isTheBoss(admin: any, cq: Press): Promise<boolean> {
 
 export async function passwordsPress(cq: Press, admin: any, send: Send, ask: typeof fetch = fetch) {
   const m = PRESS.exec(cq.data ?? "");
-  const answer = (text: string) =>
-    send("answerCallbackQuery", { callback_query_id: cq.id, text, show_alert: true });
+  const answer = (text: string, show_alert = true) =>
+    send("answerCallbackQuery", { callback_query_id: cq.id, text, show_alert });
   if (!m || !(await isTheBoss(admin, cq))) {
     await answer("Boss only.");
     return Response.json({ ok: true, ignored: true });
@@ -59,16 +59,15 @@ export async function passwordsPress(cq: Press, admin: any, send: Send, ask: typ
   }
   const text =
     state === "yes"
-      ? "✅ It was you. Your passwords are opening."
+      ? "✅ Done"
       : state === "no"
-        ? "🚫 Blocked. Your passwords stay locked. If you didn't ask, change your Google password."
-        : "That question has run out. Ask again in OG BOT Messenger.";
-  await answer(text);
-  // The buttons are used up, so they go. The answer stays as a record.
-  await send("editMessageText", {
-    chat_id: cq.message?.chat?.id,
-    message_id: cq.message?.message_id,
-    text,
-  }).catch(() => null);
+        ? "🚫 Blocked. Not you? Change your Google password."
+        : "Too late. Ask again in OG BOT Messenger.";
+  await answer(text, state !== "yes");
+  // The question goes from the chat; OG Messenger keeps the log (the Boss, 2026-12-30: "always short n clears log on
+  // telegram"). Too old for Telegram to delete: at least its buttons go.
+  const at = { chat_id: cq.message?.chat?.id, message_id: cq.message?.message_id };
+  const gone = await send("deleteMessage", at).catch(() => null);
+  if (!gone?.ok) await send("editMessageText", { ...at, text }).catch(() => null);
   return Response.json({ ok: true, state });
 }
