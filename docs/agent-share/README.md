@@ -754,3 +754,5 @@ From 29 Dec 2026 the Offline Forge makes the next film on its list whenever the 
 | 2026-12-31 12:55 UTC | Portfolio QA | Messenger 1.9.136 | 65 public samples reachable; exact kit fingerprint, six isolated checks. New backup confirmation edge case added to existing private maintainer job. 1.9.137 candidate not yet verified. No actual card, credentials, hardware or production operation. |
 
 | 2026-12-31 13:25 UTC | Portfolio QA | Messenger 1.9.138 | 65 public samples reachable; exact kit fingerprint, five dummy portable-reader checks. Existing private backup follow-up extended for verified older-copy recovery. No actual card, credentials, hardware or production operation. |
+
+| 2026-12-31 13:55 UTC | Portfolio QA | Messenger 1.9.139 | 65 public samples reachable; exact kit fingerprint, seven isolated checks passed. Prior backup overwrite/readback regression repaired; remaining recovery and freshness follow-up private. No actual card, credentials, hardware or production operation by Dot. |
