@@ -6,8 +6,8 @@ import { useServerFn } from "@tanstack/react-start";
 import { Loader2 } from "lucide-react";
 import { StoreSectionHead } from "@/components/store/StoreSectionHead";
 import { toast } from "sonner";
-import { Capacitor } from "@capacitor/core";
 import { storeItemAllowed } from "@/lib/native-policy";
+import { isPhoneApp, isStoreView } from "@/lib/store-view";
 import { arePaymentsEnabled } from "@/lib/stripe";
 import { StoreItemCard } from "@/components/store/StoreItemCard";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -70,14 +70,15 @@ export function StoreItemsSection({
   const vipStatus = useQuery({ queryKey: ["vip-pass-status"], queryFn: () => getVipStatus() });
   // Some items are website-only (native-policy.ts): the Vault Pass isn't sold in the phone apps.
   const [native, setNative] = useState(false);
-  useEffect(() => setNative(Capacitor.isNativePlatform()), []);
+  useEffect(() => setNative(isPhoneApp()), []);
   const categories = useMemo(
     () =>
       (catalog.data?.categories ?? [])
         .map((c) => ({
           ...c,
           items: c.items.filter(
-            (i) => storeItemAllowed(i.slug, native) && (!only || only.includes(i.slug)),
+            (i) =>
+              storeItemAllowed(i.slug, native, i.coin_price) && (!only || only.includes(i.slug)),
           ),
         }))
         .filter((c) => c.items.length > 0),
@@ -178,7 +179,7 @@ export function StoreItemsSection({
   };
 
   const startCheckout = (itemId: string) => {
-    if (!arePaymentsEnabled() || Capacitor.isNativePlatform()) {
+    if (!arePaymentsEnabled()) {
       toast.info("This item isn't available in the app yet.");
       return;
     }
@@ -277,7 +278,7 @@ export function StoreItemsSection({
             <AlertDialogDescription>
               {confirming && balance >= confirming.price
                 ? `${confirming.price} O.G CA$H will come out of your balance. You'll have ${balance - confirming.price} left.`
-                : `This costs ${confirming?.price ?? 0} O.G CA$H and you have ${balance}. Top up first, then come back to unlock it.`}
+                : `This costs ${confirming?.price ?? 0} O.G CA$H and you have ${balance}.${isStoreView() ? "" : " Top up first, then come back to unlock it."}`}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -290,7 +291,7 @@ export function StoreItemsSection({
               >
                 Unlock · {confirming.price} O.G CA$H
               </button>
-            ) : (
+            ) : isStoreView() ? null : (
               <button type="button" className="og-store-btn og-store-btn--gold" onClick={goTopUp}>
                 Get O.G CA$H
               </button>

@@ -8,4 +8,10 @@ describe("what stays out of the phone apps", () => {
     expect(storeItemAllowed("og-sports-guide-access", true)).toBe(true);
     expect(storeItemAllowed(null, true)).toBe(true);
   });
+
+  it("an item sold only by card has no Buy button that can't work in the apps", () => {
+    expect(storeItemAllowed("booster", false, null)).toBe(true);
+    expect(storeItemAllowed("booster", true, null)).toBe(false);
+    expect(storeItemAllowed("og-sports-guide-access", true, 10)).toBe(true);
+  });
 });

@@ -11,6 +11,7 @@ import { SubAppShell } from "@/sub-apps/SubAppShell";
 import { AgeDialog } from "@/components/age/AgeDialog";
 import { TooYoung } from "@/components/age/TooYoung";
 import { useAge } from "@/hooks/use-age";
+import { isStoreView, storeViewAllows } from "@/lib/store-view";
 
 // Floating OG Bot widget removed site-wide. The full chat lives on /messenger.
 // Sign-in telemetry is intentionally limited to account ID and timestamp.
@@ -36,13 +37,15 @@ export const Route = createFileRoute("/_authenticated")({
       </div>
     </div>
   ),
-  beforeLoad: async () => {
+  beforeLoad: async ({ location }: { location: { pathname: string } }) => {
     // The saved session (no network call): this runs on every navigation and
     // link hover. Every server function still verifies the token itself.
     const { data, error } = await supabase.auth.getSession();
     const user = data.session?.user;
     // Guest (anonymous) sessions stay on the landing page's guest studio.
     if (error || !user || user.is_anonymous) throw redirect({ to: "/welcome" });
+    // The store inside Messenger's Android app never leaves the store (store-view.ts).
+    if (isStoreView() && !storeViewAllows(location.pathname)) throw redirect({ to: "/store" });
     return { user };
   },
   component: function AuthedLayout() {
@@ -52,6 +55,15 @@ export const Route = createFileRoute("/_authenticated")({
     const subApp = useSubApp();
     const { band } = useAge();
     if (band === "child") return <TooYoung />;
+    if (isStoreView())
+      return (
+        <main className="min-h-dvh bg-background">
+          <AgeDialog auto />
+          <Maintenance frame>
+            <Outlet />
+          </Maintenance>
+        </main>
+      );
     if (subApp && !hasMainShell(subApp))
       return (
         <SubAppShell app={subApp}>

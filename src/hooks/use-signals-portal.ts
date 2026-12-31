@@ -1,8 +1,8 @@
 import { useSyncExternalStore } from "react";
-import { Capacitor } from "@capacitor/core";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { isPhoneApp } from "@/lib/store-view";
 import { getPublicAppSettings } from "@/lib/public-settings.functions";
 import { SIGNALS_PORTAL_KEY, useAppSettingsRealtime } from "./app-settings-realtime";
 
@@ -13,7 +13,7 @@ export function useIsNativeApp(): boolean | null {
   return useSyncExternalStore<boolean | null>(noChanges, isNative, unknownYet);
 }
 const noChanges = () => () => {};
-const isNative = () => Capacitor.isNativePlatform();
+const isNative = () => isPhoneApp();
 const unknownYet = () => null;
 
 /**

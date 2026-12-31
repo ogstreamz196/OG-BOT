@@ -3,7 +3,9 @@ import { createFileRoute } from "@tanstack/react-router";
 import { Capacitor } from "@capacitor/core";
 import { CoinStore } from "@/components/store/CoinStore";
 import { Paywall } from "@/components/revenuecat/Paywall";
+import { AppStoreView } from "@/components/store/AppStoreView";
 import { SignalsStore } from "@/components/store/SignalsStore";
+import { isStoreView } from "@/lib/store-view";
 import { useSubApp } from "@/sub-apps/current";
 
 export const Route = createFileRoute("/_authenticated/store")({
@@ -42,6 +44,8 @@ function StorePage() {
     setNative(Capacitor.isNativePlatform());
   }, []);
 
+  // Inside OG BOT Messenger's Android app: O.G CA$H items only, no money sales (store-view.ts).
+  if (isStoreView()) return <AppStoreView />;
   // signals.ogbot.co.uk: the OG Signals store (the OG SIGNAL BOT), not the songs and coins store.
   if (app?.id === "og-signals") return <SignalsStore />;
   return <CoinStore editMode={search.edit} nativePaywall={native ? <Paywall /> : undefined} />;

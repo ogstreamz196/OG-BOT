@@ -499,6 +499,10 @@ merged work, not open work.
 
 ## Log
 
+- **2026-12-31 · Claude, GPD4 (branch `claude/fix-buy-and-broken`)** · The OG BOT Android app (the Boss: "lets fix ogbot apk"). Google rejected its last update (9 October) because the installed icon was a placeholder: the fix, 1.1.1 (13) from
+  `claude/android-icon-listing`, is merged here. The app no longer shows card-only items it can't sell (the £9.99 Booster Pack's Buy did nothing). **Nothing was sent to Google**: the bundle still needs the Boss's upload key. Steps: `store/LISTING.md`.
+  New: `/store?app=android` in a frame is the OG Store for OG BOT Messenger's Android app: O.G CA$H items only, no money sales, no other pages (`src/lib/store-view.ts`). No migration, no edge function change.
+
 - **2026-12-31 · Claude, GPD4 (branch `claude/fix-buy-and-broken`, no pull request)** · Nobody got an AI answer on the Intel's copy (the Boss: "whatever is broken ffix it"). Ask OG B0T, the 0G F0RUM's replies, the Telegram bot,
   track titles and the description helper all stopped at `aiChatTarget()`, which only looked for the paid Gemini key. It now counts the free AIs too, and Foul Mouth with no paid key falls back to the other free models.
   A buyer no longer sees the name of a missing key (`PAYMENTS_OFF_MESSAGE`), and a track that can't play says so. No migration, no edge function change.
