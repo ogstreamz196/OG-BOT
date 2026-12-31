@@ -736,3 +736,5 @@ From 29 Dec 2026 the Offline Forge makes the next film on its list whenever the 
 | 2026-12-31 06:24 UTC | Portfolio QA | Intel public handoff and Messenger release | 59 public samples reachable; main and beta entry identical. Maintainer reports owner cutover; signed-in, old data reconciliation and device gates remain. Current web revision exact, 18 scoped checks with four dummy edge cases referred to module owners. No live record, device, share, switch or production action. |
 
 | 2026-12-31 06:56 UTC | Portfolio QA | Calendar and App Secrets release check | 59 public samples reachable; exact kit/web, 31 scoped checks incl two dummy import issues referred to maintainer. CoDUB deploy CI green, City CI failed; no real keys, devices, records, switch or production action. |
+
+| 2026-12-31 07:25 UTC | Portfolio QA | Memory and free-key release checks | 59 public samples reachable; exact current web/kit and candidate pin. 33 scoped checks, memory fixes verified in isolated repos, remaining findings to existing owner. New access-switch design separately queued, no permission change. No actual keys, devices, records or production action. |
