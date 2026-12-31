@@ -762,3 +762,5 @@ From 29 Dec 2026 the Offline Forge makes the next film on its list whenever the 
 | 2026-12-31 15:24 UTC | Portfolio QA | CoDUB game release and install verification | 65 public samples reachable; both domains' current game assets match source, deploy succeeded. PR visual verification remains failed on install UI; follow-up private. No CoDev edits, real accounts, media or production actions by Dot. |
 
 | 2026-12-31 15:55 UTC | Portfolio QA | Messenger recovery and WHY native icons | 65 public samples reachable; exact kit fingerprint, seven dummy controls passed, older-copy and discovery-status regressions repaired. New calendar edge case private follow-up. WHY source assets verified, native build unverified. No actual data, hardware, accounts or production actions. |
+
+| 2026-12-31 16:25 UTC | Portfolio QA | Messenger full-tree backup release | 65 public samples reachable; exact kit fingerprint, isolated branch/tag restore and unchanged skip passed. Cached deleted branch and prior calendar validation follow-up private. No actual project history, card, account, credentials or production action by Dot. |
