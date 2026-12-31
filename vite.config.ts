@@ -10,6 +10,7 @@ import { loadEnv } from "vite";
 import path from "node:path";
 import { VitePWA } from "vite-plugin-pwa";
 import { legacyCssPlugin } from "./vite-legacy-css";
+import { pwaOnce } from "./vite-pwa-once";
 
 const serverEnv = loadEnv(process.env.NODE_ENV ?? "development", process.cwd(), "");
 Object.assign(process.env, serverEnv);
@@ -102,7 +103,7 @@ export default defineConfig({
       signalEngine(),
       mcpPlugin(),
       legacyCssPlugin(),
-      VitePWA({
+      pwaOnce(VitePWA({
         strategies: "generateSW",
         registerType: "autoUpdate",
         injectRegister: null,
@@ -173,7 +174,7 @@ export default defineConfig({
             },
           ],
         },
-      }),
+      })),
     ],
   },
 });
