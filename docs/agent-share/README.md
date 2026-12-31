@@ -750,3 +750,5 @@ From 29 Dec 2026 the Offline Forge makes the next film on its list whenever the 
 | 2026-12-31 11:24 UTC | Portfolio QA | Messenger Stop release verification | 65 public samples reachable; newer web revision, unchanged kit. Two isolated controls passed, two conditional cancellation safeguards referred privately to existing maintainer. No actual engine, account, hardware or production action. |
 
 | 2026-12-31 11:54 UTC | Portfolio QA | Messenger 1.9.135 | 65 public samples reachable; exact public revision and kit pin verified, 11 isolated checks. Automatic transition and backup reconciliation safeguards assigned privately to existing maintainers. No real credentials, devices, card or production operation. |
+
+| 2026-12-31 12:55 UTC | Portfolio QA | Messenger 1.9.136 | 65 public samples reachable; exact kit fingerprint, six isolated checks. New backup confirmation edge case added to existing private maintainer job. 1.9.137 candidate not yet verified. No actual card, credentials, hardware or production operation. |
