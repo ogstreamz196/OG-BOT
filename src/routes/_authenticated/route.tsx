@@ -11,7 +11,7 @@ import { SubAppShell } from "@/sub-apps/SubAppShell";
 import { AgeDialog } from "@/components/age/AgeDialog";
 import { TooYoung } from "@/components/age/TooYoung";
 import { useAge } from "@/hooks/use-age";
-import { isStoreView, storeViewAllows } from "@/lib/store-view";
+import { appFrame, appFrameRedirect, isStoreView } from "@/lib/store-view";
 
 // Floating OG Bot widget removed site-wide. The full chat lives on /messenger.
 // Sign-in telemetry is intentionally limited to account ID and timestamp.
@@ -44,8 +44,9 @@ export const Route = createFileRoute("/_authenticated")({
     const user = data.session?.user;
     // Guest (anonymous) sessions stay on the landing page's guest studio.
     if (error || !user || user.is_anonymous) throw redirect({ to: "/welcome" });
-    // The store inside Messenger's Android app never leaves the store (store-view.ts).
-    if (isStoreView() && !storeViewAllows(location.pathname)) throw redirect({ to: "/store" });
+    // A frame inside Messenger's Android app stays on the page it was opened for (store-view.ts).
+    const back = appFrameRedirect(appFrame(), location.pathname);
+    if (back) throw redirect({ to: back });
     return { user };
   },
   component: function AuthedLayout() {

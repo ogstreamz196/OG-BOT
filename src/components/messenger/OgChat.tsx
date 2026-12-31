@@ -1,5 +1,5 @@
 import { HiddenNote } from "@/components/messenger/HiddenNote";
-import { Capacitor } from "@capacitor/core";
+import { appFrame, isPhoneApp } from "@/lib/store-view";
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -539,7 +539,7 @@ export function OgChat({
       attachmentDataUrl,
       language,
       // The phone apps never give trading signals (store rules).
-      nativeApp: Capacitor.isNativePlatform(),
+      nativeApp: isPhoneApp(),
       sitePersona: !cleanOnlyApp(),
     };
     lastPicture.current = attachmentDataUrl;
@@ -592,7 +592,7 @@ export function OgChat({
     // Trade signal: an instant "hold on" line in OG Bot's voice, so the user
     // knows the next message is the analysis. It never goes into the history.
     // No signal "hold on" line in the phone apps: they never give signals.
-    const market = att || Capacitor.isNativePlatform() ? null : detectTradeIntent(t);
+    const market = att || isPhoneApp() ? null : detectTradeIntent(t);
     setMessages(next);
     if (market) {
       // A line from the shared bank this member hasn't seen before; slotted in
@@ -1347,12 +1347,14 @@ function VipFoulPromo({
           <li>⚡ Priority replies + daily 10 O.G CA$H safety net</li>
         </ul>
         <div className="mt-4 grid gap-2">
-          <a
-            href="/buy-coins?flow=vip"
-            className="inline-flex h-11 items-center justify-center rounded-xl bg-gradient-brand font-bold text-primary-foreground"
-          >
-            Get OG B0T PRO · from £4.99
-          </a>
+          {!appFrame() && (
+            <a
+              href="/buy-coins?flow=vip"
+              className="inline-flex h-11 items-center justify-center rounded-xl bg-gradient-brand font-bold text-primary-foreground"
+            >
+              Get OG B0T PRO · from £4.99
+            </a>
+          )}
           <SavagePassButton onDone={() => onOpenChange(false)} />
           <button
             type="button"
