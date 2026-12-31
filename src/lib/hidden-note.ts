@@ -17,7 +17,7 @@ export type ReplyCheck = {
 export const scrub = (t: string) =>
   t
     .replace(/https?:\/\/\S+/g, "[address]")
-    .replace(/\b(?=\w*\d)[A-Za-z0-9_-]{24,}\b/g, "[hidden]")
+    .replace(/\b(?=[\w-]*\d)[\w-]{24,}\b/g, "[hidden]")
     .slice(0, 160);
 
 /** What to tell the Boss, or null when the reply went fine. */

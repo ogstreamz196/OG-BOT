@@ -653,6 +653,23 @@ export async function fetchAiChat(
     };
   };
   if (!local) return cloudAiChat(withFoulLevel(body, opts), affinity, opts);
+  // A cuss battle goes to the big swearing model straight away, with the Intel's small one as the cover for when nothing online
+  // answers (the Boss, 2026-12-31: "u test it unti it works like i did look above how savage that was"; the small one won the
+  // race after 18 seconds with a weak line).
+  if (/battle/.test(opts.feature ?? "")) {
+    const online = await cloudAiChat(withFoulLevel(body, opts), affinity, opts).catch(
+      (e: unknown) => e,
+    );
+    const got = online as { response?: Response; provider: AiChatTarget["provider"] };
+    if (got.response?.ok) {
+      local.abort();
+      return got as { response: Response; provider: AiChatTarget["provider"] };
+    }
+    const own = await local.reply;
+    if (own) return fromIntel(own);
+    if (got.response) return got as { response: Response; provider: AiChatTarget["provider"] };
+    throw online;
+  }
   // The Intel has a head start; after that the online models race it, and the first good answer wins.
   const early = await Promise.race([
     local.reply,

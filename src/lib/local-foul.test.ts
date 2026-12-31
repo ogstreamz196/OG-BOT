@@ -27,7 +27,8 @@ const chat = (content: string) => ({
     { role: "user", content },
   ],
 });
-const battle = { owner: true, foulMouth: true, freeOnly: true, feature: "battle_zone" };
+const cuss = { owner: true, foulMouth: true, freeOnly: true, feature: "website_chat" };
+const battle = { ...cuss, feature: "battle_zone" };
 
 beforeEach(() => {
   sw.on = true;
@@ -54,8 +55,19 @@ afterEach(() => {
 });
 
 describe("Foul Mouth on the Intel", () => {
-  it("answers battles alone when it's on", async () => {
-    const r = await fetchAiChat(chat("your bars are weak"), "u", { ...battle, foulLevel: 4 });
+  it("leaves a cuss battle to the big swearing model, and covers when nothing online answers", async () => {
+    expect((await fetchAiChat(chat("weak"), "u", battle)).provider).toBe("openrouter");
+    resetLocalFoul();
+    const online = globalThis.fetch;
+    globalThis.fetch = (async (u: string | URL | Request, init?: RequestInit) =>
+      /chat\/completions/.test(String(u)) && !String(u).startsWith(PC)
+        ? new Response("", { status: 503 })
+        : online(u, init)) as typeof fetch;
+    const r = await fetchAiChat(chat("weak"), "u", battle);
+    expect(r.provider).toBe("intel");
+  });
+  it("answers a cuss in the chat alone when it's on", async () => {
+    const r = await fetchAiChat(chat("your bars are weak"), "u", { ...cuss, foulLevel: 4 });
     expect(r.provider).toBe("intel");
     expect(await text(r)).toBe("Intel says fuck off");
     expect(hits).toHaveLength(1);
@@ -63,14 +75,14 @@ describe("Foul Mouth on the Intel", () => {
   });
   it("isn't used with Foul Mouth off, or without its address", async () => {
     expect(
-      (await fetchAiChat(chat("alright"), "u", { ...battle, foulMouth: false })).provider,
+      (await fetchAiChat(chat("alright"), "u", { ...cuss, foulMouth: false })).provider,
     ).not.toBe("intel");
     delete process.env.OG_LOCAL_AI_URL;
-    expect((await fetchAiChat(chat("alright"), "u", battle)).provider).toBe("openrouter");
+    expect((await fetchAiChat(chat("alright"), "u", cuss)).provider).toBe("openrouter");
   });
   it("won't send chats to an open address on the internet", async () => {
     process.env.OG_LOCAL_AI_URL = "http://example.com";
-    expect((await fetchAiChat(chat("alright"), "u", battle)).provider).toBe("openrouter");
+    expect((await fetchAiChat(chat("alright"), "u", cuss)).provider).toBe("openrouter");
   });
   it.each([
     ["down", async () => new Response("", { status: 500 })],
@@ -78,7 +90,7 @@ describe("Foul Mouth on the Intel", () => {
     ["over the line", async () => say("go kill yourself")],
   ])("online models take over when it's %s", async (_n, fn) => {
     intel = fn as typeof intel;
-    const r = await fetchAiChat(chat("your bars are weak"), "u", { ...battle, foulLevel: 3 });
+    const r = await fetchAiChat(chat("your bars are weak"), "u", { ...cuss, foulLevel: 3 });
     expect(await text(r)).toBe("cloud says fuck off");
     expect(hits.at(-1)!.body.messages[0].content).toContain("SAVAGE LEVEL 3/4");
   });
@@ -92,15 +104,15 @@ describe("Foul Mouth on the Intel", () => {
           no(new Error("stopped"));
         }),
       );
-    expect(await text(await fetchAiChat(chat("weak"), "u", battle))).toBe("cloud says fuck off");
+    expect(await text(await fetchAiChat(chat("weak"), "u", cuss))).toBe("cloud says fuck off");
     expect(stopped).toBe(true);
   });
   it("a second person at the same time goes online instead of queueing", async () => {
     let go!: () => void;
     intel = () => new Promise((r) => (go = () => r(say("Intel says fuck off"))));
-    const first = fetchAiChat(chat("weak"), "a", battle);
+    const first = fetchAiChat(chat("weak"), "a", cuss);
     await new Promise((r) => setTimeout(r, 20));
-    expect((await fetchAiChat(chat("weak"), "b", battle)).provider).toBe("openrouter");
+    expect((await fetchAiChat(chat("weak"), "b", cuss)).provider).toBe("openrouter");
     go();
     expect((await first).provider).toBe("intel");
   });
@@ -108,7 +120,7 @@ describe("Foul Mouth on the Intel", () => {
     const member = { foulMouth: true, freeOnly: true };
     expect((await fetchAiChat(chat("shut up"), "u", member)).provider).toBe("intel");
     sw.on = false;
-    expect((await fetchAiChat(chat("shut up"), "u", battle)).provider).toBe("intel");
+    expect((await fetchAiChat(chat("shut up"), "u", cuss)).provider).toBe("intel");
     const urls: string[] = [];
     const f = globalThis.fetch;
     globalThis.fetch = ((u: string, i?: RequestInit) => {
@@ -126,7 +138,7 @@ describe("Foul Mouth on the Intel", () => {
     const opts = { owner: true, foulMouth: true, freeOnly: true, feature: "website_chat" };
     for (const m of ["my dad died", "whats my balance", "write me a song"])
       expect((await fetchAiChat(chat(m), "u", opts)).provider).toBe("openrouter");
-    expect((await fetchAiChat(chat("my dad died"), "u", battle)).provider).toBe("openrouter");
+    expect((await fetchAiChat(chat("my dad died"), "u", cuss)).provider).toBe("openrouter");
     expect((await fetchAiChat(chat("shut up you muppet"), "u", opts)).provider).toBe("intel");
     expect((await fetchAiChat(chat("shut up"), "u", { ...opts, onlineOnly: true })).provider).toBe(
       "openrouter",

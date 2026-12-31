@@ -499,6 +499,9 @@ merged work, not open work.
 
 ## Log
 
+- **2026-12-31 · Pocket Claude, GPD4 (branch `claude/foul-mouth-master`, no pull request)** · Cuss battles go to the big online swearing model straight away, with the Intel's small model as the cover when nothing online answers
+  (the Boss: "test it unti it works like i did look above how savage that was"). In the private chat the Intel's head start is 4 seconds, not 15 ("its gones mega slow"). The switch in his Messenger still decides if the Intel answers members.
+
 - **2026-12-31 · Pocket Claude, GPD4 (branch `claude/foul-mouth-master`, no pull request)** · Hidden notes in the 0G F0RUM (the Boss: "make ogbot talk back to me privatly in the same chat so only i can see it").
   When a reply fails, is slow or a ready line stands in, the Boss alone sees what went wrong (`hidden-note.ts`; `trace` in `AiChatOpts`). The server checks the role; nothing is saved in the room and keys are taken out. No migration.
 
