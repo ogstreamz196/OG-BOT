@@ -387,6 +387,8 @@ Subdirectories have their own AGENTS.md; read it before changing files there.
 - PRO ending reminders (the Boss, 2026-12-29): `pro-ending.ts` (pure, tested) + `pro-ending.server.ts`, run by the 5-minute sports-guide-reminders job. Members whose PRO has an end date, or whose Stripe plan won't renew, are reminded on Telegram weekly from 30 days out plus the last day; every Boss gets the same steps (`boss_*` kinds in `vip_expiry_reminders`) with a button to the member's page. When a plan runs out, PRO is kept if the Boss already set a later date (`planRanOut`).
 - Passwords button for OG BOT Messenger (the Boss, 2026-12-30): `owner-message.server.ts` lets only the Messenger add the two `vp:` buttons, to the Boss only (`bossChat`: the ONE account with `admin` or `boss`; with two, nobody is asked); `passwords-press.server.ts` (tested) takes the press from the webhook, his private chat only, and passes its one-time token to the Messenger's `og-devices`. Never log the token.
 
+- Maintenance (owner, 2026-12-31): one part can say "Back soon" while the rest runs, switched in OG Messenger (Apps, Systems). `src/lib/maintenance.ts` holds the parts and reads the shared address; no answer means everything runs. Signals, copy trading, sign-in, Home, policy pages and payment returns are never in it. A new page: add it to its part there. It hides the screen only, jobs carry on.
+
 ## Every module has a read-me (the owner, 30 Dec 2026)
 Any AI, before touching anything here: in a pulled copy of the private `shared-notes` repository run
 `python tools/system-map/map.py start og-bot <module> --by "you and the PC" --what "the job" --plan "first task; second task"`. It prints the read-me: files, tests, how to go live, traps.

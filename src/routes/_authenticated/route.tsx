@@ -1,6 +1,7 @@
 import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
 import { Loader2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { Maintenance } from "@/components/Maintenance";
 import { AppShell } from "@/components/layout/AppShell";
 import { SignInTracker } from "@/components/auth/SignInTracker";
 import { TrackReadyListener } from "@/components/library/TrackReadyListener";
@@ -56,7 +57,9 @@ export const Route = createFileRoute("/_authenticated")({
         <SubAppShell app={subApp}>
           <AgeDialog auto />
           <TrackReadyListener userId={user.id} />
-          <Outlet />
+          <Maintenance frame>
+            <Outlet />
+          </Maintenance>
         </SubAppShell>
       );
     return (
@@ -65,7 +68,9 @@ export const Route = createFileRoute("/_authenticated")({
         <SignInTracker userId={user.id} />
         <RoyaltyCelebration userId={user.id} />
         <TrackReadyListener userId={user.id} />
-        <Outlet />
+        <Maintenance frame>
+          <Outlet />
+        </Maintenance>
       </AppShell>
     );
   },
