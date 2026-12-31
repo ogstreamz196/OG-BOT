@@ -13,6 +13,8 @@ vi.mock("@/integrations/supabase/client.server", () => ({
     },
   },
 }));
+const keep = vi.hoisted(() => vi.fn(async () => "1 checked"));
+vi.mock("./webhook-keeper.server", () => ({ maybeKeepWebhooks: keep }));
 import { engineHeld, fromWww, isLive, siteJobs } from "./site-jobs.server";
 
 beforeEach(() => {
@@ -49,6 +51,14 @@ describe("the site's own timed jobs", () => {
     expect(state.rpc).not.toHaveBeenCalled();
     await siteJobs(ask, true);
     expect(state.rpc).toHaveBeenCalledWith("purge_expired_vip_roles");
+  });
+  it("keep Telegram connected, and say when a bot stays down", async () => {
+    const ok = async () => new Response(null);
+    keep.mockClear();
+    expect(await siteJobs(ok, false)).toEqual([]);
+    expect(keep).toHaveBeenCalledTimes(1);
+    keep.mockResolvedValueOnce("1 checked; still down: OG B0T");
+    expect(await siteJobs(ok, false)).toEqual(["telegram"]);
   });
   it("don't start without the token", async () => {
     state.token = null;

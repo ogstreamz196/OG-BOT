@@ -2,7 +2,7 @@ import { schemaName } from "@/integrations/supabase/db-schema";
 
 /**
  * The timed jobs Lovable's database used to start, run by the Intel's own site: song retries, sports reminders, ended
- * VIP roles and new-member alerts. (Signals have their own engine on the PC.) They start with the first visit to
+ * VIP roles, new-member alerts, and keeping the Telegram bots connected. (Signals have their own engine on the PC.) They start with the first visit to
  * ogbot.co.uk, so beta never sends anything and nobody has to switch them on.
  */
 const LIVE = new Set(["ogbot.co.uk", "www.ogbot.co.uk"]);
@@ -65,6 +65,13 @@ export async function siteJobs(ask: Ask, hourly: boolean): Promise<string[]> {
   });
   await job("reminders", () => post("/api/public/sports-guide-reminders"));
   await job("songs", () => post("/api/public/suno-retry"));
+  await job("telegram", async () => {
+    // Lovable signed the bot's messages with a key of its own; the first one refused here has it signed with ours.
+    const { maybeKeepWebhooks } = await import("./webhook-keeper.server");
+    const did = await maybeKeepWebhooks(db);
+    if (did.includes("reconnected")) console.info(`[site-jobs] telegram: ${did}`);
+    if (did === "failed" || did.includes("still down")) throw new Error(did);
+  });
   if (hourly)
     await job("vip", async () => {
       const { error: e } = await db.rpc("purge_expired_vip_roles");
