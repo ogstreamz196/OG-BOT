@@ -8,6 +8,19 @@ Keys and passwords never go in chat or in the repo. They go only in the
 Lovable secrets form (today) or the Cloudflare and Supabase dashboards
 (later).
 
+## Status 2026-12-31: switched (the Boss: "move original on to v1.ogbot.co.uk and new one on to ogbot.co.uk")
+
+- **ogbot.co.uk and www.ogbot.co.uk run on the Intel** (tunnel `og-bot-intel`, same as beta) with the hub's `og_bot`. www
+  forwards to ogbot.co.uk. Lovable's own claim on a name wins for about a minute after the DNS change; that is normal.
+- **Way back:** in Cloudflare DNS set `ogbot.co.uk` and `www` to `A 185.158.133.1`, DNS only.
+- **Not working until its key is in site.env:** songs playing (Google Drive: `ADD GOOGLE DRIVE.bat`), new songs (Suno, in
+  site.env and the hub's function secrets), payments (Stripe, read "Stripe caution" first), the trade bot and RevenueCat calls.
+- **Timed jobs** (`src/lib/site-jobs.server.ts`) run only once ogbot.co.uk is visited: member alerts, sports reminders, song
+  retries, ended VIP roles, Telegram webhooks (re-signed with the bot's own token when Lovable's signature is refused).
+- **The signal engine** is never offered a new version by the Intel's site, unless `ENGINE_UPDATES=on` is in site.env.
+- **Still to do:** v1.ogbot.co.uk for the original (add it in Lovable's Domains, then its DNS); merge, never re-import, what
+  members did on Lovable 29-31 December, because members now write to the hub.
+
 ## Status 2026-12-25 (Lovable's credits ran out; the Boss: "make everything on my intel and alternative cloudflare")
 
 - **Step 1 done:** the hub's `og_bot` has every migration (5 missing objects added, `supabase/hub/10_catchup_2026_12_25.sql`;
