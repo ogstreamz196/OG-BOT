@@ -5,7 +5,6 @@ add to it before merging. See `CLAUDE.md` for the routine.
 
 ## In progress
 
-- Pocket Claude (GPD4) · **2026-12-31** · `claude/foul-mouth-master` · Foul Mouth master script: every word list in one file with 61 languages (`supabase/functions/_shared/foul-master.ts`), read by the chat, 0G F0RUM, Telegram group battles and the song writer. Touches og-persona.server.ts, community.functions.ts, telegram-group-battle.server.ts, generate-lyrics. After the merge the `generate-lyrics` function has to be deployed too.
 - Claude (system map session) · `claude/maintenance` · maintenance switches from OG Messenger (`src/lib/maintenance.ts`, `src/components/Maintenance.tsx`, one wrap in `__root.tsx` and `_authenticated/route.tsx`). Tested; merged 31 Dec on the Boss's yes. Undo: revert 01952d27 and push.
 - Codex · codex/messenger-bots · embedded Messenger styling for the authenticated bots page. No bot behaviour changes.
 
@@ -499,6 +498,10 @@ merged work, not open work.
   progress).
 
 ## Log
+
+- **2026-12-31 · Pocket Claude, GPD4 (branch `claude/foul-mouth-master`, no pull request)** · Foul Mouth master script (the Boss: "compile it from all history ever made", then "Lets do it"). Every swear, voice and ready line is in
+  `supabase/functions/_shared/foul-master.ts`, with 61 languages; the chat, the 0G F0RUM, Telegram group battles and the song writer read it. Slurs, threats, self-harm and children stay out (a test checks every entry). No migration.
+  **Edge function change:** `generate-lyrics` on the hub is moved to this commit. Eleven languages still need a speaker (`NEEDS_A_SPEAKER`).
 
 - **2026-12-30 · #721 · Intel Claude** · "Messenger" means OG BOT Messenger, the Boss's main app at offline.ogbot.co.uk (repo OG-BOT-AI-FORGE), not the 0G F0RUM / Ask OG B0T chat here (the Boss: "make it clear").
   House rule in CLAUDE.md, a line in AGENTS.md, and the store, coin pack, Bots page and OG B0T's script no longer call this site's chat Messenger.
