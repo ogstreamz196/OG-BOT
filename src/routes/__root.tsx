@@ -16,6 +16,7 @@ import { FONTS_CSS, FONTS_LOADER, GUEST_REDIRECT } from "@/lib/fast-start";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { AuthProvider } from "@/hooks/use-auth";
 import { supabase } from "@/integrations/supabase/client";
+import { Maintenance } from "@/components/Maintenance";
 import { claimPendingGuestTracks, useTrackGuestSession } from "@/components/welcome/guest-session";
 import { Toaster } from "@/components/ui/sonner";
 import { ensureCurrentUserBootstrap } from "@/lib/user-bootstrap.functions";
@@ -407,7 +408,11 @@ function RootComponent() {
           <NativeAppLinkBridge />
           {(subApp && !hasMainShell(subApp)) || pathname === "/live" ? null : <InstallAppPrompt />}
           {subApp ? null : <VersionDialog pathname={pathname} />}
-          {blocked ? null : <Outlet />}
+          {blocked ? null : (
+            <Maintenance>
+              <Outlet />
+            </Maintenance>
+          )}
           <TrackReadyNotifier />
           <Toaster position="top-center" offset={72} />
         </RevenueCatBridge>
