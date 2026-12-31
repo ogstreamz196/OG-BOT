@@ -9,6 +9,7 @@ import { watchKeyFailures } from "../_shared/key-failures.ts";
 watchKeyFailures();
 import { sanitizeLyrics } from "../_shared/lyrics-sanitize.ts";
 import { languageLyricNotes } from "../_shared/language-guide.ts";
+import { ENGLISH, languageBlock, pick } from "../_shared/foul-master.ts";
 import { lyricIntensityIssue } from "../_shared/lyric-intensity.ts";
 import { envKey } from "../_shared/key-names.ts";
 import { isAdult } from "../_shared/age.ts";
@@ -32,7 +33,18 @@ Deno.serve(async (req) => {
   if (pre) return pre;
 
   try {
-    if (!["PAID_GEMINI_F196", "FREE_GROQ_API_KEY", "FREE_GROQ_API_KEY_2", "FREE_OPENROUTER_API_KEY", "FREE_OPENROUTER_API_KEY_2", "FREE_GEMINI_API_KEY_1", "FREE_GEMINI_API_KEY_2", "FREE_GEMINI_API_KEY_3"].some((name) => envKey(name)))
+    if (
+      ![
+        "PAID_GEMINI_F196",
+        "FREE_GROQ_API_KEY",
+        "FREE_GROQ_API_KEY_2",
+        "FREE_OPENROUTER_API_KEY",
+        "FREE_OPENROUTER_API_KEY_2",
+        "FREE_GEMINI_API_KEY_1",
+        "FREE_GEMINI_API_KEY_2",
+        "FREE_GEMINI_API_KEY_3",
+      ].some((name) => envKey(name))
+    )
       return jsonResponse({ error: "No lyrics writer is configured" }, 500);
 
     const auth = await requireUserOrService(req);
@@ -49,7 +61,9 @@ Deno.serve(async (req) => {
           ),
         ).slice(0, 10)
       : [];
-    const language: string = String(body.language ?? "English").trim().slice(0, 200);
+    const language: string = String(body.language ?? "English")
+      .trim()
+      .slice(0, 200);
     const vocal = (body.vocal ?? "Mix voice").toString().trim().slice(0, 40);
     let personalDetails = (body.personalDetails ?? "").toString().trim().slice(0, 500);
     const extraContext = (body.extraContext ?? "").toString().trim().slice(0, 1000);
@@ -173,7 +187,10 @@ Deno.serve(async (req) => {
     const foulMouth = !isNasheed && requestedFoulMouth && foulIntensity > 0;
     // A sub app's PG style (SUB-APPS, the Boss 2026-12-02: Roast Tracks' PG "still insults but doesn't
     // swear"). Only for a PG song; OG B0T's own PG stays fully clean.
-    const pgInsults = !foulMouth && !isNasheed && (body.pgStyle === "insults" || (!adult && body.foulMouth === true));
+    const pgInsults =
+      !foulMouth &&
+      !isNasheed &&
+      (body.pgStyle === "insults" || (!adult && body.foulMouth === true));
 
     // Default personal context: weave the user's display_name + artist_bio from
     // their profile so lyrics feel personal without the user having to retype
@@ -315,29 +332,65 @@ Deno.serve(async (req) => {
     // plus the Boss dictionary and popular Battle Zone words.
     let foulLexicon = "";
     if (foulMouth) {
-      const pool = [
-        "fuck", "fucking", "for fuck's sake", "dickhead", "bellend", "knobhead", "twat", "wanker",
-        "tosser", "gobshite", "plonker", "pillock", "muppet", "numpty", "melt", "wasteman", "prick",
-        "bastard", "shithouse", "bollocks", "arsehole", "fuckwit", "cockwomble", "shitgibbon",
-        "pussyhole", "mug", "clown", "bottle job", "sack of shite", "toerag", "scrote", "bampot",
-        "bloody hell", "jog on", "do one", "get in the sea", "wind your neck in", "piss-take",
-        "face like a smacked arse", "thick as two short planks", "couldn't organise a piss-up in a brewery",
-        "roadman reject", "bin dipper", "soggy chip", "Greggs reject", "waste of good oxygen",
-      ];
-      const shuffled = pool.sort(() => Math.random() - 0.5).slice(0, 24);
+      // The master script (_shared/foul-master.ts): the same words OG B0T uses in chat, up to the chosen level.
+      const pool =
+        foulIntensity === 1
+          ? [
+              "bloody hell",
+              "sod it",
+              "bugger",
+              "muppet",
+              "numpty",
+              "melt",
+              "plonker",
+              "pillock",
+              "clown",
+              "mug",
+              "jog on",
+            ]
+          : [
+              ...ENGLISH.core,
+              ...ENGLISH.compounds,
+              ...ENGLISH.names,
+              ...ENGLISH.exclamations,
+              ...ENGLISH.sendOffs,
+              ...ENGLISH.pictures,
+            ];
+      const shuffled = pick(pool, 28);
+      const native = languageList
+        .map((l) => languageBlock(l, 16, [0, 1, 3, 4][foulIntensity] ?? 4))
+        .filter(Boolean)
+        .join(" ");
       let learned: string[] = [];
       let bossDict = "";
       try {
         const [{ data: words }, { data: dict }] = await Promise.all([
-          admin.from("battle_lexicon").select("word").gte("uses", 3).order("uses", { ascending: false }).limit(40),
-          admin.from("site_content").select("value").eq("key", "og_persona.dictionary").maybeSingle(),
+          admin
+            .from("battle_lexicon")
+            .select("word")
+            .gte("uses", 3)
+            .order("uses", { ascending: false })
+            .limit(40),
+          admin
+            .from("site_content")
+            .select("value")
+            .eq("key", "og_persona.dictionary")
+            .maybeSingle(),
         ]);
-        learned = ((words ?? []) as Array<{ word: string }>).map((w) => w.word).sort(() => Math.random() - 0.5).slice(0, 12);
+        learned = ((words ?? []) as Array<{ word: string }>)
+          .map((w) => w.word)
+          .sort(() => Math.random() - 0.5)
+          .slice(0, 12);
         bossDict = (dict as { value?: string } | null)?.value ?? "";
-      } catch (_) { /* dictionary is best-effort */ }
+      } catch (_) {
+        /* dictionary is best-effort */
+      }
       foulLexicon =
         ` OG DICTIONARY: use varied vocabulary appropriate to the selected intensity, never the same insult twice in a row. Mild may use only mild entries; Strong mixes clean lines with hard profanity; Savage requires hard profanity rather than only soft insults. For English sections: ${shuffled.join(", ")}. For other languages use authentic equivalents, never insert unselected English.` +
-        (learned.length ? ` Popular Battle Zone slang to include too: ${learned.join(", ")}.` : "") +
+        (native ? ` ${native}` : "") +
+        (learned.length
+          ? ` Popular Battle Zone slang to include too: ${learned.join(", ")}.`
+          : "") +
         (bossDict ? ` Platform slang: ${bossDict}` : "") +
         ` This is a consenting adult explicit track — the 18+ rating was chosen by the user, so never clean it up.`;
     }
@@ -353,17 +406,17 @@ Deno.serve(async (req) => {
         bilingualRule +
         ` Target ${aimLow}–${aimHigh} words (never fewer than ${minWords}, never more than ${aimHigh}). Output ONLY the lyrics, no explanations.`
       : pgInsults
-      ? `You are a savage diss-track songwriter writing a PG-rated cuss track in ${languagesLabel}: brutal, funny, personal insults with ZERO swearing. ` +
-        `Go hard at the subject the whole way through: burns about their looks, habits, excuses, skills, taste and failures, taken from the brief, with sharp punchlines, comparisons and wordplay in every line. Use cutting non-swear insults (clown, muppet, melt, plonker, wasteman, donut and other clean British slang, or native-language equivalents). ` +
-        `STRICT RULE: absolutely NO profanity or swear words in any language (no f-word, s-word, b-words, c-word or their disguised spellings), no slurs, no sexual content, no threats of real violence, no hate about race, religion, disability, gender or sexuality. Savage, but radio-clean.` +
-        structureRule +
-        bilingualRule +
-        ` Target ${aimLow}–${aimHigh} words (never fewer than ${minWords}, never more than ${aimHigh}). Output ONLY the lyrics, no explanations.`
-      : `You are a professional songwriter writing CLEAN, radio-friendly song lyrics in ${languagesLabel}. ` +
-        `STRICT RULE: absolutely NO profanity, swear words, slurs, or vulgar terms in any language — no English swears, no swears in ${languagesLabel} either. No sexual content, no graphic violence, no drug references. If you need attitude, channel it through clever wordplay and metaphor — never through swearing. The result must be safe for radio, family streaming, and a children's playlist.` +
-        structureRule +
-        bilingualRule +
-        ` Target ${aimLow}–${aimHigh} words (never fewer than ${minWords}, never more than ${aimHigh}). Output ONLY the lyrics, no explanations.`;
+        ? `You are a savage diss-track songwriter writing a PG-rated cuss track in ${languagesLabel}: brutal, funny, personal insults with ZERO swearing. ` +
+          `Go hard at the subject the whole way through: burns about their looks, habits, excuses, skills, taste and failures, taken from the brief, with sharp punchlines, comparisons and wordplay in every line. Use cutting non-swear insults (clown, muppet, melt, plonker, wasteman, donut and other clean British slang, or native-language equivalents). ` +
+          `STRICT RULE: absolutely NO profanity or swear words in any language (no f-word, s-word, b-words, c-word or their disguised spellings), no slurs, no sexual content, no threats of real violence, no hate about race, religion, disability, gender or sexuality. Savage, but radio-clean.` +
+          structureRule +
+          bilingualRule +
+          ` Target ${aimLow}–${aimHigh} words (never fewer than ${minWords}, never more than ${aimHigh}). Output ONLY the lyrics, no explanations.`
+        : `You are a professional songwriter writing CLEAN, radio-friendly song lyrics in ${languagesLabel}. ` +
+          `STRICT RULE: absolutely NO profanity, swear words, slurs, or vulgar terms in any language — no English swears, no swears in ${languagesLabel} either. No sexual content, no graphic violence, no drug references. If you need attitude, channel it through clever wordplay and metaphor — never through swearing. The result must be safe for radio, family streaming, and a children's playlist.` +
+          structureRule +
+          bilingualRule +
+          ` Target ${aimLow}–${aimHigh} words (never fewer than ${minWords}, never more than ${aimHigh}). Output ONLY the lyrics, no explanations.`;
 
     const subjectRule = subjectName
       ? `\nSUBJECT NAME (CRITICAL, top priority): This entire song is dedicated to "${subjectName}". Repeat the name "${subjectName}" as many times as musically possible — target AT LEAST 20 mentions across the full song, ideally 25–35. Land "${subjectName}" in EVERY line of the hook/chorus (so each chorus repetition drops the name 2–4 times), at least twice in every verse, in the pre-chorus, in the bridge, and in the outro as an ad-lib/chant. Rhyme other lines around the name so it feels inevitable. Never chant it back-to-back on the same line more than twice; keep it musical, affectionate, and embedded — but do NOT be shy: the listener must be in no doubt this song is about "${subjectName}".\n`
@@ -417,7 +470,12 @@ Deno.serve(async (req) => {
       }
     };
 
-    const postTo = (model: string, contents: unknown[], key = PAID_GEMINI_F196, reserveMs = 45_000) =>
+    const postTo = (
+      model: string,
+      contents: unknown[],
+      key = PAID_GEMINI_F196,
+      reserveMs = 45_000,
+    ) =>
       timedFetch(
         modelUrl(model, key),
         {
@@ -484,7 +542,6 @@ Deno.serve(async (req) => {
       return last;
     };
 
-
     // Owner rule: free keys (Groq ×2, OpenRouter ×2) write lyrics first; the free Gemini keys, then the paid
     // Gemini, are the fallbacks. Pollinations is out (the Boss, 2026-12-15: "its singing about pollination been out of
     // credits, make another api generate lyrics instead").
@@ -495,14 +552,44 @@ Deno.serve(async (req) => {
       // the OpenRouter model that swears back is tried before Gemini.
       const tiers: Array<[string, string, string, Record<string, string>]> = foulMouth
         ? [
-            ["FREE_OPENROUTER_API_KEY", "https://openrouter.ai/api/v1/chat/completions", foulModel, or],
-            ["FREE_OPENROUTER_API_KEY_2", "https://openrouter.ai/api/v1/chat/completions", foulModel, or],
+            [
+              "FREE_OPENROUTER_API_KEY",
+              "https://openrouter.ai/api/v1/chat/completions",
+              foulModel,
+              or,
+            ],
+            [
+              "FREE_OPENROUTER_API_KEY_2",
+              "https://openrouter.ai/api/v1/chat/completions",
+              foulModel,
+              or,
+            ],
           ]
         : [
-            ["FREE_GROQ_API_KEY", "https://api.groq.com/openai/v1/chat/completions", "openai/gpt-oss-120b", {}],
-            ["FREE_GROQ_API_KEY_2", "https://api.groq.com/openai/v1/chat/completions", "openai/gpt-oss-120b", {}],
-            ["FREE_OPENROUTER_API_KEY", "https://openrouter.ai/api/v1/chat/completions", foulModel, or],
-            ["FREE_OPENROUTER_API_KEY_2", "https://openrouter.ai/api/v1/chat/completions", foulModel, or],
+            [
+              "FREE_GROQ_API_KEY",
+              "https://api.groq.com/openai/v1/chat/completions",
+              "openai/gpt-oss-120b",
+              {},
+            ],
+            [
+              "FREE_GROQ_API_KEY_2",
+              "https://api.groq.com/openai/v1/chat/completions",
+              "openai/gpt-oss-120b",
+              {},
+            ],
+            [
+              "FREE_OPENROUTER_API_KEY",
+              "https://openrouter.ai/api/v1/chat/completions",
+              foulModel,
+              or,
+            ],
+            [
+              "FREE_OPENROUTER_API_KEY_2",
+              "https://openrouter.ai/api/v1/chat/completions",
+              foulModel,
+              or,
+            ],
           ];
       const messages = [
         { role: "system", content: systemPrompt },
@@ -523,7 +610,11 @@ Deno.serve(async (req) => {
           url,
           {
             method: "POST",
-            headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}`, ...extra },
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${key}`,
+              ...extra,
+            },
             // Lyrics need no deep thinking: long reasoning used up the whole
             // reply and came back blank, so keep it short.
             body: JSON.stringify({
@@ -559,7 +650,14 @@ Deno.serve(async (req) => {
             return { ok: true, status: 200, text };
           }
           last = { ok: false, status: 422, text: "", detail: issue ?? "Empty free reply" };
-          console.warn("Free lyrics reply unusable", env, text.length, JSON.stringify(j).slice(0, 400), systemPrompt.length, messages.map((m) => m.content.length).join(","));
+          console.warn(
+            "Free lyrics reply unusable",
+            env,
+            text.length,
+            JSON.stringify(j).slice(0, 400),
+            systemPrompt.length,
+            messages.map((m) => m.content.length).join(","),
+          );
           // Empty replies repeat on the provider's backup key — don't wait twice.
           if (!text) slow.add(provider);
         } else {
@@ -573,7 +671,12 @@ Deno.serve(async (req) => {
 
     // Owner's free Google AI Studio keys: tried before any paid Gemini key.
     const callFreeGemini = async (contents: unknown[]): Promise<Gen | null> => {
-      for (const env of ["FREE_GEMINI_API_KEY_1", "FREE_GEMINI_API_KEY_2", "FREE_GEMINI_API_KEY_3", "FREE_GEMINI_API_KEY_4"]) {
+      for (const env of [
+        "FREE_GEMINI_API_KEY_1",
+        "FREE_GEMINI_API_KEY_2",
+        "FREE_GEMINI_API_KEY_3",
+        "FREE_GEMINI_API_KEY_4",
+      ]) {
         const key = envKey(env);
         if (!key) continue;
         // Lite first: fast and rarely overloaded; Flash as the second try.
@@ -586,7 +689,12 @@ Deno.serve(async (req) => {
           const data = await r.json().catch(() => null);
           const text = extractText(data);
           if (text.length > 200 && !outputIssue(text)) {
-            logAiUsage({ feature: "lyrics", provider: env.toLowerCase().replace("_api_key", ""), model, ...geminiUsage(data) });
+            logAiUsage({
+              feature: "lyrics",
+              provider: env.toLowerCase().replace("_api_key", ""),
+              model,
+              ...geminiUsage(data),
+            });
             return { ok: true, status: 200, text };
           }
         }
@@ -651,7 +759,11 @@ Deno.serve(async (req) => {
     // a song instead of an error. No further AI calls this run.
     const usedFallback = !res.ok;
     if (usedFallback) {
-      console.error("All lyrics writers failed — using built-in songwriter", res.status, (res.detail ?? "").slice(0, 300));
+      console.error(
+        "All lyrics writers failed — using built-in songwriter",
+        res.status,
+        (res.detail ?? "").slice(0, 300),
+      );
     }
     await updateProgress(80, "Polishing bars…");
 
@@ -696,7 +808,11 @@ Deno.serve(async (req) => {
       ]);
       if (revised.ok && revised.text && !hasBannedOpening(revised.text)) lyrics = revised.text;
     }
-    for (let attempt = 0; !usedFallback && attempt < 2 && lyrics && wordCount(lyrics) < minWords; attempt++) {
+    for (
+      let attempt = 0;
+      !usedFallback && attempt < 2 && lyrics && wordCount(lyrics) < minWords;
+      attempt++
+    ) {
       await updateProgress(88, "Extending to full length…");
       try {
         const topUp = await generate([
@@ -724,7 +840,11 @@ Deno.serve(async (req) => {
 
     // Rewrites often come back no longer than the draft. If still short, ask
     // only for the missing sections and append them so length is guaranteed.
-    for (let attempt = 0; !usedFallback && attempt < 2 && lyrics && wordCount(lyrics) < minWords; attempt++) {
+    for (
+      let attempt = 0;
+      !usedFallback && attempt < 2 && lyrics && wordCount(lyrics) < minWords;
+      attempt++
+    ) {
       const missing = minWords - wordCount(lyrics);
       try {
         const more = await generate([
@@ -751,7 +871,13 @@ Deno.serve(async (req) => {
     const finalIntensityIssue = outputIssue(lyrics);
     if (finalIntensityIssue && !usedFallback) {
       await updateProgress(0, "");
-      return jsonResponse({ error: "The lyrics writer did not match your selected intensity. Please try again.", code: "lyric_intensity_mismatch" }, 422);
+      return jsonResponse(
+        {
+          error: "The lyrics writer did not match your selected intensity. Please try again.",
+          code: "lyric_intensity_mismatch",
+        },
+        422,
+      );
     }
     const words = wordCount(lyrics);
     const estimatedSec = Math.max(targetSec, Math.round((words / WORDS_PER_MIN) * 60));

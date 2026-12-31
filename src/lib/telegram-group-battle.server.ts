@@ -16,6 +16,7 @@
  * linked to an account, then deleted.
  */
 import { BATTLE_EXTRA, FOUL_SYSTEM_PROMPT } from "@/lib/battle-prompts";
+import { forumBlock } from "@/lib/foul-master.server";
 
 type Admin = any;
 
@@ -264,6 +265,7 @@ async function battleAnswer(
           content:
             FOUL_SYSTEM_PROMPT +
             BATTLE_EXTRA +
+            forumBlock() +
             slang +
             crewNote(lines, speaker) +
             GROUP_BATTLE_NOTE +

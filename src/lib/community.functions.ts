@@ -435,6 +435,7 @@ export const postCommunityMessage = createServerFn({ method: "POST" })
         console.warn("battle memory failed", (e as Error).message);
       }
       // A group room, not a private chat: who else is in the ring.
+      const { forumBlock } = await import("@/lib/foul-master.server");
       const room = groupRoomNote(
         displayName,
         history
@@ -449,7 +450,7 @@ export const postCommunityMessage = createServerFn({ method: "POST" })
               {
                 role: "system",
                 content: useFoul
-                  ? FOUL_SYSTEM_PROMPT + BATTLE_EXTRA + room + slang
+                  ? FOUL_SYSTEM_PROMPT + BATTLE_EXTRA + forumBlock() + room + slang
                   : SYSTEM_PROMPT + room + (await bondPromise),
               },
               ...history.map((m) => ({
@@ -1117,6 +1118,7 @@ async function replyAsBot(
   } catch {
     /* memory is optional */
   }
+  const { forumBlock } = await import("@/lib/foul-master.server");
   try {
     const { response: res } = await fetchAiChat(
       {
@@ -1125,7 +1127,7 @@ async function replyAsBot(
           {
             role: "system",
             content:
-              (opts.useFoul ? FOUL_SYSTEM_PROMPT + BATTLE_EXTRA : SYSTEM_PROMPT) +
+              (opts.useFoul ? FOUL_SYSTEM_PROMPT + BATTLE_EXTRA + forumBlock() : SYSTEM_PROMPT) +
               // A group room, not a private chat (groupRoomNote).
               groupRoomNote(
                 opts.displayName,

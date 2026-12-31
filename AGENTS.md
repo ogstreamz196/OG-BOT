@@ -394,3 +394,10 @@ Any AI, before touching anything here: in a pulled copy of the private `shared-n
 `python tools/system-map/map.py start og-bot <module> --by "you and the PC" --what "the job" --plan "first task; second task"`. It prints the read-me: files, tests, how to go live, traps.
 `map.py show og-bot` lists the modules. `tick` after every part of your plan, `finish` with a summary for the next AI, also when you stop half way.
 Touch only that module's files. No access to it? Say so, and leave the same summary in your pull request or commit.
+
+## Foul Mouth words: one master script (2026-12-31)
+
+Every swear, insult, voice and ready line lives in `supabase/functions/_shared/foul-master.ts`, with a bank for each language, graded 1 (cheeky) to 4
+(filthiest). The website reads it through `src/lib/foul-master.server.ts` (never import it in a page), the song writer directly. `buildLexicon(language)` gives a
+savage reply that language's own swearing, `forumBlock()` arms the 0G F0RUM and Telegram group battles, and songs stay under the level the member chose. Add words
+there only. `foul-master.test.ts` runs `OFF_LIMITS` (slurs, threats, self-harm, children) over every entry and fails if a song language has no bank.

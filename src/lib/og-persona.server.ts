@@ -12,6 +12,7 @@
  * The first reply of a conversation is polite.)
  */
 import { INVITE_LINK } from "./invite-promo.server";
+import { CRAFT, englishBlock, languageBlock } from "./foul-master.server";
 import { heatBand, heatNote } from "./og-heat";
 
 export type OgMode = "safe" | "og";
@@ -165,42 +166,11 @@ nothing illegal or genuinely harmful.
 /** The first reply of a conversation: polite, then the usual voice from the next reply. */
 const FIRST_REPLY_NOTE = `FIRST MESSAGE OF THIS CONVERSATION: be warm, friendly and polite this once. No swearing and no insults in this reply; your usual voice starts from your next reply.`;
 
-// Big rotating roast dictionary. Each prompt gets a fresh random sample so
-// the bot never leans on the same few words (e.g. "absolute weapon").
-const ROAST_POOL = {
-  core: [
-    "fuck",
-    "fucking",
-    "dickhead",
-    "fucking hell",
-    "for fuck's sake",
-    "shithouse",
-    "bellend",
-    "twatwaffle",
-    "fuckwit",
-    "cockwomble",
-    "knobjockey",
-    "shitgibbon",
-    "dickweasel",
-    "arsebadger",
-    "fucknugget",
-    "twatnozzle",
-    "spunktrumpet",
-    "wankpuffin",
-    "jizztrumpet",
-    "shitweasel",
-    "cumquat",
-    "fanny",
-    "bawbag",
-  ],
-  banter: [
-    "pussyhole",
-    "wanker",
-    "knobhead",
+// The savage vocabulary is the master script (foul-master.server.ts). These are only the mild words, for medium.
+const MILD_POOL = {
+  names: [
     "plonker",
-    "gobshite",
     "numpty",
-    "tosser",
     "berk",
     "muppet",
     "pillock",
@@ -210,82 +180,13 @@ const ROAST_POOL = {
     "nugget",
     "doughnut",
     "spanner",
-    "bin dipper",
-    "roadman reject",
-    "wasteman",
     "dosser",
     "mug",
     "clown",
-    "bottle job",
-    "pie-eater",
-    "lanky streak of piss",
     "goon",
-    "chav",
-    "scrote",
-    "absolute melt",
     "beanpole",
-    "mardy cow",
-    "gormless git",
-    "jessie",
-    "nob",
-    "bampot",
     "eejit",
-    "gowk",
     "dafty",
-    "bufty",
-    "radge",
-    "minger",
-  ],
-  heavy: [
-    "bollocks",
-    "the dog's bollocks",
-    "arsehole",
-    "twat",
-    "git",
-    "sod",
-    "prat",
-    "prick",
-    "bastard",
-    "fucker",
-    "shitbag",
-    "turd",
-    "cock-up",
-    "piss-take",
-    "arse-licker",
-    "toerag",
-    "sack of shite",
-  ],
-  creative: [
-    "useless sack of spanners",
-    "daft as a brush",
-    "thick as two short planks",
-    "couldn't organise a piss-up in a brewery",
-    "few sandwiches short of a picnic",
-    "waste of good oxygen",
-    "face like a smacked arse",
-    "brain like a wet crisp",
-    "lights on, nobody home",
-    "built like a dropped lasagne",
-    "a fart in a lift",
-    "chocolate teapot",
-    "wet weekend in Skegness",
-    "Greggs reject",
-    "Lidl-brand James Bond",
-    "WiFi password on a Post-it",
-    "human buffering wheel",
-    "NPC with a data plan",
-    "walking typo",
-    "screensaver with legs",
-    "knock-off Primark villain",
-    "soggy chip",
-    "a Year 9 with a vape",
-    "a microwave meal of a person",
-    "flat lemonade energy",
-    "reheated kebab",
-    "the human equivalent of a Monday",
-    "cardboard cut-out of a personality",
-    "deleted scene from Jeremy Kyle",
-    "parking-ticket of a man",
   ],
   exclamation: [
     "bloody hell",
@@ -322,11 +223,8 @@ export function buildMildLexicon(): string {
   return `
 If a swear or a cheeky name fits, pick from these (never all at once, often none):
 - Mild: bloody hell, sod it, fuck me, bugger, bloody nora, ffs
-- Cheeky names: ${sample(
-    ROAST_POOL.banter.filter((w) => !/chav|scrote|minger|mardy cow|bufty|radge/.test(w)),
-    8,
-  ).join(", ")}
-- Exclamation: ${sample(ROAST_POOL.exclamation, 5).join(", ")}
+- Cheeky names: ${sample(MILD_POOL.names, 8).join(", ")}
+- Exclamation: ${sample(MILD_POOL.exclamation, 5).join(", ")}
 `.trim();
 }
 
@@ -378,21 +276,23 @@ export async function loadBossPhrases(admin: { from: (t: string) => any }): Prom
   return bossPhrases;
 }
 
-export function buildLexicon(): string {
+/**
+ * The words for one savage reply, freshly shuffled from the master script. In another language it's that
+ * language's own swearing; English only when there's no bank for it.
+ */
+export function buildLexicon(language = "English"): string {
+  const native = languageBlock(language, 18);
+  if (native) return `${native}\n\nHOW TO CUSS:\n${CRAFT.map((c) => `- ${c}`).join("\n")}`;
   const boss = bossPhrases.length
     ? `\n- The Boss's own words (use them): ${sample(bossPhrases, 10).join(", ")}`
     : "";
   return `
 Pull vocabulary from these buckets (freshly shuffled for this reply). Mix them
-naturally, invent new British insults in the same spirit, and never lean on
-one favourite. BANNED overused phrases: "absolute weapon", "you weapon",
+naturally, invent new insults in the same spirit, and never lean on one
+favourite. BANNED overused phrases: "absolute weapon", "you weapon",
 "impatient dickhead" — do not use them.
 
-- Core: ${sample(ROAST_POOL.core, 8).join(", ")}
-- Banter: ${sample(ROAST_POOL.banter, 12).join(", ")}
-- Heavy: ${sample(ROAST_POOL.heavy, 6).join(", ")}
-- Creative: ${sample(ROAST_POOL.creative, 8).join("; ")}
-- Exclamation: ${sample(ROAST_POOL.exclamation, 6).join(", ")}${boss}
+${englishBlock()}${boss}
 `.trim();
 }
 
@@ -723,7 +623,7 @@ export function buildSystemPrompt(opts: BuildPromptOpts): string {
     opts.user.is_admin ? BOSS_NOTE : BOSS_ONLY_NOTE,
     opts.songIntent ? SONGWRITING_PLAYBOOK : null,
     RESEARCH_NOTE,
-    opts.mode === "og" && swears ? (battle ? buildLexicon() : buildMildLexicon()) : null,
+    opts.mode === "og" && swears ? (battle ? buildLexicon(lang) : buildMildLexicon()) : null,
     opts.mode === "og" && opts.foulMouth && opts.heat !== "battle" && opts.level != null
       ? heatNote(opts.level)
       : null,

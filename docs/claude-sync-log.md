@@ -5,6 +5,7 @@ add to it before merging. See `CLAUDE.md` for the routine.
 
 ## In progress
 
+- Pocket Claude (GPD4) · **2026-12-31** · `claude/foul-mouth-master` · Foul Mouth master script: every word list in one file with 61 languages (`supabase/functions/_shared/foul-master.ts`), read by the chat, 0G F0RUM, Telegram group battles and the song writer. Touches og-persona.server.ts, community.functions.ts, telegram-group-battle.server.ts, generate-lyrics. After the merge the `generate-lyrics` function has to be deployed too.
 - Claude (system map session) · `claude/maintenance` · maintenance switches from OG Messenger (`src/lib/maintenance.ts`, `src/components/Maintenance.tsx`, one wrap in `__root.tsx` and `_authenticated/route.tsx`). Tested; merged 31 Dec on the Boss's yes. Undo: revert 01952d27 and push.
 - Codex · codex/messenger-bots · embedded Messenger styling for the authenticated bots page. No bot behaviour changes.
 
