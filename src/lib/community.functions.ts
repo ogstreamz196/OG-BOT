@@ -11,6 +11,7 @@ import {
   SYSTEM_PROMPT,
 } from "@/lib/battle-prompts";
 import { isProviderNotice } from "@/lib/ai-notice";
+import { hiddenNote } from "@/lib/hidden-note";
 
 type AdminClient = Awaited<typeof import("@/integrations/supabase/client.server")>["supabaseAdmin"];
 
@@ -401,6 +402,14 @@ export const postCommunityMessage = createServerFn({ method: "POST" })
         })
       : Promise.resolve("");
     let botReply: string | null = null;
+    // For the Boss's Hidden note (hidden-note.ts): how this reply went.
+    const check: import("@/lib/hidden-note").ReplyCheck = {
+      said: "none",
+      ms: 0,
+      trace: [],
+      problems: [],
+    };
+    const askedAt = Date.now();
     // The saved clapback goes back with the answer, so it shows even when their live feed has dropped.
     let botRow: CommunityMessage | null = null;
     if (ai) {
@@ -477,6 +486,7 @@ export const postCommunityMessage = createServerFn({ method: "POST" })
               : 1,
             freeOnly: true,
             feature: "battle_zone",
+            trace: check.trace,
           },
         );
         if (res.ok) {
@@ -497,18 +507,21 @@ export const postCommunityMessage = createServerFn({ method: "POST" })
           }
           if (reply) {
             botReply = reply;
+            check.said = "ai";
             // The member's line always lands in the room before the clapback.
             await insertUser;
-            const { data: saved } = await supabaseAdmin
+            const { data: saved, error: notSaved } = await supabaseAdmin
               .from("community_messages")
               .insert({ user_id: null, role: "bot", content: reply, display_name: "OG B0T" })
               .select("id, user_id, role, content, display_name, created_at")
               .single();
             botRow = saved as CommunityMessage | null;
+            if (notSaved) check.problems.push(`my reply wasn't saved: ${notSaved.message}`);
           }
         }
       } catch (err) {
         console.warn("community bot reply failed:", (err as Error).message);
+        check.problems.push((err as Error).message);
       }
       // Every free AI down or out of credit: OG B0T still claps back, with a
       // line that needs no AI (never an error, never on TV and app help).
@@ -516,6 +529,7 @@ export const postCommunityMessage = createServerFn({ method: "POST" })
         const { isTvHelp } = await import("@/lib/tv-help");
         if (!isTvHelp(data.content)) {
           botReply = houseClapback(displayName, Math.random, posterIsFriend);
+          check.said = "house";
           await insertUser.catch(() => null);
           await supabaseAdmin
             .from("community_messages")
@@ -531,6 +545,9 @@ export const postCommunityMessage = createServerFn({ method: "POST" })
         }
       }
     }
+
+    check.ms = Date.now() - askedAt;
+    const note = hiddenNote(check);
 
     const userRow = await insertUser;
 
@@ -614,6 +631,8 @@ export const postCommunityMessage = createServerFn({ method: "POST" })
     return {
       message: userRow as CommunityMessage,
       reply: botRow as CommunityMessage | null,
+      // OG B0T telling the Boss, and nobody else, what went wrong. Never saved in the room.
+      hidden: note && (await isTheBoss(supabaseAdmin, context.userId)) ? note : null,
       award: { earnedTenths, pendingTenths, rounds, streakDays, streakBonusTenths, capHit },
     };
   });
@@ -1242,6 +1261,12 @@ export const listOlderCommunityMessages = createServerFn({ method: "POST" })
       hasMore: (rows?.length ?? 0) === data.limit,
     };
   });
+
+/** The Boss (admin or Boss role), for OG B0T's Hidden notes. Can't tell? Then no. */
+async function isTheBoss(admin: AdminClient, userId: string): Promise<boolean> {
+  const { data, error } = await admin.from("user_roles").select("role").eq("user_id", userId);
+  return !error && (data ?? []).some((r) => ["admin", "boss"].includes(r.role as string));
+}
 
 /** Staff only (admin, Boss, developers): the room's moderators. */
 async function staffOnly(admin: AdminClient, userId: string): Promise<void> {

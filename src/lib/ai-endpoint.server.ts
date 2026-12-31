@@ -401,6 +401,8 @@ export type AiChatOpts = {
   freeOnly?: boolean;
   /** What asked (memory, group_battle, worker_bot…), for the Boss's AI usage panel. Default "chat". */
   feature?: string;
+  /** Filled in with who was tried and what each one said (never a key), for the Boss's Hidden note. */
+  trace?: string[];
 };
 
 /** Which models to try, in order, and whether the paid tier goes first. */
@@ -456,6 +458,7 @@ async function tryTargets(
   freeTimeout: number,
   outer?: AbortSignal,
   feature = "chat",
+  trace?: string[],
 ): Promise<Attempt | null> {
   const targets = [...list];
   let last: Attempt | null = null;
@@ -473,6 +476,9 @@ async function tryTargets(
       });
     } catch (e) {
       if (outer?.aborted) return last;
+      trace?.push(
+        `${target.provider}/${target.model}: no answer (${(e as Error)?.name ?? "error"})`,
+      );
       console.warn(`AI ${target.provider}/${target.model} network error`, e);
       // A free model that timed out on one key is just as slow on the next.
       if (target.free) {
@@ -504,9 +510,13 @@ async function tryTargets(
     if (!fallThrough) {
       // Chat responses are streamed back to the caller, so token counts aren't
       // available here — log the call itself (provider + model) instead.
+      trace?.push(`${target.provider}/${target.model}: answered`);
       logAiUsage({ feature, provider: target.provider, model: target.model });
       return { response, provider: target.provider, ok: true };
     }
+    trace?.push(
+      `${target.provider}/${target.model}: ${response.ok ? "empty answer" : `error ${response.status}`}`,
+    );
     last = { response, provider: target.provider, ok: false };
     if (index === targets.length - 1) break;
     console.warn(`AI ${target.provider}/${target.model} returned ${response.status}, falling back`);
@@ -635,6 +645,7 @@ export async function fetchAiChat(
   ({ body, opts } = cleanForTvHelp(body, opts));
   const local = await localFoulRun(body, opts);
   const fromIntel = (text: string) => {
+    opts.trace?.push("Intel's own model: answered");
     logAiUsage({ feature: opts.feature ?? "chat", provider: "intel", model: "local" });
     return {
       response: Response.json({ choices: [{ message: { role: "assistant", content: text } }] }),
@@ -648,6 +659,9 @@ export async function fetchAiChat(
     new Promise<"late">((resolve) => setTimeout(() => resolve("late"), localFoulTiming.headMs)),
   ]);
   if (early && early !== "late") return fromIntel(early);
+  opts.trace?.push(
+    early === "late" ? "Intel's own model: slow" : "Intel's own model: no usable answer",
+  );
   const cloud = cloudAiChat(withFoulLevel(body, opts), affinity, opts).then((r) =>
     r.response.ok ? r : Promise.reject(r),
   );
@@ -683,14 +697,14 @@ async function cloudAiChat(
   let result: Attempt | null;
   if (backup?.length && !body.stream) {
     result = await hedged(
-      (signal) => tryTargets(free, body, freeTimeout, signal, opts.feature),
-      (signal) => tryTargets(backup, body, freeTimeout, signal, opts.feature),
+      (signal) => tryTargets(free, body, freeTimeout, signal, opts.feature, opts.trace),
+      (signal) => tryTargets(backup, body, freeTimeout, signal, opts.feature, opts.trace),
       aiTiming.freeHedgeMs,
     );
   } else if (opts.foulMouth && !pro && free.length && paid.length && !body.stream) {
     result = await hedged(
-      (signal) => tryTargets(free, body, freeTimeout, signal, opts.feature),
-      (signal) => tryTargets(paid, body, freeTimeout, signal, opts.feature),
+      (signal) => tryTargets(free, body, freeTimeout, signal, opts.feature, opts.trace),
+      (signal) => tryTargets(paid, body, freeTimeout, signal, opts.feature, opts.trace),
       aiTiming.foulHedgeMs,
     );
   } else {
@@ -700,6 +714,7 @@ async function cloudAiChat(
       freeTimeout,
       undefined,
       opts.feature,
+      opts.trace,
     );
   }
   // A failed attempt that still says 200 (an empty answer or the provider's

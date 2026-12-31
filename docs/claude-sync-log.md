@@ -499,6 +499,9 @@ merged work, not open work.
 
 ## Log
 
+- **2026-12-31 · Pocket Claude, GPD4 (branch `claude/foul-mouth-master`, no pull request)** · Hidden notes in the 0G F0RUM (the Boss: "make ogbot talk back to me privatly in the same chat so only i can see it").
+  When a reply fails, is slow or a ready line stands in, the Boss alone sees what went wrong (`hidden-note.ts`; `trace` in `AiChatOpts`). The server checks the role; nothing is saved in the room and keys are taken out. No migration.
+
 - **2026-12-31 · Pocket Claude, GPD4 (branch `claude/foul-mouth-master`, no pull request)** · The 0G F0RUM, Ask OG B0T, song titles, description help and the Telegram chat no longer go quiet when the paid Gemini key is
   missing (it is, on the Intel): `aiChatTarget()` now says yes when any free AI is there. Test: `ai-any.test.ts`. No migration, no edge function change.
 
