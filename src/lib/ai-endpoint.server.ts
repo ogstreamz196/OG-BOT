@@ -869,9 +869,11 @@ export async function streamAiChat(
     ]);
     if (text) {
       logAiUsage({ feature: opts.feature ?? "chat", provider: "intel", model: "local" });
+      opts.trace?.push("Intel's own model: answered");
       onDelta(text);
       return { text, provider: "intel" };
     }
+    opts.trace?.push("Intel's own model: too slow or no good, went online");
     local.abort();
   }
   body = withFoulLevel(body, opts);
@@ -891,6 +893,7 @@ export async function streamAiChat(
     run.attach(onDelta);
     const { text } = await run.done;
     logAiUsage({ feature: opts.feature ?? "chat", provider: run.provider, model: run.model });
+    opts.trace?.push(`${run.provider}/${run.model}: answered`);
     return { text, provider: run.provider };
   };
 
@@ -927,6 +930,9 @@ export async function streamAiChat(
     }
     const { status } = await run.done;
     lastStatus = status || lastStatus;
+    opts.trace?.push(
+      `${target.provider}/${target.model}: ${status ? `error ${status}` : "no answer"}`,
+    );
     console.warn(`AI stream ${target.provider}/${target.model} failed (${status}), falling back`);
     if (status === 429) {
       for (let j = i + 1; j < targets.length; j += 1) {

@@ -1,3 +1,4 @@
+import { HiddenNote } from "@/components/messenger/HiddenNote";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
@@ -875,24 +876,7 @@ export function CommunityRoom({
       </div>
 
       {hiddenNote && !send.isPending && (
-        <div
-          role="status"
-          className="mx-3 mb-2 max-h-40 overflow-y-auto rounded-xl border border-dashed border-amber-400/60 bg-card p-3 text-sm"
-        >
-          <div className="mb-1 flex items-center justify-between gap-2">
-            <span className="rounded-full bg-amber-400/15 px-2 py-0.5 text-xs font-bold text-amber-300">
-              Hidden · only you can see this
-            </span>
-            <button
-              type="button"
-              onClick={() => setHiddenNote(null)}
-              className="min-h-11 px-2 text-xs underline"
-            >
-              Close
-            </button>
-          </div>
-          <p className="whitespace-pre-wrap break-words text-foreground">{hiddenNote}</p>
-        </div>
+        <HiddenNote note={hiddenNote} onClose={() => setHiddenNote(null)} />
       )}
       {send.isPending ? (
         <ArenaTyping label="OG B0T is cooking a comeback…" />

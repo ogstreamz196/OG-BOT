@@ -55,7 +55,10 @@ export async function streamOgChat(
         continue;
       }
       if (msg.t === "delta" && msg.d) onDelta(msg.d);
-      else if (msg.t === "error") throw new Error(msg.message || "OG B0T couldn't respond");
+      else if (msg.t === "error")
+        throw Object.assign(new Error(msg.message || "OG B0T couldn't respond"), {
+          hidden: msg.hidden,
+        });
       else if (msg.t === "done") {
         const { t: _t, d: _d, message: _m, ...reply } = msg;
         final = reply as ChatReply;

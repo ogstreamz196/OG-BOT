@@ -504,6 +504,9 @@ merged work, not open work.
   Checked in a blank Chrome: the old one fails ("script evaluation failed"), the new one is ready. The built-in browser pane blocks every service worker, so don't test it there.
   Also live since tonight: the buy, chat, store view and Android 1.1.1 work below (e4c7a743).
 
+- **2026-12-31 · Pocket Claude, GPD4 (branch `claude/foul-mouth-master`, no pull request)** · Hidden notes in Ask OG B0T too: when a private reply fails, comes back empty or takes over 12 seconds to start,
+  the Boss (only him) sees who was tried and what went wrong (`hidden-note.server.ts`, never saved in the chat). Savage songs keep the swearing but never threaten: the writer is told so in every language, and English lines
+  that slip through are taken out (`_shared/lyric-threats.ts`). `generate-lyrics` on the hub points at this commit.
 - **2026-12-31 · Claude, GPD4 (branch `claude/fix-buy-and-broken`)** · The OG BOT Android app (the Boss: "lets fix ogbot apk"). Google rejected its last update (9 October) because the installed icon was a placeholder: the fix, 1.1.1 (13) from
   `claude/android-icon-listing`, is merged here. The app no longer shows card-only items it can't sell (the £9.99 Booster Pack's Buy did nothing). 1.1.1 (13) is already on Google Play's internal testing (seen 2026-12-31); going public still needs the Boss's yes. Nothing was changed in Play Console today. Steps: `store/LISTING.md`.
   New: `/store?app=android` in a frame is the OG Store for OG BOT Messenger's Android app: O.G CA$H items only, no money sales, no other pages (`src/lib/store-view.ts`). No migration, no edge function change.

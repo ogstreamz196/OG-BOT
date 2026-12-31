@@ -26,6 +26,8 @@ export interface ChatReply {
   ambush?: boolean;
   /** Set when the reply is a trade signal: when it stops being valid (ISO). */
   signal_expires_at?: string | null;
+  /** The Boss only: why this reply was slow or went wrong (hidden-note.server.ts). Never kept in the chat. */
+  hidden?: string;
 }
 
 export const parseOgChatInput = (data: {

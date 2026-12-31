@@ -48,11 +48,12 @@ export const Route = createFileRoute("/api/og-chat")({
               }
             };
             try {
-              const { runOgChat } = await import("@/lib/og-chat.server");
-              const reply = await runOgChat(input, { userId }, (d) => send({ t: "delta", d }));
+              const { runOgChatNoted } = await import("@/lib/hidden-note.server");
+              const reply = await runOgChatNoted(input, { userId }, (d) => send({ t: "delta", d }));
               send({ t: "done", ...reply });
             } catch (e) {
-              send({ t: "error", message: (e as Error).message || "OG B0T couldn't respond" });
+              const { message, hidden } = e as Error & { hidden?: string | null };
+              send({ t: "error", message: message || "OG B0T couldn't respond", hidden });
             } finally {
               if (!gone) controller.close();
             }

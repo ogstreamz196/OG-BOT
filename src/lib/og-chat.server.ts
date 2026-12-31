@@ -13,6 +13,8 @@ export async function runOgChat(
   data: OgChatInput,
   context: { userId: string },
   onDelta?: (delta: string) => void,
+  /** Filled with who was tried and what each said, for the Boss's Hidden note. */
+  trace?: string[],
 ): Promise<ChatReply> {
   const { aiChatTarget, fetchAiChat, liveFactsMessage, streamAiChat } =
     await import("@/lib/ai-endpoint.server");
@@ -383,6 +385,7 @@ export async function runOgChat(
       owner: !!data.forge, // checked by forge-chat.server.ts
       smart: !data.forge, // the Boss's messenger stays on the free models
       feature: "website_chat",
+      trace,
     };
     let reply: string;
     if (onDelta) {
