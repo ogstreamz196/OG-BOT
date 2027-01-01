@@ -70,8 +70,6 @@ export type SubApp = {
   pages: readonly string[];
   /** What's different from OG B0T. */
   features: {
-    /** No Nasheed style anywhere. */
-    noNasheed: boolean;
     /** PG still insults, just never swears ("insults"); OG B0T's PG is fully clean. */
     pgStyle?: "insults";
     /** The music player bar (Diss Tracks). */
@@ -171,7 +169,7 @@ export const DISS_TRACKS: SubApp = {
     "/sign-in-return",
     "/reset-password",
   ],
-  features: { noNasheed: true, pgStyle: "insults", miniPlayer: true },
+  features: { pgStyle: "insults", miniPlayer: true },
   revenuecat: { android: "", ios: "" },
 };
 
@@ -257,14 +255,14 @@ export const OG_SIGNALS: SubApp = {
     "/sign-in-return",
     "/reset-password",
   ],
-  features: { noNasheed: true, hubAccounts: true },
+  features: { hubAccounts: true },
   revenuecat: { android: "", ios: "" },
 };
 
 /**
  * Di55 TRACKZ (the Boss, 2026-12-16: "Clone another version called music.ogbot.co.uk and it should match the
- * original from site including nasheeds"). OG B0T's music hub on its own address, exactly as on the main
- * site (Nasheed, the clean PG, 18+): only the header, tabs and start page are the sub app's. Website you
+ * original from site including nasheeds"). OG B0T's music hub on its own address, as on the main
+ * site (the clean PG, 18+; no nasheeds since 2027-01-01): only the header, tabs and start page are the sub app's. Website you
  * can install, and an Android app (the Boss, 2026-12-26: "make the ogbot music apk for google playstore").
  * The Android app wears the sub app's own header and tabs (hasMainShell, current.ts), never the main frame.
  */
@@ -276,7 +274,7 @@ export const OG_MUSIC: SubApp = {
   appId: "og.bot.music",
   iosBundleId: "uk.co.ogbot.music",
   accent: "#ef4444",
-  tagline: "AI songs with real vocals, Nasheed to 18+",
+  tagline: "AI diss tracks with real vocals",
   nativeShell: true,
   iosShell: false,
   manifest: "/manifests/og-music.webmanifest",
@@ -293,7 +291,7 @@ export const OG_MUSIC: SubApp = {
       {
         icon: "shield",
         title: "Pick the sound",
-        text: "Rap, drill, pop, Bhangra and plenty more, clean or uncensored 18+. Nasheeds are pure vocals.",
+        text: "Rap, drill, pop, Bhangra and plenty more, clean or uncensored 18+.",
       },
       {
         icon: "share",
@@ -307,7 +305,7 @@ export const OG_MUSIC: SubApp = {
   landing: "/welcome",
   home: "/library",
   pages: DISS_TRACKS.pages,
-  features: { noNasheed: false, miniPlayer: true, mainShell: true },
+  features: { miniPlayer: true, mainShell: true },
   revenuecat: { android: "goog_KVgyGzIPGWxyuIklYPxiLcHijTR", ios: "" },
 };
 
@@ -373,7 +371,7 @@ export const OG_FORUM: SubApp = {
     "/sign-in-return",
     "/reset-password",
   ],
-  features: { noNasheed: true, sitePersona: true },
+  features: { sitePersona: true },
   revenuecat: { android: "", ios: "" },
 };
 

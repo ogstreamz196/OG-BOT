@@ -7,7 +7,14 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/compone
 import { CHARACTERS, GROUPS, characterPicture, type Character } from "@/content/characters";
 import { cn } from "@/lib/utils";
 
-export function CharacterGallery({ onDiss }: { onDiss: (c: Character) => void }) {
+export function CharacterGallery({
+  onDiss,
+  compact = false,
+}: {
+  onDiss: (c: Character) => void;
+  /** Smaller cards for the members' music page, so their own tracks aren't pushed far down. */
+  compact?: boolean;
+}) {
   const [group, setGroup] = useState<(typeof GROUPS)[number]["id"]>("all");
   const [open, setOpen] = useState<Character | null>(null);
   // Kept while the window closes, so the words don't vanish during the animation.
@@ -27,7 +34,7 @@ export function CharacterGallery({ onDiss }: { onDiss: (c: Character) => void })
     <section
       id="characters"
       aria-labelledby="characters-title"
-      className="mx-auto mt-10 w-full max-w-5xl scroll-mt-6 sm:mt-14"
+      className={cn("mx-auto w-full max-w-5xl scroll-mt-6", !compact && "mt-10 sm:mt-14")}
     >
       <div className="flex items-end justify-between gap-3">
         <div className="min-w-0">
@@ -85,7 +92,13 @@ export function CharacterGallery({ onDiss }: { onDiss: (c: Character) => void })
         className="-mx-3 mt-3 flex snap-x snap-mandatory scroll-px-3 gap-3 overflow-x-auto px-3 pb-4 pt-1 [scrollbar-width:thin] sm:mx-0 sm:scroll-px-0 sm:gap-4 sm:px-1"
       >
         {shown.map((c) => (
-          <li key={c.id} className="w-[72%] max-w-[17rem] shrink-0 snap-start sm:w-60">
+          <li
+            key={c.id}
+            className={cn(
+              "shrink-0 snap-start",
+              compact ? "w-36 sm:w-44" : "w-[72%] max-w-[17rem] sm:w-60",
+            )}
+          >
             <button
               type="button"
               onClick={() => {
@@ -105,11 +118,26 @@ export function CharacterGallery({ onDiss }: { onDiss: (c: Character) => void })
                 className="aspect-[3/4] w-full object-cover transition-transform duration-500 motion-safe:group-hover:scale-105"
               />
               <span aria-hidden className="og-scanlines pointer-events-none absolute inset-0" />
-              <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black via-black/85 to-transparent px-4 pb-4 pt-16">
-                <span className="block font-display text-2xl font-black uppercase leading-none">
+              <span
+                className={cn(
+                  "absolute inset-x-0 bottom-0 bg-gradient-to-t from-black via-black/85 to-transparent",
+                  compact ? "px-3 pb-3 pt-10" : "px-4 pb-4 pt-16",
+                )}
+              >
+                <span
+                  className={cn(
+                    "block font-display font-black uppercase",
+                    compact ? "text-lg leading-none" : "text-2xl leading-none",
+                  )}
+                >
                   {c.name}
                 </span>
-                <span className="mt-1.5 block text-sm font-semibold text-[color-mix(in_oklab,var(--c)_70%,white)]">
+                <span
+                  className={cn(
+                    "mt-1.5 block font-semibold text-[color-mix(in_oklab,var(--c)_70%,white)]",
+                    compact ? "text-xs" : "text-sm",
+                  )}
+                >
                   {c.hook}
                 </span>
               </span>

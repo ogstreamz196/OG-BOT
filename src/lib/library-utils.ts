@@ -98,7 +98,6 @@ export const POOLS: Record<Category, string[]> = {
     "K-Pop",
     "Slow Jam",
     "Bhangra",
-    "Nasheed",
     "Nursery Rhyme",
     "Spoken Word",
     "Dance",
@@ -430,5 +429,5 @@ export function languageFromPrompt(text: string | null | undefined): string | nu
 }
 
 /** Styles free members can use; everything else needs OG VIP (or the trial). */
-export const FREE_STYLES = ["Hip Hop", "Rap", "Pop", "R&B", "Lo-fi", "Nasheed"];
+export const FREE_STYLES = ["Hip Hop", "Rap", "Pop", "R&B", "Lo-fi"];
 export const isFreeStyle = (s: string) => FREE_STYLES.includes(s);

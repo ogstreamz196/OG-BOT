@@ -11,6 +11,15 @@ export function isNasheedStyle(style: string | null | undefined): boolean {
   return (style ?? "").split(",").some((s) => s.trim().toLowerCase() === "nasheed");
 }
 
+/**
+ * The styles a track can be given. Nasheeds aren't made here any more (the Boss, 2027-01-01: "remove nasheeds
+ * from there"), so the style is never offered. A track that already is one keeps it (`current` is its saved
+ * style), so a nasheed someone paid for can still be finished or retried.
+ */
+export function offeredStyles(styles: readonly string[], current?: string | null): string[] {
+  return isNasheedStyle(current) ? [...styles] : styles.filter((s) => !isNasheedStyle(s));
+}
+
 /** Coin price for a track, given the normal full-track price. */
 export function trackCoinCost(baseCoins: number, nasheed: boolean): number {
   return nasheed ? baseCoins * NASHEED_PRICE_MULTIPLIER : baseCoins;

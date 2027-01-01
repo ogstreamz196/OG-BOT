@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { detectSubApp, subAppAllows, subAppStyles } from "./detect";
+import { detectSubApp, subAppAllows } from "./detect";
 import { DISS_TRACKS, OG_MUSIC, OG_SIGNALS, SUB_APPS } from "./registry";
 import { shouldMoveToHub } from "./hub-move";
 import { buildTrackPlan } from "@/lib/track-plan";
@@ -46,12 +46,6 @@ describe("which sub app a page is running as", () => {
       expect(subAppAllows(DISS_TRACKS, p)).toBe(false);
   });
 
-  it("Diss Tracks never offers Nasheed; OG B0T still does", () => {
-    const styles = ["Hip Hop", "Nasheed", "Drill"];
-    expect(subAppStyles(DISS_TRACKS, styles)).toEqual(["Hip Hop", "Drill"]);
-    expect(subAppStyles(null, styles)).toEqual(styles);
-  });
-
   it("the PG insult style reaches the lyrics writer, only for a PG track", () => {
     const base = {
       title: "T",
@@ -64,7 +58,6 @@ describe("which sub app a page is running as", () => {
       beatPath: "",
       targetMinutes: 3,
       isPublic: true,
-      isNasheed: false,
       foulMouth: false,
       foulIntensity: 0,
     };
@@ -155,13 +148,12 @@ describe("each sub app's folder in SUB-APPS matches the web side", () => {
 });
 
 describe("Di55 TRACKZ (music.ogbot.co.uk)", () => {
-  it("is the main site's music hub: Nasheed and the clean PG stay", async () => {
+  it("is the main site's music hub, with the clean PG and no nasheeds", async () => {
     const { OG_MUSIC } = await import("./registry");
-    const { subAppStyles, musicAppRedirect } = await import("./detect");
+    const { musicAppRedirect } = await import("./detect");
     expect(detectSubApp({ hostname: "music.ogbot.co.uk" })?.id).toBe("og-music");
-    expect(OG_MUSIC.features.noNasheed).toBe(false);
     expect(OG_MUSIC.features.pgStyle).toBeUndefined();
-    expect(subAppStyles(OG_MUSIC, ["Nasheed", "Rap"])).toContain("Nasheed");
+    expect(JSON.stringify(OG_MUSIC)).not.toMatch(/nasheed/i);
     // ogbot.co.uk/library goes there on the website, once live; never in the phone app or elsewhere.
     const web = {
       hostname: "ogbot.co.uk",
@@ -188,9 +180,9 @@ describe("Di55 TRACKZ looks exactly like the main site", () => {
       "https://ogbot.co.uk/messenger",
     );
     // The merged Diss Tracks address works the same way.
-    expect(
-      mainSiteRedirect(OG_MUSIC, { hostname: DISS_TRACKS.host, pathname: "/messenger" }),
-    ).toBe("https://ogbot.co.uk/messenger");
+    expect(mainSiteRedirect(OG_MUSIC, { hostname: DISS_TRACKS.host, pathname: "/messenger" })).toBe(
+      "https://ogbot.co.uk/messenger",
+    );
     // Never out of the phone app: the rest of OG B0T isn't in it.
     expect(mainSiteRedirect(OG_MUSIC, { ...on, pathname: "/messenger", native: true })).toBeNull();
     expect(mainSiteRedirect(OG_MUSIC, { ...on, pathname: "/" })).toBeNull();

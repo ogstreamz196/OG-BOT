@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { usePlaylist } from "@/hooks/use-playlist";
+import { claimAudio } from "@/lib/audio-focus";
 import { supabase } from "@/integrations/supabase/client";
 import { downloadFile } from "@/lib/download-file";
 import { shareTrack } from "@/lib/share-track";
@@ -158,6 +159,8 @@ export function useSongAudio({
     if (!el) return;
     const onPause = () => setPlaying(false);
     const onPlayEvt = () => {
+      // Stops any other player (the sample track, a beat) and the background music.
+      claimAudio(el);
       setPlaying(true);
       if (playlistTitle) playlist?.markCurrent(songId);
     };

@@ -1,12 +1,16 @@
 import { describe, expect, it } from "vitest";
 import {
   isNasheedStyle,
+  offeredStyles,
   songIsNasheed,
   trackCardLabel,
   trackCardMinimumPence,
   trackCardQuantity,
   trackCoinCost,
 } from "./nasheed";
+import { FREE_STYLES, POOLS } from "./library-utils";
+import { characterDraft } from "./character-draft";
+import { CHARACTERS } from "@/content/characters";
 
 describe("nasheed pricing", () => {
   it("spots Nasheed as one of the styles only", () => {
@@ -25,6 +29,30 @@ describe("nasheed pricing", () => {
     expect(trackCardLabel(false)).toBe("£0.99");
     expect(trackCardLabel(true)).toBe("£1.98");
     expect(trackCardMinimumPence(true)).toBe(198);
+  });
+});
+
+describe("nasheeds are no longer made here", () => {
+  const all = ["Rap", "Nasheed", "Pop"];
+  it("never offers the style for a new track, or from an old saved draft", () => {
+    expect(offeredStyles(all)).toEqual(["Rap", "Pop"]);
+    expect(offeredStyles(["nasheed"])).toEqual([]);
+    expect(offeredStyles(all, "Drill, Mix voice")).toEqual(["Rap", "Pop"]);
+  });
+
+  it("keeps it on a track that already is one, so a paid nasheed can be finished", () => {
+    expect(offeredStyles(all, "Nasheed, Mix voice")).toEqual(all);
+  });
+
+  it("is in no list of styles, and a character opens the wizard without it", () => {
+    expect(offeredStyles(POOLS.genre)).toEqual([...POOLS.genre]);
+    expect(offeredStyles(FREE_STYLES)).toEqual(FREE_STYLES);
+    for (const c of CHARACTERS) {
+      const d = characterDraft(c);
+      expect(d.description).toBe(c.story);
+      expect(d.subjectName).toBe("");
+      expect(offeredStyles(d.styles)).toEqual(["Rap"]);
+    }
   });
 });
 

@@ -43,14 +43,13 @@ import { Label } from "@/components/ui/label";
 import { POOLS, isFreeStyle } from "@/lib/library-utils";
 import { useRole } from "@/hooks/use-role";
 import { useSettings } from "@/hooks/use-settings";
-import { trackCardLabel, trackCoinCost } from "@/lib/nasheed";
+import { offeredStyles } from "@/lib/nasheed";
 import { useNavigate } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { useFoulIntensity, useSetFoulIntensity } from "@/hooks/use-foul-mouth";
 import { useSubApp } from "@/sub-apps/current";
-import { subAppStyles } from "@/sub-apps/detect";
 import { Slider } from "@/components/ui/slider";
 import { useServerFn } from "@tanstack/react-start";
 import {
@@ -79,8 +78,6 @@ export type WizardResult = {
   targetMinutes: number;
   /** Whether the finished track should appear in the global player. */
   isPublic: boolean;
-  /** Nasheed mode: vocals separated from the mix, pure acapella delivered (double price). */
-  isNasheed: boolean;
   /** A sub app's PG lyric style ("insults": savage but no swearing; Diss Tracks). */
   pgStyle?: "insults";
   /** Exact per-track lyric rating selected in this wizard run. */
@@ -181,7 +178,6 @@ const STYLES: string[] = (() => {
     "Lo-fi",
     "Drum & Bass",
     "Afrobeats",
-    "Nasheed",
   ];
   const rest = POOLS.genre.filter((g) => !featured.includes(g));
   return [...featured, ...rest];
@@ -217,14 +213,13 @@ export function CreateNowWizard({
   const [vocalsOnly, setVocalsOnly] = useState(false);
   const [targetMinutes, setTargetMinutes] = useState(3);
   const [isPublic, setIsPublic] = useState(true);
-  // A sub app (Diss Tracks) leaves Nasheed out and has its own PG lyric style.
+  // A sub app (Diss Tracks) has its own PG lyric style.
   // A main-look sub app (Di55 TRACKZ) gets the main site's wizard, exactly as on ogbot.co.uk.
   const anySubApp = useSubApp();
   const subApp = anySubApp?.features.mainShell ? null : anySubApp;
   const layout = subApp ? SUB_APP_STEPS : MAIN_STEPS;
   const totalSteps = layout.length;
   const has = (section: WizardSection) => (layout[step - 1] ?? []).includes(section);
-  const styleList = subAppStyles(subApp, STYLES);
   const pgStyle = subApp?.features.pgStyle;
   const { intensity: savedIntensity } = useFoulIntensity();
   const setFoulIntensity = useSetFoulIntensity();
@@ -237,7 +232,6 @@ export function CreateNowWizard({
   const intensity = age.explicitSongs ? (intensityLocal ?? (guestMode ? 0 : savedIntensity)) : 0;
   // The 18+ button always mirrors the slider so they can never disagree.
   const foulMouth = intensity > 0;
-  const isNasheed = styles.includes("Nasheed");
   const [beatPath, setBeatPath] = useState("");
   const [beatName, setBeatName] = useState("");
   const [uploadingBeat, setUploadingBeat] = useState(false);
@@ -249,7 +243,7 @@ export function CreateNowWizard({
   const [naming, setNaming] = useState(false);
   const [showAllStyles, setShowAllStyles] = useState(false);
   const [showAllLanguages, setShowAllLanguages] = useState(false);
-  const explicit = !isNasheed && intensity > 0;
+  const explicit = intensity > 0;
   const suggestTitle = useServerFn(suggestTrackTitle);
 
   const toggle = (list: string[], v: string) =>
@@ -294,7 +288,8 @@ export function CreateNowWizard({
     setTitle(d.title);
     setSubjectName(d.subjectName);
     setDescription(d.description);
-    setStyles(d.styles);
+    // An old saved draft may still hold a style that is no longer offered.
+    setStyles(offeredStyles(d.styles));
     setGender(d.gender && d.gender !== "Any voice" ? d.gender : "Mix voice");
     setLanguages(d.languages);
     setVocalsOnly(d.vocalsOnly ?? false);
@@ -374,9 +369,7 @@ export function CreateNowWizard({
       setStep((s) => s + 1);
       return;
     }
-    // A Nasheed is vocals only: no OG B0T video to offer, now or later.
-    if (isNasheed) void finish();
-    else setChoosing(true);
+    setChoosing(true);
   }
 
   async function finish() {
@@ -409,14 +402,13 @@ export function CreateNowWizard({
         style: styles.filter(Boolean).join(", "),
         language: (languages.length ? Array.from(new Set(languages)) : ["English"]).join(" + "),
         vocal: gender,
-        vocalsOnly: isNasheed || vocalsOnly,
-        beatPath: isNasheed ? "" : vocalsOnly ? beatPath : "",
+        vocalsOnly,
+        beatPath: vocalsOnly ? beatPath : "",
         targetMinutes,
         isPublic,
-        isNasheed,
-        foulMouth: !isNasheed && intensity > 0,
-        foulIntensity: isNasheed ? 0 : intensity,
-        ...(pgStyle && !isNasheed && intensity === 0 ? { pgStyle } : {}),
+        foulMouth: intensity > 0,
+        foulIntensity: intensity,
+        ...(pgStyle && intensity === 0 ? { pgStyle } : {}),
       },
       {
         title: finalTitle,
@@ -425,12 +417,12 @@ export function CreateNowWizard({
         styles,
         gender,
         languages,
-        vocalsOnly: isNasheed || vocalsOnly,
-        beatPath: isNasheed ? "" : beatPath,
-        beatName: isNasheed ? "" : beatName,
+        vocalsOnly,
+        beatPath,
+        beatName,
         targetMinutes,
         isPublic,
-        foulIntensity: isNasheed ? 0 : intensity,
+        foulIntensity: intensity,
       },
     );
     onOpenChange(false);
@@ -622,8 +614,8 @@ export function CreateNowWizard({
                       className="grid grid-cols-2 gap-2 sm:grid-cols-3"
                     >
                       {(showAllStyles
-                        ? styleList
-                        : styleList.filter((x, i) => i < 12 || styles.includes(x))
+                        ? STYLES
+                        : STYLES.filter((x, i) => i < 12 || styles.includes(x))
                       ).map((s) => {
                         const selected = styles.includes(s);
                         const locked = !isVip && !isFreeStyle(s) && !selected;
@@ -644,20 +636,7 @@ export function CreateNowWizard({
                                 });
                                 return;
                               }
-                              if (s === "Nasheed") {
-                                setStyles(selected ? [] : ["Nasheed"]);
-                                setVocalsOnly(!selected);
-                                setBeatPath("");
-                                setBeatName("");
-                                if (!selected) selectRating(false);
-                                return;
-                              }
-                              setStyles((prev) =>
-                                toggle(
-                                  prev.filter((style) => style !== "Nasheed"),
-                                  s,
-                                ),
-                              );
+                              setStyles((prev) => toggle(prev, s));
                             }}
                             className={cn(
                               "min-h-11 rounded-xl border px-3 py-2.5 text-sm font-bold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-primary",
@@ -684,7 +663,6 @@ export function CreateNowWizard({
                         );
                       })}
                     </div>
-                    {isNasheed ? <NasheedNotice /> : null}
                     <button
                       type="button"
                       onClick={() => setShowAllStyles((v) => !v)}
@@ -701,7 +679,7 @@ export function CreateNowWizard({
                           <Music4 className="h-4 w-4" />
                           More styles
                           <span className="rounded-full bg-primary/25 px-2 py-0.5 text-xs font-black tabular-nums">
-                            +{styleList.length - 12}
+                            +{STYLES.length - 12}
                           </span>
                           <ChevronDown className="h-4 w-4" />
                         </>
@@ -793,7 +771,7 @@ export function CreateNowWizard({
                         <button
                           type="button"
                           aria-pressed={foulMouth}
-                          disabled={ratingSaving || isNasheed}
+                          disabled={ratingSaving}
                           onClick={() => selectRating(true)}
                           className={cn(
                             "flex flex-col items-center gap-1.5 rounded-xl border px-3 py-3 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:opacity-60",
@@ -819,7 +797,7 @@ export function CreateNowWizard({
                       )}
                     </div>
 
-                    {!isNasheed && foulMouth && (
+                    {foulMouth && (
                       <div className="space-y-2 rounded-xl border border-destructive/30 bg-destructive/5 px-3 py-3">
                         <div className="flex items-baseline justify-between gap-2">
                           <label
@@ -930,9 +908,7 @@ export function CreateNowWizard({
                     <button
                       type="button"
                       aria-pressed={vocalsOnly}
-                      onClick={() => {
-                        if (!isNasheed) setVocalsOnly((v) => !v);
-                      }}
+                      onClick={() => setVocalsOnly((v) => !v)}
                       className={cn(
                         "flex w-full items-center gap-3 rounded-xl border px-4 py-3 text-left transition focus:outline-none focus-visible:ring-2 focus-visible:ring-primary",
                         vocalsOnly
@@ -960,16 +936,9 @@ export function CreateNowWizard({
                             : "bg-muted text-muted-foreground",
                         )}
                       >
-                        {isNasheed ? "Required" : vocalsOnly ? "On" : "Off"}
+                        {vocalsOnly ? "On" : "Off"}
                       </span>
                     </button>
-
-                    {isNasheed && (
-                      <p className="rounded-xl border border-emerald-400/30 bg-emerald-400/10 px-3 py-2 text-xs font-medium text-emerald-300">
-                        Nasheed is always clean and voice-only: no instruments, beats, or foul
-                        language.
-                      </p>
-                    )}
 
                     {vocalsOnly && (
                       <div className="space-y-3 rounded-xl border border-border bg-background/60 p-4">
@@ -1043,18 +1012,12 @@ export function CreateNowWizard({
                         `${targetMinutes} min`,
                         (languages.length ? languages : ["English"]).join(", "),
                         gender || "Mix voice",
-                        isNasheed
-                          ? "Nasheed, voice-only"
-                          : vocalsOnly
-                            ? beatPath
-                              ? "Vocals over your beat"
-                              : "A cappella"
-                            : "Full production",
-                        isNasheed
-                          ? "Strictly clean"
-                          : explicit
-                            ? `18+ · ${INTENSITY_LABELS[intensity]}`
-                            : "PG",
+                        vocalsOnly
+                          ? beatPath
+                            ? "Vocals over your beat"
+                            : "A cappella"
+                          : "Full production",
+                        explicit ? `18+ · ${INTENSITY_LABELS[intensity]}` : "PG",
                       ].map((chip) => (
                         <span
                           key={chip}
@@ -1194,26 +1157,5 @@ export function CreateNowWizard({
         </AlertDialogContent>
       </AlertDialog>
     </Dialog>
-  );
-}
-
-/** Shown under the styles when Nasheed is picked, before any payment. */
-function NasheedNotice() {
-  const { data: settings } = useSettings();
-  const coins = trackCoinCost(settings?.coins_per_full_unlock ?? 5, true);
-  return (
-    <div
-      role="note"
-      className="rounded-xl border border-primary/50 bg-background/90 p-3 text-sm text-foreground shadow-glow"
-    >
-      <p className="font-black">🎙️ Nasheed: pure vocals</p>
-      <p className="mt-1 text-xs text-muted-foreground">
-        <span className="font-black text-foreground">NO INSTRUMENTS or MUSIC.</span> Only the pure
-        vocals will be delivered.
-      </p>
-      <p className="mt-2 text-xs font-black uppercase tracking-wide text-coin">
-        Cost: {coins} O.G CA$H or {trackCardLabel(true)}
-      </p>
-    </div>
   );
 }

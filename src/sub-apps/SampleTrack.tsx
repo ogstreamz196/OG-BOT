@@ -1,6 +1,7 @@
 // "Hear one" on Di55 TRACKZ's front page: a few seconds of a finished, clean track. Nothing downloads until it's tapped.
 import { useEffect, useRef, useState } from "react";
 import { Pause, Play } from "lucide-react";
+import { claimAudio } from "@/lib/audio-focus";
 import sample from "@/assets/characters/sample-five-minutes-away.mp3?url";
 import { cn } from "@/lib/utils";
 
@@ -18,7 +19,10 @@ export function SampleTrack({ className }: { className?: string }) {
       audio.current = a;
     }
     if (on) audio.current.pause();
-    else void audio.current.play().catch(() => setOn(false));
+    else {
+      claimAudio(audio.current);
+      void audio.current.play().catch(() => setOn(false));
+    }
   }
 
   return (

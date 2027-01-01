@@ -4,20 +4,10 @@ import { prepayTrack } from "@/lib/track-unlock.functions";
 import { startAttempt, updateAttempt, describeError } from "@/lib/generation-attempts";
 import { createLazyFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { keepPreviousData, useQuery, useInfiniteQuery } from "@tanstack/react-query";
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 const WIZARD_DRAFT_KEY = "ogbot.wizardDraft.v1";
 import { useSessionRunState } from "@/hooks/use-session-run-state";
-
-/** Falling ember config for the hazard CREATE button — staggered so the shower looks random. */
-const SPARKS = [
-  { left: "22%", delay: "0s", dur: "1.7s", drift: "-14px" },
-  { left: "38%", delay: "0.6s", dur: "2.1s", drift: "10px" },
-  { left: "52%", delay: "1.2s", dur: "1.5s", drift: "-6px" },
-  { left: "66%", delay: "0.3s", dur: "2.4s", drift: "16px" },
-  { left: "78%", delay: "1.8s", dur: "1.9s", drift: "-10px" },
-  { left: "30%", delay: "2.2s", dur: "2.2s", drift: "8px" },
-];
 
 import {
   Loader2,
@@ -112,7 +102,10 @@ import { useFoulIntensity } from "@/hooks/use-foul-mouth";
 
 import { FreshTrackCard } from "@/components/library/FreshTrackCard";
 import { MasterpieceDialog } from "@/components/library/MasterpieceDialog";
-import { StudioMeter, StudioLed } from "@/components/library/StudioConsole";
+import { StudioLed } from "@/components/library/StudioConsole";
+import { MusicHero } from "@/components/library/MusicHero";
+import { CharacterGallery } from "@/sub-apps/CharacterGallery";
+import { characterDraft } from "@/lib/character-draft";
 import { CookingDialog } from "@/components/library/CookingDialog";
 import { BeatLibrary, type SavedBeat } from "@/components/library/BeatLibrary";
 import { ReviewDialog } from "@/components/library/ReviewDialog";
@@ -1451,7 +1444,7 @@ function LibraryPage() {
   const coinCost = settings?.coins_per_full_unlock ?? 5;
   const cardAvailable = cardCheckoutAvailable();
   // Nasheed costs double (pure-vocal isolation runs the music engine twice).
-  const payNasheed = !!payChoice && (payChoice.v.isNasheed || isNasheedStyle(payChoice.v.style));
+  const payNasheed = !!payChoice && isNasheedStyle(payChoice.v.style);
 
   function startFromWizard(v: WizardResult, draft: WizardDraft) {
     setPayChoice({ v, draft });
@@ -1627,7 +1620,7 @@ function LibraryPage() {
     <div
       data-testid="library-root"
       data-scroll-fade
-      className="relative mx-auto flex w-full max-w-5xl flex-col gap-8 rounded-none border-x-0 border-white/[0.06] bg-background/80 px-4 pb-[calc(env(safe-area-inset-bottom)+96px)] pt-2 backdrop-blur-2xl [scroll-padding-block:24px] [touch-action:pan-y] sm:rounded-3xl sm:border sm:px-6 md:pb-20"
+      className="relative mx-auto flex w-full max-w-5xl flex-col gap-8 px-4 pb-[calc(env(safe-area-inset-bottom)+96px)] pt-2 [scroll-padding-block:24px] [touch-action:pan-y] sm:px-6 md:pb-20"
     >
       {/* Ambient crimson aura — prestige depth, never competes with content */}
       <div
@@ -1639,166 +1632,56 @@ function LibraryPage() {
         className="pointer-events-none absolute bottom-40 -right-24 -z-10 h-56 w-56 rounded-full bg-primary/10 blur-[100px]"
       />
 
-      {/* Studio console header — desk rail, VU meter, live status LEDs */}
-      <header
-        data-testid="library-hero"
-        className="studio-panel overflow-hidden px-4 pb-4 pt-3 sm:px-5"
+      <MusicHero
+        firstName={firstName}
+        balance={balance}
+        price={
+          cardAvailable
+            ? `${coinCost} O.G CA$H or ${trackCardLabel(false)}`
+            : `${coinCost} O.G CA$H`
+        }
+        minutes={targetMinutes}
+        trackCount={completedTracks.length}
+        busy={pipelineActive}
+        onMake={() => setWizardOpen(true)}
+        onLibrary={() => libraryRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })}
       >
-        <div aria-hidden className="studio-rail -mx-4 mb-3 h-[3px] opacity-60 sm:-mx-5" />
-        <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
-          <div className="min-w-0">
-            <p className="text-[0.7rem] font-black uppercase tracking-[0.34em] text-coin">
-              OG Studio · Live desk
-            </p>
-            <h1 className="truncate font-display text-2xl font-black leading-[1.1] tracking-[-0.02em] sm:text-4xl">
-              Hey <span className="text-coin">{firstName}</span>
-            </h1>
-          </div>
-          <div className="flex shrink-0 items-center gap-3">
-            <StudioMeter
-              active={pipelineActive || queue.inFlight > 0}
-              load={pipelineActive ? Math.max(0.5, queue.load) : queue.load}
-              className="hidden sm:flex"
-            />
-            <div className="inline-flex shrink-0 items-center gap-2 rounded-full border border-primary/25 bg-background/50 px-3.5 py-2 backdrop-blur">
-              <Coins className="h-4 w-4 text-primary" aria-hidden="true" />
-              <span className="text-base font-black tabular-nums sm:text-lg">{balance}</span>
-              <span className="hidden text-[0.7rem] font-bold uppercase tracking-[0.2em] text-muted-foreground sm:inline">
-                O.G CA$H
-              </span>
-            </div>
-          </div>
-        </div>
-        <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-white/[0.07] pt-2.5">
-          <StudioLed
-            label={
-              pipeline.stage === "error"
-                ? "Fault"
-                : pipelineActive
-                  ? pipelineStageTitle[currentStage]
-                  : queue.inFlight > 0
-                    ? "Desk busy"
-                    : "Desk ready"
-            }
-            tone={
-              pipeline.stage === "error"
-                ? "alert"
-                : pipelineActive || queue.inFlight > 0
-                  ? "busy"
-                  : "ok"
-            }
-            pulse={pipelineActive || queue.inFlight > 0}
-          />
-          <StudioLed
-            label={`${queue.queued} queued`}
-            tone={queue.queued > 0 ? "busy" : "idle"}
-            pulse={queue.queued > 0}
-          />
-          <StudioLed
-            label={`${queue.rendering} rendering`}
-            tone={queue.rendering > 0 ? "busy" : "idle"}
-            pulse={queue.rendering > 0}
-          />
-          {queue.failed > 0 && <StudioLed label={`${queue.failed} failed`} tone="alert" pulse />}
-          <StudioLed
-            label={`${completedTracks.length} mastered`}
-            tone={completedTracks.length > 0 ? "ok" : "idle"}
-          />
-          <StudioLed label={`${sampleSeconds}s monitor`} tone="idle" />
-        </div>
-      </header>
+        <StudioLed
+          label={
+            pipeline.stage === "error"
+              ? "Fault"
+              : pipelineActive
+                ? pipelineStageTitle[currentStage]
+                : queue.inFlight > 0
+                  ? "Desk busy"
+                  : "Desk ready"
+          }
+          tone={
+            pipeline.stage === "error"
+              ? "alert"
+              : pipelineActive || queue.inFlight > 0
+                ? "busy"
+                : "ok"
+          }
+          pulse={pipelineActive || queue.inFlight > 0}
+        />
+        {queue.queued > 0 && <StudioLed label={`${queue.queued} queued`} tone="busy" pulse />}
+        {queue.rendering > 0 && (
+          <StudioLed label={`${queue.rendering} rendering`} tone="busy" pulse />
+        )}
+        {queue.failed > 0 && <StudioLed label={`${queue.failed} failed`} tone="alert" pulse />}
+      </MusicHero>
 
-      {/* Create — hidden while a generation runs so the status card is the only focus */}
+      {/* The Di55 TRACKZ characters: tapping one opens the wizard with their story started. */}
       {!pipelineActive && (
-        <section aria-label="Create a track" className="studio-panel px-4 pb-6 pt-4 sm:px-6">
-          <div className="mb-3 flex items-center justify-between gap-3">
-            <h2 className="text-xs font-black uppercase tracking-[0.28em] text-primary">
-              Control room
-            </h2>
-            <StudioMeter active={false} bars={5} className="h-4" />
-          </div>
-
-          {/* Track length now lives in step 1 of the wizard — keep this clean. */}
-          <p className="text-center text-xs font-semibold text-muted-foreground">
-            {cardAvailable ? `${coinCost} O.G CA$H or £0.99` : `${coinCost} O.G CA$H`} ·{" "}
-            {targetMinutes} min
-          </p>
-
-          {/* Hazard robotic CREATE button — a big 3D push-button on a base plate */}
-          <div className="mt-4 flex flex-col items-center gap-4">
-            <div className="hazard-pedestal">
-              <span aria-hidden="true" className="hazard-base" />
-              <button
-                type="button"
-                onClick={() => setWizardOpen(true)}
-                disabled={pipelineActive}
-                aria-label="Create now — start a new track"
-                style={{
-                  background:
-                    "radial-gradient(circle at 50% 28%, oklch(0.74 0.24 28), oklch(0.47 0.21 26) 66%, oklch(0.24 0.12 25))",
-                }}
-                className="hazard-create group grid h-56 w-56 place-items-center rounded-full border-[6px] border-destructive text-white focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-destructive/50 disabled:cursor-not-allowed disabled:opacity-50 sm:h-64 sm:w-64"
-              >
-                {/* Rotating hazard stripe ring */}
-                <span
-                  aria-hidden="true"
-                  className="hazard-ring absolute inset-2 rounded-full"
-                  style={{
-                    background:
-                      "repeating-conic-gradient(from 0deg, oklch(0.85 0.19 85 / 0.55) 0deg 18deg, transparent 18deg 36deg)",
-                    WebkitMask:
-                      "radial-gradient(farthest-side, transparent calc(100% - 14px), #000 calc(100% - 13px))",
-                    mask: "radial-gradient(farthest-side, transparent calc(100% - 14px), #000 calc(100% - 13px))",
-                  }}
-                />
-                {/* Breathing core glow */}
-                <span
-                  aria-hidden="true"
-                  className="hazard-core absolute inset-9 rounded-full bg-white/20 blur-md"
-                />
-                {/* Falling sparks */}
-                {SPARKS.map((s, i) => (
-                  <span
-                    key={i}
-                    aria-hidden="true"
-                    className="hazard-spark"
-                    style={
-                      {
-                        left: s.left,
-                        "--spark-delay": s.delay,
-                        "--spark-dur": s.dur,
-                        "--spark-drift": s.drift,
-                      } as CSSProperties
-                    }
-                  />
-                ))}
-                <span className="relative z-10 flex flex-col items-center gap-1.5">
-                  <Sparkles className="h-10 w-10 drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)] sm:h-11 sm:w-11" />
-                  <span className="font-display text-4xl font-black uppercase leading-[1.08] tracking-[0.04em] drop-shadow-[0_3px_5px_rgba(0,0,0,0.9)] sm:text-5xl">
-                    Create
-                  </span>
-                  <span className="font-display text-2xl font-black uppercase leading-none tracking-[0.18em] drop-shadow-[0_3px_5px_rgba(0,0,0,0.9)] sm:text-3xl">
-                    Now
-                  </span>
-                </span>
-              </button>
-            </div>
-
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              aria-label="Jump to your library"
-              onClick={() =>
-                libraryRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })
-              }
-              className="h-8 gap-1.5 px-3 text-xs font-black uppercase tracking-[0.18em] text-muted-foreground hover:text-foreground"
-            >
-              <Disc3 className="h-4 w-4" />
-              Library
-            </Button>
-          </div>
-        </section>
+        <CharacterGallery
+          compact
+          onDiss={(c) => {
+            // Not saved on the device: it must never replace the answers kept for a retry.
+            setWizardDraftState(characterDraft(c));
+            setWizardOpen(true);
+          }}
+        />
       )}
 
       {/* Beat library — save instrumentals, remix new vocals over them */}

@@ -498,6 +498,13 @@ merged work, not open work.
   progress).
 
 ## Log
+
+- **2027-01-01 · Claude, GPD4 · music page look, no new nasheeds** (`claude/music-page-look`). The Boss: "make it look
+  like diss tracks app . remove nasheeds from there and create new app just for it". /library now opens with the Di55 TRACKZ
+  poster (MusicHero.tsx) and the characters gallery; the library, beats, payments and song progress are unchanged. Nasheed is
+  offered nowhere for a new track; old ones keep their style and still finish and retry. Only one player plays at a time.
+  The Google Play listing text in LISTING.md no longer mentions nasheeds: the live listing still has to be changed in Play
+  Console. Undo: revert this branch's commit and push.
 - 1 Jan 2027 · Codex · PR #722 · Only /bots?embed=messenger uses the compact Messenger palette. The authenticated route and Telegram actions are unchanged. Type check, production build and 2109 tests passed. Six skipped. The unrelated welcome visual job did not find the powers section. Real bot changes were not tried.
 
 - **2026-12-31 · Claude, GPD4 (branch `claude/fix-notifications-file`, no pull request)** · Phone notifications and the offline cache could not switch on, on the Intel's copy: `/sw.js` was cut short.

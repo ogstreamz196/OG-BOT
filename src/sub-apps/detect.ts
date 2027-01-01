@@ -71,12 +71,6 @@ export function subAppAllows(app: SubApp, pathname: string): boolean {
   return app.pages.some((p) => (p.endsWith("/") ? path.startsWith(p) : path === p));
 }
 
-/** Styles this app offers (Diss Tracks never offers Nasheed). Pure. */
-export function subAppStyles<T extends string>(app: SubApp | null, styles: readonly T[]): T[] {
-  if (!app?.features.noNasheed) return [...styles];
-  return styles.filter((s) => !/^nasheed$/i.test(s.trim()));
-}
-
 /**
  * The main website's music hub lives on music.ogbot.co.uk (the Boss, 2026-12-16): opening /library on
  * ogbot.co.uk goes there, like the signals have their own address. Never in the phone app (it stays on

@@ -67,7 +67,7 @@ import { useAge } from "@/hooks/use-age";
 import { POOLS, orderLanguages, isFreeStyle } from "@/lib/library-utils";
 import { LENGTH_OPTIONS, MIN_LENGTH, MAX_LENGTH } from "./CreateNowWizard";
 import { useSubApp } from "@/sub-apps/current";
-import { subAppStyles } from "@/sub-apps/detect";
+import { offeredStyles } from "@/lib/nasheed";
 
 const LANGUAGES = orderLanguages([
   "English",
@@ -211,7 +211,7 @@ interface Props {
  *   3. Final song   — unlock the full download with coins or a one-off card payment
  */
 export function SongWorkspace({ song, onSaved, onRefresh }: Props) {
-  // A sub app (Diss Tracks) leaves Nasheed out and has its own PG lyric style.
+  // A sub app (Diss Tracks) has its own PG lyric style.
   const subApp = useSubApp();
   const { data: settings } = useSettings();
   const { data: profile } = useProfile();
@@ -859,7 +859,7 @@ export function SongWorkspace({ song, onSaved, onRefresh }: Props) {
                       </span>
                     </Label>
                     <div className="flex flex-wrap gap-1.5">
-                      {subAppStyles(subApp, STYLE_OPTIONS).map((s) => {
+                      {offeredStyles(STYLE_OPTIONS, song.style).map((s) => {
                         const on = styles.includes(s);
                         const locked = !isVipUser && !isFreeStyle(s) && !on;
                         return (

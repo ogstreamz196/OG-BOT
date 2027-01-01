@@ -16,11 +16,11 @@ Make a diss track, or any song, about anyone.
 
 0G B0T Di55 TRACKZ is OG BOT's diss track maker and AI song generator.
 
-Tell OG B0T who it's for and what the story is, pick a sound, and it writes the lyrics and sings the whole track. Birthday tunes, wedding songs, a drill track about the mate who never buys a round, or a calm nasheed: it takes three steps.
+Tell OG B0T who it's for and what the story is, pick a sound, and it writes the lyrics and sings the whole track. Birthday tunes, wedding songs, or a drill track about the mate who never buys a round: it takes three steps.
 
 WHAT YOU GET
 • A full song with AI vocals, not just a beat
-• Over 50 styles: hip hop, rap, drill, trap, pop, R&B, Afrobeats, bhangra, lo-fi, drum & bass, nasheed and more. Stack a few together.
+• Over 50 styles: hip hop, rap, drill, trap, pop, R&B, Afrobeats, bhangra, lo-fi, drum & bass and more. Stack a few together.
 • Male, female, duo or mixed vocals
 • Over 50 languages
 • You set the length, at the same price

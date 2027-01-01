@@ -21,6 +21,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { claimAudio } from "@/lib/audio-focus";
 import { supabase } from "@/integrations/supabase/client";
 import { useSettings } from "@/hooks/use-settings";
 import { cn } from "@/lib/utils";
@@ -166,6 +167,8 @@ export function BeatLibrary({
       if (error || !data?.signedUrl) throw error ?? new Error("Couldn't open that beat");
       el.src = data.signedUrl;
       el.onended = () => setPlaying(null);
+      el.onpause = () => setPlaying(null);
+      claimAudio(el);
       await el.play();
       setPlaying(beat.path);
     } catch (e) {

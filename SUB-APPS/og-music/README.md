@@ -1,6 +1,6 @@
 # 0G B0T - Di55 TRACKZ (music.ogbot.co.uk)
 
-The main site's music hub on its own address, exactly as on ogbot.co.uk (Nasheed, clean PG, 18+).
+The main site's music hub on its own address, exactly as on ogbot.co.uk (clean PG, 18+; no nasheeds since 2027-01-01).
 An installable web app, and an Android app (`og.bot.music`, "Di55 TRACKZ") that opens it. No iOS app yet.
 Registry entry: `OG_MUSIC` in `src/sub-apps/registry.ts`.
 Preview on any address with `?subapp=og-music` (`?subapp=off` ends it).

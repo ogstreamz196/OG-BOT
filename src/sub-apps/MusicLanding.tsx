@@ -17,7 +17,7 @@ import trackWall from "@/assets/wallpaper/track-280.webp";
 import storeWall from "@/assets/wallpaper/store-280.webp";
 import { DodgyLogo } from "@/components/welcome/DodgyLogo";
 import { WelcomeBackdrop, type WallpaperCard } from "@/components/layout/WelcomeBackdrop";
-import type { WizardDraft } from "@/components/library/CreateNowWizard";
+import { characterDraft } from "@/lib/character-draft";
 import type { Character } from "@/content/characters";
 import { CharacterGallery } from "./CharacterGallery";
 import { SampleTrack } from "./SampleTrack";
@@ -40,20 +40,9 @@ const openWizard = () => window.dispatchEvent(new Event(OPEN_GUEST_WIZARD_EVENT)
 
 /** The song wizard with this character's story started; the visitor adds the name and finishes it. */
 function dissLike(c: Character) {
-  const draft: WizardDraft = {
-    title: "",
-    subjectName: "",
-    description: c.story,
-    styles: ["Rap"],
-    gender: "Mix voice",
-    languages: [],
-    vocalsOnly: false,
-    beatPath: "",
-    beatName: "",
-    targetMinutes: 3,
-    isPublic: true,
-  };
-  window.dispatchEvent(new CustomEvent(OPEN_GUEST_WIZARD_EVENT, { detail: { draft } }));
+  window.dispatchEvent(
+    new CustomEvent(OPEN_GUEST_WIZARD_EVENT, { detail: { draft: characterDraft(c) } }),
+  );
 }
 
 /** Sign in, then land on a members' page (the library or the store), the same way the main site does. */
