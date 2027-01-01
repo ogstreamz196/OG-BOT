@@ -2495,3 +2495,31 @@ main:has(.boss-ui) [data-slot="card"] {
     scrollbar-color: oklch(1 0 0 / 0.28) transparent;
   }
 }
+
+/* The authenticated bot controls inside OG Messenger use its compact shell. */
+.messenger-bots {
+  --background: #090c13;
+  --card: #111723;
+  --popover: #111723;
+  --foreground: #f5f6fa;
+  --card-foreground: #f5f6fa;
+  --primary: #f6c878;
+  --primary-foreground: #15120e;
+  --ring: var(--primary);
+  --border: #2a3242;
+  --input: #40495b;
+  --muted: #1b2230;
+  --muted-foreground: #b3bdd0;
+  background: radial-gradient(ellipse at top left, #1c2332, transparent 60%), var(--background);
+  font-family: system-ui, sans-serif;
+}
+.messenger-bots .font-display {
+  font-family: inherit;
+  letter-spacing: normal;
+}
+.messenger-bots :is(button, input, textarea, select) {
+  font-family: inherit;
+}
+.messenger-bots [role="switch"][data-state="checked"] {
+  background-color: var(--primary);
+}

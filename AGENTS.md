@@ -411,3 +411,5 @@ there only. `foul-master.test.ts` runs `OFF_LIMITS` (slurs, threats, self-harm, 
 - **Hidden notes in Ask OG B0T (2026-12-31).** `runOgChatNoted` (`hidden-note.server.ts`) wraps every private turn; the note rides beside the reply (`hidden`) and on errors, shows under the chat, and is never saved or sent to the AI. New bot under test: give it the same. Savage songs never threaten (`_shared/lyric-threats.ts`).
 "Hidden · only you can see this". `postCommunityMessage` returns it only to the Boss's own account (`isTheBoss`). A good, quick reply makes no note. Any bot being tested gets the
 same: pass `trace` to `fetchAiChat` and return the note to the Boss only.
+
+- OG Messenger opens /bots?embed=messenger with a compact presentation. The normal authenticated route and BotHub checks still apply. Plain /bots keeps the website navigation.

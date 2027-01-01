@@ -4,6 +4,7 @@ Both Claudes (the Boss's and the partner's) read this before starting and
 add to it before merging. See `CLAUDE.md` for the routine.
 
 ## In progress
+- Codex · codex/bots-embed · Messenger presentation on /bots only. Bot controls and access checks unchanged.
 
 - Claude (system map session) · `claude/maintenance` · maintenance switches from OG Messenger (`src/lib/maintenance.ts`, `src/components/Maintenance.tsx`, one wrap in `__root.tsx` and `_authenticated/route.tsx`). Tested; merged 31 Dec on the Boss's yes. Undo: revert 01952d27 and push.
 - Codex · codex/messenger-bots · embedded Messenger styling for the authenticated bots page. No bot behaviour changes.
