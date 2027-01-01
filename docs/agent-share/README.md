@@ -804,3 +804,5 @@ From 29 Dec 2026 the Offline Forge makes the next film on its list whenever the 
 | 2027-01-01 13:25 UTC | Portfolio QA | Guided-key Messenger web release | 66 public samples reachable; exact version and compiled key-guide markers verified, 1,164 hosted tests/types/build pass. Browser title gate unresolved; no actual keys, devices, provider calls or production action. |
 
 | 2027-01-01 14:55 UTC | Portfolio QA | Messenger kit1.9.146 and import warning | 66 public samples reachable; exact web revision and compiled kit/import warning markers verified. 1,164 tests/types/build pass, Chromium title gate unresolved. Maintainer reports Intel auto-reply; physical PCs and actual import unverified by Dot. No credentials or production actions. |
+
+| 2027-01-01 15:55 UTC | Portfolio QA | Messenger kit1.9.147 data viewer and OG B0T bot build | 66 public samples reachable, exact data viewer and kit markers live; 1,170 tests/types/build pass, stale browser title unresolved, generic snapshot fallback proposal logged. OG B0T Intel build/package/publish pass; real webhook, devices, data and operations untested. |
