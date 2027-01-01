@@ -2,6 +2,7 @@
 import { handlePreflight, jsonResponse } from "../_shared/cors.ts";
 import { engineRequest, restoreLastVersion, versionToKeep } from "../_shared/last-version.ts";
 import { linkSecret } from "../_shared/link-secret.ts";
+import { sunoRequest } from "../_shared/suno-request.ts";
 import { requireAdmin } from "../_shared/admin-guard.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
@@ -57,15 +58,19 @@ Deno.serve(async (req) => {
     const sunoRes = await fetch(SUNO_API_URL, {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${SUNO_API_KEY}` },
-      body: JSON.stringify({
-        prompt: s.lyrics || s.prompt,
-        style: s.style || undefined,
-        title: (s.title as string | undefined) || "Untitled track",
-        customMode: !!(s.style || s.lyrics || s.title),
-        instrumental: false,
-        model: "V4_5ALL",
-        callBackUrl: callbackUrl,
-      }),
+      body: JSON.stringify(
+        sunoRequest(
+          {
+            prompt: s.lyrics || s.prompt,
+            style: s.style || undefined,
+            title: (s.title as string | undefined) || "Untitled track",
+            customMode: !!(s.style || s.lyrics || s.title),
+            instrumental: false,
+            callBackUrl: callbackUrl,
+          },
+          s.target_duration_sec,
+        ),
+      ),
     });
     const text = await sunoRes.text();
     if (!sunoRes.ok) {

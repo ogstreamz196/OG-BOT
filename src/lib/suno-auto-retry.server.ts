@@ -8,6 +8,7 @@ import {
 } from "./suno-recover.server";
 import { refundFailedRun } from "./run-refund";
 import { engineRequest, restoreLastVersion } from "./last-version";
+import { sunoRequest } from "../../supabase/functions/_shared/suno-request";
 
 const BACKOFF_MINUTES = [1, 3, 10, 30, 60];
 const GENERATE_URL = "https://apibox.erweima.ai/api/v1/generate";
@@ -96,7 +97,6 @@ async function resubmit(song: RetrySong, apiKey: string, backendUrl: string) {
         title: song.title || "Untitled track",
         customMode: !!(song.style || song.lyrics || song.title),
         instrumental: false,
-        model: "V5",
       };
 
   if (saved.usesUploadedBeat && song.beat_path) {
@@ -107,13 +107,13 @@ async function resubmit(song: RetrySong, apiKey: string, backendUrl: string) {
     payload.uploadUrl = data.signedUrl;
     endpoint = UPLOAD_URL;
   }
-  delete payload.usesUploadedBeat;
   payload.callBackUrl = `${backendUrl}/functions/v1/suno-callback?song_id=${song.id}&token=${await callbackToken(song.id)}`;
 
   const response = await fetch(endpoint, {
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
-    body: JSON.stringify(payload),
+    // Requests saved before V6.1 are brought up to date here.
+    body: JSON.stringify(sunoRequest(payload, song.target_duration_sec)),
     signal: AbortSignal.timeout(30_000),
   });
   const text = await response.text();

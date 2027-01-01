@@ -16,6 +16,7 @@ import { injectSignature, withSignatureHint } from "../_shared/track-signature.t
 import { failedRunRef } from "../_shared/run-refund.ts";
 import { type LastVersion, restoreLastVersion, versionToKeep } from "../_shared/last-version.ts";
 import { sanitizeLyrics } from "../_shared/lyrics-sanitize.ts";
+import { SUNO_MODEL, songSeconds, sunoRequest } from "../_shared/suno-request.ts";
 import { languageVoiceHint } from "../_shared/language-guide.ts";
 import {
   isModerationRejection,
@@ -158,8 +159,8 @@ Deno.serve(async (req) => {
         ? VOCALS_OVER_BEAT_STYLE
         : ACAPPELLA_STYLE
       : null;
-    // Requested track length. Suno exposes no hard duration field, so the
-    // target is steered through the style prompt (clamped 3-10 minutes).
+    // Requested track length (clamped 3-10 minutes): sent as the engine's own
+    // length, which stops at 6 minutes, and steered through the style prompt.
     const rawTarget = Number(body.target_duration_sec);
     const targetDurationSec = Math.min(
       600,
@@ -582,7 +583,8 @@ Deno.serve(async (req) => {
         usesUploadedBeat: !!beatUrl,
         ...(previous ? { previous } : {}),
         ...(vocalGender ? { vocalGender } : {}),
-        model: "V5",
+        ...(beatUrl ? {} : { duration: songSeconds(targetDurationSec) }),
+        model: SUNO_MODEL,
         negativeTags: acappella
           ? `low quality, muddy mix, distorted, lo-fi, amateur, bad vocals, ${NO_INSTRUMENT_NEGATIVES}`
           : "low quality, muddy mix, distorted, lo-fi, amateur, bad vocals",
@@ -590,20 +592,19 @@ Deno.serve(async (req) => {
       // Keep the exact provider request for service-only retries. This contains
       // generated lyrics/settings, never credentials or user account details.
       await admin.from("songs").update({ retry_payload: retryPayload }).eq("id", songId);
-      const { usesUploadedBeat: _usesUploadedBeat, previous: _previous, ...providerPayload } = retryPayload;
       return await fetch(beatUrl ? SUNO_UPLOAD_COVER_URL : SUNO_API_URL, {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${SUNO_API_KEY}` },
-        body: JSON.stringify({
-          ...providerPayload,
-          ...(beatUrl ? { uploadUrl: beatUrl } : {}),
-          ...(vocalGender ? { vocalGender } : {}),
-          model: "V5",
-          negativeTags: acappella
-            ? `low quality, muddy mix, distorted, lo-fi, amateur, bad vocals, ${NO_INSTRUMENT_NEGATIVES}`
-            : "low quality, muddy mix, distorted, lo-fi, amateur, bad vocals",
-          callBackUrl: callbackUrl,
-        }),
+        body: JSON.stringify(
+          sunoRequest(
+            {
+              ...retryPayload,
+              ...(beatUrl ? { uploadUrl: beatUrl } : {}),
+              callBackUrl: callbackUrl,
+            },
+            targetDurationSec,
+          ),
+        ),
       });
     };
 
