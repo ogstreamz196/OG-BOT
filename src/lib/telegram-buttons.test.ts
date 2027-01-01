@@ -33,27 +33,66 @@ vi.mock("@/integrations/supabase/client.server", () => {
     };
     const one = async () => ({ data: run().data[0] ?? null, error: null });
     const on = (f: (v: unknown, w: never) => boolean) => (c: string, w: unknown) => (
-      keep.push((r) => f(r[c], w as never)), q
+      keep.push((r) => f(r[c], w as never)),
+      q
     );
     const write = (a: typeof act) => (b?: Row | Row[]) => (
-      (act = a), (body = b ? [b].flat() : []), q
+      (act = a),
+      (body = b ? [b].flat() : []),
+      q
     );
     const same = () => q;
     const q: Record<string, unknown> = {
-      select: same, order: same, or: same, not: same, filter: same, range: same, contains: same, match: same,
-      eq: on((v, w) => v === w), neq: on((v, w) => v !== w), in: on((v, w: unknown[]) => w.includes(v)),
-      is: on((v, w) => (v ?? null) === w), gt: on((v, w: string) => v != null && (v as string) > w), gte: on((v, w: string) => v != null && (v as string) >= w),
-      lt: on((v, w: string) => v != null && (v as string) < w), lte: on((v, w: string) => v != null && (v as string) <= w),
-      like: on((v, w: string) => String(v ?? "").startsWith(w.replace(/%.*$/, ""))), ilike: on(() => false),
+      select: same,
+      order: same,
+      or: same,
+      not: same,
+      filter: same,
+      range: same,
+      contains: same,
+      match: same,
+      eq: on((v, w) => v === w),
+      neq: on((v, w) => v !== w),
+      in: on((v, w: unknown[]) => w.includes(v)),
+      is: on((v, w) => (v ?? null) === w),
+      gt: on((v, w: string) => v != null && (v as string) > w),
+      gte: on((v, w: string) => v != null && (v as string) >= w),
+      lt: on((v, w: string) => v != null && (v as string) < w),
+      lte: on((v, w: string) => v != null && (v as string) <= w),
+      like: on((v, w: string) => String(v ?? "").startsWith(w.replace(/%.*$/, ""))),
+      ilike: on(() => false),
       limit: (n: number) => ((max = n), q),
-      insert: write("insert"), update: write("update"), upsert: write("upsert"), delete: write("delete"),
-      maybeSingle: one, single: one,
-      then: (ok: (v: unknown) => unknown, bad: (e: unknown) => unknown) => Promise.resolve().then(run).then(ok, bad),
+      insert: write("insert"),
+      update: write("update"),
+      upsert: write("upsert"),
+      delete: write("delete"),
+      maybeSingle: one,
+      single: one,
+      then: (ok: (v: unknown) => unknown, bad: (e: unknown) => unknown) =>
+        Promise.resolve().then(run).then(ok, bad),
     };
     return q;
   };
-  const storage = { from: () => ({ createSignedUrl: async () => ({ data: null, error: null }), list: async () => ({ data: [], error: null }) }) };
-  return { supabaseAdmin: { from, rpc: async () => ({ data: null, error: null }), storage, schema: () => ({ from }), auth: { admin: { getUserById: async () => ({ data: { user: null }, error: null }), generateLink: async () => ({ data: null, error: null }) } } } };
+  const storage = {
+    from: () => ({
+      createSignedUrl: async () => ({ data: null, error: null }),
+      list: async () => ({ data: [], error: null }),
+    }),
+  };
+  return {
+    supabaseAdmin: {
+      from,
+      rpc: async () => ({ data: null, error: null }),
+      storage,
+      schema: () => ({ from }),
+      auth: {
+        admin: {
+          getUserById: async () => ({ data: { user: null }, error: null }),
+          generateLink: async () => ({ data: null, error: null }),
+        },
+      },
+    },
+  };
 });
 
 const said: { method: string; body: Row }[] = [];
@@ -67,11 +106,28 @@ beforeEach(async () => {
   delete process.env["METAAPI_TOKEN"];
   const { sealToken } = await import("./telegram-fleet.server");
   h.db["telegram_worker_bots"] = [
-    { id: ID, bot_id: 1, name: "Copy", username: "copybot", role: "copy", instructions: "", enabled: true, webhook_connected: true, created_by: USER, token_ciphertext: await sealToken("2:copy", KEY) },
+    {
+      id: ID,
+      bot_id: 1,
+      name: "Copy",
+      username: "copybot",
+      role: "copy",
+      instructions: "",
+      enabled: true,
+      webhook_connected: true,
+      created_by: USER,
+      token_ciphertext: await sealToken("2:copy", KEY),
+    },
   ];
   h.db["profiles"] = [{ id: USER, telegram_chat_id: BOSS, display_name: "Boss", coin_balance: 10 }];
-  h.db["user_roles"] = [{ user_id: USER, role: "admin" }, { user_id: USER, role: "boss" }];
-  h.db["site_content"] = [{ key: "copy.settings", value: JSON.stringify({ paused: true }) }, { key: "mt5.autotrade", value: "off" }];
+  h.db["user_roles"] = [
+    { user_id: USER, role: "admin" },
+    { user_id: USER, role: "boss" },
+  ];
+  h.db["site_content"] = [
+    { key: "copy.settings", value: JSON.stringify({ paused: true }) },
+    { key: "mt5.autotrade", value: "off" },
+  ];
   said.length = 0;
   vi.stubGlobal("fetch", async (url: string | URL | Request, init?: { body?: string }) => {
     const m = /api\.telegram\.org\/bot[^/]+\/(\w+)/.exec(String(url));
@@ -88,7 +144,11 @@ const buttons = (from = said): Key[] =>
     const k = (body.reply_markup as { inline_keyboard?: Key[][] } | undefined)?.inline_keyboard;
     return (k ?? []).flat().filter((b) => b.callback_data && !/noop$/.test(b.callback_data));
   });
-type Post = { server: { handlers: { POST: (a: { request: Request; params: { id: string } }) => Promise<Response> } } };
+type Post = {
+  server: {
+    handlers: { POST: (a: { request: Request; params: { id: string } }) => Promise<Response> };
+  };
+};
 
 async function copyBot(body: Row) {
   const { fleetSecret } = await import("./telegram-fleet.server");
@@ -105,7 +165,9 @@ async function copyBot(body: Row) {
 const chat = { id: BOSS, type: "private" };
 const from = { id: BOSS, first_name: "Boss" };
 const text = (t: string) => ({ message: { message_id: update, text: t, chat, from } });
-const press = (data: string) => ({ callback_query: { id: `q${update}`, from, data, message: { message_id: 50, chat } } });
+const press = (data: string) => ({
+  callback_query: { id: `q${update}`, from, data, message: { message_id: 50, chat } },
+});
 
 /** Opens a screen, presses all its buttons, then the buttons those bring, and says what each one answered. */
 async function pressAll(open: string[], send: (b: Row) => Promise<Response>) {
@@ -124,22 +186,36 @@ async function pressAll(open: string[], send: (b: Row) => Promise<Response>) {
     if (done.has(d)) continue;
     said.length = 0;
     const r = await send(press(d)).catch((e: Error) => new Response(e.message, { status: 500 }));
-    const toast = said.filter((s) => s.method === "answerCallbackQuery").map((s) => String(s.body["text"] ?? "")).join(" | ");
+    const toast = said
+      .filter((s) => s.method === "answerCallbackQuery")
+      .map((s) => String(s.body["text"] ?? ""))
+      .join(" | ");
     const rest = said.filter((s) => s.method !== "answerCallbackQuery").length;
-    done.set(d, r.ok ? toast || (rest ? "(opened a screen)" : "DEAD") : `CRASHED ${await r.text()}`);
+    done.set(
+      d,
+      r.ok ? toast || (rest ? "(opened a screen)" : "DEAD") : `CRASHED ${await r.text()}`,
+    );
     todo.push(...buttons().map((x) => x.callback_data!));
   }
   return { done, log };
 }
 
-const bad = (m: Map<string, string>) => [...m].filter(([, t]) => /DEAD|CRASHED|Something went wrong|Unknown action/.test(t));
+const bad = (m: Map<string, string>) =>
+  [...m].filter(([, t]) => /DEAD|CRASHED|Something went wrong|Unknown action/.test(t));
 
 test("every button on the copier bot answers", async () => {
   const { bossKeyboard } = await import("./copy-settings-bot.server");
-  const typed = bossKeyboard("⚡").keyboard.flat().map((b) => b.text).filter((t) => t !== "⚡");
-  const { done, log } = await pressAll([...typed, "/start", "/pc", "/trade", "/manual", "/copy", "/mycopier"], copyBot);
+  const typed = bossKeyboard("⚡")
+    .keyboard.flat()
+    .map((b) => b.text)
+    .filter((t) => t !== "⚡");
+  const { done, log } = await pressAll(
+    [...typed, "/start", "/pc", "/trade", "/manual", "/copy", "/mycopier"],
+    copyBot,
+  );
   // SHOW_BUTTONS=1 lists every button and its answer.
-  if (process.env["SHOW_BUTTONS"]) console.log([...log, ...[...done].map(([d, t]) => `${d} => ${t}`)].join("\n"));
+  if (process.env["SHOW_BUTTONS"])
+    console.log([...log, ...[...done].map(([d, t]) => `${d} => ${t}`)].join("\n"));
   expect(done.size).toBeGreaterThan(25);
   expect(bad(done)).toEqual([]);
 }, 60_000);
