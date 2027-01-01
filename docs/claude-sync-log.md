@@ -504,7 +504,7 @@ merged work, not open work.
   `vite.config.ts` changed. Cloudflare's copy lasts up to 4 hours. Undo: revert this commit and push.
 
 - **2027-01-01 · Pocket Claude, GPD4 (branch `claude/suno-v61`, no pull request)** · Songs are made with Suno V6.1 (the Boss: "Move it to V6.1"). V5 and V4_5ALL are on the service's discontinued list. New songs, retries and admin
-  re-runs share `_shared/suno-request.ts`, which also sends the song's length. Hub functions suno-generate and admin-reprocess point at this commit. No song made yet: the hub and the Intel still need the Boss's `SUNO_API_KEY`.
+  re-runs share `_shared/suno-request.ts`, which also sends the song's length. Hub functions suno-generate and admin-reprocess point at this commit. First real song, 09:34: made in 40 seconds, but the hub had no `song-files` or `beats` storage, so it could not be saved. Both added that day (`20270101100000_song_storage.sql`, private). The Intel still needs the Boss's `SUNO_API_KEY` for automatic retries.
 
 - **2027-01-01 · Claude, GPD4 · music page look, no new nasheeds** (`claude/music-page-look`). The Boss: "make it look
   like diss tracks app . remove nasheeds from there and create new app just for it". /library now opens with the Di55 TRACKZ
