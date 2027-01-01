@@ -499,6 +499,10 @@ merged work, not open work.
 
 ## Log
 
+- **2027-01-01 · Claude, GPD4 (branch `claude/telegram-frame-buttons`, no pull request)** · The Boss: "test my telegram buttons". The time frame ➖ ➕ on the copier card (`ef:`) did nothing: the worker bots'
+  webhook didn't list them. Fixed. New `telegram-buttons.test.ts` opens every card on the Copy Trader B0T and OG B0T's menu through the real webhooks with a pretend Telegram and database, presses every button, and
+  fails if one is dead or breaks (`SHOW_BUTTONS=1` lists the answers). A new button prefix needs adding to the list in `worker-bots/$id.ts`. Undo: revert this commit and push.
+
 - **2027-01-01 · Claude, GPD4 (branch `claude/notifications-stamp`, no pull request)** · Notifications still could not switch on live after the 31 December fix. The Intel sent the right `/sw.js`, but Cloudflare
   had saved the cut-short one under the same ETag, so every recheck answered "not changed" and it would never have left. The file now asks for `/sw-notify.js?v=2`, which gives it a new ETag. Nothing else in
   `vite.config.ts` changed. Cloudflare's copy lasts up to 4 hours. Undo: revert this commit and push.

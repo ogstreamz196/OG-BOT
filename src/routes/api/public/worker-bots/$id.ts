@@ -52,6 +52,7 @@ export const Route = createFileRoute("/api/public/worker-bots/$id")({
             bot.role === "copy" &&
             (press.data?.startsWith("cs:") ||
               press.data?.startsWith("es:") ||
+              press.data?.startsWith("ef:") ||
               press.data?.startsWith("eg:") ||
               press.data?.startsWith("mt:") ||
               press.data?.startsWith("ck:") ||
@@ -194,7 +195,7 @@ export const Route = createFileRoute("/api/public/worker-bots/$id")({
             const { isBossChat } = await import("@/lib/copy-settings-bot.server");
             if (
               res.panel &&
-              /^(cs|es|eg):/.test(press.data) &&
+              /^(cs|es|ef|eg):/.test(press.data) &&
               (await isBossChat(admin, press.from.id).catch(() => ({ ok: false }))).ok
             )
               await (
