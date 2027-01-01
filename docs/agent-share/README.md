@@ -806,3 +806,5 @@ From 29 Dec 2026 the Offline Forge makes the next film on its list whenever the 
 | 2027-01-01 14:55 UTC | Portfolio QA | Messenger kit1.9.146 and import warning | 66 public samples reachable; exact web revision and compiled kit/import warning markers verified. 1,164 tests/types/build pass, Chromium title gate unresolved. Maintainer reports Intel auto-reply; physical PCs and actual import unverified by Dot. No credentials or production actions. |
 
 | 2027-01-01 15:55 UTC | Portfolio QA | Messenger kit1.9.147 data viewer and OG B0T bot build | 66 public samples reachable, exact data viewer and kit markers live; 1,170 tests/types/build pass, stale browser title unresolved, generic snapshot fallback proposal logged. OG B0T Intel build/package/publish pass; real webhook, devices, data and operations untested. |
+
+| 2027-01-01 16:25 UTC | Portfolio QA | Messenger kit1.9.148 tool error isolation | All 66 samples reachable after one retry; compiled tool guard, To do and error-message markers live; 1,173 tests/types/build pass, stale browser title unresolved. Dummy reload guard proposal recorded, no real devices or provider calls. |
