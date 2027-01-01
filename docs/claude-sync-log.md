@@ -498,6 +498,7 @@ merged work, not open work.
   progress).
 
 ## Log
+- 1 Jan 2027 · Codex · PR #722 · Only /bots?embed=messenger uses the compact Messenger palette. The authenticated route and Telegram actions are unchanged. Type check, production build and 2109 tests passed. Six skipped. The unrelated welcome visual job did not find the powers section. Real bot changes were not tried.
 
 - **2026-12-31 · Claude, GPD4 (branch `claude/fix-notifications-file`, no pull request)** · Phone notifications and the offline cache could not switch on, on the Intel's copy: `/sw.js` was cut short.
   vite-plugin-pwa wrote it again after the server had listed its files' sizes. `pwaOnce` (`vite-pwa-once.ts`) lets only the browser build write it. The Boss said yes to this edit of `vite.config.ts`; nothing else there changed.

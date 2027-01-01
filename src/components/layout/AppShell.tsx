@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { messengerBots } from "@/lib/messenger-embed";
 import { useNavigate, useRouterState, Link } from "@tanstack/react-router";
 import { ShieldCheck, LogOut, Crown, MoreVertical } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -106,6 +107,9 @@ function AdminEditHint() {
 
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const embedded = useRouterState({
+    select: (s) => messengerBots(s.location.pathname, s.location.searchStr),
+  });
   const title = getRouteTitle(pathname);
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -119,6 +123,16 @@ export function AppShell({ children }: { children: ReactNode }) {
     queryClient.clear();
     await supabase.auth.signOut();
     navigate({ to: "/welcome", replace: true });
+  }
+
+  if (embedded) {
+    return (
+      <AdminEditModeProvider>
+        <SidebarProvider>
+          <div className="messenger-bots min-h-dvh w-full min-w-0 text-foreground">{children}</div>
+        </SidebarProvider>
+      </AdminEditModeProvider>
+    );
   }
 
   return (
