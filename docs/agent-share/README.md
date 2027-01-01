@@ -800,3 +800,5 @@ From 29 Dec 2026 the Offline Forge makes the next film on its list whenever the 
 | 2027-01-01 10:25 UTC | Portfolio QA | CoDUB APK 1.2.2 and Messenger Keys | 66 public samples reachable. Both APK hashes match, 16 fonts bundled in each and 32 public font bytes match; seven isolated update timing assertions. Messenger Keys web release verified, 1,154 hosted tests/types/build pass, Chromium gate unresolved; newer candidate pending. No actual accounts, keys, devices or production actions. |
 
 | 2027-01-01 10:54 UTC | Portfolio QA | Messenger import and damaged-screen web fixes | 66 public samples reachable; exact compiled release verified, 1,156 hosted tests/types/build pass, stale Intel title gate blocks Chromium. 15 inert assertions; partial import recovery proposal logged privately. No actual credentials, accounts, devices, media or production actions. |
+
+| 2027-01-01 13:25 UTC | Portfolio QA | Guided-key Messenger web release | 66 public samples reachable; exact version and compiled key-guide markers verified, 1,164 hosted tests/types/build pass. Browser title gate unresolved; no actual keys, devices, provider calls or production action. |
