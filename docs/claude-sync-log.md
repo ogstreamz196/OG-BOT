@@ -499,6 +499,10 @@ merged work, not open work.
 
 ## Log
 
+- **2027-01-01 · Claude, GPD4 (branch `claude/notifications-stamp`, no pull request)** · Notifications still could not switch on live after the 31 December fix. The Intel sent the right `/sw.js`, but Cloudflare
+  had saved the cut-short one under the same ETag, so every recheck answered "not changed" and it would never have left. The file now asks for `/sw-notify.js?v=2`, which gives it a new ETag. Nothing else in
+  `vite.config.ts` changed. Cloudflare's copy lasts up to 4 hours. Undo: revert this commit and push.
+
 - **2027-01-01 · Pocket Claude, GPD4 (branch `claude/suno-v61`, no pull request)** · Songs are made with Suno V6.1 (the Boss: "Move it to V6.1"). V5 and V4_5ALL are on the service's discontinued list. New songs, retries and admin
   re-runs share `_shared/suno-request.ts`, which also sends the song's length. Hub functions suno-generate and admin-reprocess point at this commit. No song made yet: the hub and the Intel still need the Boss's `SUNO_API_KEY`.
 

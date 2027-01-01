@@ -120,7 +120,8 @@ export default defineConfig({
           globPatterns: ["favicon.png"],
           navigateFallback: null,
           // Opens the track page when a "track ready" notification is tapped.
-          importScripts: ["/sw-notify.js"],
+          // v=2 (2027-01-01) gives /sw.js a new ETag: Cloudflare kept a cut-short copy saved under the old one.
+          importScripts: ["/sw-notify.js?v=2"],
           cleanupOutdatedCaches: true,
           skipWaiting: true,
           clientsClaim: true,
