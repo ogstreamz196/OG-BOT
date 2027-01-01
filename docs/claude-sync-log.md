@@ -499,6 +499,8 @@ merged work, not open work.
 
 ## Log
 
+- **2027-01-01, Claude (GPD4):** Copy Trader B0T and the OG Trade Bot answer 503 since the move to the Intel: the site there has no TELEGRAM_CREDENTIAL_KEY or SIGNALS_BOT_TOKEN. `tools/site-server/ADD BOT KEYS.bat` copies both from the signal engine's settings on the same PC and restarts the site. Only the Boss runs it. It turns no trading on.
+
 - **2027-01-01 · Claude, GPD4 (branch `claude/telegram-frame-buttons`, no pull request)** · The Boss: "test my telegram buttons". The time frame ➖ ➕ on the copier card (`ef:`) did nothing: the worker bots'
   webhook didn't list them. Fixed. New `telegram-buttons.test.ts` opens every card on the Copy Trader B0T and OG B0T's menu through the real webhooks with a pretend Telegram and database, presses every button, and
   fails if one is dead or breaks (`SHOW_BUTTONS=1` lists the answers). A new button prefix needs adding to the list in `worker-bots/$id.ts`. Undo: revert this commit and push.
