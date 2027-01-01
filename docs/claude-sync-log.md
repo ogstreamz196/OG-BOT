@@ -498,6 +498,7 @@ merged work, not open work.
   progress).
 
 ## Log
+- 1 Jan 2027 · Codex · PR #722 · Only /bots?embed=messenger uses the compact Messenger palette. The authenticated route and Telegram actions are unchanged. Type check, production build and 2109 tests passed. Six skipped. The unrelated welcome visual job did not find the powers section. Real bot changes were not tried.
 
 - **2026-12-31 · Pocket Claude, GPD4 (branch `claude/foul-mouth-master`, no pull request)** · Hidden notes in Ask OG B0T too: when a private reply fails, comes back empty or takes over 12 seconds to start,
   the Boss (only him) sees who was tried and what went wrong (`hidden-note.server.ts`, never saved in the chat). Savage songs keep the swearing but never threaten: the writer is told so in every language, and English lines
