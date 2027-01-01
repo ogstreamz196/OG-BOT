@@ -37,7 +37,7 @@ const BREAKPOINTS = [
 // tokens locked by src/lib/library-layout-tokens.test.ts.
 const EXPECTED = {
   "library-root": { rowGap: 16, paddingBottom: 80 },
-  "library-hero": { columnGap: 16, paddingBottom: 16 },
+  "library-hero": { paddingTop: 8 },
   "library-your-header": { columnGap: 12, marginBottom: 12 },
   "library-cards": { rowGap: 12 },
 };

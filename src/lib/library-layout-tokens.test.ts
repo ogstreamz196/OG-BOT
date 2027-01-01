@@ -17,8 +17,8 @@ const REQUIRED: Array<{ name: string; pattern: RegExp }> = [
     pattern: /data-testid="library-root"[\s\S]{0,300}?className="[^"]*\bflex\b[^"]*\bgap-8\b/,
   },
   {
-    name: "studio console hero panel present",
-    pattern: /data-testid="library-hero"[\s\S]{0,200}?studio-panel/,
+    name: "Di55 TRACKZ hero, then the compact characters gallery",
+    pattern: /<MusicHero\b[\s\S]*?<CharacterGallery\s+compact\b/,
   },
   {
     name: "Your Library header uses mb-4 + gap-3",
