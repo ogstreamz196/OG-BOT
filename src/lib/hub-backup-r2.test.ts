@@ -6,10 +6,11 @@ import {
   type Progress,
   runStep,
   type Store,
+  TABLES_SQL,
 } from "../../supabase/hub/functions/og-bot-backup-r2/steps";
 
 const DAY = "2026-12-28";
-const PROGRESS = `og-bot/${DAY}/_progress.json`;
+const PROGRESS = `og-bot-live/${DAY}/_progress.json`;
 const limits = { page: 10, maxChars: 400, maxMs: 1e9 };
 
 /** Made-up tables keyed by `id`, answering the three questions the backup asks. */
@@ -19,7 +20,7 @@ function fakeDb(tables: Record<string, number>, broken?: string): Db {
       return Object.keys(tables)
         .sort()
         .map((name) => ({ name, keys: '[["id","integer"]]' }));
-    const table = /og_bot_backup\."(\w+)"/.exec(text)![1];
+    const table = /og_bot\."(\w+)"/.exec(text)![1];
     if (table === broken) throw new Error("broken table");
     if (text.includes("count(*)")) return [{ n: String(tables[table]) }];
     const after = params.length ? Number(params[0]) : 0;
@@ -39,7 +40,7 @@ function fakeStore() {
   };
   const ids = (names: string[]) =>
     names
-      .map((f) => gunzipSync(files.get(`og-bot/${DAY}/${f}`) as Uint8Array).toString())
+      .map((f) => gunzipSync(files.get(`og-bot-live/${DAY}/${f}`) as Uint8Array).toString())
       .join("")
       .split("\n")
       .filter(Boolean)
@@ -68,7 +69,7 @@ describe("nightly R2 backup in small steps", () => {
     expect(by.small.files).toEqual(["small.ndjson.gz"]);
     expect(ids(by.exact.files)).toEqual(oneTo(10));
     expect(by.empty).toMatchObject({ rows: 0, files: ["empty.ndjson.gz"] });
-    expect(files.has(`og-bot/${DAY}/manifest.json`)).toBe(true);
+    expect(files.has(`og-bot-live/${DAY}/manifest.json`)).toBe(true);
   });
 
   it("carries on after a run that is killed before it saves its place", async () => {
@@ -113,6 +114,28 @@ describe("nightly R2 backup in small steps", () => {
     const real = fakeDb({ a: 5 });
     const db: Db = async (q, p) => (q.includes("count(*)") ? [{ n: "9" }] : real(q, p));
     expect((await untilDone(db, store)).status).toBe("finished with problems: a 5 of 9 rows");
+  });
+
+  it("is content when people add or remove rows while a table is copied, and not when rows are missing", async () => {
+    const real = fakeDb({ a: 5 });
+    const counts =
+      (...n: number[]): Db =>
+      async (q, p) =>
+        q.includes("count(*)") ? [{ n: String(n.shift()) }] : real(q, p);
+    const grew = await untilDone(counts(5, 7), fakeStore().store);
+    expect(grew.status).toBeNull();
+    expect(grew.progress.done[0]).toMatchObject({ rows: 5, expected: 5 });
+    expect((await untilDone(counts(6, 4), fakeStore().store)).status).toBeNull();
+    expect((await untilDone(counts(8, 9), fakeStore().store)).status).toBe(
+      "finished with problems: a 5 of 8 rows",
+    );
+  });
+
+  it("reads the live database, never the old copy", () => {
+    const sql = pageSql("songs", [["id", "uuid"]], false, 10);
+    expect(sql).toContain('from og_bot."songs" as _row');
+    expect(TABLES_SQL).toContain("'og_bot'::regnamespace");
+    expect(sql + TABLES_SQL).not.toContain("og_bot_backup");
   });
 
   it("reads whole rows in the order of the full primary key", () => {

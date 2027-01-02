@@ -3,6 +3,11 @@
 The Boss, 2026-12-04, chose two backups: **A**, a live copy in the OGSTREAMZ hub, and **C**, a nightly
 full copy in Cloudflare R2. Nothing in either is ever deleted.
 
+**Since 2026-12-31 C copies the live database itself** (the owner: "back up the live database every night").
+ogbot.co.uk moved to the hub's `og_bot` schema that morning, and A stopped being filled (last copied
+30 December, 02:59 UTC). C now reads `og_bot` and writes to `og-bot-live/<YYYY-MM-DD>/`. The older `og-bot/`
+days are the Lovable database and stay as they are. It does not hold the sign-in accounts (`auth.users`) or files.
+
 ## A: the hub copy (schema `og_bot_backup`), filled once a night
 
 **Since 2026-12-06 this is nightly, not live** (the Boss: "don't waste Cloudflare and Lovable at the same time"; he chose the nightly Cloudflare copy only). The watcher runs `backupToHub` only in the 02:00-02:59 UTC hour (`backupDue` in `src/lib/cron-turns.ts`), every minute of that hour until the day's changes are copied, with one sweep page per run. The 03:17 UTC R2 copy below then writes it to Cloudflare. So a restore loses at most a day of changes.
@@ -32,7 +37,7 @@ full copy in Cloudflare R2. Nothing in either is ever deleted.
 - **What:** every minute from 03:17 to 06:59 UTC (minutes 17-59 of each hour) the hub's cron job
   `og-bot-backup-r2` starts the edge function of the same name
   (`supabase/hub/functions/og-bot-backup-r2/`). Each run copies about 8 MB and saves its place in
-  `og-bot/<YYYY-MM-DD>/_progress.json`; the next run carries on. After the last table it writes
+  `og-bot-live/<YYYY-MM-DD>/_progress.json`; the next run carries on. After the last table it writes
   `manifest.json`, and the runs left that night do nothing. Old days are kept (no clean-up).
 - **Files:** `<table>.ndjson.gz`, one JSON row per line, gzipped. A big table is split into
   `<table>.0001.ndjson.gz`, `.0002` and so on. The manifest lists each table's files, the rows copied and
