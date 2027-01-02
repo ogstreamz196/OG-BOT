@@ -3,7 +3,7 @@ import { runQueuedSong } from "@/lib/song-queue.functions";
 import { prepayTrack } from "@/lib/track-unlock.functions";
 import { startAttempt, updateAttempt, describeError } from "@/lib/generation-attempts";
 import { createLazyFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { keepPreviousData, useQuery, useInfiniteQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery, useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 const WIZARD_DRAFT_KEY = "ogbot.wizardDraft.v1";
@@ -94,6 +94,8 @@ import {
   type WizardResult,
 } from "@/components/library/CreateNowWizard";
 import { CommunityTrackRow } from "@/components/library/CommunityTrackRow";
+import { FILMS_KEY } from "@/components/library/ForgeFilmButton";
+import { sendForgeFilm } from "@/lib/forge-film.functions";
 import { MiniPlayer } from "@/components/library/MiniPlayer";
 import { LibraryFilters, type LibraryFilterMode } from "@/components/library/LibraryFilters";
 import { PlaylistProvider, PlaylistOrder, usePlaylist } from "@/hooks/use-playlist";
@@ -311,6 +313,18 @@ function LibraryPage() {
   const [improving, setImproving] = useState(false);
   const [improveError, setImproveError] = useState<string | null>(null);
   const prepayTrackFn = useServerFn(prepayTrack);
+  const sendFilmFn = useServerFn(sendForgeFilm);
+  const queryClient = useQueryClient();
+  /** "Music video" in the wizard. The track is paid and cooking either way; its video button sends it again. */
+  function sendFilm(songId: string) {
+    void sendFilmFn({ data: { songId } })
+      .then(() => queryClient.invalidateQueries({ queryKey: [FILMS_KEY] }))
+      .catch((e) =>
+        toast.error(
+          `The track is cooking, but the video wasn't sent: ${e instanceof Error ? e.message : "use the video button on the track."}`,
+        ),
+      );
+  }
   const explicitIdsFn = useServerFn(explicitSongIds);
   const { explicitSongs } = useAge();
   const improveDescription = useServerFn(improveLyricDescription);
@@ -787,6 +801,8 @@ function LibraryPage() {
     foulIntensity?: number;
     /** AI title resolving in the background; awaited only before saving. */
     titlePromise?: Promise<string>;
+    /** Send the finished track to the Forge as a music video. */
+    video?: boolean;
   };
 
   // Keeps the exact payload of the last run so "Try again" reuses it verbatim.
@@ -964,6 +980,7 @@ function LibraryPage() {
         /* background worker resumes it from the saved plan */
       });
       setTrackedSongId(stagedId);
+      if (override?.video) sendFilm(stagedId);
       if (override?.titlePromise) {
         void override.titlePromise.then((named) => {
           const t = named.trim();
@@ -1473,7 +1490,7 @@ function LibraryPage() {
       songId = (staged as { id: string }).id;
       window.localStorage.setItem(
         PAID_TRACK_PENDING_KEY,
-        JSON.stringify({ songId, title: v.title, plan }),
+        JSON.stringify({ songId, title: v.title, plan, video: !!v.video }),
       );
       const res = await createCardTrackCheckout({
         data: {
@@ -1527,7 +1544,12 @@ function LibraryPage() {
       clean.searchParams.delete("session_id");
       window.history.replaceState(null, "", clean.toString());
     };
-    let pending: { songId: string; title: string; plan: GuestActiveTrack["plan"] } | null = null;
+    let pending: {
+      songId: string;
+      title: string;
+      plan: GuestActiveTrack["plan"];
+      video?: boolean;
+    } | null = null;
     try {
       const raw = window.localStorage.getItem(PAID_TRACK_PENDING_KEY);
       pending = raw ? JSON.parse(raw) : null;
@@ -1546,6 +1568,7 @@ function LibraryPage() {
           if ("status" in r && r.status === "unlocked") {
             if (await startGuestTrackSafely(track)) {
               setTrackedSongId(track.songId);
+              if (track.video) sendFilm(track.songId);
               void library.refetch();
               toast.success("Paid — OG B0T is cooking your track 🔥");
               cleanAddress();

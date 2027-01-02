@@ -3061,3 +3061,8 @@ The Boss asked to remove Apple sign-in. The welcome page now offers only "Contin
 - The member was only ever charged once, but each copy reserved the app's daily room. The day's record (`cash.day.<app>`) now lists its orders, so copies share one reservation and it's given back only when the last copy fails.
 - A spend whose earlier-payment check can't be read now answers `failed` instead of carrying on.
 - Tests: `og-cash-limit.test.ts`, and a real-database case in `scripts/test-accounts/cash-check.mjs`. No database changes.
+
+## 2027-01-02: music videos open for dev, with a video button on every library track
+- The Boss: "unlock it for dev", "make a video button next to all library tracks which sends it to forge then youtube automatically". See AGENTS.md, "The Boss's own tracks as videos".
+- "Music video" in the track-or-video question is open for dev and the Boss; members still see "Coming soon". OG Messenger kit 1.9.150 does the rest and tells the Boss's phone.
+- Tests: `forge-film.test.ts`, `format-choice.test.tsx`. No database changes. Undo: revert the merge; waiting orders are only files on the Intel.

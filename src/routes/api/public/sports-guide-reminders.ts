@@ -136,7 +136,15 @@ export const Route = createFileRoute("/api/public/sports-guide-reminders")({
           console.error("[videos] housekeeping failed", e);
           return null;
         });
-        return Response.json({ ok: true, sent, removed, expired, vipReminded, videos });
+        // The Boss's music videos: a track that finished meanwhile goes to his Forge.
+        const films = await (async () => {
+          const f = await import("@/lib/forge-film.server");
+          return f.tendFilms(supabaseAdmin, await f.ordersFolder());
+        })().catch((e) => {
+          console.error("[films] not handed over yet", (e as Error).message);
+          return null;
+        });
+        return Response.json({ ok: true, sent, removed, expired, vipReminded, videos, films });
       },
     },
   },

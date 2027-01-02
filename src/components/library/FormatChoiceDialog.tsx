@@ -1,21 +1,25 @@
 import { ArrowRight, Clapperboard, Music4 } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { cn } from "@/lib/utils";
 
 /**
  * The wizard's last question (the Boss, 2026-12-31: "at the end as a pop up music track or music video. But keep
- * music video crossed and write coming soon"). Music track carries on exactly as before; the music video can't be
- * picked yet. When videos open, give it an onVideo and drop the line-through.
+ * music video crossed and write coming soon"). Music track carries on exactly as before. The music video is open for dev
+ * and the Boss (2027-01-02: "unlock it for dev"): they get an onVideo, everyone else still sees "Coming soon".
  */
 export function FormatChoiceDialog({
   open,
   onOpenChange,
   title,
   onTrack,
+  onVideo,
 }: {
   open: boolean;
   onOpenChange: (v: boolean) => void;
   title: string;
   onTrack: () => void;
+  /** Given only to people who may make a video. */
+  onVideo?: () => void;
 }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -51,21 +55,42 @@ export function FormatChoiceDialog({
           </button>
           <button
             type="button"
-            disabled
-            className="flex min-h-20 cursor-not-allowed items-center gap-4 rounded-2xl border border-dashed border-white/20 bg-background/40 px-4 text-left"
+            disabled={!onVideo}
+            onClick={onVideo}
+            className={cn(
+              "flex min-h-20 items-center gap-4 rounded-2xl border px-4 text-left",
+              onVideo
+                ? "border-primary/60 bg-primary/15 transition hover:bg-primary/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                : "cursor-not-allowed border-dashed border-white/20 bg-background/40",
+            )}
           >
-            <Clapperboard className="h-7 w-7 shrink-0 text-muted-foreground" aria-hidden />
+            <Clapperboard
+              className={cn("h-7 w-7 shrink-0", onVideo ? "text-primary" : "text-muted-foreground")}
+              aria-hidden
+            />
             <span className="min-w-0 flex-1">
-              <span className="block text-lg font-black uppercase tracking-wide text-muted-foreground line-through decoration-destructive decoration-2">
+              <span
+                className={cn(
+                  "block text-lg font-black uppercase tracking-wide",
+                  !onVideo &&
+                    "text-muted-foreground line-through decoration-destructive decoration-2",
+                )}
+              >
                 Music video
               </span>
               <span className="block text-xs text-muted-foreground">
-                OG B0T acts it out, with your characters.
+                {onVideo
+                  ? "The track first, then the video goes on the OG B0T YouTube channel."
+                  : "OG B0T acts it out, with your characters."}
               </span>
             </span>
-            <span className="shrink-0 rounded-full border border-amber-300/60 bg-amber-500/15 px-2.5 py-1 text-[0.65rem] font-black uppercase tracking-wider text-amber-300">
-              Coming soon
-            </span>
+            {onVideo ? (
+              <ArrowRight className="h-5 w-5 shrink-0" aria-hidden />
+            ) : (
+              <span className="shrink-0 rounded-full border border-amber-300/60 bg-amber-500/15 px-2.5 py-1 text-[0.65rem] font-black uppercase tracking-wider text-amber-300">
+                Coming soon
+              </span>
+            )}
           </button>
         </div>
       </DialogContent>

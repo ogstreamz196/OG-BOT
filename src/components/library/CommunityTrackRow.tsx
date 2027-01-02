@@ -29,6 +29,7 @@ import { OwnerUnlockDialog } from "@/components/library/OwnerUnlockDialog";
 import { useSettings } from "@/hooks/use-settings";
 import { CreatorTag } from "@/components/library/CreatorTag";
 import { SendToTelegramButton } from "@/components/library/SendToTelegramButton";
+import { ForgeFilmButton } from "@/components/library/ForgeFilmButton";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -282,6 +283,7 @@ function CommunityTrackRowImpl({
           <span className="sr-only">O.G CA$H or 99p</span>
         </button>
       )}
+      <ForgeFilmButton songId={song.id} ownerId={song.user_id} title={title} ready={isReady} />
       {(canShare || (owned && driveLink) || onDelete || onRemix) && (
         <DropdownMenu>
           <DropdownMenuTrigger asChild>

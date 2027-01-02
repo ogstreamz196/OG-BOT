@@ -26,6 +26,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { FormatChoiceDialog } from "./FormatChoiceDialog";
+import { useCanFilm } from "./ForgeFilmButton";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -85,6 +86,8 @@ export type WizardResult = {
   foulIntensity: number;
   /** AI-suggested title still resolving in the background (blank-title runs). */
   titlePromise?: Promise<string>;
+  /** Send the finished track to the Forge as a music video (dev and the Boss). */
+  video?: boolean;
 };
 
 /** Raw wizard inputs — kept by the parent so a retry never loses them. */
@@ -201,6 +204,7 @@ export function CreateNowWizard({
 }) {
   const [step, setStep] = useState(1);
   const { isVip: roleVip } = useRole();
+  const canFilm = useCanFilm();
   // New accounts start with 15 days of VIP, so guests can pick any style.
   const isVip = guestMode || roleVip;
   const navigateVip = useNavigate();
@@ -372,7 +376,7 @@ export function CreateNowWizard({
     setChoosing(true);
   }
 
-  async function finish() {
+  async function finish(video = false) {
     if (naming) return;
 
     // Blank title? Close instantly with a safe default and let the AI name it
@@ -409,6 +413,7 @@ export function CreateNowWizard({
         foulMouth: intensity > 0,
         foulIntensity: intensity,
         ...(pgStyle && intensity === 0 ? { pgStyle } : {}),
+        ...(video ? { video } : {}),
       },
       {
         title: finalTitle,
@@ -1123,6 +1128,14 @@ export function CreateNowWizard({
           setChoosing(false);
           void finish();
         }}
+        onVideo={
+          canFilm && !guestMode
+            ? () => {
+                setChoosing(false);
+                void finish(true);
+              }
+            : undefined
+        }
       />
 
       <AlertDialog open={confirmClose} onOpenChange={setConfirmClose}>
