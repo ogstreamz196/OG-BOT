@@ -26,13 +26,17 @@ import { isSerious } from "./og-heat";
 
 /**
  * headMs: how long the Intel has a chat reply to itself (15 s until 2026-12-31: the Boss, "its gones mega slow"). Cuss battles
- * give it no head start at all (fetchAiChat). maxMs: when it's given up on.
+ * give it no head start at all (fetchAiChat). maxMs: when it's given up on. cardMs: the same for the graphics card, which
+ * answers in about a second or is busy with something the Forge's card file doesn't know about (a song being written by the
+ * job queue, 2027-01-02); it's then left alone for cardRestMs.
  */
 export const localFoulTiming = {
   headMs: 4_000,
   maxMs: 45_000,
   checkMs: 30_000,
   wordsMs: 30 * 60_000,
+  cardMs: 6_000,
+  cardRestMs: 3 * 60_000,
 };
 
 type Msg = { role?: string; content?: unknown };
@@ -44,6 +48,8 @@ type Seat = {
   headers: Record<string, string>;
   /** How long the model stays in memory after this answer. */
   keep: string;
+  /** How much it can hold. Asking a loaded model for another size makes it load again, under whoever is using it. */
+  ctx?: number;
 };
 
 function config(): Seat | null {
@@ -68,18 +74,21 @@ function config(): Seat | null {
       ...(key ? { Authorization: `Bearer ${key}` } : {}),
     },
     keep: "30m",
+    ctx: 4096,
   };
 }
 
 let checked = { at: 0, id: "", ok: false };
 let mine = { at: 0, swears: "" };
 const busy = { local: false, card: false };
+let cardRestsUntil = 0;
 
 /** For tests. */
 export function resetLocalFoul(): void {
   checked = { at: 0, id: "", ok: false };
   mine = { at: 0, swears: "" };
   busy.local = busy.card = false;
+  cardRestsUntil = 0;
 }
 
 /** Is the Intel on, with its model there? Asked at most every 30 seconds. Never throws. */
@@ -105,8 +114,11 @@ export async function localFoulOnline(): Promise<boolean> {
 
 /* ── The Pocket's graphics card ── */
 
-/** The card's savage models, best first. One that's already loaded is used before another is fetched. */
-export const CARD_MODELS = ["dolphin3:8b"];
+/**
+ * The card's savage models, best first. Four were tried on the real prompt (2027-01-02): the first stuck closest to what was
+ * said and swore in every line. It's also the one the Forge itself chats with.
+ */
+export const CARD_MODELS = ["gemma4:12b", "dolphin3:8b"];
 
 /** What the OFFLINE FORGE on this PC last wrote about the cards it knows; the signal engine reads the same file. */
 export const cardFile = {
@@ -122,44 +134,34 @@ export const cardFile = {
 };
 
 /**
- * The card, when it can answer this second: free (not rendering, chatting or gaming) with a savage model loaded. Free but
- * empty, it starts loading one for the next reply, and this one goes elsewhere. Anything else loaded there is left alone:
- * the signal desk's model comes first, and two big ones would keep throwing each other out. Never throws.
+ * The card, when it can answer this second: the Forge says it's free, and a savage model is loaded already. The site never
+ * loads one itself: queued films and songs use the card without the Forge's file knowing, and 9 GB arriving in the middle
+ * would spoil them (seen 2027-01-02). It leaves how long the model stays, and its size, as they were. Never throws.
  */
 async function cardSeat(): Promise<Seat | null> {
-  if (busy.card) return null;
+  if (busy.card || Date.now() < cardRestsUntil) return null;
   try {
     const card = parseForgeCards(await cardFile.read()).find((c) => c.free);
     if (!card) return null;
     const base = `http://${card.ip}:${GPU_PORT}`;
-    const names = async (path: string): Promise<string[]> => {
-      const r = await fetch(`${base}${path}`, { signal: AbortSignal.timeout(800) });
-      const j = r.ok ? ((await r.json()) as { models?: { name?: string }[] }) : {};
-      return (j.models ?? []).map((m) => String(m.name ?? ""));
-    };
-    const seat = (model: string): Seat => ({
+    const r = await fetch(`${base}/api/ps`, { signal: AbortSignal.timeout(800) });
+    if (!r.ok) return null;
+    type Loaded = { name?: string; context_length?: number; expires_at?: string };
+    const loaded = ((await r.json()) as { models?: Loaded[] }).models ?? [];
+    const ready = CARD_MODELS.map((m) => loaded.find((l) => l.name === m)).find(Boolean);
+    if (!ready?.name) return null;
+    const left = Math.round((Date.parse(ready.expires_at ?? "") - Date.now()) / 1000);
+    return {
       who: "card",
       base,
-      model,
+      model: ready.name,
       headers: { "Content-Type": "application/json" },
-      keep: "10m",
-    });
-    const loaded = await names("/api/ps");
-    const ready = CARD_MODELS.find((m) => loaded.includes(m));
-    if (ready) return seat(ready);
-    if (loaded.some((m) => !/embed/.test(m))) return null;
-    const have = await names("/api/tags");
-    const next = CARD_MODELS.find((m) => have.includes(m));
-    if (next && !busy.card) {
-      busy.card = true;
-      void ask(seat(next), [], 0, AbortSignal.timeout(60_000))
-        .catch(() => null)
-        .finally(() => (busy.card = false));
-    }
+      keep: `${Number.isFinite(left) ? Math.max(60, left) : 600}s`,
+      ctx: ready.context_length,
+    };
   } catch {
-    /* off or asleep */
+    return null; // off or asleep
   }
-  return null;
 }
 
 /* ── What it's told ── */
@@ -247,7 +249,7 @@ async function ask(
       stream: false,
       keep_alive: s.keep,
       ...(s.model.startsWith("gemma4") ? { think: false } : {}),
-      options: { temperature: 1, num_predict: words, num_ctx: 4096 },
+      options: { temperature: 1, num_predict: words, ...(s.ctx ? { num_ctx: s.ctx } : {}) },
     }),
     signal,
   });
@@ -307,7 +309,14 @@ export async function startLocalFoul(
   const messages = localFoulMessages(body, level, words)!;
   busy[who] = true;
   const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), localFoulTiming.maxMs);
+  const began = Date.now();
+  const timer = setTimeout(
+    () => {
+      if (who === "card") cardRestsUntil = Date.now() + localFoulTiming.cardRestMs;
+      ctrl.abort();
+    },
+    who === "card" ? localFoulTiming.cardMs : localFoulTiming.maxMs,
+  );
   const reply = (async () => {
     try {
       const text = await ask(seat, messages, 60, ctrl.signal);
@@ -315,6 +324,9 @@ export async function startLocalFoul(
     } catch {
       if (!ctrl.signal.aborted && who === "local")
         checked = { ...checked, at: Date.now(), ok: false };
+      // Off, or the chat gave up waiting. Dropped within its head start, it just wasn't needed.
+      if (who === "card" && (!ctrl.signal.aborted || Date.now() - began >= localFoulTiming.headMs))
+        cardRestsUntil = Date.now() + localFoulTiming.cardRestMs;
       return null;
     } finally {
       clearTimeout(timer);

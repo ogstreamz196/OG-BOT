@@ -29,7 +29,7 @@ let intel: (signal?: AbortSignal | null) => Promise<Response>;
 const say = (content: string) => Response.json({ message: { content }, done_reason: "stop" });
 const cloudSay = (content: string) => Response.json({ choices: [{ message: { content } }] });
 const CARD = "http://192.168.50.65:11434";
-let card: { file: string | null; loaded: string[]; has: string[] };
+let card: { file: string | null; loaded: string[]; slow?: boolean };
 const cardSays = (free: boolean) =>
   JSON.stringify({
     at: Math.floor(Date.now() / 1000),
@@ -57,17 +57,26 @@ beforeEach(() => {
   hits = [];
   intel = async () => say("Intel says fuck off");
   resetLocalFoul();
-  card = { file: null, loaded: [], has: ["dolphin3:8b", "qwen2.5:14b"] };
+  card = { file: null, loaded: [] };
   cardFile.read = async () => card.file;
   globalThis.fetch = (async (u: string | URL | Request, init?: RequestInit) => {
     const url = String(u);
     if (url === `${PC}/v1/models`) return Response.json({ data: [{ id: "llama3.2:3b" }] });
-    const named = (l: string[]) => Response.json({ models: l.map((name) => ({ name })) });
+    const named = (l: string[]) =>
+      Response.json({
+        models: l.map((name) => ({
+          name,
+          context_length: 8192,
+          expires_at: new Date(Date.now() + 3600_000).toISOString(),
+        })),
+      });
     if (url === `${CARD}/api/ps`) return named(card.loaded);
-    if (url === `${CARD}/api/tags`) return named(card.has);
     if (!/chat\/completions|\/api\/chat$/.test(url)) return Response.json({ data: [] });
     hits.push({ url, body: JSON.parse(String(init?.body)) });
-    if (url.startsWith(CARD)) return say("Card says fuck off");
+    if (url.startsWith(CARD))
+      return card.slow
+        ? new Promise((_r, no) => init?.signal?.addEventListener("abort", () => no(new Error("x"))))
+        : say("Card says fuck off");
     return url.startsWith(PC) ? intel(init?.signal) : cloudSay("cloud says fuck off");
   }) as typeof fetch;
 });
@@ -247,7 +256,9 @@ describe("the Pocket's graphics card", () => {
     card = { ...card, file: cardSays(true), loaded: ["dolphin3:8b"] };
     expect(await text(await fetchAiChat(chat("weak"), "u", cuss))).toBe("Card says fuck off");
     expect(hits).toHaveLength(1);
-    expect(hits[0].body).toMatchObject({ model: "dolphin3:8b", keep_alive: "10m" });
+    expect(hits[0].body).toMatchObject({ model: "dolphin3:8b" });
+    expect(parseInt(hits[0].body.keep_alive)).toBeGreaterThan(3_500);
+    expect(parseInt(hits[0].body.keep_alive)).toBeLessThanOrEqual(3_600);
   });
   it.each([
     ["rendering", () => cardSays(false)],
@@ -262,16 +273,38 @@ describe("the Pocket's graphics card", () => {
     expect(await text(await fetchAiChat(chat("weak"), "u", cuss))).toBe("Intel says fuck off");
     expect(hits.some((h) => h.url.startsWith(CARD))).toBe(false);
   });
+  it("never makes a loaded model load again in another size", async () => {
+    card = { ...card, file: cardSays(true), loaded: ["dolphin3:8b"] };
+    await fetchAiChat(chat("weak"), "u", cuss);
+    expect(hits[0].body.options.num_ctx).toBe(8192);
+  });
+  it("is given up on quickly when it's busy after all, then left alone for a while", async () => {
+    localFoulTiming.cardMs = 20;
+    card = { ...card, file: cardSays(true), loaded: ["dolphin3:8b"], slow: true };
+    expect(await text(await fetchAiChat(chat("weak"), "u", cuss))).toBe("cloud says fuck off");
+    expect(await text(await fetchAiChat(chat("weak"), "u", cuss))).toBe("Intel says fuck off");
+    expect(hits.filter((h) => h.url.startsWith(CARD))).toHaveLength(1);
+    localFoulTiming.cardRestMs = 0;
+    resetLocalFoul();
+    card.slow = false;
+    expect(await text(await fetchAiChat(chat("weak"), "u", cuss))).toBe("Card says fuck off");
+  });
+  it("isn't rested because a battle was won online first", async () => {
+    card = { ...card, file: cardSays(true), loaded: ["dolphin3:8b"], slow: true };
+    expect((await fetchAiChat(chat("weak"), "u", battle)).provider).toBe("openrouter");
+    await new Promise((r) => setTimeout(r, 5));
+    card.slow = false;
+    expect(await text(await fetchAiChat(chat("weak"), "u", cuss))).toBe("Card says fuck off");
+  });
   it("never pushes the signal desk's model out", async () => {
     card = { ...card, file: cardSays(true), loaded: ["qwen2.5:14b"] };
     expect(await text(await fetchAiChat(chat("weak"), "u", cuss))).toBe("Intel says fuck off");
     expect(hits.some((h) => h.url.startsWith(CARD))).toBe(false);
   });
-  it("loads its model for the next reply when it's free and empty", async () => {
+  it("never loads a model itself: a queued film may have the card", async () => {
     card = { ...card, file: cardSays(true), loaded: [] };
     expect(await text(await fetchAiChat(chat("weak"), "u", cuss))).toBe("Intel says fuck off");
-    const load = hits.find((h) => h.url.startsWith(CARD))!;
-    expect(load.body).toMatchObject({ model: "dolphin3:8b", messages: [] });
+    expect(hits.some((h) => h.url.startsWith(CARD))).toBe(false);
   });
   it("members only while the Boss's switch is on", async () => {
     card = { ...card, file: cardSays(true), loaded: ["dolphin3:8b"] };

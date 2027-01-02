@@ -3069,5 +3069,5 @@ The Boss asked to remove Apple sign-in. The welcome page now offers only "Contin
 
 ## 2027-01-02: the savage model kept awake, given the master script, and helped by the Pocket's card (SAVAGE-1)
 - The Boss: "Build steps 1 to 3". See AGENTS.md, "The savage model's three helpers".
-- Measured on the Intel: the first reply was 27 s and is now about 8 s, like every other. That's still longer than the 4 s head start, so streamed chats mostly go online unless the card is free.
+- Measured on the Intel: the first reply was 27 s and is now about 8 s, like every other. That's still longer than the 4 s head start, so streamed chats mostly go online unless the card is free with a savage model already loaded (gemma4 12b, the Forge's own chat model, or dolphin3 8b: about a second a reply).
 - Tests: `local-foul.test.ts`, `site-jobs.test.ts`. No database changes, no new settings. Undo: revert the merge. To stop only the card: empty `CARD_MODELS`.
