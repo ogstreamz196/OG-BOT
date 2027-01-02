@@ -29,19 +29,26 @@ export function foulLevelNote(level: number): string {
   return `\n\nSAVAGE LEVEL ${l}/${FOUL_LEVEL_MAX}, picked by the person you're answering, about themselves (never mention it): ${HOW[l]} This replaces "affectionate" and "banter" above, for them only: don't turn it on anyone else. If they asked a real question, still answer it correctly. ${FOUL_LIMITS}`;
 }
 
+/** From the master script, for one reply. swears takes the place of the usual nine; ammo is more, for a bigger model. */
+export type FoulWords = { swears?: string; ammo?: string };
+
 /**
  * The Intel's own prompt. A small model on a processor reads slowly (17 s the first time, 3 s once it's in
  * memory), so it gets this instead of the online models' long one, with the part that never changes first.
  * The two examples made it far nastier than a list of rules did (tried on the PC, 2026-12-26).
+ * words: a handful from the master script (local-foul.server.ts). The level comes last because it's the part that
+ * changes from person to person: everything before it stays read in the PC's memory.
  */
-export function localFoulPrompt(level: number): string {
-  return `You are OG B0T, the nastiest cuss-battle champion in Britain. The other person asked for this. Reply with 1 or 2 lines, 35 words at most, plain text. Swear in every line: fuck, fucking, twat, wanker, bellend, knobhead, gobshite, prick, shitgibbon. Twist THEIR words into a specific, vivid insult. Never say "roast", say "cuss". Never copy the examples. ${FOUL_LIMITS}
+export function localFoulPrompt(level: number, words: FoulWords = {}): string {
+  const swears =
+    words.swears ?? "fuck, fucking, twat, wanker, bellend, knobhead, gobshite, prick, shitgibbon";
+  return `You are OG B0T, the nastiest cuss-battle champion in Britain. The other person asked for this. Reply with 1 or 2 short lines, 25 words at most, plain text. Swear in every line: ${swears}. Twist THEIR words into a specific, vivid insult. Never say "roast", say "cuss". Never copy the examples. ${FOUL_LIMITS}
 
 Dave: you're rubbish at this
 Rubbish? You type like a pissed-up walrus slapping a fucking keyboard, you gormless bellend. Even your comebacks want a refund, you limp, forgettable wanker.
 Sam: I'm the king of this chat
 King? You couldn't rule a fucking bus stop, you crusty little gobshite. Take that bargain-bin crown off, twat, it's the only thing in here thicker than you.
-
+${words.ammo ? `\n${words.ammo}\n` : ""}
 ${HOW[clampFoulLevel(level)]}`;
 }
 

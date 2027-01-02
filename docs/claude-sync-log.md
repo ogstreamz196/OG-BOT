@@ -3066,3 +3066,8 @@ The Boss asked to remove Apple sign-in. The welcome page now offers only "Contin
 - The Boss: "unlock it for dev", "make a video button next to all library tracks which sends it to forge then youtube automatically". See AGENTS.md, "The Boss's own tracks as videos".
 - "Music video" in the track-or-video question is open for dev and the Boss; members still see "Coming soon". OG Messenger kit 1.9.150 does the rest and tells the Boss's phone.
 - Tests: `forge-film.test.ts`, `format-choice.test.tsx`. No database changes. Undo: revert the merge; waiting orders are only files on the Intel.
+
+## 2027-01-02: the savage model kept awake, given the master script, and helped by the Pocket's card (SAVAGE-1)
+- The Boss: "Build steps 1 to 3". See AGENTS.md, "The savage model's three helpers".
+- Measured on the Intel: the first reply was 27 s and is now about 8 s, like every other. That's still longer than the 4 s head start, so streamed chats mostly go online unless the card is free.
+- Tests: `local-foul.test.ts`, `site-jobs.test.ts`. No database changes, no new settings. Undo: revert the merge. To stop only the card: empty `CARD_MODELS`.

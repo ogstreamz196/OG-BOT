@@ -72,6 +72,11 @@ export async function siteJobs(ask: Ask, hourly: boolean): Promise<string[]> {
     if (did.includes("reconnected")) console.info(`[site-jobs] telegram: ${did}`);
     if (did === "failed" || did.includes("still down")) throw new Error(did);
   });
+  await job("savage model", async () => {
+    // The Intel's own Foul Mouth model stays in memory, its words already read.
+    const { warmLocalFoul } = await import("./local-foul.server");
+    if ((await warmLocalFoul()) === "no answer") throw new Error("the Intel's model didn't answer");
+  });
   if (hourly)
     await job("vip", async () => {
       const { error: e } = await db.rpc("purge_expired_vip_roles");

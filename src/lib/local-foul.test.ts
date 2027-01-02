@@ -7,7 +7,15 @@ import {
   localFoulPrompt,
   localReplyOk,
 } from "./foul-level";
-import { localFoulTiming, resetLocalFoul } from "./local-foul.server";
+import {
+  askedLanguage,
+  cardFile,
+  localAmmo,
+  localFoulTiming,
+  localSwears,
+  resetLocalFoul,
+  warmLocalFoul,
+} from "./local-foul.server";
 
 const sw = vi.hoisted(() => ({ on: true }));
 vi.mock("./local-switch.server", () => ({ localForMembers: async () => sw.on }));
@@ -18,7 +26,16 @@ const TIMING = { ...localFoulTiming };
 const PC = "http://127.0.0.1:11434";
 let hits: { url: string; body: any }[] = [];
 let intel: (signal?: AbortSignal | null) => Promise<Response>;
-const say = (content: string) => Response.json({ choices: [{ message: { content } }] });
+const say = (content: string) => Response.json({ message: { content }, done_reason: "stop" });
+const cloudSay = (content: string) => Response.json({ choices: [{ message: { content } }] });
+const CARD = "http://192.168.50.65:11434";
+let card: { file: string | null; loaded: string[]; has: string[] };
+const cardSays = (free: boolean) =>
+  JSON.stringify({
+    at: Math.floor(Date.now() / 1000),
+    cards: [{ ip: "192.168.50.65", free, why: free ? "" : "rendering" }],
+  });
+const readCard = cardFile.read;
 const text = async (r: { response: Response }) =>
   ((await r.response.json()) as any).choices[0].message.content as string;
 const chat = (content: string) => ({
@@ -40,16 +57,23 @@ beforeEach(() => {
   hits = [];
   intel = async () => say("Intel says fuck off");
   resetLocalFoul();
+  card = { file: null, loaded: [], has: ["dolphin3:8b", "qwen2.5:14b"] };
+  cardFile.read = async () => card.file;
   globalThis.fetch = (async (u: string | URL | Request, init?: RequestInit) => {
     const url = String(u);
     if (url === `${PC}/v1/models`) return Response.json({ data: [{ id: "llama3.2:3b" }] });
-    if (!/chat\/completions/.test(url)) return Response.json({ data: [] });
+    const named = (l: string[]) => Response.json({ models: l.map((name) => ({ name })) });
+    if (url === `${CARD}/api/ps`) return named(card.loaded);
+    if (url === `${CARD}/api/tags`) return named(card.has);
+    if (!/chat\/completions|\/api\/chat$/.test(url)) return Response.json({ data: [] });
     hits.push({ url, body: JSON.parse(String(init?.body)) });
-    return url.startsWith(PC) ? intel(init?.signal) : say("cloud says fuck off");
+    if (url.startsWith(CARD)) return say("Card says fuck off");
+    return url.startsWith(PC) ? intel(init?.signal) : cloudSay("cloud says fuck off");
   }) as typeof fetch;
 });
 afterEach(() => {
   globalThis.fetch = realFetch;
+  cardFile.read = readCard;
   process.env = { ...ENV };
   Object.assign(localFoulTiming, TIMING);
 });
@@ -151,6 +175,110 @@ describe("Foul Mouth on the Intel", () => {
     );
     expect(r).toEqual({ text: "Intel says fuck off", provider: "intel" });
     expect(got).toEqual(["Intel says fuck off"]);
+  });
+});
+
+describe("kept awake", () => {
+  it("reads its words once, stays in memory, and the next cuss starts with the same words", async () => {
+    expect(await warmLocalFoul()).toBe("awake");
+    expect(hits[0].url).toBe(`${PC}/api/chat`);
+    expect(hits[0].body).toMatchObject({ keep_alive: "30m", options: { num_predict: 1 } });
+    await fetchAiChat(chat("your bars are weak"), "u", { ...cuss, foulLevel: 4 });
+    const upToLevel = (i: number) =>
+      hits[i].body.messages[0].content.split(/\n\n(?:Savage|No mercy):/)[0];
+    expect(upToLevel(1)).toBe(upToLevel(0));
+    expect(hits[1].body.keep_alive).toBe("30m");
+    expect(hits[1].body.options.num_ctx).toBe(hits[0].body.options.num_ctx);
+  });
+  it("says when it's off or not answering, and never throws", async () => {
+    intel = async () => new Response("", { status: 500 });
+    expect(await warmLocalFoul()).toBe("no answer");
+    delete process.env.OG_LOCAL_AI_URL;
+    expect(await warmLocalFoul()).toBe("off");
+  });
+  it("sends people online while it wakes up", async () => {
+    let go!: () => void;
+    intel = () => new Promise((r) => (go = () => r(say("x"))));
+    const warm = warmLocalFoul();
+    await new Promise((r) => setTimeout(r, 20));
+    expect((await fetchAiChat(chat("weak"), "u", cuss)).provider).toBe("openrouter");
+    expect(await warmLocalFoul()).toBe("busy");
+    go();
+    expect(await warm).toBe("awake");
+  });
+});
+
+describe("the master script", () => {
+  it("gives a fresh, short handful", () => {
+    const a = localAmmo();
+    expect(a).toContain("FRESH AMMO");
+    expect(a).not.toMatch(/undefined|roast/i);
+    expect(a.length).toBeLessThan(1_500);
+    expect(new Set(Array.from({ length: 5 }, () => localAmmo())).size).toBe(5);
+    expect(localSwears().split(", ")).toHaveLength(13);
+  });
+  it("gives the Intel's small model only the swears, and the card the lot", async () => {
+    await fetchAiChat(chat("weak"), "u", cuss);
+    expect(hits[0].body.messages[0].content).toMatch(/Swear in every line: fuck, fucking, \S+/);
+    expect(hits[0].body.messages[0].content).not.toContain("FRESH AMMO");
+    card = { ...card, file: cardSays(true), loaded: ["dolphin3:8b"] };
+    await fetchAiChat(chat("weak"), "u", cuss);
+    expect(hits[1].body.messages[0].content).toContain("FRESH AMMO");
+  });
+  it("blocks what the master script blocks", async () => {
+    intel = async () => say("you absolute nonce");
+    expect(await text(await fetchAiChat(chat("weak"), "u", cuss))).toBe("cloud says fuck off");
+  });
+  it("leaves other languages to the card or the online models", async () => {
+    const french = chat("weak");
+    french.messages[0].content =
+      "BASE\n\nOUTPUT LANGUAGE: Reply ENTIRELY in French. This is non-negotiable";
+    expect(askedLanguage(french)).toBe("French");
+    expect(askedLanguage(chat("weak"))).toBeNull();
+    expect((await fetchAiChat(french, "u", cuss)).provider).toBe("openrouter");
+    card = { ...card, file: cardSays(true), loaded: ["dolphin3:8b"] };
+    expect(await text(await fetchAiChat(french, "u", cuss))).toBe("Card says fuck off");
+    expect(hits.at(-1)!.body.messages[0].content).toContain("REAL FRENCH SWEARING");
+  });
+});
+
+describe("the Pocket's graphics card", () => {
+  it("answers while it's free and has a savage model loaded", async () => {
+    card = { ...card, file: cardSays(true), loaded: ["dolphin3:8b"] };
+    expect(await text(await fetchAiChat(chat("weak"), "u", cuss))).toBe("Card says fuck off");
+    expect(hits).toHaveLength(1);
+    expect(hits[0].body).toMatchObject({ model: "dolphin3:8b", keep_alive: "10m" });
+  });
+  it.each([
+    ["rendering", () => cardSays(false)],
+    [
+      "not heard from",
+      () => JSON.stringify({ at: 1, cards: [{ ip: "192.168.50.65", free: true }] }),
+    ],
+    ["on the internet", () => cardSays(true).replace("192.168.50.65", "8.8.8.8")],
+    ["unreadable", () => "{"],
+  ])("is left alone when it's %s", async (_n, file) => {
+    card = { ...card, file: file(), loaded: ["dolphin3:8b"] };
+    expect(await text(await fetchAiChat(chat("weak"), "u", cuss))).toBe("Intel says fuck off");
+    expect(hits.some((h) => h.url.startsWith(CARD))).toBe(false);
+  });
+  it("never pushes the signal desk's model out", async () => {
+    card = { ...card, file: cardSays(true), loaded: ["qwen2.5:14b"] };
+    expect(await text(await fetchAiChat(chat("weak"), "u", cuss))).toBe("Intel says fuck off");
+    expect(hits.some((h) => h.url.startsWith(CARD))).toBe(false);
+  });
+  it("loads its model for the next reply when it's free and empty", async () => {
+    card = { ...card, file: cardSays(true), loaded: [] };
+    expect(await text(await fetchAiChat(chat("weak"), "u", cuss))).toBe("Intel says fuck off");
+    const load = hits.find((h) => h.url.startsWith(CARD))!;
+    expect(load.body).toMatchObject({ model: "dolphin3:8b", messages: [] });
+  });
+  it("members only while the Boss's switch is on", async () => {
+    card = { ...card, file: cardSays(true), loaded: ["dolphin3:8b"] };
+    sw.on = false;
+    const r = await fetchAiChat(chat("shut up"), "u", { foulMouth: true, freeOnly: true });
+    expect(await text(r)).toBe("cloud says fuck off");
+    expect(hits.some((h) => h.url.startsWith(CARD))).toBe(false);
   });
 });
 

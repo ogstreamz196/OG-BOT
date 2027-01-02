@@ -15,6 +15,8 @@ vi.mock("@/integrations/supabase/client.server", () => ({
 }));
 const keep = vi.hoisted(() => vi.fn(async () => "1 checked"));
 vi.mock("./webhook-keeper.server", () => ({ maybeKeepWebhooks: keep }));
+const warm = vi.hoisted(() => vi.fn(async () => "awake"));
+vi.mock("./local-foul.server", () => ({ warmLocalFoul: warm }));
 import { engineHeld, fromWww, isLive, siteJobs } from "./site-jobs.server";
 
 beforeEach(() => {
@@ -59,6 +61,14 @@ describe("the site's own timed jobs", () => {
     expect(keep).toHaveBeenCalledTimes(1);
     keep.mockResolvedValueOnce("1 checked; still down: OG B0T");
     expect(await siteJobs(ok, false)).toEqual(["telegram"]);
+  });
+  it("keep the Intel's savage model awake, and say when it doesn't answer", async () => {
+    const ok = async () => new Response(null);
+    warm.mockClear();
+    expect(await siteJobs(ok, false)).toEqual([]);
+    expect(warm).toHaveBeenCalledTimes(1);
+    warm.mockResolvedValueOnce("no answer");
+    expect(await siteJobs(ok, false)).toEqual(["savage model"]);
   });
   it("don't start without the token", async () => {
     state.token = null;

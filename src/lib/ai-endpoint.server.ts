@@ -656,8 +656,8 @@ export async function fetchAiChat(
   ({ body, opts } = cleanForTvHelp(body, opts));
   const local = await localFoulRun(body, opts);
   const fromIntel = (text: string) => {
-    opts.trace?.push("Intel's own model: answered");
-    logAiUsage({ feature: opts.feature ?? "chat", provider: "intel", model: "local" });
+    opts.trace?.push(`${local?.who === "card" ? "The Pocket's card" : "Intel's own model"}: answered`);
+    logAiUsage({ feature: opts.feature ?? "chat", provider: "intel", model: local?.who ?? "local" });
     return {
       response: Response.json({ choices: [{ message: { role: "assistant", content: text } }] }),
       provider: "intel" as const,
@@ -868,8 +868,8 @@ export async function streamAiChat(
       new Promise<null>((resolve) => setTimeout(() => resolve(null), localFoulTiming.headMs)),
     ]);
     if (text) {
-      logAiUsage({ feature: opts.feature ?? "chat", provider: "intel", model: "local" });
-      opts.trace?.push("Intel's own model: answered");
+      logAiUsage({ feature: opts.feature ?? "chat", provider: "intel", model: local.who });
+      opts.trace?.push(`${local.who === "card" ? "The Pocket's card" : "Intel's own model"}: answered`);
       onDelta(text);
       return { text, provider: "intel" };
     }
